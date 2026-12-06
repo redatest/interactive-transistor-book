@@ -31,7 +31,7 @@ export const TrackSelectorView: React.FC<Props> = ({
           {tr(
             lang,
             'Laboratoire interactif d’électronique · Trilingue FR / EN / AR',
-            'مختبر الإلكترونيات التفاعلي · ثلاثي اللغات',
+            'مختبر الإلكترونيات التفاعلي · ثلاثي اللغات FR / EN / AR',
             'Interactive Electronics Lab · Trilingual FR / EN / AR'
           )}
         </p>
@@ -46,9 +46,9 @@ export const TrackSelectorView: React.FC<Props> = ({
         <p className="text-sm sm:text-base text-stone-600 dark:text-stone-300 mt-3 leading-relaxed">
           {tr(
             lang,
-            'Explorez la physique concrète des circuits et composants avec platine PCB 3D, schémas normalisés, analogie hydraulique, catalogue de montages réels et outils de diagnostic.',
-            'تعلّم فيزياء الدارات والمكوّنات عملياً عبر لوحة PCB ثلاثية الأبعاد، ومخططات قياسية، وتشبيه مائي، ودليل دارات حقيقية، وأدوات الفحص.',
-            'Explore circuit physics through 3D PCBs, IEEE schematics, hydraulic analogies, real circuit catalogs, and interactive lab tools.'
+            'Découvrez comment fonctionnent vraiment les circuits électroniques grâce à une platine 3D interactive, des schémas normalisés, des analogies hydrauliques et des outils de mesure en direct.',
+            'اكتشف كيف تعمل الدوائر الإلكترونية حقاً عبر لوحة 3D تفاعلية، ومخططات قياسية، وتشبيهات مائية مبسّطة، وأدوات قياس تعمل لحظة بلحظة.',
+            'Discover how electronic circuits really work through an interactive 3D board, standard IEEE schematics, intuitive hydraulic analogies, and live measurement tools.'
           )}
         </p>
       </section>
@@ -59,16 +59,16 @@ export const TrackSelectorView: React.FC<Props> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-cyan-100">
               <span className="hw-live-dot" />
-              {tr(lang, 'Laboratoire virtuel · Simulation en direct', 'مختبر افتراضي · محاكاة مباشرة', 'Virtual lab · Live simulation')}
+              {tr(lang, 'Laboratoire virtuel · Simulation en direct', 'مختبر افتراضي · محاكاة مباشرة', 'Virtual Lab · Live Simulation')}
             </div>
             <h2 className="mt-5 max-w-3xl text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-white">
-              {tr(lang, 'Comprendre un circuit en le faisant fonctionner.', 'افهم الدارة من خلال تشغيلها وتجربتها.', 'Understand a circuit by making it work.')}
+              {tr(lang, 'Comprendre un circuit en le faisant fonctionner.', 'افهم الدارة بتشغيلها وتجربتها بنفسك.', 'Understand a circuit by bringing it to life.')}
             </h2>
             <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-200">
-              {tr(lang, 'Modifiez les composants, observez le courant circuler et reliez chaque mesure à son équation. Un laboratoire interactif, pas un simple catalogue de schémas.', 'غيّر المكوّنات، راقب حركة التيار، واربط كل قياس بمعادلته. مختبر تفاعلي وليس مجرد دليل للمخططات.', 'Change component values, watch current flow, and connect every measurement to its equation. An interactive lab, not just a schematic catalog.')}
+              {tr(lang, 'Modifiez la valeur des composants, voyez le courant circuler en direct et reliez chaque mesure à sa formule. Ici, vous expérimentez pour de vrai au lieu de lire de simples schémas figés.', 'عدّل قيم المكوّنات، وراقب تدفّق التيار مباشرة، واربط كل قراءة بمعادلتها. هنا تجرّب وتتعلّم عملياً بدلاً من الاكتفاء بمخططات جامدة.', 'Adjust component values, watch current flow in real time, and link every reading to its formula. Here you experiment hands-on instead of staring at static diagrams.')}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              <span className="hw-hero-chip"><CircuitBoard className="h-3.5 w-3.5" /> {tr(lang, 'Montages interactifs', 'دوائر تفاعلية', 'Interactive circuits')}</span>
+              <span className="hw-hero-chip"><CircuitBoard className="h-3.5 w-3.5" /> {tr(lang, 'Montages interactifs', 'دارات تفاعلية', 'Interactive circuits')}</span>
               <span className="hw-hero-chip"><Activity className="h-3.5 w-3.5" /> {tr(lang, 'Mesures dynamiques', 'قياسات مباشرة', 'Live measurements')}</span>
               <span className="hw-hero-chip"><Zap className="h-3.5 w-3.5" /> {tr(lang, 'Physique appliquée', 'فيزياء تطبيقية', 'Applied physics')}</span>
             </div>
@@ -130,9 +130,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Le cours complet « 1-100 Transistor Circuits » : jonction Base-Émetteur 0,7 V, amplification en courant, paires Darlington, temporisations RC, trigger de Schmitt, oscillateurs, voleurs de joules et sources de courant constant.',
-                  'المنهج الكامل المستوحى من كتاب «1-100 Transistor Circuits»: وصلة القاعدة 0.7V، مضاعفة التيار، ثنائي دارلنغتون، المؤقتات، المذبذبات، وسارق الجول.',
-                  'The full “1-100 Transistor Circuits” curriculum: 0.7 V Base–Emitter turn-on, current gain, Darlington pairs, RC delays, Schmitt triggers, oscillators, Joule thieves, and constant-current sinks.'
+                  'Le parcours complet « 1-100 Transistor Circuits » expliqué pas à pas. Maîtrisez le seuil Base-Émetteur (0,6–0,7 V), l’amplification en courant, les paires Darlington, les temporisations RC, les oscillateurs et les sources de courant constant.',
+                  'المنهج الكامل المستوحى من كتاب «1-100 Transistor Circuits» مشروحاً خطوة بخطوة. أتقن عتبة القاعدة والباعث (0.6–0.7 V)، وتكبير التيار، وأزواج دارلنغتون، ومؤقتات RC، والمذبذبات، ومصادر التيار الثابت.',
+                  'Follow the complete “1-100 Transistor Circuits” path step by step. Master the 0.6–0.7 V Base–Emitter turn-on threshold, current gain, Darlington pairs, RC timers, oscillators, and constant-current sinks.'
                 )}
               </p>
 
@@ -216,9 +216,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Maîtrisez la commande en tension sans courant permanent : grille isolée SiO₂ et mémoire flottante, piège du 5 V Arduino (R_DS(on)), P-MOS anti-inversion, paires CMOS & shoot-through, plateau de Miller, diode de corps, Boost et pont en H.',
-                  'أتقن التحكم بالجهد دون تيار دائم: عازل SiO₂، فخ تشغيل 5V (R_DS(on))، حماية عكس القطبية بـ P-MOS، أزواج CMOS، هضبة ميلر، رافع الجهد Boost وجسر H.',
-                  'Master voltage-driven switching: insulated SiO₂ gate & floating memory, the 5 V Logic-Level R_DS(on) trap, P-MOS reverse-polarity guard, CMOS & shoot-through, Miller plateau, body diode, Boost DC-DC, and H-Bridge drives.'
+                  'Apprenez à commander la puissance par simple tension, sans courant de grille continu. Vous y découvrirez l’isolant SiO₂, le piège du 5 V sur Arduino (R_DS(on)), les montages P-MOS, les paires CMOS, la diode de corps, le hacheur Boost et le pont en H.',
+                  'تعلّم التحكم بالقدرة عبر الجهد وحده دون تيار مستمر في البوابة. ستكتشف عازل SiO₂، وفخ جهد 5 V على أردوينو (R_DS(on))، ودارات P-MOS، وأزواج CMOS، والدايود الداخلي، ورافع الجهد Boost، وجسر H.',
+                  'Learn how to switch power with voltage alone and zero steady gate current. You will explore the SiO₂ insulator, the 5 V Arduino R_DS(on) trap, P-MOS switches, CMOS pairs, body diodes, Boost converters, and H-bridges.'
                 )}
               </p>
 
@@ -293,9 +293,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Parcours complet des réseaux linéaires : résistances série & parallèle, KVL, KCL, Millman, pont de Wheatstone, Thévenin & Norton, superposition à 2 sources, circuits mixtes & adaptation, et transitoires RC (τ = R·C).',
-                  'مسار متكامل للشبكات الخطية: المقاومات توالي وتوازي، الحلقات والعقد، ميلمان، جسر ويتستون، ثيفنان ونورتن، التراكب، الدارات المختلطة ومكثفات RC.',
-                  'Complete linear network mastery: series & parallel resistors, KVL, KCL, Millman, Wheatstone bridge, Thévenin & Norton duality, 2-source superposition, mixed power matching, and RC transients (τ = R·C).'
+                  'Les bases indispensables pour calculer et dépanner n’importe quel montage. Avancez étape par étape : résistances en série et en parallèle, lois de Kirchhoff (mailles et nœuds), Millman, Thévenin, Norton, superposition et charge/décharge RC.',
+                  'الأساسيات الضرورية لحساب أي دارة وإصلاح أعطالها. تقدّم خطوة بخطوة عبر المقاومات على التوالي والتوازي، وقانوني كيرشوف (الحلقات والعقد)، وميلمان، وثيفنان، ونورتن، والتراكب، وشحن وتفريغ المكثف RC.',
+                  'Essential foundations for analyzing and troubleshooting any circuit. Progress step by step through series and parallel resistors, Kirchhoff’s laws (KVL & KCL), Millman, Thévenin, Norton, superposition, and RC transients.'
                 )}
               </p>
 
@@ -363,9 +363,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Mécanisme', 'المبدأ', 'Core Principle')}</td>
-                <td className="py-2.5 pe-4">{tr(lang, 'Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر بالقاعدة (V_BE ≈ 0.7V)', 'Continuous Base current I_B (V_BE ≈ 0.7 V)')}</td>
-                <td className="py-2.5 pe-4">{tr(lang, 'Champ électrique sans courant (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد بدون تيار مستمر (I_G ≈ 0)', 'Electric field voltage drive (V_GS > V_th, I_G ≈ 0)')}</td>
-                <td className="py-2.5">{tr(lang, 'Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الطاقة والتيار والاختزال المكافئ', 'Energy/charge conservation & (E_th, R_th) reduction')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر في القاعدة I_B (V_BE ≈ 0.7 V)', 'Steady Base current I_B (V_BE ≈ 0.7 V)')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'Champ électrique sans courant (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)')}</td>
+                <td className="py-2.5">{tr(lang, 'Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Outils labo', 'أدوات المختبر', 'Lab Tools')}</td>

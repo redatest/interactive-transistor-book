@@ -12,8 +12,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'LED', '220R'],
     concept: {
       fr: 'Démontre l’amplification en courant (~200×) : le faible courant traversant vos doigts suffit à illuminer une LED.',
-      ar: 'يثبت تضخيم التيار (~200 مرة): التيار الضئيل عبر الأصابع يضيء الـ LED.',
-      en: 'Demonstrates current amplification (~200×): the tiny current flowing through your fingers is enough to light an LED.',
+      ar: 'يثبت هذا التركيب مبدأ تضخيم التيار (~200 مرة) — فالتيار الضئيل جداً الذي يمرّ عبر أصابعك يكفي لإضاءة الـ LED بوضوح.',
+      en: 'Demonstrates current amplification (~200×) — even the tiny trickle of current flowing through your fingertips is enough to light up an LED.',
     },
     analogyTitle: {
       fr: 'La vanne proportionnelle : un filet de base ouvre le grand débit',
@@ -22,8 +22,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Votre doigt laisse passer quelques microampères dans le tube latéral (Base). Cette faible poussée soulève le clapet du grand tuyau Collecteur–Émetteur et laisse passer 200 fois plus de courant vers la LED.',
-      ar: 'يمرّ عبر أصابعك بضعة ميكروأمبيرات فقط إلى ذراع القاعدة، لكنها ترفع الصمّام الكبير ليسمح بتدفق تيار أضخم بـ 200 مرة نحو المصباح.',
-      en: 'Your finger lets a few microamps into the side pipe (Base). That gentle push lifts the main Collector–Emitter valve, letting 200 times more current flow to the LED.',
+      ar: 'يسمح إصبعك بمرور بضعة ميكروأمبيرات فقط عبر الأنبوب الجانبي (القاعدة). هذه الدفعة الخفيفة ترفع بوابة الأنبوب الرئيسي بين المجمّع والباعث، فتتدفق نحو الـ LED كمية تيار أكبر بـ 200 مرة.',
+      en: 'Your finger lets just a few microamps into the side pipe (Base). That gentle push lifts the main Collector–Emitter valve, letting 200 times more current stream to the LED.',
     },
   },
   {
@@ -37,8 +37,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['2×BC547', '100k', '220R', 'LED'],
     concept: {
       fr: 'Un second BC547 amplifie le courant de l’émetteur du premier : le gain global atteint 200 × 200 = 40 000×.',
-      ar: 'ترانزستور ثانٍ يضرب التضخيم ليصل إلى 40 000 مرة.',
-      en: 'A second BC547 amplifies the emitter current of the first: overall current gain reaches 200 × 200 = 40,000×.',
+      ar: 'يقوم ترانزستور BC547 ثانٍ بتكبير تيار الباعث القادم من الأول؛ ليصل التضخيم الكلي إلى 200 × 200 = 40,000 مرة.',
+      en: 'A second BC547 amplifies the emitter current coming from the first transistor, pushing the overall current gain to 200 × 200 = 40,000×.',
     },
     analogyTitle: {
       fr: 'Deux vannes en cascade : le débit de Q1 pilote l’énorme vanne Q2',
@@ -47,8 +47,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Le petit filet d’eau sortant de l’émetteur E1 entre directement dans la commande B2 du deuxième étage. Même un contact quasi imperceptible sature la LED instantanément.',
-      ar: 'التيار الضعيف الخارج من باعث الترانزستور الأول يغذي قاعدة الترانزستور الثاني مباشرة، فتصبح الدارة حساسة للغاية بمعدل ×40,000.',
-      en: 'The small trickle leaving emitter E1 feeds straight into base B2 of the second stage. Even a barely perceptible touch saturates the LED instantly.',
+      ar: 'يدخل خيط الماء الصغير الخارج من الباعث E1 مباشرةً إلى مدخل التحكّم B2 في المرحلة الثانية. وبهذا، تكفي لمسة لا تكاد تُحسّ لإضاءة الـ LED بكامل شدتها فوراً.',
+      en: 'The small trickle leaving emitter E1 feeds straight into base B2 of the second stage. As a result, even the faintest touch drives the LED to full brightness instantly.',
     },
   },
   {
@@ -62,8 +62,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', '1M', '100k', '220R', 'LED'],
     concept: {
       fr: 'Trois étages en cascade (200³ = 8 000 000) à très haute impédance capables de détecter une main ou l’électricité statique sans contact.',
-      ar: 'ثلاث مراحل تضخيم تلتقط الكهرباء الساكنة واقتراب اليد عن بُعد.',
-      en: 'Three cascaded stages (200³ = 8,000,000) with ultra-high impedance capable of detecting a hand or static electricity without contact.',
+      ar: 'ثلاث مراحل تضخيم متتالية (200³ = 8,000,000) ذات معاوقة دخل عالية جداً، قادرة على استشعار اقتراب اليد أو الكهرباء الساكنة من دون أي تلامس.',
+      en: 'Three cascaded stages (200³ = 8,000,000) create such ultra-high input impedance that the circuit detects a nearby hand or static charge without any physical touch.',
     },
     analogyTitle: {
       fr: 'L’amplificateur hydraulique ×8 000 000 : du souffle à la cascade',
@@ -72,8 +72,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'La moindre charge électrostatique dans l’air fait bouger la minuscule membrane de Q1 (nanoampères), qui commande Q2, qui commande Q3 : la LED réagit à plusieurs centimètres sans aucun contact physique.',
-      ar: 'أضعف شحنة ساكنة على مسافة سنتيمترات تحرّك الترانزستور الأول، فيضخّمها الثاني ثم الثالث حتى تضيء الـ LED بكامل قوتها.',
-      en: 'The slightest electrostatic charge in the air nudges Q1’s sensitive membrane (nanoamps), driving Q2 and then Q3 so the LED reacts from several centimeters away.',
+      ar: 'أضعف شحنة كهربائية ساكنة في الهواء تحرّك الغشاء الدقيق لـ Q1 ببضعة نانوأمبيرات فقط، فيقود Q1 بدوره Q2 ثم Q3؛ فتستجيب الـ LED من مسافة عدة سنتيمترات دون أي تلامس.',
+      en: 'The tiniest electrostatic charge in the air nudges Q1’s delicate membrane with mere nanoamps. Q1 drives Q2, which drives Q3, so the LED reacts from several centimeters away with zero contact.',
     },
   },
   {
@@ -87,8 +87,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', '1M', '100k', '220R', 'Piezo', 'LED'],
     concept: {
       fr: 'Détecte le champ alternatif 50/60 Hz d’un câble secteur encastré à quelques centimètres sans toucher le cuivre.',
-      ar: 'يكشف الكابلات الحاملة للتيار المنزلي 50Hz دون تلامس.',
-      en: 'Detects the 50/60 Hz AC electric field around a hidden mains cable from a few centimeters away without touching bare copper.',
+      ar: 'يكشف المجال الكهربائي المتناوب 50/60 Hz الصادر عن كابل كهربائي مخفي داخل الجدار من بضعة سنتيمترات دون لمس النحاس.',
+      en: 'Detects the 50/60 Hz AC electric field around a hidden wall cable from a few centimeters away, without ever touching live copper.',
     },
     analogyTitle: {
       fr: 'L’antenne capte les vagues 50 Hz et fait vibrer la dernière vanne',
@@ -97,8 +97,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Le champ électromagnétique d’un fil mural agit comme de minuscules vibrations dans l’air captées par la plaque antenne. Les trois étages en cascade transforment cette onde 50 Hz en signal audible et lumineux.',
-      ar: 'المجال الكهربائي المتناوب يرسل نبضات ضئيلة يلتقطها الهوائي، وتضخّمها المراحل الثلاث المتعاقبة لتنبهك لوجود السلك في الجدار.',
-      en: 'A wall cable’s alternating field creates tiny ripples picked up by the antenna pad. Three cascaded stages turn this 50/60 Hz wave into a clear light and audio alert.',
+      ar: 'يتصرف المجال الكهرومغناطيسي لسلك الجدار كاهتزازات دقيقة في الهواء تلتقطها لوحة الهوائي. ثم تحوّل المراحل الثلاث المتتالية هذه الموجة 50 Hz إلى صوت مسموع وإشارة ضوئية واضحة.',
+      en: 'A wall wire’s electromagnetic field acts like tiny ripples in the air picked up by the antenna plate. The three cascaded stages turn that 50 Hz ripple into a clear visual and audible signal.',
     },
   },
   {
@@ -112,8 +112,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', '220k', 'LED Rouge'],
     concept: {
       fr: 'La résistance 220 kΩ limite le courant collecteur à ~2 mA pour protéger la LED tout en mesurant la conductivité de la terre.',
-      ar: 'مقاومة 220k تحد التيار عند ~2mA لقياس رطوبة التربة بأمان.',
-      en: 'The 220 kΩ resistor limits current safely (~2 mA) while sensing soil moisture conductivity between two probes.',
+      ar: 'تحدّ المقاومة 220 kΩ تيار المجمّع عند نحو 2 mA لحماية الـ LED، أثناء قياس مدى توصيل التربة للكهرباء بين المجسّين.',
+      en: 'The 220 kΩ resistor limits collector current to ~2 mA to keep the LED safe while sensing soil conductivity between two probes.',
     },
     analogyTitle: {
       fr: 'La terre agit comme une éponge conductrice dans la commande de vanne',
@@ -122,8 +122,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Plus la terre contient d’eau et de sels minéraux, plus le passage entre les deux sondes s’élargit : la base reçoit son micro-courant (limité par 220 kΩ) et allume le témoin d’humidité.',
-      ar: 'كلما زادت رطوبة التربة وأملاحها انخفضت مقاومتها، فيمرّ تيار صغير نحو القاعدة وتضيء الـ LED؛ وعند الجفاف ينغلق الصمّام.',
-      en: 'The wetter and more mineral-rich the soil, the easier current flows between the two probes into the base (safely capped by 220 kΩ), lighting the moisture indicator LED.',
+      ar: 'كلما احتوت التربة على ماء وأملاح معدنية أكثر، اتّسع الممر بين المجسّين. عندها تتلقى القاعدة تيارها الصغير (المحدود بمقاومة 220 kΩ) فتضيء لمبة الرطوبة.',
+      en: 'The more water and dissolved minerals the soil holds, the wider the path between both probes opens. The base receives its gentle trickle (capped by 220 kΩ) and lights the moisture LED.',
     },
   },
   {
@@ -137,8 +137,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['9V', '1k', 'LED'],
     concept: {
       fr: 'Identifie si un transistor inconnu est NPN ou PNP et vérifie son gain en inversant la polarité de la pile 9 V.',
-      ar: 'يميز بين NPN و PNP ويكشف الأعطال بعكس البطارية.',
-      en: 'Identifies whether an unknown transistor is NPN or PNP and checks for shorts or opens by reversing the 9 V battery.',
+      ar: 'يحدّد ما إذا كان الترانزستور المجهول من نوع NPN أو PNP، ويتحقّق من كفاءته ببساطة عن طريق عكس قطبية بطارية 9 V.',
+      en: 'Determines whether an unknown transistor is NPN or PNP and checks its switching gain simply by flipping the 9 V battery polarity.',
     },
     analogyTitle: {
       fr: 'Clapet anti-retour unidirectionnel : NPN descend, PNP monte',
@@ -147,8 +147,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Un transistor se comporte comme un clapet monté dans un seul sens. Si vous branchez la pompe (pile 9 V) à l’envers, la pression plaque le clapet sur son siège et rien ne passe.',
-      ar: 'يعمل الترانزستور كصمّام عدم رجوع: لا يتدفق التيار إلا عندما يوافق اتجاه البطارية نوع الترانزستور (NPN أو PNP).',
-      en: 'A transistor behaves like a one-way check valve. If the 9 V battery is connected backwards for that transistor type, pressure seals the valve shut.',
+      ar: 'يتصرف الترانزستور كصمّام عدم رجوع يعمل في اتجاه واحد فقط. فإذا وصلت البطارية 9 V بالاتجاه المعاكس، يضغط الجهد على الصمّام ليُغلق تماماً ولا يمر أي تيار.',
+      en: 'A transistor acts like a one-way check valve. If you connect the pump (9 V battery) backwards, pressure presses the flap firmly onto its seat and nothing gets through.',
     },
   },
   {
@@ -162,8 +162,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'BC557', '2×10k', '2×100R', 'LED Rouge', 'LED Verte'],
     concept: {
       fr: 'Utilise la somme des seuils des deux LEDs + jonctions (≈ 5 V > 3 V) pour consommer 0 mA à vide, puis allumer vert sur LOW et rouge sur HIGH.',
-      ar: 'يستهلك صفراً في السكون، ويضيء الأخضر عند LOW والأحمر عند HIGH.',
-      en: 'Uses the combined LED + V_BE drops (≈ 5 V > 3 V) to draw 0 mA at rest, lighting green on LOW and red on HIGH.',
+      ar: 'يستفيد من مجموع عتبات المصباحين والوصلتين (حوالي 5 V > 3 V) كي يستهلك 0 mA في السكون، ثم يضيء الأخضر عند LOW والأحمر عند HIGH.',
+      en: 'Takes advantage of the combined LED + V_BE thresholds (≈ 5 V > 3 V) to draw 0 mA at idle, lighting green on LOW and red on HIGH.',
     },
     analogyTitle: {
       fr: 'Deux clapets opposés équilibrés par un ressort central de 5 V',
@@ -172,8 +172,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Sous 3 V, la colonne centrale bloque les deux vannes tant que la pointe reste en l’air (0 mA !). Une pression haute (HIGH) ouvre le NPN rouge ; une aspiration basse (LOW) aspire la base du PNP vert.',
-      ar: 'في وضع الفراغ لا يكفي جهد 3V لفتح الفرعين معاً (استهلاك 0 mA)، أما إشارة HIGH فتفتح NPN الأحمر، وإشارة LOW تفتح PNP الأخضر.',
-      en: 'At 3 V, neither valve opens while floating (0 mA!). A HIGH signal opens the red NPN path; a LOW signal pulls the green PNP base down.',
+      ar: 'تحت جهد 3 V، يُبقي العمود الأوسط كلا الصمّامين مغلقين ما دام طرف الفحص في الهواء (0 mA!). وعند لمس إشارة مرتفعة (HIGH) يُفتح الترانزستور NPN الأحمر، بينما تسحب الإشارة المنخفضة (LOW) قاعدة PNP الأخضر.',
+      en: 'At 3 V, the center column keeps both valves shut while the probe tip floats in air (0 mA!). A HIGH pressure pushes the red NPN open, while a LOW signal pulls the green PNP base down.',
     },
   },
   {
@@ -187,8 +187,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC557', 'BD679', '47u', '2×100k', '10k'],
     concept: {
       fr: 'Maintient le plafonnier 12 V allumé puis l’éteint en douceur après fermeture de la portière pendant la charge lente du condensateur 47 µF.',
-      ar: 'يبقي مصباح السقف 12V مضيئاً ثم يخبو تدريجياً ريثما يشحن مكثف 47µF.',
-      en: 'Keeps the 12 V dome light on and dims it smoothly after the door closes while the 47 µF capacitor slowly charges.',
+      ar: 'يبقي مصباح سقف السيارة 12 V مضيئاً بعد إغلاق الباب ثم يخفض إضاءته بسلاسة ريثما يشحن المكثف 47 µF ببطء.',
+      en: 'Keeps the 12 V dome light glowing after the door closes and then fades it out gently while the 47 µF capacitor slowly recharges.',
     },
     analogyTitle: {
       fr: 'Le réservoir élastique de 47 µF ralentit la fermeture du plafonnier',
@@ -197,8 +197,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Portière ouverte, le réservoir est vide et la lampe brille à 100 %. Dès qu’on ferme la porte, l’eau remplit lentement le réservoir à travers 100 kΩ : tant qu’il se remplit, le BD679 reste conducteur.',
-      ar: 'عند فتح الباب يتفرغ المكثف ويضيء المصباح فوراً. عند الإغلاق يُشحن المكثف ببطء عبر مقاومة 100kΩ، ويبقى المصباح مضيئاً حتى يمتلئ.',
-      en: 'With the door open, the tank is empty and the bulb shines at 100%. Closing the door lets current slowly fill the 47 µF tank through 100 kΩ, keeping BD679 on until full.',
+      ar: 'عندما يكون الباب مفتوحاً، يكون الخزّان فارغاً ويضيء المصباح بنسبة 100%. وبمجرد إغلاق الباب، يبدأ الماء بملء الخزّان ببطء عبر مقاومة 100 kΩ؛ وطوال فترة امتلائه يبقى BD679 في حالة توصيل.',
+      en: 'When the door is open, the reservoir is empty and the lamp shines at 100%. Once the door shuts, water slowly fills the reservoir through 100 kΩ — as long as it is filling, BD679 stays turned on.',
     },
   },
   {
@@ -212,8 +212,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', 'BC557', '4M7', '470k', '10k', '4k7'],
     concept: {
       fr: 'Une touche sur ON verrouille la lampe via la résistance de rétroaction 4,7 MΩ ; une touche sur OFF court-circuite la base à la masse.',
-      ar: 'لمسة ON تثبّت الإضاءة عبر 4M7 ولمسة OFF تفرّغ القاعدة.',
-      en: 'Touching ON latches the lamp via the 4.7 MΩ feedback resistor; touching OFF shorts the input base to ground.',
+      ar: 'لمسة على ON تثبّت المصباح مضيئاً عبر مقاومة التغذية الراجعة 4.7 MΩ؛ بينما تقصر لمسة على OFF القاعدة إلى الأرضي لإطفائه.',
+      en: 'Touching ON latches the lamp via the 4.7 MΩ feedback resistor, while touching OFF shorts the input base to ground to turn it off.',
     },
     analogyTitle: {
       fr: 'Le bras d’auto-maintien : la sortie réalimente sa propre commande',
@@ -222,8 +222,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Une brève impulsion sur ON ouvre la chaîne de vannes ; un petit tuyau de retour (4,7 MΩ) renvoie alors un filet d’eau sur la première base pour qu’elle reste verrouillée même après retrait du doigt.',
-      ar: 'لمسة ON تفتح الترانزستورات، ثم ترجع مقاومة 4.7MΩ تياراً ضئيلاً إلى القاعدة الأولى ليبقى المصباح مضاءً بعد رفع إصبعك.',
-      en: 'A brief touch on ON opens the transistor chain; a 4.7 MΩ feedback path sends a trickle back to the first base so it stays latched after you lift your finger.',
+      ar: 'نبضة سريعة على ON تفتح سلسلة الصمّامات؛ عندها يعيد أنبوب راجع صغير (4.7 MΩ) خيطاً من الماء إلى القاعدة الأولى كي تبقى مقفلة على وضع التشغيل حتى بعد رفع إصبعك.',
+      en: 'A brief tap on ON opens the chain of valves. A tiny return pipe (4.7 MΩ) then feeds a trickle back to the first base so it stays latched even after you lift your finger.',
     },
   },
   {
@@ -237,8 +237,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['4×BC547', '3×1N4148', '4×LED', '4×100R', '10k'],
     concept: {
       fr: 'Circuit en escalier à diodes : chaque palier de +0,6 V (0,6 V, 1,2 V, 1,8 V, 2,4 V) débloque une LED supplémentaire selon la conductance de la peau.',
-      ar: 'دارة الدرج: كل عتبة إضافية بمقدار 0.6V تضيء مصباحاً جديداً.',
-      en: 'Diode staircase circuit: each +0.6 V step (0.6 V, 1.2 V, 1.8 V, 2.4 V) turns on an additional LED as skin conductance rises.',
+      ar: 'دارة مدرّجة بالدايودات — كل درجة إضافية قدرها +0.6 V (عند 0.6 V و 1.2 V و 1.8 V و 2.4 V) تفتح لمبة LED جديدة تبعاً لموصلية الجلد.',
+      en: 'A diode staircase circuit — each +0.6 V step (0.6 V, 1.2 V, 1.8 V, 2.4 V) turns on another LED as skin conductance increases.',
     },
     analogyTitle: {
       fr: 'Quatre barrages en escalier de hauteurs croissantes (0,6 V à 2,4 V)',
@@ -247,8 +247,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Les diodes en série sur les bases élèvent chaque seuil d’un cran (+0,6 V). Plus vous serrez les électrodes (ou si la peau est humide), plus le niveau monte et submerge les paliers 1, 2, 3 puis 4.',
-      ar: 'تضيف كل وصلة عتبة 0.6V إضافية. كلما اشتد الضغط أو زادت رطوبة الجلد، ارتفع الجهد ليغمر المصابيح الأربعة بالتدريج.',
-      en: 'Series 1N4148 diodes raise each base threshold by +0.6 V. As you squeeze harder or with moister skin, the voltage climbs over steps 1, 2, 3, and 4.',
+      ar: 'ترفع الدايودات المربوطة على التوالي عتبة كل قاعدة درجةً واحدة (+0.6 V). وكلما ضغطت بقوة أكبر على القطبين (أو كان الجلد رطباً)، ارتفع المستوى وغمر الدرجات 1 ثم 2 ثم 3 ثم 4.',
+      en: 'The series diodes on the bases raise each threshold by one step (+0.6 V). The harder you grip the probes (or the moister your skin), the higher the level climbs across steps 1, 2, 3, and 4.',
     },
   },
   {
@@ -262,8 +262,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['LDR ORP12', 'BC557', 'BC547', '1M', '10k', 'Relais'],
     concept: {
       fr: 'La photorésistance ORP12 bascule un étage amplificateur qui colle un relais dès que la lumière passe sous le seuil crépusculaire.',
-      ar: 'المقاومة الضوئية ORP12 تشغّل المرحّل تلقائياً عند حلول الظلام.',
-      en: 'An ORP12 LDR drives a two-transistor stage that pulls in a relay as soon as ambient light drops below the dusk threshold.',
+      ar: 'تقوم المقاومة الضوئية ORP12 بتحويل مرحلة التكبير لتشغيل مرحّل (Relais) بمجرد هبوط الإضاءة تحت عتبة الغسق.',
+      en: 'The ORP12 photoresistor flips a two-transistor amplifier stage to pull in a relay as soon as ambient light drops below the dusk threshold.',
     },
     analogyTitle: {
       fr: 'Le volet solaire bloque la vanne le jour et la libère la nuit',
@@ -272,8 +272,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'En plein jour, la LDR dérive le courant vers la masse et maintient la base trop basse. Au crépuscule, sa résistance grimpe à des mégohms : la tension monte sur la base et colle le relais de la veilleuse.',
-      ar: 'في النهار تكون مقاومة LDR منخفضة فتسرّب الإشارة بعيداً عن القاعدة؛ وفي الليل ترتفع مقاومتها جداً فتتجه الطاقة لفتح الترانزستور وتشغيل المصباح.',
-      en: 'In daylight, the LDR shunts current to ground and keeps the base low. At dusk, its resistance climbs into megohms, raising base voltage and pulling in the relay.',
+      ar: 'في وضح النهار، تصرف المقاومة الضوئية LDR التيار نحو الأرضي وتُبقي جهد القاعدة منخفضاً. وعند حلول الظلام، تقفز مقاومتها إلى الميغاأوم؛ فيرتفع جهد القاعدة ويُغلق المرحّل لتشغيل المصباح.',
+      en: 'In bright daylight, the LDR drains current to ground and holds the base too low. At dusk, its resistance shoots into the megohms, letting base voltage climb and snap the night-light relay closed.',
     },
   },
   {
@@ -287,8 +287,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', 'LDR ORP12', '22k', '4k7', '330R', 'LED'],
     concept: {
       fr: 'Deux seuils distincts (ON à ≤ 30 %, OFF à ≥ 55 %) grâce à l’émetteur commun couplé, éliminant tout battement à la tombée du jour.',
-      ar: 'عتبتان مختلفتان للتشغيل والإطفاء لمنع ارتعاش الإضاءة عند الغروب.',
-      en: 'Two distinct thresholds (ON at ≤ 30%, OFF at ≥ 55%) via coupled emitter feedback eliminate flicker at dusk.',
+      ar: 'عتبتان مختلفتان (التشغيل عند ≤ 30% والإطفاء عند ≥ 55%) بفضل الباعث المشترك المربوط معاً، ما يمنع أي ارتعاش في الإضاءة عند الغروب.',
+      en: 'Uses two distinct trip points (ON at ≤ 30% and OFF at ≥ 55%) via coupled emitter feedback, completely preventing dusk flicker.',
     },
     analogyTitle: {
       fr: 'Le ressort à déclic : deux points de bascule pour éviter le tremblement',
@@ -297,8 +297,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Une fois que la nuit tombe sous 30 %, le basculement verrouille la lampe. Pour l’éteindre le matin, la lumière doit remonter jusqu’à 55 % : entre les deux, le circuit garde sa mémoire.',
-      ar: 'ينقلب المصباح للعمل تحت 30% ولا ينطفئ إلا إذا تجاوز الضوء 55%؛ هذه الفجوة (الهسترة) تضمن ثبات الحالة بلا وميض.',
-      en: 'Once darkness falls below 30%, the switch snaps ON. At dawn, light must rise to 55% to turn it OFF—between the two, the circuit holds its state.',
+      ar: 'ما إن ينزل الضوء تحت 30% حتى يثبت المصباح في حالة التشغيل. وفي الصباح، يجب أن يرتفع الضوء إلى 55% كي ينطفئ — بين هذين الحدين تحتفظ الدارة بحالتها.',
+      en: 'Once darkness drops below 30%, the switch latches the lamp ON. To turn it off at dawn, light has to climb back to 55% — in between, the circuit holds its state.',
     },
   },
   {
@@ -312,8 +312,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['Micro Électret', '2×BC547', '1N4148', '10u', '100n', '470R'],
     concept: {
       fr: 'Le préampli micro charge rapidement le 10 µF à travers la diode 1N4148 lors d’un claquement, maintenant la LED allumée quelques secondes.',
-      ar: 'تضخّم الإشارة الصوتية وتشحن مكثف 10µF عبر الدايود لإضاءة مؤقتة.',
-      en: 'The mic preamp rapidly charges the 10 µF capacitor through the 1N4148 diode on a clap, holding the LED on for a couple of seconds.',
+      ar: 'يقوم مضخّم الميكروفون بشحن المكثف 10 µF بسرعة عبر الدايود 1N4148 عند التصفيق، فتبقى الـ LED مضيئة لعدة ثوانٍ.',
+      en: 'When you clap, the mic preamp rapidly charges the 10 µF capacitor through the 1N4148 diode, keeping the LED lit for a few seconds.',
     },
     analogyTitle: {
       fr: 'La pompe à clapet anti-retour : un bruit bref remplit le réservoir tampon',
@@ -322,8 +322,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Un claquement de mains ne dure que quelques millisecondes, mais la diode 1N4148 empêche l’eau de refluer hors du condensateur 10 µF, prolongeant l’allumage de la LED.',
-      ar: 'التصفيق نبضة سريعة جداً، لكن الدايود 1N4148 يحجز الشحنة داخل مكثف 10µF فلا تتسرب للخلف وتبقى الـ LED مضيئة لثوانٍ.',
-      en: 'A hand clap lasts only milliseconds, but the 1N4148 diode traps the charge inside the 10 µF capacitor so the LED stays lit much longer.',
+      ar: 'لا يستمر التصفيق سوى بضعة أجزاء من الألف من الثانية، لكن الدايود 1N4148 يمنع الشحنة من الرجوع خارج المكثف 10 µF؛ فيُمدّد زمن إضاءة الـ LED.',
+      en: 'A hand clap lasts only a few milliseconds, yet the 1N4148 diode stops the charge from flowing back out of the 10 µF capacitor, keeping the LED glowing longer.',
     },
   },
   {
@@ -337,8 +337,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['2×BC547', '2×100u', '2×10k', '2×470R', '2×LED'],
     concept: {
       fr: 'Multivibrateur astable à deux transistors croisés par C1 et C2 : quand Q1 sature, C1 bloque Q2 jusqu’à sa décharge, puis les rôles s’inversent.',
-      ar: 'مذبذب متناوب بمكثفين متقاطعين يجعل العينين تتبادلان الوميض.',
-      en: 'Astable multivibrator with cross-coupled C1 and C2: when Q1 saturates, C1 holds Q2 off until it recharges, then the two sides flip.',
+      ar: 'مذبذب غير مستقر بترانزستورين متقاطعين عبر C1 و C2 — عندما يتشبّع Q1، يغلق C1 الترانزستور Q2 حتى يكتمل تفريغه، ثم يتبادلان الأدوار باستمرار.',
+      en: 'An astable multivibrator with two transistors cross-linked by C1 and C2 — when Q1 saturates, C1 holds Q2 off until it discharges, then they swap roles.',
     },
     analogyTitle: {
       fr: 'La balançoire à deux réservoirs croisés : un seul côté verse à la fois',
@@ -347,8 +347,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Dès qu’un transistor devient passant, son collecteur chute à 0,2 V et pousse une impulsion négative via le condensateur vers la base opposée, forçant l’autre LED à s’éteindre le temps du cycle RC.',
-      ar: 'عندما يعمل Q1 يهبط جهد مجمّعه فجأة فينقل المكثف نبضة تغلق Q2، وبعد امتلاء المكثف ينقلب الوضع تلقائياً في حلقة مستمرة.',
-      en: 'As soon as one transistor turns on, its collector drops to 0.2 V and sends a negative pulse through the capacitor to shut off the opposite base until the RC cycle flips back.',
+      ar: 'ما إن يبدأ أحد الترانزستورين بالتوصيل، يهبط جهد مجمّعه إلى 0.2 V ويدفع نبضة سالبة عبر المكثف نحو القاعدة المقابلة؛ فيُجبر الـ LED الأخرى على الانطفاء طوال مدة دورة RC.',
+      en: 'As soon as one transistor turns on, its collector drops to 0.2 V and sends a negative pulse through the capacitor to the opposite base, forcing the other LED off for one RC cycle.',
     },
   },
   {
@@ -362,8 +362,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', '4×22u', '3×39k', '3×1k', '3×LED'],
     concept: {
       fr: 'Anneau impair à 3 étages : une onde de blocage/conduction tourne en boucle continue entre Q1, Q2 et Q3.',
-      ar: 'حلقة فردية من ٣ مراحل تدور فيها حالة التوصيل دون توقف.',
-      en: 'Odd 3-stage ring oscillator: a wave of conduction/cutoff chases endlessly around Q1, Q2, and Q3.',
+      ar: 'حلقة فردية من 3 مراحل — تدور موجة من القطع والتوصيل في حلقة متصلة لا تتوقف بين Q1 و Q2 و Q3.',
+      en: 'An odd 3-stage ring oscillator — a wave of cutoff and conduction chases endlessly in a loop between Q1, Q2, and Q3.',
     },
     analogyTitle: {
       fr: 'Trois écluses en manège circulaire reliées par 3 condensateurs',
@@ -372,8 +372,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Chaque étage passe le témoin à son voisin via un condensateur 22 µF. Comme la boucle comporte un nombre impair d’inverseurs (3), aucun état fixe n’existe : la lumière tourne indéfiniment.',
-      ar: 'ينقل كل ترانزستور التبديل إلى جاره عبر مكثف الربط؛ وبما أن عدد المراحل فردي (٣)، يستحيل الاستقرار وتستمر الحركة الدائرية.',
-      en: 'Each stage hands off the switching pulse to its neighbor via a 22 µF capacitor. Because the loop has an odd number of inverters (3), it can never settle and spins forever.',
+      ar: 'تُمرّر كل مرحلة الدور إلى جارتها عبر مكثف 22 µF. وبما أن الحلقة تحتوي على عدد فردي من العواكس (3)، فلا توجد أي حالة استقرار؛ وهكذا تدور الإضاءة بلا انقطاع.',
+      en: 'Each stage passes the baton to its neighbor through a 22 µF capacitor. Because the ring contains an odd number of inverters (3), no steady state exists — so the light keeps chasing round forever.',
     },
   },
   {
@@ -387,8 +387,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'BC557', '2u2', '100u', '200k pot', 'HP 8Ω'],
     concept: {
       fr: 'Paire complémentaire NPN + PNP à rétroaction directe sur haut-parleur 8 Ω : passe d’un battement sec (Tic-Tac) à une tonalité continue selon R.',
-      ar: 'تغذية راجعة بين NPN و PNP تولّد نقرات أو نغمة متواصلة في السماعة.',
-      en: 'Complementary NPN + PNP feedback oscillator driving an 8 Ω speaker: shifts from sharp clicks (Tick-Tock) to a continuous siren tone via R.',
+      ar: 'زوج متكامل NPN + PNP بتغذية راجعة مباشرة على سماعة 8 Ω — يتحول من نقرات متقطعة (Tic-Tac) إلى نغمة متواصلة حسب قيمة المقاومة R.',
+      en: 'A complementary NPN + PNP pair with direct feedback into an 8 Ω speaker — shifts smoothly from crisp ticks (Tick-Tock) to a steady siren tone as you adjust R.',
     },
     analogyTitle: {
       fr: 'Le bélier acoustique NPN + PNP : les deux vannes s’ouvrent en cascade brutale',
@@ -397,8 +397,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Dès que Q1 (NPN) amorce, il tire la base de Q2 (PNP), qui renvoie aussitôt une poussée positive vers Q1 par C_fb : les deux saturent violemment dans le haut-parleur puis coupent jusqu’à la recharge.',
-      ar: 'ما إن يبدأ NPN بالتوصيل حتى يفتح PNP بقوة، فيرجع تيار التسريع عبر مكثف التغذية الراجعة محدثاً نقرة عالية في سماعة 8Ω.',
-      en: 'As Q1 (NPN) starts conducting, it pulls Q2 (PNP) open, which immediately kicks Q1 harder via C_fb: both slam into saturation across the speaker, then cut off until recharged.',
+      ar: 'بمجرد أن يبدأ Q1 (NPN) بالتوصيل، يسحب قاعدة Q2 (PNP)، فيرسل هذا فوراً دفعة موجبة إلى Q1 عبر C_fb. وهكذا يتشبّع الاثنان بسرعة داخل السماعة ثم ينقطعان حتى يعاد الشحن.',
+      en: 'As soon as Q1 (NPN) starts to conduct, it pulls on Q2’s base (PNP), which immediately pushes a positive pulse back to Q1 through C_fb. Both slam into saturation across the speaker, then switch off until recharged.',
     },
   },
   {
@@ -412,8 +412,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', '1u', '2×10n', '100R', 'LED Rouge'],
     concept: {
       fr: 'Astuce sans bobine : charge 1 µF à ~1 V (Phase A) puis le bascule en série avec la pile 1,5 V (Phase B) pour atteindre 2,5 V > seuil 1,7 V.',
-      ar: 'يرفع الجهد دون ملف: يشحن مكثفاً ثم يجمعه على التوالي مع البطارية ليصل إلى 2.5V.',
-      en: 'Inductor-free voltage doubler: charges 1 µF to ~1 V (Phase A), then stacks it in series with the 1.5 V cell (Phase B) to reach 2.5 V > 1.7 V LED threshold.',
+      ar: 'حيلة ذكية بلا ملف — تشحن المكثف 1 µF إلى حوالي 1 V (المرحلة A) ثم تربطه على التوالي مع البطارية 1.5 V (المرحلة B) ليبلغ الجهد 2.5 V > عتبة 1.7 V.',
+      en: 'A clever coil-free trick — charge a 1 µF capacitor to ~1 V (Phase A), then stack it in series with the 1.5 V battery (Phase B) to reach 2.5 V, safely past the 1.7 V LED threshold.',
     },
     analogyTitle: {
       fr: 'L’ascenseur à seaux d’eau : deux marches de 1,5 V mises bout à bout',
@@ -422,8 +422,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Une pile de 1,5 V seule reste sous le mur de 1,7 V d’une LED rouge. En chargeant un condensateur 1 µF puis en soulevant sa borne négative jusqu’au +1,5 V, la sortie saute à ~2,5 V.',
-      ar: 'بطارية 1.5V وحدها عاجزة عن تخطي حاجز 1.7V للـ LED. بشحن المكثف ثم وضعه فوق جهد البطارية نقفز إلى 2.5V وتضيء الـ LED!',
-      en: 'A 1.5 V cell alone sits below a red LED’s 1.7 V barrier. Charging the 1 µF capacitor and then lifting its negative plate up to +1.5 V boosts the output to ~2.5 V.',
+      ar: 'بطارية 1.5 V وحدها تبقى تحت جدار 1.7 V الذي تحتاجه الـ LED الحمراء. لكن عند شحن المكثف 1 µF ثم رفع طرفه السالب إلى +1.5 V، يقفز الخرج إلى نحو 2.5 V فتضيء الـ LED.',
+      en: 'A single 1.5 V cell stays stuck beneath a red LED’s 1.7 V wall. By charging the 1 µF capacitor and then lifting its negative side up to +1.5 V, the output jumps to ~2.5 V.',
     },
   },
   {
@@ -437,8 +437,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'Bobine 30t+30t air', '10u', '100k', '2×LED Blanche'],
     concept: {
       fr: 'Une simple bobine à air (30+30 spires) génère des trains d’impulsions > 6,4 V depuis une seule pile 1,5 V pour flasher 2 LEDs blanches en série.',
-      ar: 'ملف هوائي بدون فيريت يولّد نبضات >6.4V لتشغيل مصباحين أبيضين من 1.5V.',
-      en: 'A simple air-core coil (30+30 turns) produces bursts above 6.4 V from a single 1.5 V cell to flash two white LEDs in series.',
+      ar: 'يكفي ملف هوائي بسيط (30 + 30 لفة) لتوليد نبضات تتجاوز 6.4 V من بطارية واحدة 1.5 V وتشغيل مصباحَي LED أبيضين على التوالي.',
+      en: 'A simple air-core coil (30 + 30 turns) creates pulses higher than 6.4 V from a single 1.5 V battery to flash two white LEDs in series.',
     },
     analogyTitle: {
       fr: 'Le coup de bélier magnétique : couper net le courant catapulte l’eau à 6,4 V',
@@ -447,8 +447,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Lorsque le BC547 se ferme brutalement, l’énergie stockée dans l’inductance à air refuse de s’arrêter : la tension grimpe à plus de 6,4 V jusqu’à ce qu’elle perce les deux LEDs blanches (ou menace Q1 si la LED est débranchée !).',
-      ar: 'عند إغلاق الترانزستور فجأة ينهار المجال المغناطيسي في الملف الهوائي، فيقفز الجهد فوق 6.4V ليتجاوز عتبة مصباحين أبيضين على التوالي.',
-      en: 'When BC547 abruptly turns off, energy stored in the air coil keeps pushing: voltage spikes past 6.4 V until it breaks through both white LEDs (or endangers Q1 if disconnected!).',
+      ar: 'عندما يُغلق BC547 فجأة، تأبى الطاقة المخزّنة في الملف الهوائي أن تتوقف — فيرتفع الجهد فوق 6.4 V حتى يعبر المصباحين الأبيضين معاً (أو يعرّض Q1 للخطر إذا فُصلت الـ LED!).',
+      en: 'When BC547 suddenly switches off, energy stored in the air-core coil refuses to stop — the voltage shoots past 6.4 V until it pushes through both white LEDs (or threatens Q1 if the LEDs are unplugged!).',
     },
   },
   {
@@ -462,8 +462,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC337', 'Ferrite F29 60t+40t', '2k7', '10n', 'LED 20000mcd'],
     concept: {
       fr: 'Tore ferrite F29 oscillant à 100–500 kHz : exploite même une pile usée jusqu’à 0,85 V en pulsant la LED blanche à 3,5 V.',
-      ar: 'قلب فيريت F29 يتذبذب بتردد عالٍ ويستنزف آخر قطرة من البطارية حتى 0.85V.',
-      en: 'An F29 ferrite toroid oscillating at 100–500 kHz squeezes energy even from a spent 0.85 V cell by pulsing a white LED at 3.5 V.',
+      ar: 'حلقة فيريت F29 تتذبذب بين 100 و 500 kHz — تستفيد حتى من بطارية شبه مستهلكة حتى 0.85 V عن طريق تغذية الـ LED البيضاء بنبضات 3.5 V.',
+      en: 'An F29 ferrite toroid oscillating at 100–500 kHz — it keeps working even down to a nearly dead 0.85 V battery by pulsing the white LED at 3.5 V.',
     },
     analogyTitle: {
       fr: 'Le bélier haute fréquence à tore ferrite F29 : vide la pile jusqu’à 0,85 V',
@@ -472,8 +472,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'À chaque cycle de quelques microsecondes, la ferrite F29 stocke puis projette l’énergie par-dessus la digue de 3,2 V de la LED blanche. Notre œil perçoit l’intensité de crête pour seulement ~28 mA moyens.',
-      ar: 'يخزّن قلب الفيريت الطاقة ثم يضخّها كنبضات تتجاوز حاجز 3.2V للـ LED الأبيض، فتبدو الإضاءة قوية جداً بتيار متوسط قليل.',
-      en: 'Every few microseconds, the F29 toroid stores energy and flings it over the white LED’s 3.2 V barrier. Our eyes perceive peak brightness for just ~28 mA average draw.',
+      ar: 'في كل دورة لا تتعدى بضعة ميكروثوانٍ، يخزّن قلب الفيريت F29 الطاقة ثم يقذفها فوق حاجز 3.2 V للـ LED البيضاء. وتلتقط العين شدة الذروة بينما لا يتجاوز متوسط السحب ~28 mA.',
+      en: 'Every few microseconds, the F29 ferrite core stores energy and flings it over the white LED’s 3.2 V barrier. Your eye sees the bright peak pulses while the circuit averages only ~28 mA.',
     },
   },
   {
@@ -487,8 +487,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'Relais 12V', 'Pot 1k', '100R 5W', '270R', '22u'],
     concept: {
       fr: 'Hystérésis de charge : coupe à 13,7 V vers une charge factice 100 Ω 5 W (3,24 W) et ne reprend qu’à ≤ 12,5 V pour protéger batterie et relais.',
-      ar: 'يفصل الشحن عند 13.7V نحو حِمل 100Ω ويعيده فقط تحت 12.5V.',
-      en: 'Charge hysteresis: diverts at 13.7 V into a 100 Ω 5 W dummy load (3.24 W) and only resumes charging at ≤ 12.5 V to protect battery and relay.',
+      ar: 'شحن بهسترة لحماية البطارية — يفصل الشحن عند 13.7 V نحو حمل بديل 100 Ω / 5 W (يبدّد 3.24 W) ولا يستأنف الشحن إلا عند ≤ 12.5 V.',
+      en: 'Charge hysteresis protects the battery and relay — cuts off charging at 13.7 V into a 100 Ω 5 W dummy load (3.24 W) and waits until ≤ 12.5 V before reconnecting.',
     },
     analogyTitle: {
       fr: 'Le déversoir à deux seuils (13,7 V coupure · 12,5 V reprise)',
@@ -497,8 +497,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Les 28 cellules (18 V) remplissent la batterie jusqu’à 13,7 V. À ce niveau, Q1 colle le relais K1 qui dévie l’excédent dans le radiateur 100 Ω (3,24 W) et attend 12,5 V avant de reconnecter.',
-      ar: 'يشحن اللوح الشمسي (18V) البطارية حتى 13.7V، عندها يفعّل Q1 المرحّل لتحويل الطاقة الفائضة إلى مقاومة 100Ω ولا يعود للشحن إلا عند 12.5V.',
-      en: 'The 28 solar cells (18 V) charge the battery up to 13.7 V. There, Q1 pulls in relay K1 to dump excess power into the 100 Ω heater (3.24 W) and waits until 12.5 V before reconnecting.',
+      ar: 'تملأ الخلايا الـ 28 (18 V) البطارية حتى 13.7 V. عند هذا الحد، يُفعّل Q1 المرحّل K1 ليحوّل الفائض إلى المقاومة الحرارية 100 Ω (3.24 W)، ثم ينتظر هبوط الجهد إلى 12.5 V قبل إعادة الوصل.',
+      en: 'The 28 solar cells (18 V) fill the battery up to 13.7 V. At that point, Q1 pulls in relay K1 to divert excess power into the 100 Ω heater (3.24 W) and waits until 12.5 V to reconnect.',
     },
   },
   {
@@ -512,8 +512,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'BD679', '10k', 'R_sense (22R–120R)', 'LEDs'],
     concept: {
       fr: 'Q1 mesure I × R_sense : dès que la tension atteint 0,62 V, Q1 pince la base de Q2 et verrouille I_LED = 0,62 V / R_sense de 6 V à 15 V.',
-      ar: 'يثبت التيار عند 0.62V / R_sense مهما تغيّر جهد المصدر أو عدد المصابيح.',
-      en: 'Q1 senses I × R_sense: as soon as it reaches 0.62 V, Q1 throttles Q2’s base to lock I_LED = 0.62 V / R_sense across 6 V to 15 V.',
+      ar: 'يراقب Q1 الجهد I × R_sense — بمجرد أن يبلغ 0.62 V، يضغط Q1 على قاعدة Q2 ليثبّت التيار عند I_LED = 0.62 V / R_sense بين 6 V و 15 V.',
+      en: 'Q1 monitors I × R_sense — the instant it reaches 0.62 V, Q1 throttles Q2’s base to lock the LED current at I_LED = 0.62 V / R_sense anywhere from 6 V to 15 V.',
     },
     analogyTitle: {
       fr: 'La soupape autorégulatrice : plus la pression monte, plus Q1 pince Q2',
@@ -522,8 +522,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Peu importe que le château d’eau soit à 6 V ou 15 V ou que vous mettiez 1, 2 ou 3 LEDs en série (tant qu’il reste assez de tension de réserve) : Q1 maintient le débit exactement constant.',
-      ar: 'سواء كان الجهد 6V أو 15V وسواء وصلتَ مصباحاً أو ثلاثة، يقيس Q1 الجهد على مقاومة الاستشعار ويخنق Q2 ليبقى التيار ثابتاً تماماً.',
-      en: 'Whether supply pressure is 6 V or 15 V, or you stack 1, 2, or 3 LEDs in series (given enough voltage headroom), Q1 holds the current steady.',
+      ar: 'سواء كان جهد المصدر 6 V أو 15 V، وسواء ربطتَ 1 أو 2 أو 3 مصابيح LED على التوالي (ما دام هناك فائض جهد كافٍ)، فإن Q1 يحافظ على تدفّق التيار ثابتاً تماماً.',
+      en: 'Whether the supply tank sits at 6 V or 15 V, or whether you place 1, 2, or 3 LEDs in series (provided enough headroom remains), Q1 keeps the current flow steady.',
     },
   },
   {
@@ -537,8 +537,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC557', 'BC338', '100u', '47R', '22k', 'Moteur 3V'],
     concept: {
       fr: 'Module la vitesse par impulsions 3 V à plein couple au lieu de perdre de la tension dans une résistance : évite le blocage au démarrage.',
-      ar: 'يتحكم في السرعة بنبضات كاملة العزم (PWM) فلا يتوقف المحرك عند البطء.',
-      en: 'Controls speed using full-torque 3 V PWM pulses instead of wasting voltage in a series resistor, preventing motor stall at low speeds.',
+      ar: 'يتحكم في السرعة بنبضات 3 V كاملة العزم بدلاً من إضاعة الجهد في مقاومة — وهكذا يتفادى توقّف المحرك عند الانطلاق البطيء.',
+      en: 'Controls motor speed with full-torque 3 V pulses instead of wasting voltage across a resistor, preventing the motor from stalling on startup.',
     },
     analogyTitle: {
       fr: 'Pousser une roue par à-coups francs plutôt que par un filet mou',
@@ -547,8 +547,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Réduire la tension avec une résistance empêche le moteur de vaincre les frottements. Le PWM envoie des coups de poing à plein 3 V dont seule la durée (10–100 %) varie : couple maximal préservé !',
-      ar: 'خفض الجهد بمقاومة عادية يُعجز المحرك عن الدوران تحت الحمل، أما نبضات PWM فتعطيه 3V كاملة في كل نبضة وتغيّر فقط نسبة وقت التشغيل.',
-      en: 'Dropping voltage with a resistor starves the motor of starting torque. PWM delivers full 3 V pulses whose duty cycle (10–100%) varies—keeping full torque!',
+      ar: 'خفض الجهد بمقاومة يمنع المحرك من التغلّب على الاحتكاك. أما نظام PWM فيرسل دفعات كاملة بجهد 3 V، مع تغيير مدة كل نبضة فقط (10–100%) — فيبقى العزم الأعظمي محفوظاً!',
+      en: 'Lowering voltage with a resistor stops the motor from overcoming friction. PWM delivers crisp 3 V punches whose duration alone varies (10–100%), preserving maximum torque!',
     },
   },
   {
@@ -562,8 +562,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'R_L 22k', 'R_B 2M2'],
     concept: {
       fr: 'Ajuste R_B ≈ 2,2 MΩ pour centrer le collecteur à V_C = V_CC / 2 = 2,50 V et amplifier un signal AC sans écrêtage haut ni bas.',
-      ar: 'يضبط R_B عند 2.2MΩ لتثبيت V_C في منتصف التغذية 2.50V ومنع قصّ الموجة.',
-      en: 'Tunes R_B ≈ 2.2 MΩ to center collector voltage at V_C = V_CC / 2 = 2.50 V so an AC waveform amplifies cleanly without clipping.',
+      ar: 'يضبط R_B ≈ 2.2 MΩ لتوسيط جهد المجمّع عند V_C = V_CC / 2 = 2.50 V، بحيث يتكبر الإشارة المتناوبة AC دون أي قصّ من الأعلى أو الأسفل.',
+      en: 'Tunes R_B ≈ 2.2 MΩ to center the collector right at V_C = V_CC / 2 = 2.50 V, letting an AC signal amplify without clipping at the top or bottom.',
     },
     analogyTitle: {
       fr: 'Le pendule centré à mi-hauteur (2,5 V) entre le sol 0 V et le plafond 5 V',
@@ -572,8 +572,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Si le point de repos Q est trop proche du plafond (5 V) ou du plancher (0 V), l’onde sinusoïdale AC s’écrase contre la butée dès que l’amplitude augmente. Centrer à 2,50 V donne l’excursion maximale.',
-      ar: 'إذا اقترب جهد المجمّع من 0V أو 5V تصطدم قمم الموجة بالسقف أو القاع وتتقصّف. ضبطه عند 2.50V يمنح أوسع مدى للتكبير النظيف.',
-      en: 'If the Q-point sits too close to the ceiling (5 V) or floor (0 V), the AC sine wave flattens against the rail. Centering at 2.50 V yields maximum unclipped swing.',
+      ar: 'إذا كانت نقطة السكون Q قريبة جداً من السقف (5 V) أو الأرضي (0 V)، فستصطدم الموجة الجيبية بالحدّ الأقصى وتنقصّ بمجرد ارتفاع اتساعها. أما التوسيط عند 2.50 V فيعطي أوسع مجال ممكن للحركة.',
+      en: 'If the resting Q-point sits too close to the 5 V ceiling or 0 V floor, the AC sine wave flattens against the stop as soon as amplitude grows. Centering at 2.50 V gives maximum headroom.',
     },
   },
   {
@@ -587,8 +587,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['Multimètre analogique x10 / x10k', 'Doigt'],
     concept: {
       fr: 'Méthode complète en 2 étapes : calibre ×10 pour repérer la Base B et le type NPN/PNP, puis calibre ×10k + doigt sur C–B pour identifier Collecteur et Émetteur.',
-      ar: 'طريقة الخطوتين: x10 لاكتشاف القاعدة والنوع، ثم x10k والضغط بالإصبع لتمييز C و E.',
-      en: 'Complete 2-step method: use ×10 ohms to locate the Base and NPN/PNP polarity, then ×10k + finger across C–B to identify Collector and Emitter.',
+      ar: 'طريقة كاملة من خطوتين — تدريج ×10 لتحديد القاعدة B ونوع NPN/PNP، ثم تدريج ×10k مع لمس الإصبع بين C و B للتمييز بين المجمّع والباعث.',
+      en: 'A complete 2-step method — use the ×10 range to find Base B and NPN/PNP type, then switch to ×10k and bridge C–B with a finger to identify Collector and Emitter.',
     },
     analogyTitle: {
       fr: 'Deux clapets dos à dos + commande secrète par fuite du doigt en ×10k',
@@ -597,8 +597,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Attention : sur un multimètre analogique en ohmmètre, le fil NOIR est le (+) de la pile interne ! En ×10, seule la broche Base conduit vers les deux autres (deux diodes). En ×10k, votre doigt entre C et B déclenche le gain β uniquement lorsque la polarité entre C et E est la bonne !',
-      ar: 'تذكّر: في الأفوميتر التناظري السلك الأسود هو (+) البطارية الداخلية! على x10 تكشف القاعدة التي توصل للطرفين، وعلى x10k يفتح إصبعك المسار الحقيقي فقط إذا كان المجمّع والباعث في الاتجاه الصحيح.',
-      en: 'Remember: on an analog multimeter in Ohms mode, the BLACK lead is internal battery (+)! On ×10, only the Base conducts to both other pins. On ×10k, pressing your finger between C and B triggers β gain only when C and E are oriented properly!',
+      ar: 'انتبه — في جهاز الأوميتر التناظري، السلك الأسود هو القطب الموجب (+) للبطارية الداخلية! على تدريج ×10، لا توصل إلا رجل القاعدة مع الطرفين الآخرين (وصلتا دايود). وعلى تدريج ×10k، يشغّل إصبعك بين C و B معامل التكبير β فقط عندما يكون وضع C و E صحيحاً!',
+      en: 'Watch out — on an analog ohmmeter, the BLACK probe is the (+) side of the internal battery! On ×10, only the Base pin conducts to both other legs. On ×10k, your finger between C and B triggers β gain only when C and E have the right polarity!',
     },
   },
   {
@@ -612,8 +612,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['5×BC547', '6×1N4148', 'Pot 100k', '9×10k', '4×100R', '4×LED'],
     concept: {
       fr: 'Montage complet à 5 BC547 : Q1 (suiveur sur pot. 100 kΩ) lit les touch pads via 10 kΩ, puis attaque 4 étages à LEDs (Q2..Q5) séparés chacun par deux diodes 1N4148 en série et des ponts 10 kΩ / 10 kΩ.',
-      ar: 'دارة كاملة بـ 5 ترانزستورات BC547: يقرأ Q1 لوحي اللمس عبر مقاومة 10k ويغذّي مقياس 100k، ثم يقود 4 مراحل إضاءة (Q2..Q5) يفصل بينها دايودان 1N4148 في كل درجة.',
-      en: 'Full 5 × BC547 build: Q1 (emitter follower into a 100 kΩ pot) senses the touch pads via 10 kΩ, then drives 4 LED stages (Q2..Q5) separated by pairs of series 1N4148 diodes and 10 kΩ / 10 kΩ dividers.',
+      ar: 'تركيب متكامل بخمسة BC547 — يقرأ Q1 (تابع باعث مع مقاوم متغير 100 kΩ) لوحي اللمس عبر 10 kΩ، ثم يغذي 4 مراحل LED (من Q2 إلى Q5) يفصل بين كل منها دايودان 1N4148 على التوالي ومقسّمات 10 kΩ / 10 kΩ.',
+      en: 'A full 5 × BC547 circuit — Q1 (an emitter follower feeding a 100 kΩ pot) reads the touch pads through 10 kΩ, then drives 4 LED stages (Q2–Q5) separated by pairs of series 1N4148 diodes and 10 kΩ / 10 kΩ dividers.',
     },
     analogyTitle: {
       fr: 'Suiveur Q1 + pot. 100 kΩ devant 4 écluses séparées par paires de 1N4148',
@@ -622,8 +622,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Q1 isole les électrodes tactiles et règle la pression disponible via le potentiomètre 100 kΩ. Chaque paire de diodes 1N4148 ajoute ~1,3 V de seuil supplémentaire avant la base de Q3, Q4 et Q5 : les 4 LEDs s’allument en cascade.',
-      ar: 'يعزل Q1 حساسية اللمس ويضبط الجهد عبر المقاوم المتغير 100kΩ؛ ثم يضيف كل زوج من دايودات 1N4148 عتبة ~1.3V قبل قاعدة المرحلة التالية فتضيء المصابيح الأربعة بالتتابع.',
-      en: 'Q1 buffers the touch pads and sets the output level through the 100 kΩ sensitivity pot. Each pair of 1N4148 diodes adds ~1.3 V of threshold before Q3, Q4, and Q5, lighting the 4 LEDs in sequence.',
+      ar: 'يعزل Q1 أقطاب اللمس ويضبط الضغط المتاح عبر المقاوم المتغير 100 kΩ. بعد ذلك، يضيف كل زوج من دايودات 1N4148 نحو 1.3 V إلى عتبة التشغيل قبل قواعد Q3 و Q4 و Q5، فتضيء المصابيح الأربعة واحداً تلو الآخر.',
+      en: 'Q1 isolates the touch electrodes and adjusts available pressure with the 100 kΩ potentiometer. Each pair of 1N4148 diodes adds ~1.3 V of threshold before Q3, Q4, and Q5, turning the 4 LEDs on in cascade.',
     },
   },
   {
@@ -637,8 +637,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['BC547', 'BC557', '2×100k', '1k', '10n', 'HP 8Ω', 'Touch Pads'],
     concept: {
       fr: 'Oscillateur complémentaire NPN + PNP sensible jusqu’à 300 kΩ entre deux électrodes : plus la peau est moite ou pressée fort, plus la fréquence sonore dans le haut-parleur 8 Ω augmente.',
-      ar: 'مذبذب تكاملي NPN + PNP يكشف مقاومة الجلد حتى 300kΩ: كلما زاد التعرّق أو الضغط ارتفع تردد الصوت في سماعة 8Ω.',
-      en: 'Complementary NPN + PNP oscillator sensitive up to 300 kΩ across touch pads: moister or tighter skin contact raises the pitch in the 8 Ω speaker.',
+      ar: 'مذبذب متكامل NPN + PNP حساس حتى مقاومة 300 kΩ بين القطبين — كلما كان الجلد أرطب أو الضغط أقوى، ارتفعت حدّة الصوت في سماعة 8 Ω.',
+      en: 'A complementary NPN + PNP oscillator sensitive up to 300 kΩ across the touch pads — the moister or firmer your grip, the higher the pitch in the 8 Ω speaker.',
     },
     analogyTitle: {
       fr: 'Le sifflet acoustique NPN + PNP modulé par la conductivité de la peau',
@@ -647,8 +647,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'La résistance de votre peau dose le filet d’eau qui amorce Q1 (NPN) puis Q2 (PNP). Le condensateur 10 nF renvoie chaque impulsion en boucle : plus la peau conduit, plus les battements s’accélèrent jusqu’à produire un son continu.',
-      ar: 'تتحكم مقاومة الجلد في تدفق القاعدة الذي يفتح Q1 ثم Q2، ويرجِع المكثف 10nF النبضة بسرعة أكبر كلما زادت رطوبة الجلد أو قوة الضغط.',
-      en: 'Your skin resistance meters the trickle triggering Q1 (NPN) and Q2 (PNP). The 10 nF capacitor loops each pulse back—higher skin conductance speeds up the beats into a continuous tone.',
+      ar: 'تحدّد مقاومة جلدك كمية الماء الصغيرة التي تشغّل Q1 (NPN) ثم Q2 (PNP). ويعيد المكثف 10 nF كل نبضة في حلقة؛ فكلما زاد توصيل الجلد تسارعت النبضات حتى تصبح صوتاً متواصلاً.',
+      en: 'Your skin resistance meters the trickle starting Q1 (NPN) and then Q2 (PNP). The 10 nF capacitor feeds each pulse back in a loop — the better your skin conducts, the faster the pulses speed into a continuous tone.',
     },
   },
   {
@@ -662,8 +662,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['3×BC547', '2×1M', '100nF', '10k', '470R', '47k', 'Pot 47k VR1', '2×LED'],
     concept: {
       fr: 'Comparateur à 3 transistors : au repos, TR2 allume L1 TRUE (verte). Dès que la résistance cutanée descend sous le seuil réglé par VR1 (47 kΩ), TR1 bloque TR2 et bascule sur TR3 : L1 TRUE s’éteint et L2 FALSE (rouge) s’allume.',
-      ar: 'مقارِن بـ 3 ترانزستورات: في السكون يضيء المصباح الأخضر TRUE؛ وعند انخفاض مقاومة الجلد دون عتبة المقاوم المتغير VR1 (47k) ينطفئ TRUE ويضيء الأحمر FALSE.',
-      en: '3-transistor comparator: at rest, TR2 lights green L1 TRUE. Once skin resistance drops below the VR1 (47 kΩ) setpoint, TR1 cuts off TR2 and turns on TR3—L1 goes dark and red L2 FALSE lights up.',
+      ar: 'مقارِن بثلاثة ترانزستورات — في حالة السكون يضيء TR2 المصباح الأخضر L1 TRUE. وبمجرد نزول مقاومة الجلد تحت العتبة المضبوطة بالمقاوم المتغير VR1 (47 kΩ)، يقطع TR1 الترانزستور TR2 ويمرّر الدور إلى TR3؛ فينطفئ TRUE ويضيء الأحمر L2 FALSE.',
+      en: 'A 3-transistor comparator — at rest, TR2 lights the green LED L1 TRUE. As soon as skin resistance drops below the threshold set by VR1 (47 kΩ), TR1 shuts off TR2 and activates TR3, switching L1 TRUE off and red L2 FALSE on.',
     },
     analogyTitle: {
       fr: 'L’aiguilleur à ressort calibré VR1 : bascule nette entre TRUE (vert) et FALSE (rouge)',
@@ -672,8 +672,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Tant que le courant de peau reste faible devant la tension du ressort VR1 (47 kΩ), tout le débit passe par le canal vert TRUE. Dès que la peau conduit assez pour vaincre VR1, le levier TR1 coupe la voie verte et dévie l’eau vers la LED rouge FALSE.',
-      ar: 'ما دامت مقاومة الجلد مرتفعة يتجه التدفق عبر مسار TRUE الأخضر. وبمجرد تجاوز عتبة VR1 (47k) يغلق TR1 المسار الأخضر ويحوّل التدفق نحو LED FALSE الأحمر.',
-      en: 'While skin current stays weaker than the VR1 (47 kΩ) spring bias, flow stays in the green TRUE channel. Once skin conductance overcomes VR1, TR1 shuts the green lane and diverts to the red FALSE LED.',
+      ar: 'ما دام تيار الجلد ضعيفاً أمام ضبط النابض VR1 (47 kΩ)، يتجه التدفق كله عبر القناة الخضراء TRUE. وبمجرد أن يوصّل الجلد بما يكفي للتغلّب على VR1، يغلق الذراع TR1 المسار الأخضر ويحوّل الماء نحو الـ LED الحمراء FALSE.',
+      en: 'As long as skin current stays weaker than the VR1 (47 kΩ) spring setting, flow runs down the green TRUE lane. Once the skin conducts enough to overcome VR1, TR1 shuts off the green path and diverts flow into red L2 FALSE.',
     },
   },
   {
@@ -687,8 +687,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     parts: ['4×BC547', '3×10k', '3×100R', '3×LED', 'Touch Pads'],
     concept: {
       fr: 'Version simplifiée à 3 LEDs sans diodes 1N4148 : Q1 sert de suiveur de tension dont la chute en cascade à travers les jonctions V_BE et trois résistances 10 kΩ allume progressivement LED1 (~0,95 V), LED2 (~1,55 V) puis LED3 (~2,15 V).',
-      ar: 'نسخة مبسّطة بـ 3 مصابيح بدون دايودات 1N4148: يعمل Q1 كعازل يتدرج جهده عبر 3 مقاومات 10k لإضاءة المصابيح تباعاً.',
-      en: 'Simplified 3-LED version without 1N4148 diodes: Q1 acts as an emitter follower whose cascaded V_BE drops and three 10 kΩ resistors sequentially light LED1 (~0.95 V), LED2 (~1.55 V), and LED3 (~2.15 V).',
+      ar: 'نسخة مبسّطة بثلاث لمبات LED من دون دايودات 1N4148 — يعمل Q1 كعازل تابع للجهد يوزّع الهبوط المتدرّج عبر وصلات V_BE وثلاث مقاومات 10 kΩ لتضيء LED1 (~0.95 V) ثم LED2 (~1.55 V) ثم LED3 (~2.15 V).',
+      en: 'A simplified 3-LED design with no 1N4148 diodes — Q1 acts as a voltage buffer whose stepped V_BE drops and three 10 kΩ resistors sequentially light LED1 (~0.95 V), LED2 (~1.55 V), and LED3 (~2.15 V).',
     },
     analogyTitle: {
       fr: 'Trois seuils progressifs sans clapets (0,95 V · 1,55 V · 2,15 V)',
@@ -697,8 +697,8 @@ export const CATALOG_CIRCUITS: CatalogCircuit[] = [
     },
     analogyText: {
       fr: 'Contrairement au modèle à 4 LEDs, aucune diode 1N4148 n’est utilisée : le premier étage Q1 soulève le niveau d’entrée et les trois étages suivants Q2, Q3, Q4 s’ouvrent l’un après l’autre à travers les résistances 10 kΩ dès que le contact devient plus conducteur.',
-      ar: 'على عكس نموذج الـ 4 مصابيح، لا تُستخدم دايودات 1N4148 هنا؛ بل ينقل الترانزستور الأول Q1 مستوى الجهد ليفتح Q2 ثم Q3 ثم Q4 بالتدريج عبر مقاومات 10k.',
-      en: 'Unlike the 4-LED model, no 1N4148 diodes are needed: Q1 lifts the input level and stages Q2, Q3, and Q4 open sequentially through the 10 kΩ base resistors as finger conductivity rises.',
+      ar: 'على عكس نموذج المصابيح الأربعة، لا تُستخدم أي دايودات 1N4148 هنا. يرفع الترانزستور الأول Q1 مستوى الدخل، ثم تُفتح المراحل الثلاث التالية Q2 و Q3 و Q4 واحدة تلو الأخرى عبر مقاومات 10 kΩ كلما ازداد توصيل اللمس.',
+      en: 'Unlike the 4-LED version, no 1N4148 diodes are used at all. The first stage Q1 lifts the input level, and the next three stages Q2, Q3, and Q4 open one by one across the 10 kΩ resistors as touch conductivity rises.',
     },
   },
 ];
