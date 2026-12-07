@@ -180,7 +180,7 @@ export const WaterValveAnalogy: React.FC<Props> = ({
             {tr(
               lang,
               `Seuil VR1 (${vr1KOhm.toFixed(1)} kΩ) ↔ R_peau ${(rf / 1000).toFixed(0)} / ${(rTrip / 1000).toFixed(0)} kΩ`,
-              `عتبة VR1 (${vr1KOhm.toFixed(1)} kΩ) ↔ مقاومة الجلد ${(rf / 1000).toFixed(0)} kΩ`,
+              `عتبة VR1 (${vr1KOhm.toFixed(1)} kΩ) ↔ مقاومة الجلد ${(rf / 1000).toFixed(0)} / ${(rTrip / 1000).toFixed(0)} kΩ`,
               `VR1 threshold (${vr1KOhm.toFixed(1)} kΩ) ↔ R_skin ${(rf / 1000).toFixed(0)} / ${(rTrip / 1000).toFixed(0)} kΩ`
             )}
           </text>

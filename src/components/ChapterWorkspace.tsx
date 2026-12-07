@@ -1071,7 +1071,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
                   <div className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
                     {tr(
                       lang,
-                      'Astuce : ouvrez l’onglet Oscillo pour comparer V_in et V_out, puis augmentez V_in jusqu’à voir la sortie se déformer puis s’écrêter.',
+                      'Astuce : ouvrez l’onglet Oscillo pour comparer V_in et V_out, puis augmentez V_in : la sortie se déforme, puis s’écrête.',
                       'نصيحة: افتح تبويب الراسم لمقارنة V_in و V_out، ثم ارفع V_in حتى ترى الخرج يتشوّه ثم يُقصّ.',
                       'Tip: open the Scope tab to compare V_in and V_out, then raise V_in until the output distorts and then clips.'
                     )}

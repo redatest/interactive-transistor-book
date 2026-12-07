@@ -27,9 +27,9 @@ export const MosfetAnalogyView: React.FC<Props> = ({ params, sim, lang }) => {
           <p className="text-xs text-stone-600 dark:text-stone-300 mt-0.5">
             {tr(
               lang,
-              'Contrairement au BJT qui consomme un petit courant d’eau sur la Base, la Grille pousse contre une membrane en caoutchouc étanche (0 goutte perdue = I_G = 0) !',
+              'Contrairement au BJT, qui consomme un petit débit d’eau sur sa base, la grille pousse contre une membrane en caoutchouc étanche : aucune goutte ne passe (I_G = 0) !',
               'على عكس BJT الذي يستهلك تياراً في القاعدة، تدفع البوابة غشاءً مطاطياً معزولاً دون تسريب قطرة واحدة (I_G = 0)!',
-              'Unlike a BJT valve that consumes steady Base flow, the MOSFET Gate pushes against a sealed rubber diaphragm — zero fluid crosses (I_G = 0)!'
+              'Unlike the BJT, which consumes a small flow of water at its base, the gate pushes against a sealed rubber membrane: not a single drop gets through (I_G = 0)!'
             )}
           </p>
         </div>
