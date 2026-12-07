@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React from 'react';
 import { Lang, tr } from '../types';
 import { getLieDetector2State, getLieDetector5TState, SimParams, SimReadout } from '../utils/physics';
@@ -953,7 +954,7 @@ export const WaterValveAnalogy: React.FC<Props> = ({
     <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5 flex flex-col gap-4">
       <div>
         <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">{analogyTitle}</h4>
-        <p className="text-sm text-stone-600 dark:text-stone-300 mt-1 leading-relaxed">{analogyText}</p>
+        <div className="text-sm text-stone-600 dark:text-stone-300 mt-1 leading-relaxed"><RichText text={analogyText} /></div>
       </div>
 
       <div className="bg-stone-50 dark:bg-stone-950/60 rounded-lg border border-stone-200/80 dark:border-stone-800 p-4" dir="ltr">

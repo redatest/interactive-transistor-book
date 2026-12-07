@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -560,7 +561,7 @@ export const MosfetCatalogLabView: React.FC<Props> = ({
           <div className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
             {tr(lang, 'Principe du montage', 'مبدأ الدارة', 'Circuit Principle')}
           </div>
-          <p className="text-[15px] text-stone-700 dark:text-stone-200 leading-7">{circuit.concept[lang]}</p>
+          <div className="text-[15px] text-stone-700 dark:text-stone-200 leading-7"><RichText text={circuit.concept[lang]} /></div>
         </div>
 
         <div className="lg:col-span-6 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5 flex flex-col gap-4">
