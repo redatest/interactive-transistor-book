@@ -8,7 +8,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Pont KVL simple à 2 résistances',
       ar: 'حلقة توالي KVL بمقاومتين',
-      en: 'KVL 2-Resistor Series Divider',
+      en: 'Simple 2-Resistor KVL Divider',
     },
     category: 'basics',
     transistors: ['KVL', '2R'],
@@ -17,13 +17,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Vérifiez en direct que $U_1 + U_2 = E$, et observez comment se forme le **potentiel intermédiaire** $V_A$.',
       ar: 'تحقّق مباشرةً من أن مجموع الجهود يساوي جهد البطارية (U₁ + U₂ = E)، ولاحظ كيف يتكوّن جهد العقدة الوسطى V_A.',
-      en: 'Verify in real time that U₁ + U₂ = E, and observe how the middle node voltage V_A is formed.',
+      en: 'Check live that $U_1 + U_2 = E$, and watch how the **intermediate potential** $V_A$ forms.',
     },
-    analogyTitle: { fr: 'Deux chutes d’eau en série', ar: 'شلالان متتاليان', en: 'Two Sequential Waterfalls' },
+    analogyTitle: { fr: 'Deux chutes d’eau en série', ar: 'شلالان متتاليان', en: 'Two waterfalls in series' },
     analogyText: {
       fr: 'Additionnées, les deux hauteurs de chute ramènent **exactement** l’eau au niveau $0\\,\\text{m}$.',
       ar: 'عند جمع ارتفاعَي الشلالين، يعود منسوب الماء تماماً إلى مستوى الصفر.',
-      en: 'When added together, the two drop heights bring the water cleanly back down to zero.',
+      en: 'Added together, the two drop heights bring the water **exactly** back to the $0\\,\\text{m}$ level.',
     },
   },
   {
@@ -33,7 +33,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Diviseur de référence sous charge R_L',
       ar: 'مقسّم الجهد المرجعي تحت الحمل R_L',
-      en: 'Loaded Voltage Divider vs Stiff Ref',
+      en: 'Reference Divider Under Load R_L',
     },
     category: 'sensors',
     transistors: ['KVL+KCL', 'R_L'],
@@ -42,13 +42,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Voyez comment la tension $V_{out}$ **s’effondre** dès qu’une charge $R_L$ commence à prélever du courant au nœud A.',
       ar: 'شاهد كيف ينخفض جهد المخرج V_out فور ما يبدأ الحمل R_L بسحب تيار من العقدة الوسطى A.',
-      en: 'Watch the output voltage V_out drop as soon as load R_L starts drawing current from node A.',
+      en: 'See how the voltage $V_{out}$ **collapses** as soon as a load $R_L$ starts drawing current at node A.',
     },
-    analogyTitle: { fr: 'Piquage sur une canalisation', ar: 'تفريع من أنبوب ضيق', en: 'Tapping a Narrow Pipe' },
+    analogyTitle: { fr: 'Piquage sur une canalisation', ar: 'تفريع من أنبوب ضيق', en: 'Tapping into a pipeline' },
     analogyText: {
       fr: 'Plus la charge en aval prélève d’eau, plus le tuyau du haut ($R_1$) freine le débit, et plus la pression baisse.',
       ar: 'كلما سحب الحمل ماءً أكثر، زاد التضييق في الأنبوب العلوي R₁ وهبط الضغط عند التفرّع.',
-      en: 'The more water the downstream load draws, the more the upper pipe (R₁) restricts flow and drops the pressure.',
+      en: 'The more water the downstream load draws, the more the upper pipe ($R_1$) restricts the flow, and the more the pressure drops.',
     },
   },
   {
@@ -58,7 +58,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Chargeur et batterie en opposition (2 sources)',
       ar: 'شاحن وبطارية في حالة تعاكس (مصدران)',
-      en: 'Dual-Source Loop (Charger vs Battery)',
+      en: 'Charger and Battery in Opposition (2 Sources)',
     },
     category: 'power',
     transistors: ['KVL', '2 Sources'],
@@ -67,13 +67,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Comparez deux piles qui **s’entraident** et deux sources qui **s’opposent**, et observez le signe du courant s’inverser.',
       ar: 'قارن بين مصدرين يساعد أحدهما الآخر ومصدرين يتعاكسان، ولاحظ كيف تنعكس إشارة التيار.',
-      en: 'Compare two batteries aiding each other versus opposing each other, and watch the current sign flip.',
+      en: 'Compare two batteries that **help each other** with two sources that **oppose each other**, and watch the sign of the current reverse.',
     },
-    analogyTitle: { fr: 'Duel de deux pompes', ar: 'مواجهة مضختين', en: 'Two Opposing Pumps' },
+    analogyTitle: { fr: 'Duel de deux pompes', ar: 'مواجهة مضختين', en: 'Duel of two pumps' },
     analogyText: {
       fr: 'La pompe la plus forte l’emporte : elle impose le **sens** du courant, et son intensité est proportionnelle à l’écart $\\Delta E$.',
       ar: 'تنتصر المضخة الأقوى ضغطاً؛ فتفرض اتجاه التيار بمقدار يتناسب مع فرق الجهد ΔE.',
-      en: 'The stronger pump wins — it sets the direction of flow in proportion to the difference ΔE.',
+      en: 'The stronger pump wins: it sets the **direction** of the current, whose magnitude is proportional to the difference $\\Delta E$.',
     },
   },
   {
@@ -83,7 +83,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Bus d’alimentation à 3 branches (loi des nœuds)',
       ar: 'ناقل تغذية KCL بثلاثة فروع متوازية',
-      en: '3-Branch Parallel KCL Bus',
+      en: '3-Branch Supply Bus (Node Law)',
     },
     category: 'basics',
     transistors: ['KCL', '3 Branches'],
@@ -92,13 +92,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'La loi des nœuds en pratique : la **somme des 3 courants** de branche redonne toujours le courant total fourni par la pile.',
       ar: 'قانون العقد عملياً — مجموع التيارات في الفروع الثلاثة يساوي دائماً التيار الكلي الخارج من البطارية.',
-      en: 'Kirchhoff’s Current Law in action — the currents in all three branches always add up to the total current leaving the battery.',
+      en: 'The node law in practice: the **sum of the 3 branch currents** always gives back the total current supplied by the battery.',
     },
-    analogyTitle: { fr: 'Collecteur à 3 robinets', ar: 'موزّع ماء بثلاثة صنابير', en: '3-Tap Water Manifold' },
+    analogyTitle: { fr: 'Collecteur à 3 robinets', ar: 'موزّع ماء بثلاثة صنابير', en: 'Manifold with 3 taps' },
     analogyText: {
       fr: 'Fermer un robinet réduit le débit total, mais **ne gêne en rien** les deux autres.',
       ar: 'إغلاق أحد الصنابير يقلّل التدفق الإجمالي، لكنه لا يؤثر إطلاقاً في الصنبورين الآخرين.',
-      en: 'Shutting off one tap lowers the total flow, while leaving the other two branches completely unaffected.',
+      en: 'Closing one tap reduces the total flow, but **does not affect** the other two in any way.',
     },
   },
   {
@@ -108,7 +108,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Calcul de la résistance d’une LED par la loi des mailles',
       ar: 'حساب مقاومة الـ LED بقانون الحلقات',
-      en: 'LED Series KVL Current Limiter',
+      en: 'Computing an LED Resistor with the Loop Law',
     },
     category: 'leds',
     transistors: ['KVL', 'LED'],
@@ -117,13 +117,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Soustrayez le seuil $V_F$ de la tension $E$ de la pile, puis ajustez $R_1$ pour régler précisément le courant $I_{LED}$, sans danger.',
       ar: 'اطرح جهد العتبة V_F من جهد البطارية E، ثم اضبط المقاومة R₁ لتحديد تيار الـ LED بدقة وأمان.',
-      en: 'Subtract the LED threshold V_F from the supply voltage E, then adjust R₁ to set a safe, exact LED current.',
+      en: 'Subtract the threshold $V_F$ from the battery voltage $E$, then adjust $R_1$ to set the current $I_{LED}$ precisely and safely.',
     },
-    analogyTitle: { fr: 'Seuil d’ouverture et régulateur', ar: 'عتبة فتح + محدّد تدفق', en: 'Threshold Weir + Flow Limiter' },
+    analogyTitle: { fr: 'Seuil d’ouverture et régulateur', ar: 'عتبة فتح + محدّد تدفق', en: 'Opening threshold and regulator' },
     analogyText: {
       fr: 'La résistance ne reçoit que le **surplus de tension** au-delà du seuil $V_F$ de la LED.',
       ar: 'لا تتحمّل المقاومة إلا فائض الجهد الذي يتجاوز عتبة تشغيل الـ LED (V_F).',
-      en: 'The resistor only absorbs the leftover voltage above the LED’s forward threshold V_F.',
+      en: 'The resistor receives only the **surplus voltage** beyond the LED’s threshold $V_F$.',
     },
   },
   {
@@ -133,7 +133,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Le piège des LEDs différentes en parallèle',
       ar: 'فخ ربط مصابيح LED مختلفة على التوازي',
-      en: 'Parallel LED Mismatch Trap',
+      en: 'The Trap of Different LEDs in Parallel',
     },
     category: 'leds',
     transistors: ['KVL+KCL', 'Trap'],
@@ -142,13 +142,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Comprenez pourquoi la LED rouge **bloque la tension à $1{,}9\\,\\text{V}$** et empêche complètement la LED bleue de s’allumer.',
       ar: 'اكتشف لماذا يثبّت الـ LED الأحمر الجهد عند 1.9 V ويمنع الـ LED الأزرق من الإضاءة تماماً.',
-      en: 'Discover why the red LED clamps the voltage at 1.9 V and keeps the blue LED completely dark.',
+      en: 'Understand why the red LED **clamps the voltage at $1.9\\,\\text{V}$** and completely prevents the blue LED from lighting.',
     },
-    analogyTitle: { fr: 'Clapet basse pression prioritaire', ar: 'صمّام منخفض العتبة يحتكر التدفق', en: 'Low-Threshold Valve Clamp' },
+    analogyTitle: { fr: 'Clapet basse pression prioritaire', ar: 'صمّام منخفض العتبة يحتكر التدفق', en: 'Priority low-pressure valve' },
     analogyText: {
       fr: 'Le chemin le plus facile s’ouvre en premier et **empêche la pression de monter** jusqu’au seuil du second clapet.',
       ar: 'يفتح المسار الأسهل أولاً ويمنع الضغط من الارتفاع إلى الحد اللازم لفتح الصمّام الثاني.',
-      en: 'The easier path opens first and keeps pressure from ever rising high enough to open the second valve.',
+      en: 'The easiest path opens first and **stops the pressure from rising** to the second valve’s threshold.',
     },
   },
   {
@@ -158,7 +158,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Réseau à 2 mailles et théorème de Millman',
       ar: 'شبكة حلقتين ومبرهنة ميلمان',
-      en: '2-Mesh Millman Dual-Source Node',
+      en: '2-Loop Network and Millman’s Theorem',
     },
     category: 'basics',
     transistors: ['2 Mailles', 'Millman'],
@@ -167,13 +167,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Calculez **en une seule formule** le potentiel du nœud central A, situé entre deux piles et une résistance commune.',
       ar: 'احسب بمعادلة واحدة جهد العقدة الوسطى A المحصورة بين بطاريتين ومقاومة مشتركة.',
-      en: 'Solve the center node voltage V_A in one clean formula between two batteries and a shared resistor.',
+      en: 'Compute **with a single formula** the potential of the central node A, located between two batteries and a common resistor.',
     },
-    analogyTitle: { fr: 'Bassin entre deux rivières', ar: 'حوض وسط بين نهرين', en: 'Basin Between Two Rivers' },
+    analogyTitle: { fr: 'Bassin entre deux rivières', ar: 'حوض وسط بين نهرين', en: 'A basin between two rivers' },
     analogyText: {
       fr: 'Le niveau $V_A$ du bassin se stabilise quand le total de l’eau qui arrive égale **exactement** celui qui repart.',
       ar: 'يستقر منسوب الحوض V_A عندما يتساوى تماماً مجموع الماء الداخل مع الماء الخارج.',
-      en: 'The basin’s water level V_A settles right where total incoming flow balances outgoing flow.',
+      en: 'The basin level $V_A$ settles when the total incoming water **exactly** equals the outgoing water.',
     },
   },
   {
@@ -183,7 +183,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Pont de Wheatstone (mesure différentielle)',
       ar: 'جسر ويتستون للقياس التفاضلي الدقيق',
-      en: 'Wheatstone Sensor Null Bridge',
+      en: 'Wheatstone Bridge (Differential Measurement)',
     },
     category: 'sensors',
     transistors: ['Pont', 'ΔV = 0'],
@@ -192,13 +192,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Réglez le capteur $R_L$ pour **équilibrer** les deux branches et ramener l’écart $\\Delta V_{AB}$ exactement à $0{,}00\\,\\text{V}$.',
       ar: 'اضبط الحساس R_L لموازنة الفرعين وإرجاع فرق الجهد ΔV_AB إلى 0.00 V بدقة.',
-      en: 'Adjust sensor R_L to balance both branches and bring the voltage difference ΔV_AB right down to 0.00 V.',
+      en: 'Adjust the sensor $R_L$ to **balance** the two branches and bring the difference $\\Delta V_{AB}$ exactly to $0.00\\,\\text{V}$.',
     },
-    analogyTitle: { fr: 'Balance hydraulique à fléau', ar: 'ميزان ضغط مزدوج الذراع', en: 'Differential Pressure Scale' },
+    analogyTitle: { fr: 'Balance hydraulique à fléau', ar: 'ميزان ضغط مزدوج الذراع', en: 'Hydraulic beam balance' },
     analogyText: {
       fr: 'Si les deux colonnes montent exactement à la même hauteur, **aucune goutte** ne circule dans le tube qui les relie.',
       ar: 'إذا ارتفع العمودان إلى المستوى نفسه تماماً، فلن تتحرك أي قطرة في الأنبوب الذي يصل بينهما.',
-      en: 'If both water columns stand at the exact same height, not a single drop flows through the connecting tube.',
+      en: 'If both columns rise to exactly the same height, **not a drop** flows through the tube connecting them.',
     },
   },
   {
@@ -208,7 +208,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Testeur de résistance interne r_i de batterie',
       ar: 'فاحص المقاومة الداخلية للبطارية r_i',
-      en: 'Battery Internal Resistance Tester',
+      en: 'Battery Internal Resistance r_i Tester',
     },
     category: 'power',
     transistors: ['KVL', 'r_i'],
@@ -217,13 +217,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Mesurez la chute $V_{bornes} = E - r_i \\cdot I$ pour distinguer une pile neuve d’une pile usée qui **s’effondre en charge**.',
       ar: 'قس هبوط الجهد V_bornes = E − r_i·I لتميّز البطارية الجديدة من البطارية المستهلكة التي ينهار جهدها تحت الحمل.',
-      en: 'Measure the voltage drop V_term = E − r_i·I to tell a fresh battery apart from a worn cell that collapses under load.',
+      en: 'Measure the drop $V_{terminals} = E - r_i \\cdot I$ to tell a new battery from a worn one that **collapses under load**.',
     },
-    analogyTitle: { fr: 'Perte de charge interne', ar: 'فقد ضغط داخل المضخة', en: 'Internal Pump Restriction' },
+    analogyTitle: { fr: 'Perte de charge interne', ar: 'فقد ضغط داخل المضخة', en: 'Internal pressure loss' },
     analogyText: {
       fr: 'Une pile fatiguée affiche encore sa tension **au repos**, mais chute brutalement dès qu’on lui demande du courant.',
       ar: 'البطارية الضعيفة تحتفظ بجهدها في حالة السكون، لكنها تهبط بشدة بمجرد سحب تيار منها.',
-      en: 'A tired battery still looks full at rest, yet its voltage drops sharply the moment you ask it for current.',
+      en: 'A tired battery still shows its voltage **at rest**, but drops sharply as soon as current is demanded from it.',
     },
   },
   {
@@ -233,7 +233,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Banc de diagnostic : circuit ouvert ou court-circuit',
       ar: 'منضدة كشف الأعطال: القطع مقابل القصر',
-      en: 'KVL/KCL Fault Diagnostic Bench',
+      en: 'Diagnostic Bench: Open Circuit or Short Circuit',
     },
     category: 'testers',
     transistors: ['Diag', 'KVL/KCL'],
@@ -242,13 +242,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Repérez les indices d’une panne :\n\n- **fil coupé** : toute la tension $E$ apparaît aux bornes de la coupure ;\n- **court-circuit** : la tension tombe à $0\\,\\text{V}$.',
       ar: 'تعلّم قراءة آثار الأعطال — يظهر جهد البطارية E كاملاً عبر السلك المقطوع، بينما يهبط الجهد إلى 0 V في حالة القصر.',
-      en: 'Learn the clues behind every fault — full supply voltage E appears across an open break, whereas a short circuit collapses the voltage to 0 V.',
+      en: 'Spot the clues of a fault:\n\n- **broken wire**: the full voltage $E$ appears across the break;\n- **short circuit**: the voltage drops to $0\\,\\text{V}$.',
     },
-    analogyTitle: { fr: 'Barrage ou rupture de digue', ar: 'انسداد المسار مقابل القصر', en: 'Blocked Valve vs Bypassed Pipe' },
+    analogyTitle: { fr: 'Barrage ou rupture de digue', ar: 'انسداد المسار مقابل القصر', en: 'Dam or levee breach' },
     analogyText: {
       fr: 'Une coupure arrête le courant, mais **concentre toute la pression** sur l’obstacle.',
       ar: 'القطع يوقف التيار تماماً لكنه يركّز كل الضغط على موضع القطع.',
-      en: 'A break halts the flow completely while concentrating all the pressure right across the gap.',
+      en: 'A break stops the current, but **concentrates all the pressure** on the obstacle.',
     },
   },
   {
@@ -258,7 +258,7 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     titleBi: {
       fr: 'Réducteur de Thévenin (E_th, R_th) en charge',
       ar: 'مختزل ثيفنان (E_th, R_th) مع تغيّر الحمل',
-      en: 'Thévenin Equivalent Reducer (E_th, R_th)',
+      en: 'Thévenin Reducer (E_th, R_th) Under Load',
     },
     category: 'basics',
     transistors: ['Thévenin', 'E_th / R_th'],
@@ -267,13 +267,13 @@ export const KIRCHHOFF_CATALOG: CatalogCircuit[] = [
     concept: {
       fr: 'Passez du réseau complet à son **équivalent de Thévenin** ($E_{th}$, $R_{th}$), et vérifiez que la tension et le courant dans $R_L$ restent identiques.',
       ar: 'بدّل بين الشبكة الكاملة ومكافئ ثيفنان (E_th, R_th)، وتحقّق من أن جهد وتيار الحمل R_L يبقيان متطابقين تماماً.',
-      en: 'Switch between the full network and its Thévenin equivalent (E_th, R_th), and verify that load voltage V_L and current I_L stay identical.',
+      en: 'Switch from the complete network to its **Thévenin equivalent** ($E_{th}$, $R_{th}$), and check that the voltage and current in $R_L$ stay identical.',
     },
-    analogyTitle: { fr: 'Boîte noire équivalente', ar: 'الصندوق الأسود المكافئ', en: 'Equivalent Black Box' },
+    analogyTitle: { fr: 'Boîte noire équivalente', ar: 'الصندوق الأسود المكافئ', en: 'Equivalent black box' },
     analogyText: {
       fr: 'La charge $R_L$ ne voit **aucune différence** entre le circuit complet et le duo simplifié $E_{th} + R_{th}$.',
       ar: 'لا يرى الحمل R_L أي فرق بين الدارة الكاملة والنموذج المبسّط E_th + R_th.',
-      en: 'From the load R_L’s perspective, the full circuit and the simplified E_th + R_th pair behave identically.',
+      en: 'The load $R_L$ sees **no difference** between the complete circuit and the simplified $E_{th} + R_{th}$ pair.',
     },
   },
 ];
