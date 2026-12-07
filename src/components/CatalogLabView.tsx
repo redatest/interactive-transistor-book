@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -1611,9 +1612,9 @@ export const CatalogLabView: React.FC<Props> = ({
           })}
         </div>
 
-        <p className="text-xs text-stone-600 dark:text-stone-300 max-w-2xl">
-          {circuit.concept[lang]}
-        </p>
+        <div className="text-xs text-stone-600 dark:text-stone-300 max-w-2xl">
+          <RichText text={circuit.concept[lang]} />
+        </div>
       </div>
 
       {/* Extra-Wide Full-Width Stage */}

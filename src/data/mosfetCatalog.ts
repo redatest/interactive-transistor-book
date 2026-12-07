@@ -15,13 +15,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '5 V',
     parts: ['2N7000', 'LED', '220 Ω', 'Pads ON/OFF', '1 MΩ (opt.)'],
     concept: {
-      fr: 'Touchez la grille du doigt pour charger sa capacité C_iss : la LED reste allumée sans aucun courant continu (I_G = 0), jusqu’à ce que vous la déchargiez.',
+      fr: 'Touchez la grille du doigt pour charger sa capacité $C_{iss}$ : la LED reste allumée **sans aucun courant continu** ($I_G = 0$), jusqu’à ce que vous la déchargiez.',
       ar: 'بلمسة واحدة، تُشحن البوابة فتبقى الـ LED مضيئة بفضل الشحنة المخزّنة في C_iss، ودون أي تيار مستمر (I_G = 0) حتى تقوم بتفريغها.',
       en: 'Touch the gate to charge its capacitance C_iss — the LED stays latched ON with zero steady gate current (I_G = 0) until you discharge it.',
     },
     analogyTitle: { fr: 'Chambre à membrane étanche', ar: 'حجرة غشاء معزولة تماماً', en: 'Sealed membrane chamber' },
     analogyText: {
-      fr: 'La pression reste piégée derrière la membrane tant que la petite vanne de fuite (1 MΩ) reste fermée.',
+      fr: 'La pression reste **piégée** derrière la membrane tant que la petite vanne de fuite ($1\\,\\text{M}\\Omega$) reste fermée.',
       ar: 'يبقى الضغط محبوساً خلف الغشاء ما دام صمّام التفريغ الصغير (1 MΩ) مغلقاً.',
       en: 'Pressure stays trapped behind the diaphragm as long as the tiny bleed valve (1 MΩ) remains shut.',
     },
@@ -31,7 +31,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 2,
     title: 'IRF540 vs IRLZ44N Logic-Level Test',
     titleBi: {
-      fr: 'Comparateur 5 V : IRF540N vs IRLZ44N Logic-Level',
+      fr: 'Comparateur 5 V : IRF540N contre IRLZ44N Logic-Level',
       ar: 'اختبار بوابة 5V: مقارنة IRF540N مع IRLZ44N',
       en: '5 V Gate Drive Test: IRF540N vs. IRLZ44N',
     },
@@ -40,13 +40,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '12 V (Gate 0–12 V)',
     parts: ['IRF540N', 'IRLZ44N', 'Charge 5 A', 'Capteur °C'],
     concept: {
-      fr: 'Découvrez pourquoi un IRF540N chauffe sous 5 V (sortie Arduino) : son canal reste à moitié fermé. À côté, l’IRLZ44N s’ouvre à fond et reste froid.',
+      fr: 'Découvrez pourquoi un IRF540N chauffe sous $5\\,\\text{V}$ de commande (sortie d’Arduino) : son canal reste **à moitié fermé**. À côté, l’IRLZ44N s’ouvre complètement et reste froid.',
       ar: 'اكتشف لماذا يسخن الترانزستور القياسي IRF540N عند قيادته بجهد 5 V من أردوينو — فقناته تبقى نصف مغلقة. في المقابل، يفتح IRLZ44N قناته بالكامل ويبقى بارداً بمقاومة 22 mΩ.',
       en: 'Discover why a standard IRF540N overheats at 5 V (such as from an Arduino pin) — its channel stays half-closed. Beside it, the logic-level IRLZ44N opens wide and stays cool.',
     },
     analogyTitle: { fr: 'Ouverture complète du canal', ar: 'فتح القناة بالكامل مقابل الفتح الجزئي', en: 'Full vs. throttled channel aperture' },
     analogyText: {
-      fr: 'Un canal entrouvert frotte et chauffe. Un MOSFET Logic-Level ouvre grand le passage dès 4,5 V.',
+      fr: 'Un canal entrouvert « frotte » et chauffe. Un MOSFET Logic-Level ouvre **grand** le passage dès $4{,}5\\,\\text{V}$.',
       ar: 'القناة نصف المفتوحة تسبّب احتكاكاً وتسخن بسرعة. أما الترانزستور المنطقي فيفتح الممر على مصراعيه ابتداءً من 4.5 V.',
       en: 'A half-open channel creates friction and wastes heat. A Logic-Level MOSFET opens the path wide as early as 4.5 V.',
     },
@@ -56,7 +56,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 3,
     title: 'High-Side P-MOS Driver (IRF9540)',
     titleBi: {
-      fr: 'Interrupteur High-Side P-MOS (IRF9540)',
+      fr: 'Interrupteur côté haut à P-MOS (IRF9540)',
       ar: 'مفتاح القطب الموجب High-Side بـ IRF9540',
       en: 'P-MOS High-Side Power Switch (IRF9540)',
     },
@@ -65,13 +65,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '12 V',
     parts: ['IRF9540', '2N7000', '10k Pull-up', 'Lampe 12 V'],
     concept: {
-      fr: 'Coupez le rail positif +12 V proprement : en mettant la grille à 0 V, on obtient V_GS = −12 V et la charge s’allume.',
+      fr: 'Coupez proprement le rail positif $+12\\,\\text{V}$ : en mettant la grille à $0\\,\\text{V}$, on obtient $V_{GS} = -12\\,\\text{V}$ et la charge s’allume.',
       ar: 'تحكّم في الخط الموجب +12 V بسلاسة — عند سحب البوابة إلى 0 V، ينشأ جهد V_GS = −12 V فيمرّ التيار إلى الحمل.',
       en: 'Switch the +12 V supply rail cleanly — pulling the Gate down to 0 V creates V_GS = −12 V and turns the load ON.',
     },
     analogyTitle: { fr: 'Vanne en tête de réservoir', ar: 'صمّام أعلى الخزان', en: 'Top-of-tank supply valve' },
     analogyText: {
-      fr: 'Pour ouvrir cette vanne placée tout en haut, on abaisse sa pression de commande vers 0 V.',
+      fr: 'Pour ouvrir cette vanne placée tout en haut, on **abaisse** sa pression de commande vers $0\\,\\text{V}$.',
       ar: 'لفتح هذا الصمّام الموضوع في الأعلى، نخفض ضغط التحكّم لديه نحو 0 V.',
       en: 'To open this valve at the top of the tank, you lower its control pressure down toward 0 V.',
     },
@@ -81,7 +81,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 4,
     title: 'Zero-Loss Reverse Polarity Protector',
     titleBi: {
-      fr: 'Protection anti-inversion batterie sans perte (P-MOS)',
+      fr: 'Protection contre l’inversion de batterie, sans perte (P-MOS)',
       ar: 'حماية عكس البطارية دون ضياع الجهد (P-MOS)',
       en: 'Zero-Loss P-MOS Reverse Polarity Guard',
     },
@@ -90,13 +90,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '±12 V',
     parts: ['IRF4905', 'Zener 12 V', '100k', 'Charge DC'],
     concept: {
-      fr: 'Remplacez la diode classique (qui fait perdre 0,7 V) par un P-MOS à 20 mΩ : il conduit presque sans perte à l’endroit et bloque tout si la pile est inversée.',
+      fr: 'Remplacez la diode série classique (qui fait perdre $0{,}7\\,\\text{V}$) par un P-MOS de $20\\,\\text{m}\\Omega$ : il conduit presque sans perte dans le bon sens et **bloque tout** si la pile est inversée.',
       ar: 'استبدل الدايود التقليدي (الذي يضيّع 0.7 V) بترانزستور P-MOS مقاومته 20 mΩ فقط — فهو يمرّر التيار بلا خسارة تذكر في الاتجاه الصحيح، ويغلق كل شيء فوراً إذا عُكست البطارية.',
       en: 'Replace a traditional protection diode (which wastes 0.7 V) with a 20 mΩ P-MOSFET — it conducts with virtually zero loss when wired right and blocks everything the instant battery polarity is reversed.',
     },
     analogyTitle: { fr: 'Clapet anti-retour motorisé', ar: 'صمّام عدم رجوع أوتوماتيكي', en: 'Active lossless check valve' },
     analogyText: {
-      fr: 'Dans le bon sens, le passage est grand ouvert. À l’envers, le clapet se ferme hermétiquement.',
+      fr: '- **Dans le bon sens**, le passage est grand ouvert.\n- **À l’envers**, le clapet se ferme hermétiquement.',
       ar: 'في الاتجاه الصحيح، يبقى الممر مفتوحاً على اتساعه؛ أما في الاتجاه المعاكس فينغلق الصمّام بإحكام.',
       en: 'In the forward direction, the passage stays wide open. In reverse, the flap snaps shut tight.',
     },
@@ -106,7 +106,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 5,
     title: 'CMOS Complementary Inverter',
     titleBi: {
-      fr: 'Inverseur CMOS (P-MOS + N-MOS sans courant de repos)',
+      fr: 'Inverseur CMOS (P-MOS + N-MOS, sans courant de repos)',
       ar: 'عاكس CMOS المتكامل (P-MOS + N-MOS)',
       en: 'Complementary CMOS Inverter (Zero Idle Draw)',
     },
@@ -115,13 +115,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '5 V',
     parts: ['BS250', '2N7000', 'Potentiomètre V_in', 'Dead-Time'],
     concept: {
-      fr: 'À la base de toute la logique numérique : un seul transistor conduit à la fois. Le courant ne s’emballe brièvement qu’au passage par le milieu (2,5 V, effet shoot-through).',
+      fr: '**Brique de base de toute la logique numérique** : un seul transistor conduit à la fois. Le courant ne s’emballe brièvement qu’au passage par le milieu ($2{,}5\\,\\text{V}$ : effet *shoot-through*).',
       ar: 'جوهر كل المنطق الرقمي — يعمل ترانزستور واحد فقط في كل لحظة. لا يرتفع التيار عابراً إلا في لحظة العبور بالمنتصف حول 2.5 V (ظاهرة التوصيل المتزامن shoot-through).',
       en: 'The building block of all digital logic — only one transistor conducts at a time. Current spikes briefly only while passing through the 2.5 V midpoint (shoot-through).',
     },
     analogyTitle: { fr: 'Double écluse alternée', ar: 'صمّامان متعاكسان متناوبان', en: 'Alternating push-pull sluice' },
     analogyText: {
-      fr: 'Quand l’écluse du haut remplit la sortie à +5 V, celle du bas ferme la vidange vers 0 V, et inversement.',
+      fr: 'Quand l’écluse du haut remplit la sortie à $+5\\,\\text{V}$, celle du bas ferme la vidange vers $0\\,\\text{V}$ ; et inversement.',
       ar: 'عندما يفتح الصمّام العلوي لرفع الخرج إلى +5 V، يغلق الصمّام السفلي مسار التصريف نحو 0 V، والعكس بالعكس.',
       en: 'When the upper sluice fills the output to +5 V, the lower sluice seals off the drain to 0 V, and vice versa.',
     },
@@ -131,7 +131,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 6,
     title: 'Precision LDR Dusk Switch (2N7000)',
     titleBi: {
-      fr: 'Veilleuse crépusculaire haute impédance à LDR (2N7000)',
+      fr: 'Veilleuse crépusculaire à LDR et haute impédance (2N7000)',
       ar: 'مصباح الغسق العالي المعاوقة (LDR + 2N7000)',
       en: 'High-Impedance LDR Night Switch (2N7000)',
     },
@@ -140,13 +140,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '9 V',
     parts: ['2N7000', 'LDR', '100k', 'LED / Relais'],
     concept: {
-      fr: 'Comme I_G = 0, la grille ne prélève aucun courant sur le capteur de lumière (LDR). Le seuil d’allumage à la tombée du jour reste donc très précis.',
+      fr: 'Comme $I_G = 0$, la grille **ne prélève aucun courant** sur le capteur de lumière (LDR). Le seuil d’allumage à la tombée du jour reste donc très précis.',
       ar: 'بما أن I_G = 0، لا تسحب البوابة أي تيار من مجسّ الضوء (LDR). وهكذا تبقى عتبة التشغيل عند الغسق دقيقة ومستقرة جداً.',
       en: 'Since I_G = 0, the gate draws no current from the light sensor (LDR). As a result, the dusk turn-on threshold stays crisp and accurate.',
     },
     analogyTitle: { fr: 'Capteur sans fuite de pression', ar: 'مستشعر بلا تسرّب ضغط', en: 'Zero-bleed sensor diaphragm' },
     analogyText: {
-      fr: 'La photorésistance règle directement la pression sur la grille sans perdre la moindre goutte de courant.',
+      fr: 'La photorésistance règle directement la pression sur la grille, **sans perdre la moindre goutte** de courant.',
       ar: 'تضبط المقاومة الضوئية الضغط على البوابة مباشرةً دون أن يتسرّب منه أي تيار.',
       en: 'The photoresistor sets pressure directly on the gate without losing even a drop of current.',
     },
@@ -156,7 +156,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 7,
     title: 'Class-D Audio & Motor PWM Stage',
     titleBi: {
-      fr: 'Étage de commutation PWM rapide & Audio Classe D',
+      fr: 'Étage de commutation MLI rapide et audio classe D',
       ar: 'مضخّم نبضات PWM عالي السرعة (R_G & Miller)',
       en: 'Fast PWM Power Driver & Class-D Stage',
     },
@@ -165,13 +165,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '12 V',
     parts: ['IRLZ44N', 'R_G 10 Ω..1 kΩ', 'Moteur / HP', 'Schottky'],
     concept: {
-      fr: 'Comparez R_G = 10 Ω et R_G = 1 kΩ jusqu’à 100 kHz. Vous verrez comment la résistance de grille ralentit la charge C_iss et allonge le plateau de Miller.',
+      fr: 'Comparez $R_G = 10\\,\\Omega$ et $R_G = 1\\,\\text{k}\\Omega$ jusqu’à $100\\,\\text{kHz}$ : vous verrez comment la résistance de grille **ralentit la charge** de $C_{iss}$ et **allonge le plateau Miller**.',
       ar: 'قارن بين R_G = 10 Ω و R_G = 1 kΩ حتى تردد 100 kHz. ستشاهد كيف تُبطئ مقاومة البوابة شحن السعة C_iss وتمدّد هضبة ميلر.',
       en: 'Compare R_G = 10 Ω and R_G = 1 kΩ all the way up to 100 kHz. You will see how gate resistance slows down charging C_iss and stretches the Miller plateau.',
     },
-    analogyTitle: { fr: 'Pompe pulsée haute cadence', ar: 'مضخة نبضية سريعة الاستجابة', en: 'Rapid-fire diaphragm valve' },
+    analogyTitle: { fr: 'Pompe pulsée à haute cadence', ar: 'مضخة نبضية سريعة الاستجابة', en: 'Rapid-fire diaphragm valve' },
     analogyText: {
-      fr: 'Plus le tuyau R_G est large (faible valeur), plus la vanne claque vite et évite de chauffer.',
+      fr: 'Plus le tuyau $R_G$ est large (faible valeur), plus la vanne claque vite, et moins elle chauffe.',
       ar: 'كلما كان الأنبوب R_G أوسع (مقاومة أصغر)، فتح الصمّام وأغلق بسرعة فتقلّ الحرارة الناتجة.',
       en: 'The wider the R_G pipe (lower resistance), the faster the valve snaps shut and the cooler it stays.',
     },
@@ -181,7 +181,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 8,
     title: 'Solenoid & Coil Flyback Protection',
     titleBi: {
-      fr: 'Commande d’électroaimant & Diode de roue libre',
+      fr: 'Commande d’électroaimant et diode de roue libre',
       ar: 'قيادة ملف حثي وحماية الارتداد (Flyback)',
       en: 'Solenoid Coil Driver & Flyback Clamp',
     },
@@ -190,13 +190,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '12 V',
     parts: ['IRF540N', 'Bobine 20 mH', '1N5819', 'R_G 22 Ω'],
     concept: {
-      fr: 'Observez le pic dangereux (> 90 V) quand on coupe une bobine sans diode de roue libre. Dès qu’on la remet, la tension reste bloquée à 12,4 V en sécurité.',
+      fr: 'Observez le **pic dangereux** (plus de $90\\,\\text{V}$) quand on coupe une bobine sans diode de roue libre. Dès qu’on remet la diode, la tension reste limitée à $12{,}4\\,\\text{V}$, en toute sécurité.',
       ar: 'شاهد قفزة الجهد الخطيرة (> 90 V) عند فصل ملف حثّي دون دايود حماية. بمجرد إعادة تركيب الدايود، يبقى الجهد محصوراً بأمان عند 12.4 V.',
       en: 'Watch the dangerous voltage spike (> 90 V) when switching off a coil without a flyback diode. As soon as you put the diode back, the voltage clamps safely at 12.4 V.',
     },
     analogyTitle: { fr: 'Soupape anti-bélier', ar: 'صمّام امتصاص مطرقة الماء', en: 'Water-hammer relief loop' },
     analogyText: {
-      fr: 'Cette boucle de dérivation absorbe doucement l’élan magnétique de la bobine au moment de la coupure.',
+      fr: 'Cette boucle de dérivation absorbe en douceur l’**élan magnétique** de la bobine au moment de la coupure.',
       ar: 'تمتص هذه الحلقة الجانبية الاندفاع المغناطيسي للملف بسلاسة لحظة فصل التيار.',
       en: 'This bypass loop gently absorbs the coil’s magnetic momentum the instant the switch opens.',
     },
@@ -206,7 +206,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 9,
     title: '5V to 15V DC-DC Boost Converter',
     titleBi: {
-      fr: 'Convertisseur Boost 5 V → 15 V à haut rendement',
+      fr: 'Convertisseur boost 5 V → 15 V à haut rendement',
       ar: 'رافع جهد Boost عالي الكفاءة (5V → 15V)',
       en: 'High-Efficiency 5 V → 15 V Boost Converter',
     },
@@ -215,13 +215,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '3–12 V → Boost',
     parts: ['IRLZ44N', 'Bobine 100 µH', '1N5819', '470 µF'],
     concept: {
-      fr: 'Un vrai élévateur de tension : la formule V_out = V_in / (1 − D) permet d’alimenter des LEDs 12 V à partir d’une simple source 3,7 V ou 5 V.',
+      fr: 'Un véritable **élévateur de tension** : la loi $V_{out} = \\dfrac{V_{in}}{1 - D}$ permet d’alimenter des LEDs $12\\,\\text{V}$ à partir d’une simple source de $3{,}7\\,\\text{V}$ ou $5\\,\\text{V}$.',
       ar: 'رافع جهد حقيقي — تتيح لك العلاقة V_out = V_in / (1 − D) تشغيل أحمال 12 V أو 15 V انطلاقاً من مصدر صغير بجهد 3.7 V أو 5 V.',
       en: 'A true step-up converter — the formula V_out = V_in / (1 − D) lets you power 12–15 V LEDs from a simple 3.7 V or 5 V source.',
     },
     analogyTitle: { fr: 'Bélier élévateur de pression', ar: 'مضخة رافعة بالقصور الذاتي', en: 'Momentum step-up ram' },
     analogyText: {
-      fr: 'À chaque coupure rapide de la vanne, la bobine pousse une bouffée de pression plus haut que la pile d’entrée.',
+      fr: 'À chaque coupure rapide de la vanne, la bobine pousse une bouffée de pression **plus haut** que la pile d’entrée.',
       ar: 'مع كل إغلاق سريع للصمّام، يدفع الملف دفعة ضغط تتجاوز مستوى بطارية الدخل نفسها.',
       en: 'On every fast shutoff, the coil kicks a burst of pressure higher than the input supply itself.',
     },
@@ -231,7 +231,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 10,
     title: '4-MOSFET Motor H-Bridge',
     titleBi: {
-      fr: 'Pont en H complet à 4 MOSFETs (Avant / Frein / Arrière)',
+      fr: 'Pont en H complet à 4 MOSFET (avant / frein / arrière)',
       ar: 'جسر H كامل بـ 4 MOSFETs لعكس وفرملة المحرك',
       en: 'Full 4-MOSFET Motor H-Bridge (FWD / Brake / REV)',
     },
@@ -240,13 +240,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '12 V',
     parts: ['2×IRF9540', '2×IRF540', 'Moteur DC 12 V', 'Diodes roue libre'],
     concept: {
-      fr: 'Inversez le sens d’un moteur et activez le freinage magnétique tout en électronique, sans aucun relais mécanique.',
+      fr: 'Inversez le sens de rotation d’un moteur et activez le freinage, **entièrement en électronique**, sans aucun relais mécanique.',
       ar: 'اعكس اتجاه دوران المحرك وفعّل الفرملة المغناطيسية إلكترونياً بالكامل، من دون أي مرحّل ميكانيكي.',
       en: 'Reverse a motor’s direction and engage magnetic braking completely electronically, with no mechanical relays needed.',
     },
     analogyTitle: { fr: 'Aiguillage hydraulique en H', ar: 'تقاطع صمّامات على شكل H', en: '4-valve hydraulic crossroad' },
     analogyText: {
-      fr: 'Changer de diagonale ouverte inverse immédiatement le sens de circulation sur le moteur.',
+      fr: 'Changer de diagonale ouverte **inverse immédiatement** le sens de circulation dans le moteur.',
       ar: 'مجرد تبديل القطر المفتوح يعكس فوراً اتجاه سريان التيار عبر المحرك.',
       en: 'Switching which diagonal is open immediately reverses the flow direction across the motor.',
     },
@@ -256,7 +256,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 11,
     title: 'Precision Constant-Current Electronic Load',
     titleBi: {
-      fr: 'Charge électronique active à courant constant (Shunt 0,1 Ω)',
+      fr: 'Charge électronique active à courant constant (shunt 0,1 Ω)',
       ar: 'حِمل إلكتروني بتيار ثابت بدقة عالية (Shunt 0.1Ω)',
       en: 'Constant-Current MOSFET Electronic Load',
     },
@@ -265,13 +265,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: '5–18 V',
     parts: ['IRFP250N', 'LM358 AOP', 'Shunt 0,1 Ω', 'Radiateur'],
     concept: {
-      fr: 'Impose un courant exact I_D = V_ref / 0,1 Ω même si la tension de la batterie testée varie. Le MOSFET travaille en zone linéaire avec un radiateur.',
+      fr: 'Impose un courant exact $I_D = \\dfrac{V_{ref}}{0{,}1\\,\\Omega}$, même si la tension de la batterie testée varie. Le MOSFET travaille alors en **zone linéaire**, monté sur un radiateur.',
       ar: 'يفرض تياراً دقيقاً يساوي I_D = V_ref / 0.1 Ω حتى لو تغيّر جهد البطارية المختبرة. يعمل الترانزستور هنا في المنطقة الخطية ويحتاج إلى مشتّت حراري.',
       en: 'Locks in an exact current I_D = V_ref / 0.1 Ω even when the test battery voltage changes. Here the MOSFET operates in its linear region and relies on a heatsink.',
     },
     analogyTitle: { fr: 'Régulateur à contre-pression', ar: 'منظّم توازن ضغط تلقائي', en: 'Auto-balancing pressure valve' },
     analogyText: {
-      fr: 'Dès que la pression d’entrée monte, la boucle resserre la vanne pour garder un débit parfaitement constant.',
+      fr: 'Dès que la pression d’entrée monte, la boucle **resserre la vanne** pour garder un débit parfaitement constant.',
       ar: 'ما إن يرتفع ضغط الدخل، تضغط حلقة التغذية الراجعة على الصمّام ليظل التدفق ثابتاً تماماً.',
       en: 'As soon as input pressure rises, the feedback loop pinches the valve tighter to keep flow dead steady.',
     },
@@ -281,7 +281,7 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     page: 12,
     title: 'MOSFET Gate-Latch & Body Diode Tester',
     titleBi: {
-      fr: 'Testeur de MOSFET au multimètre (Verrouillage Grille & Body Diode)',
+      fr: 'Testeur de MOSFET au multimètre (verrouillage de grille et diode interne)',
       ar: 'فاحص الـ MOSFET بالملتميتر (قفل البوابة والدايود الداخلي)',
       en: 'Analog Multimeter MOSFET & Body Diode Tester',
     },
@@ -290,13 +290,13 @@ export const MOSFET_CATALOG: CatalogCircuit[] = [
     supply: 'Pile interne ohmmètre',
     parts: ['Ohmmètre ×10k', 'Pointe NOIRE (+)', 'Pointe ROUGE (−)', 'Test G–D'],
     concept: {
-      fr: 'Chargez la grille G avec la pointe NOIRE (+), puis constatez que Drain et Source restent passants en permanence ! Terminez en vérifiant la diode interne S→D.',
+      fr: '1. Chargez la grille G avec la pointe **NOIRE** ($+$) : le drain et la source restent alors **passants en permanence** !\n2. Terminez en vérifiant la diode interne, de S vers D.\n\n[Note pédagogique : la pointe noire est au $(+)$ sur un multimètre **analogique** en ohmmètre. Sur la plupart des multimètres **numériques** en mode diode, c’est au contraire la pointe rouge qui est au $(+)$.]',
       ar: 'اشحن البوابة G بمجسّ القياس الأسود (+) ثم شاهد كيف يبقى المصرف والمنبع موصلَين باستمرار! واختم الفحص بالتحقّق من الدايود الداخلي بين S و D.',
       en: 'Charge Gate G with the BLACK (+) probe and watch Drain and Source stay latched ON! Finish by checking the internal body diode from S to D.',
     },
-    analogyTitle: { fr: 'Test d’étanchéité de membrane', ar: 'فحص سلامة الغشاء والدايود', en: 'Diaphragm seal & diode check' },
+    analogyTitle: { fr: 'Test d’étanchéité de la membrane', ar: 'فحص سلامة الغشاء والدايود', en: 'Diaphragm seal & diode check' },
     analogyText: {
-      fr: 'Une membrane en bon état garde la vanne ouverte après une touche. Si la grille est percée, toutes les broches se court-circuitent.',
+      fr: '- Une membrane **en bon état** garde la vanne ouverte après une simple touche.\n- Si la grille est **percée**, toutes les broches se retrouvent court-circuitées.',
       ar: 'الغشاء السليم يبقي الصمّام مفتوحاً بعد لمسة خفيفة. أما إذا انثقب عازل البوابة، فستظهر حالة قصر بين جميع الأرجل.',
       en: 'A healthy diaphragm keeps the valve open after a brief touch. If the gate oxide is punctured, every pin shorts together.',
     },

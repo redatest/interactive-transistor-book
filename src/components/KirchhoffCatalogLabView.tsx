@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -129,16 +130,16 @@ export const KirchhoffCatalogLabView: React.FC<Props> = ({
           <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50">
             {circuit.titleBi[lang]}
           </h2>
-          <p className="text-[15px] text-stone-600 dark:text-stone-300 leading-7">
-            {circuit.concept[lang]}
-          </p>
+          <div className="text-[15px] text-stone-600 dark:text-stone-300 leading-7">
+            <RichText text={circuit.concept[lang]} />
+          </div>
 
           <div className="rounded-lg bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50 p-4">
             <div className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
               <Droplets className="w-3.5 h-3.5 shrink-0" />
               <span>{circuit.analogyTitle[lang]}</span>
             </div>
-            <p className="text-sm text-stone-700 dark:text-stone-300 mt-1.5 leading-relaxed">{circuit.analogyText[lang]}</p>
+            <div className="text-sm text-stone-700 dark:text-stone-300 mt-1.5 leading-relaxed"><RichText text={circuit.analogyText[lang]} /></div>
           </div>
 
           <div className="pt-2 border-t border-stone-200 dark:border-stone-800 text-xs">

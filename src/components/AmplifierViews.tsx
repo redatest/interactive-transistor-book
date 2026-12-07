@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Lang, tr } from '../types';
 import { SimParams } from '../utils/physics';
@@ -460,7 +461,7 @@ export const AmplifierAnalogy: React.FC<ViewProps & { analogyTitle: string; anal
   return (
     <div className="rounded-xl border border-stone-200 dark:border-stone-800 p-4 flex flex-col gap-3 bg-white dark:bg-stone-900/60">
       <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">{analogyTitle}</div>
-      <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">{analogyText}</p>
+      <div className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed"><RichText text={analogyText} /></div>
       <svg viewBox="0 0 420 190" className="w-full h-auto" direction="ltr" role="img"
         aria-label={tr(lang, 'Levier dont le rapport des bras représente le gain', 'رافعة نسبة ذراعيها تمثل الكسب', 'Lever whose arm ratio represents the gain')}>
         <line x1="10" y1="150" x2="410" y2="150" stroke="currentColor" opacity="0.25" strokeWidth="2" />

@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useMemo, useState } from 'react';
 import { Play, Search } from 'lucide-react';
 import { CatalogCategory, CatalogCircuit, Lang, tr } from '../types';
@@ -153,9 +154,9 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                   <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
                     {item.titleBi[lang]}
                   </h3>
-                  <p className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-                    {item.concept[lang]}
-                  </p>
+                  <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                    <RichText text={item.concept[lang]} />
+                  </div>
                 </div>
 
                 <div className="pt-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-3">

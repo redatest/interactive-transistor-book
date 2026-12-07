@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
@@ -278,20 +279,20 @@ export const ChapterWorkspace: React.FC<Props> = ({
                 {chapter.title[lang]}
               </h2>
               <p className="text-[15px] text-stone-600 dark:text-stone-300 mt-1.5 leading-relaxed">
-                {chapter.subtitle[lang]}
+                <RichText inline text={chapter.subtitle[lang]} />
               </p>
             </div>
 
             {/* Key Law Box */}
             <div className="rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/20 p-4">
               <div className="text-center font-mono-num text-lg font-semibold text-stone-900 dark:text-amber-200 tracking-tight" dir="ltr">
-                {chapter.formula}
+                <RichText inline text={chapter.formula} />
               </div>
               <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 border-t border-amber-500/20">
                 {chapter.formulaVars.map((v) => (
                   <div key={v.symbol} className="text-xs flex items-baseline justify-between gap-2">
-                    <span className="font-mono-num font-semibold text-amber-800 dark:text-amber-300">{v.symbol}</span>
-                    <span className="text-stone-600 dark:text-stone-300 truncate">{v.meaning[lang]}</span>
+                    <span className="font-mono-num font-semibold text-amber-800 dark:text-amber-300"><RichText inline text={v.symbol} /></span>
+                    <span className="text-stone-600 dark:text-stone-300 truncate"><RichText inline text={v.meaning[lang]} /></span>
                   </div>
                 ))}
               </div>
@@ -300,7 +301,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
             {/* Concise Theory Points */}
             <div className="space-y-3 text-[15px] text-stone-700 dark:text-stone-300 leading-7">
               {chapter.theory.map((t, i) => (
-                <p key={i}>{t[lang]}</p>
+                <RichText key={i} text={t[lang]} />
               ))}
             </div>
 
@@ -335,9 +336,9 @@ export const ChapterWorkspace: React.FC<Props> = ({
                     <div className="font-mono-num text-amber-700 dark:text-amber-400">
                       {ex.pageRef} · {ex.components.join(' · ')}
                     </div>
-                    <p className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
-                      {ex.summary[lang]}
-                    </p>
+                    <div className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
+                      <RichText text={ex.summary[lang]} />
+                    </div>
                   </div>
                 );
               })()}
@@ -358,7 +359,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
             {/* Predict-Observe-Explain Interactive Card */}
             <div className="rounded-xl border border-dashed border-stone-400 dark:border-stone-600 p-4 flex flex-col gap-3 bg-stone-100/50 dark:bg-stone-900/40">
               <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                {tr(lang, 'Prédis puis vérifie :', 'توقّع قبل التجربة:', 'Predict then verify:')} {chapter.prediction.question[lang]}
+                {tr(lang, 'Prédis puis vérifie :', 'توقّع قبل التجربة:', 'Predict then verify:')} <RichText inline text={chapter.prediction.question[lang]} />
               </div>
               <div className="flex flex-col gap-1.5">
                 {chapter.prediction.options.map((opt, idx) => {
@@ -380,7 +381,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
                           : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 hover:border-stone-400 text-stone-800 dark:text-stone-200'
                       }`}
                     >
-                      <span>{opt[lang]}</span>
+                      <span><RichText inline text={opt[lang]} /></span>
                       {isPicked &&
                         (isRight ? (
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -393,15 +394,15 @@ export const ChapterWorkspace: React.FC<Props> = ({
               </div>
               {flapOpen && (
                 <div className="text-xs text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 rounded-lg p-3 border border-stone-200 dark:border-stone-800 leading-relaxed">
-                  {chapter.prediction.explanation[lang]}
+                  <RichText text={chapter.prediction.explanation[lang]} />
                 </div>
               )}
             </div>
 
             {/* Teacher / Book Accuracy Note */}
-            <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-              {chapter.teacherNote[lang]}
-            </p>
+            <div className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+              <RichText text={chapter.teacherNote[lang]} />
+            </div>
           </div>
         )}
 

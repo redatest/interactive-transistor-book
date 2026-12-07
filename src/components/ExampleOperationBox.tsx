@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React from 'react';
 import { BookOpenCheck } from 'lucide-react';
 import { BookExample, Lang, tr } from '../types';
@@ -51,9 +52,9 @@ export const ExampleOperationBox: React.FC<Props> = ({
         </span>
       </div>
 
-      <p className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
-        {example.howItWorks[lang]}
-      </p>
+      <div className="text-sm text-stone-800 dark:text-stone-200 leading-relaxed">
+        <RichText text={example.howItWorks[lang]} />
+      </div>
 
       <div className="flex flex-wrap gap-1.5 pt-1">
         {example.components.map((comp) => (

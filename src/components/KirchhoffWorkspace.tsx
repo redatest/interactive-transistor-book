@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -778,7 +779,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
             <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
               {tr(lang, 'Note Pédagogique Enseignant', 'ملاحظة توجيهية للمعلّم', 'Teacher Guide Note')}
             </div>
-            <p className="text-sm text-stone-800 dark:text-stone-200 mt-1">{chapter.teacherNote[lang]}</p>
+            <div className="text-sm text-stone-800 dark:text-stone-200 mt-1"><RichText text={chapter.teacherNote[lang]} /></div>
           </div>
         </div>
       )}
@@ -795,7 +796,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
               {chapter.title[lang]}
             </h1>
             <p className="text-[15px] text-stone-600 dark:text-stone-300 mt-2 leading-relaxed">
-              {chapter.subtitle[lang]}
+              <RichText inline text={chapter.subtitle[lang]} />
             </p>
 
             {/* Analogy Callout */}
@@ -804,9 +805,9 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                 <Droplets className="w-3.5 h-3.5 shrink-0" />
                 <span>{chapter.analogyTitle[lang]}</span>
               </div>
-              <p className="text-sm text-stone-700 dark:text-stone-300 mt-1.5 leading-relaxed">
-                {chapter.analogyText[lang]}
-              </p>
+              <div className="text-sm text-stone-700 dark:text-stone-300 mt-1.5 leading-relaxed">
+                <RichText text={chapter.analogyText[lang]} />
+              </div>
             </div>
 
             {/* Theory Points */}
@@ -816,7 +817,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                   <span className="font-mono-num text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-1.5">
                     {idx + 1}.
                   </span>
-                  <span>{item[lang]}</span>
+                  <RichText text={item[lang]} className="flex-1" />
                 </li>
               ))}
             </ul>
@@ -824,14 +825,14 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
             {/* Formula Box */}
             <div className="mt-5 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/60 p-3.5">
               <div className="font-mono-num text-sm font-bold text-stone-900 dark:text-stone-100" dir="ltr">
-                {chapter.formula}
+                <RichText inline text={chapter.formula} />
               </div>
               <div className="mt-2.5 grid grid-cols-1 gap-1.5 text-xs">
                 {chapter.formulaVars.map((v) => (
                   <div key={v.symbol} className="flex items-center justify-between gap-2 text-stone-600 dark:text-stone-400">
-                    <span className="font-mono-num font-bold text-emerald-700 dark:text-emerald-400">{v.symbol}</span>
-                    <span className="flex-1">{v.meaning[lang]}</span>
-                    <span className="font-mono-num">{v.unit}</span>
+                    <span className="font-mono-num font-bold text-emerald-700 dark:text-emerald-400"><RichText inline text={v.symbol} /></span>
+                    <span className="flex-1"><RichText inline text={v.meaning[lang]} /></span>
+                    <span className="font-mono-num"><RichText inline text={v.unit} /></span>
                   </div>
                 ))}
               </div>
@@ -863,7 +864,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                       </span>
                       <span className="text-xs font-mono-num text-emerald-700 dark:text-emerald-400">{ex.pageRef}</span>
                     </div>
-                    <p className="text-xs text-stone-600 dark:text-stone-300 mt-1">{ex.summary[lang]}</p>
+                    <div className="text-xs text-stone-600 dark:text-stone-300 mt-1"><RichText text={ex.summary[lang]} /></div>
                   </button>
                 );
               })}
@@ -890,7 +891,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
               <span>{tr(lang, 'Défi Prédiction', 'تحدّي التوقّع', 'Prediction Challenge')}</span>
             </div>
             <p className="text-sm font-medium text-stone-900 dark:text-stone-100 mt-2">
-              {chapter.prediction.question[lang]}
+              <RichText inline text={chapter.prediction.question[lang]} />
             </p>
             <div className="mt-3 flex flex-col gap-2">
               {chapter.prediction.options.map((opt, idx) => {
@@ -914,7 +915,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                     }}
                     className={`w-full text-start p-2.5 rounded-lg border text-xs transition-colors cursor-pointer ${style}`}
                   >
-                    {opt[lang]}
+                    <RichText inline text={opt[lang]} />
                   </button>
                 );
               })}
@@ -922,7 +923,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
             {quizRevealed && (
               <div className="mt-3 p-3 rounded-lg bg-stone-100 dark:bg-stone-800/80 text-xs text-stone-800 dark:text-stone-200 flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>{chapter.prediction.explanation[lang]}</span>
+                <div><RichText text={chapter.prediction.explanation[lang]} /></div>
               </div>
             )}
           </div>

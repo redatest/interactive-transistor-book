@@ -1,3 +1,4 @@
+import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -670,7 +671,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
                 {chapter.title[lang]}
               </h1>
               <p className="text-[15px] text-stone-600 dark:text-stone-300 mt-1.5 leading-relaxed">
-                {chapter.subtitle[lang]}
+                <RichText inline text={chapter.subtitle[lang]} />
               </p>
             </div>
 
@@ -681,7 +682,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
                   {tr(lang, 'Loi fondamentale à retenir', 'القانون الأساسي', 'Key Law to Remember')}
                 </div>
                 <div className="font-mono-num text-base font-bold text-stone-900 dark:text-sky-200 mt-1" dir="ltr">
-                  {chapter.formula}
+                  <RichText inline text={chapter.formula} />
                 </div>
               </div>
 
@@ -690,9 +691,9 @@ export const MosfetWorkspace: React.FC<Props> = ({
                   {chapter.formulaVars.map((v) => (
                     <div key={v.symbol} className="flex items-baseline justify-between gap-2">
                       <span className="font-mono-num font-bold text-sky-700 dark:text-sky-400 shrink-0" dir="ltr">
-                        {v.symbol}
+                        <RichText inline text={v.symbol} />
                       </span>
-                      <span className="text-stone-600 dark:text-stone-300">{v.meaning[lang]}</span>
+                      <span className="text-stone-600 dark:text-stone-300"><RichText inline text={v.meaning[lang]} /></span>
                     </div>
                   ))}
                 </div>
@@ -701,7 +702,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
 
             <div className="text-[15px] text-stone-700 dark:text-stone-200 leading-7 space-y-3">
               {chapter.theory.map((para, idx) => (
-                <p key={idx}>{para[lang]}</p>
+                <RichText key={idx} text={para[lang]} />
               ))}
             </div>
 
@@ -732,9 +733,9 @@ export const MosfetWorkspace: React.FC<Props> = ({
                           {ex.pageRef}
                         </span>
                       </div>
-                      <p className="text-xs text-stone-600 dark:text-stone-300 mt-1">
-                        {ex.summary[lang]}
-                      </p>
+                      <div className="text-xs text-stone-600 dark:text-stone-300 mt-1">
+                        <RichText text={ex.summary[lang]} />
+                      </div>
                     </button>
                   );
                 })}
@@ -760,7 +761,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
                 <span>{tr(lang, 'Prédire · Observer · Expliquer', 'توقّع · لاحظ · فسّر', 'Predict · Observe · Explain')}</span>
               </div>
               <p className="text-sm font-medium text-stone-900 dark:text-stone-100">
-                {chapter.prediction.question[lang]}
+                <RichText inline text={chapter.prediction.question[lang]} />
               </p>
               <div className="flex flex-col gap-1.5">
                 {chapter.prediction.options.map((c, idx) => {
@@ -784,7 +785,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
                           : 'border-stone-200 dark:border-stone-800 opacity-60'
                       }`}
                     >
-                      {c[lang]}
+                      <RichText inline text={c[lang]} />
                     </button>
                   );
                 })}
@@ -792,14 +793,14 @@ export const MosfetWorkspace: React.FC<Props> = ({
               {quizRevealed && (
                 <div className="text-xs text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-950 rounded-lg p-3 border border-stone-200 dark:border-stone-800 flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>{chapter.prediction.explanation[lang]}</span>
+                  <div><RichText text={chapter.prediction.explanation[lang]} /></div>
                 </div>
               )}
             </div>
 
             <div className="rounded-xl border border-amber-400/50 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 text-xs text-stone-700 dark:text-amber-200 flex items-start gap-2">
               <GraduationCap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <span>{chapter.teacherNote[lang]}</span>
+              <div><RichText text={chapter.teacherNote[lang]} /></div>
             </div>
           </section>
         )}
