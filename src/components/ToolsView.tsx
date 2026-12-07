@@ -139,9 +139,9 @@ export const ToolsView: React.FC<Props> = ({ lang }) => {
           <p className="text-xs text-stone-600 dark:text-stone-300 mt-1 leading-relaxed">
             {tr(
               lang,
-              'Astuce du livre : sur un multimètre analogique en ohmmètre, le fil NOIR est le (+) interne ! En calibre ×10, trouvez la Base ; en ×10k, appuyez avec le doigt sur B et C pour voir l’aiguille dévier presque à fond.',
-              'سرّ الكتاب (ص ٢١): في الأفوميتر التناظري يحمل السلك الأسود القطب الموجب (+) الداخلي! على تدريج x10 ابحث عن القاعدة B، وعلى x10k المس القاعدة والمجمّع بإصبعك لتندفع الإبرة.',
-              'Book tip (p. 21): On an analog multimeter set to Ohms, the BLACK lead is internal (+)! On ×10 range, find the Base; on ×10k, press your finger across B and C to see the needle swing nearly full scale.'
+              'Astuce du livre (p. 21) : sur un multimètre analogique en ohmmètre, le fil NOIR est relié au (+) de la pile interne ! En calibre ×10, trouvez la base ; en ×10k, posez un doigt entre B et C : l’aiguille dévie presque à fond.',
+              'نصيحة الكتاب (ص ٢١): في المقياس المتعدّد التماثلي على وضع الأوممتر، يكون السلك الأسود موصولاً بالقطب (+) للبطارية الداخلية! على تدريج ×10 حدّد القاعدة، وعلى ×10k ضع إصبعاً بين B وC: تنحرف الإبرة إلى نهاية التدريج تقريباً.',
+              'Book tip (p. 21): on an analog multimeter in ohmmeter mode, the BLACK lead is connected to the internal battery’s (+)! On the ×10 range, find the base; on ×10k, place a finger between B and C: the needle swings almost to full scale.'
             )}
           </p>
         </div>
@@ -340,7 +340,7 @@ export const ToolsView: React.FC<Props> = ({ lang }) => {
             {tr(
               lang,
               'Décodez les 4 anneaux des résistances du kit du livre (¼ W) ou cliquez sur une valeur classique.',
-              'فكّ رموز ألوان مقاومات حقيبة الكتاب أو اختر إحدى القيم الشهيرة.',
+              'فكّ رموز الحلقات الأربع لمقاومات حقيبة الكتاب (¼ W)، أو اختر إحدى القيم الشائعة.',
               'Decode the 4 color bands of ¼ W kit resistors from the book or click a classic preset value.'
             )}
           </p>

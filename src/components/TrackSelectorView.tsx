@@ -46,9 +46,9 @@ export const TrackSelectorView: React.FC<Props> = ({
         <p className="text-sm sm:text-base text-stone-600 dark:text-stone-300 mt-3 leading-relaxed">
           {tr(
             lang,
-            'Découvrez comment fonctionnent vraiment les circuits électroniques grâce à une platine 3D interactive, des schémas normalisés, des analogies hydrauliques et des outils de mesure en direct.',
+            'Comprenez comment fonctionnent réellement les circuits électroniques grâce à une platine 3D interactive, des schémas normalisés, des analogies hydrauliques et des instruments de mesure en direct.',
             'اكتشف كيف تعمل الدوائر الإلكترونية حقاً عبر لوحة 3D تفاعلية، ومخططات قياسية، وتشبيهات مائية مبسّطة، وأدوات قياس تعمل لحظة بلحظة.',
-            'Discover how electronic circuits really work through an interactive 3D board, standard IEEE schematics, intuitive hydraulic analogies, and live measurement tools.'
+            'Understand how electronic circuits really work through an interactive 3D board, standard schematics, hydraulic analogies and live measurement instruments.'
           )}
         </p>
       </section>
@@ -65,7 +65,7 @@ export const TrackSelectorView: React.FC<Props> = ({
               {tr(lang, 'Comprendre un circuit en le faisant fonctionner.', 'افهم الدارة بتشغيلها وتجربتها بنفسك.', 'Understand a circuit by bringing it to life.')}
             </h2>
             <p className="mt-3 max-w-2xl text-sm sm:text-base leading-relaxed text-slate-200">
-              {tr(lang, 'Modifiez la valeur des composants, voyez le courant circuler en direct et reliez chaque mesure à sa formule. Ici, vous expérimentez pour de vrai au lieu de lire de simples schémas figés.', 'عدّل قيم المكوّنات، وراقب تدفّق التيار مباشرة، واربط كل قراءة بمعادلتها. هنا تجرّب وتتعلّم عملياً بدلاً من الاكتفاء بمخططات جامدة.', 'Adjust component values, watch current flow in real time, and link every reading to its formula. Here you experiment hands-on instead of staring at static diagrams.')}
+              {tr(lang, 'Modifiez la valeur des composants, observez le courant circuler en direct et reliez chaque mesure à sa formule : vous expérimentez au lieu de lire des schémas figés.', 'عدّل قيم المكوّنات، وراقب تدفّق التيار مباشرة، واربط كل قراءة بمعادلتها. هنا تجرّب وتتعلّم عملياً بدلاً من الاكتفاء بمخططات جامدة.', 'Change component values, watch current flow in real time and link every reading to its formula: you experiment instead of reading static diagrams.')}
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <span className="hw-hero-chip"><CircuitBoard className="h-3.5 w-3.5" /> {tr(lang, 'Montages interactifs', 'دارات تفاعلية', 'Interactive circuits')}</span>
@@ -130,9 +130,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Le parcours complet « 1-100 Transistor Circuits » expliqué pas à pas. Maîtrisez le seuil Base-Émetteur (0,6–0,7 V), l’amplification en courant, les paires Darlington, les temporisations RC, les oscillateurs et les sources de courant constant.',
+                  'Le parcours complet « 1-100 Transistor Circuits », expliqué pas à pas : seuil base-émetteur (0,6–0,7 V), amplification en courant, paires Darlington, temporisations RC, oscillateurs et sources de courant constant.',
                   'المنهج الكامل المستوحى من كتاب «1-100 Transistor Circuits» مشروحاً خطوة بخطوة. أتقن عتبة القاعدة والباعث (0.6–0.7 V)، وتكبير التيار، وأزواج دارلنغتون، ومؤقتات RC، والمذبذبات، ومصادر التيار الثابت.',
-                  'Follow the complete “1-100 Transistor Circuits” path step by step. Master the 0.6–0.7 V Base–Emitter turn-on threshold, current gain, Darlington pairs, RC timers, oscillators, and constant-current sinks.'
+                  'The complete “1-100 Transistor Circuits” path, explained step by step: base-emitter threshold (0.6–0.7 V), current amplification, Darlington pairs, RC timers, oscillators and constant-current sources.'
                 )}
               </p>
 
@@ -216,9 +216,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Apprenez à commander la puissance par simple tension, sans courant de grille continu. Vous y découvrirez l’isolant SiO₂, le piège du 5 V sur Arduino (R_DS(on)), les montages P-MOS, les paires CMOS, la diode de corps, le hacheur Boost et le pont en H.',
+                  'Commandez la puissance par une simple tension, sans courant de grille continu : isolant SiO₂, piège du 5 V sur Arduino (R_DS(on)), montages P-MOS, paires CMOS, diode de corps, hacheur Boost et pont en H.',
                   'تعلّم التحكم بالقدرة عبر الجهد وحده دون تيار مستمر في البوابة. ستكتشف عازل SiO₂، وفخ جهد 5 V على أردوينو (R_DS(on))، ودارات P-MOS، وأزواج CMOS، والدايود الداخلي، ورافع الجهد Boost، وجسر H.',
-                  'Learn how to switch power with voltage alone and zero steady gate current. You will explore the SiO₂ insulator, the 5 V Arduino R_DS(on) trap, P-MOS switches, CMOS pairs, body diodes, Boost converters, and H-bridges.'
+                  'Control power with voltage alone, with no steady gate current: SiO₂ insulator, the 5 V Arduino trap (R_DS(on)), P-MOS circuits, CMOS pairs, body diode, Boost converter and H-bridge.'
                 )}
               </p>
 
@@ -293,9 +293,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Les bases indispensables pour calculer et dépanner n’importe quel montage. Avancez étape par étape : résistances en série et en parallèle, lois de Kirchhoff (mailles et nœuds), Millman, Thévenin, Norton, superposition et charge/décharge RC.',
+                  'Les bases indispensables pour calculer et dépanner n’importe quel montage, étape par étape : résistances en série et en parallèle, lois de Kirchhoff (mailles et nœuds), Millman, Thévenin, Norton, superposition et charge/décharge RC.',
                   'الأساسيات الضرورية لحساب أي دارة وإصلاح أعطالها. تقدّم خطوة بخطوة عبر المقاومات على التوالي والتوازي، وقانوني كيرشوف (الحلقات والعقد)، وميلمان، وثيفنان، ونورتن، والتراكب، وشحن وتفريغ المكثف RC.',
-                  'Essential foundations for analyzing and troubleshooting any circuit. Progress step by step through series and parallel resistors, Kirchhoff’s laws (KVL & KCL), Millman, Thévenin, Norton, superposition, and RC transients.'
+                  'The essential foundations for calculating and troubleshooting any circuit, step by step: series and parallel resistors, Kirchhoff’s laws (loops and nodes), Millman, Thévenin, Norton, superposition and RC charge/discharge.'
                 )}
               </p>
 

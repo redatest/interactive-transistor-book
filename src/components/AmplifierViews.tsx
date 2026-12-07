@@ -247,7 +247,7 @@ const GainChain: React.FC<{ amp: AmpResult; lang: Lang }> = ({ amp, lang }) => {
       </div>
       <div className="text-xs text-stone-700 dark:text-stone-300">
         {preamp
-          ? tr(lang, `Gain ≈ 1 + R_F / R_E = ${(1 + amp.rfOhm / amp.reOhm).toFixed(0)} (simulé : ${av.toFixed(1)}). Sortie en phase.`, `الكسب ≈ 1 + R_F / R_E = ${(1 + amp.rfOhm / amp.reOhm).toFixed(0)} (المحاكاة: ${av.toFixed(1)}). الخرج بنفس الطور.`, `Gain ≈ 1 + R_F / R_E = ${(1 + amp.rfOhm / amp.reOhm).toFixed(0)} (simulated: ${av.toFixed(1)}). Output in phase.`)
+          ? tr(lang, `Gain ≈ 1 + R_F / R_E = ${(1 + amp.rfOhm / amp.reOhm).toFixed(0)} (simulé : ${av.toFixed(1)}). Sortie en phase.`, `الكسب ≈ 1 + R_F / R_E = ${(1 + amp.rfOhm / amp.reOhm).toFixed(0)} (المحاكاة: ${av.toFixed(1)}). الخرج على الطور نفسه مع الدخل.`, `Gain ≈ 1 + R_F / R_E = ${(1 + amp.rfOhm / amp.reOhm).toFixed(0)} (simulated: ${av.toFixed(1)}). Output in phase.`)
           : tr(lang, `Gain = ${fmtV(Math.abs(vout))} ÷ ${fmtV(Math.abs(vin))} ≈ ${av.toFixed(1)}. Le signe − veut dire « sortie inversée » : l’entrée monte, la sortie descend.`, `الكسب = ${fmtV(Math.abs(vout))} ÷ ${fmtV(Math.abs(vin))} ≈ ${av.toFixed(1)}. إشارة − تعني «خرج معكوس»: يرتفع الدخل فينخفض الخرج.`, `Gain = ${fmtV(Math.abs(vout))} ÷ ${fmtV(Math.abs(vin))} ≈ ${av.toFixed(1)}. The minus sign means “inverted output”: input up, output down.`)}
       </div>
     </div>

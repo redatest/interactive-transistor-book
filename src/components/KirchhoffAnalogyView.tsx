@@ -222,22 +222,22 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
         {isRc
           ? tr(
               lang,
-              'Le condensateur C se comporte comme un réservoir : son niveau u_C(t) monte d’autant plus vite que la différence de pression (E₁ − u_C) à travers l’orifice R₁ est grande.',
-              'يتصرف المكثف كخزان: كلما زاد فرق الضغط (E₁ − u_C) عبر الأنبوب الضيق R₁ زاد تدفق الشحن، ثم يتباطأ أسياً حتى الامتلاء.',
-              'Capacitor C behaves like a tank: charging flow through valve R₁ slows down exponentially as tank level u_C approaches supply pressure E₁.'
+              'Le condensateur C se comporte comme un réservoir : son niveau u_C(t) monte d’autant plus vite que l’écart de pression (E₁ − u_C) à travers l’orifice R₁ est grand. Le remplissage ralentit donc de façon exponentielle à l’approche de E₁.',
+              'يتصرّف المكثف C كخزّان: يرتفع مستواه u_C(t) أسرع كلما كان فرق الضغط (E₁ − u_C) عبر الفتحة R₁ أكبر. لذلك يتباطأ الملء أُسّياً كلما اقترب من E₁.',
+              'Capacitor C behaves like a tank: its level u_C(t) rises faster the larger the pressure difference (E₁ − u_C) across the orifice R₁. Filling therefore slows down exponentially as it approaches E₁.'
             )
           : isKclFocused
           ? tr(
               lang,
-              'Le diamètre et la vitesse des flux illustrent la loi des nœuds : chaque milliampère qui pénètre dans le raccord en cuivre doit ressortir exactement par les branches connectées.',
-              'يوضح سُمك التدفق قانون العقد: كل ملي أمبير يدخل الوصلة النحاسية يخرج بالكامل عبر الفروع دون أي فقد أو تراكم.',
-              'Stream thickness reflects branch current: every milliamp entering the brass manifold must leave across the outgoing pipes.'
+              'L’épaisseur et la vitesse des flux illustrent la loi des nœuds : chaque milliampère qui entre dans le raccord en laiton ressort exactement par les branches connectées, sans perte ni accumulation.',
+              'يوضّح سُمك التدفق وسرعته قانون العقد: كل ملّي أمبير يدخل الوصلة النحاسية يخرج كاملاً عبر الفروع الموصولة، دون فقد أو تراكم.',
+              'The thickness and speed of the streams illustrate the node law: every milliamp entering the brass fitting leaves exactly through the connected branches, with no loss or accumulation.'
             )
           : tr(
               lang,
-              'La hauteur d’eau représente le potentiel (V). En parcourant la boucle fermée, les chutes U₁ + U₂ ramènent exactement la pression au niveau 0 du bassin de masse.',
-              'يمثل ارتفاع عمود الماء قيمة الجهد الكهربائي (V)، ومجموع الهبوط عبر الشلالات يعيد الضغط إلى مستوى الصفر عند الأرضي.',
-              'Water height represents electric potential (V). Summing every drop around the loop brings pressure back to ground 0 V.'
+              'La hauteur d’eau représente le potentiel (V). Sur la boucle fermée, les chutes U₁ + U₂ ramènent exactement la pression au niveau 0 V du bassin de masse.',
+              'يمثّل ارتفاع الماء الكمون (V). وعلى الحلقة المغلقة، يُعيد الهبوطان U₁ + U₂ الضغط تماماً إلى المستوى 0 V لحوض الأرضي.',
+              'Water height represents the potential (V). Around the closed loop, the drops U₁ + U₂ bring the pressure exactly back to the 0 V level of the ground basin.'
             )}
       </p>
     </div>

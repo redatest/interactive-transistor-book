@@ -98,9 +98,9 @@ export const MosfetToolsView: React.FC<Props> = ({ lang }) => {
           <p className="text-xs text-stone-600 dark:text-stone-300 mt-1 leading-relaxed">
             {tr(
               lang,
-              'Procédure : 1) Repérez la diode de corps entre D et S (~0,55 V). 2) Chargez brièvement la grille G (+), puis revenez sur D–S : si la résistance reste proche de 0 Ω, le MOSFET mémorise bien sa charge !',
-              'الخطوات: 1) ابحث عن الدايود الداخلي بين D و S (~0.55V). 2) المس البوابة G لشحنها ثم عد إلى D–S: بقاء التوصيل يؤكد سلامة العازل والترانزستور!',
-              'Procedure: 1) Find the ~0.55 V body diode across D–S. 2) Briefly tap Gate G (+) then probe D–S again: staying near 0 Ω proves the oxide gate latches!'
+              'Procédure : 1) Repérez la diode de corps entre D et S (≈ 0,55 V). 2) Chargez brièvement la grille G avec la pointe (+), puis mesurez de nouveau D–S : une résistance proche de 0 Ω prouve que la grille garde sa charge et que l’isolant est intact.',
+              'الخطوات: 1) حدّد الدايود الداخلي بين D وS (≈ 0.55 V). 2) اشحن البوابة G لحظةً بالطرف (+)، ثم قِس D–S من جديد: مقاومة قريبة من 0 Ω تثبت أن البوابة تحتفظ بشحنتها وأن العازل سليم.',
+              'Procedure: 1) Find the body diode between D and S (≈ 0.55 V). 2) Briefly charge gate G with the (+) probe, then measure D–S again: a resistance close to 0 Ω proves the gate holds its charge and the insulator is intact.'
             )}
           </p>
         </div>
@@ -246,9 +246,9 @@ export const MosfetToolsView: React.FC<Props> = ({ lang }) => {
           <p className="text-xs text-stone-600 dark:text-stone-300 mt-1 leading-relaxed">
             {tr(
               lang,
-              'Vérifiez immédiatement si votre MOSFET tiendra sans radiateur et si la broche d’un Arduino/ESP32 supporte le pic de charge de grille.',
-              'تحقّق فوراً مما إذا كان الموسفيت يحتاج إلى مشتت حراري أو مقاومة بوابة لحماية منفذ Arduino/ESP32.',
-              'Instantly check whether your MOSFET runs cool without a heatsink and if an Arduino/ESP32 pin safely handles the gate charge spike.'
+              'Vérifiez immédiatement si votre MOSFET peut fonctionner sans radiateur et si la broche d’un Arduino/ESP32 supporte le pic de courant de charge de la grille.',
+              'تحقّق فوراً مما إذا كان الموسفيت يعمل دون مشتّت حراري، وما إذا كان منفذ Arduino/ESP32 يحتمل ذروة تيار شحن البوابة.',
+              'Check instantly whether your MOSFET can run without a heatsink and whether an Arduino/ESP32 pin can handle the gate-charging current spike.'
             )}
           </p>
         </div>

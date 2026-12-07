@@ -69,19 +69,19 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
               ? tr(
                   lang,
                   'Parcourez les montages MOSFET essentiels (N-MOS, P-MOS, CMOS, Boost, Pont en H, charge constante) et lancez directement leur simulation.',
-                  'تصفّح أهم دارات الموسفيت العملية (N-MOS و P-MOS و CMOS و Boost وجسر H) وافتح محاكاتها التفاعلية مباشرة.',
-                  'Browse essential MOSFET circuits (N-MOS, P-MOS, CMOS, Boost, H-Bridge, linear sink) and launch live interactive simulations.'
+                  'تصفّح أهم دارات الموسفيت (N-MOS وP-MOS وCMOS وBoost وجسر H والحِمل بتيار ثابت) وافتح محاكاتها التفاعلية مباشرة.',
+                  'Browse the essential MOSFET circuits (N-MOS, P-MOS, CMOS, Boost, H-bridge, constant-current load) and launch their interactive simulation directly.'
                 )
               : track === 'kirchhoff'
               ? tr(
                   lang,
-                  'Testez des réseaux concrets : pont diviseur en charge, deux sources, nœuds KCL, piège des LEDs parallèles, Millman, pont de Wheatstone et pile r_i.',
-                  'اختبر شبكات عملية: المقسّم المحمّل، مصدرين، فخ مصابيح LED، ميلمان، جسر ويتستون وبطارية r_i.',
-                  'Test hands-on networks: loaded dividers, dual sources, parallel nodes, LED traps, Millman 2-mesh, Wheatstone bridge, and battery r_i.'
+                  'Testez des réseaux concrets : pont diviseur en charge, deux sources, nœuds (KCL), piège des LEDs en parallèle, Millman, pont de Wheatstone et résistance interne r_i d’une pile.',
+                  'اختبر شبكات عملية: مقسّم الجهد تحت الحِمل، مصدران، العقد (KCL)، فخّ مصابيح LED على التوازي، ميلمان، جسر ويتستون، والمقاومة الداخلية r_i للبطارية.',
+                  'Test real networks: loaded voltage divider, two sources, nodes (KCL), the parallel-LED trap, Millman, Wheatstone bridge and a battery’s internal resistance r_i.'
                 )
               : tr(
                   lang,
-                  'Parcourez les montages emblématiques du livre avec leur page exacte, leurs composants et lancez directement leur simulation interactive.',
+                  'Parcourez les montages emblématiques du livre, avec leur page exacte et leurs composants, puis lancez directement leur simulation interactive.',
                   'تصفّح أشهر دارات الكتاب مع رقم الصفحة والمكوّنات الحقيقية وافتح محاكاتها التفاعلية مباشرة.',
                   'Browse iconic circuits from the book with exact page numbers and real components, then launch their interactive simulations.'
                 )}
