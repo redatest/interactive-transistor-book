@@ -28,6 +28,11 @@ import { ZENER_CATALOG } from './data/zenerCatalog';
 import { ZenerWorkspace } from './components/ZenerWorkspace';
 import { ZenerCatalogLabView } from './components/ZenerCatalogLabView';
 import { ZenerToolsView } from './components/ZenerToolsView';
+import { MOTOR_CHAPTERS } from './data/motorChapters';
+import { MOTOR_CATALOG } from './data/motorCatalog';
+import { MotorWorkspace } from './components/MotorWorkspace';
+import { MotorCatalogLabView } from './components/MotorCatalogLabView';
+import { MotorToolsView } from './components/MotorToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
@@ -36,6 +41,7 @@ export default function App() {
   const [kirchhoffView, setKirchhoffView] = useState<AppView>('chapters');
   const [inductorView, setInductorView] = useState<AppView>('chapters');
   const [zenerView, setZenerView] = useState<AppView>('chapters');
+  const [motorView, setMotorView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -66,6 +72,11 @@ export default function App() {
   const [activeZenerExampleId, setActiveZenerExampleId] = useState<string | undefined>(undefined);
   const [activeZenerCatalogId, setActiveZenerCatalogId] = useState<string>(ZENER_CATALOG[0].id);
 
+  // Motor selection states
+  const [activeMotorChapterId, setActiveMotorChapterId] = useState<number>(1);
+  const [activeMotorExampleId, setActiveMotorExampleId] = useState<string | undefined>(undefined);
+  const [activeMotorCatalogId, setActiveMotorCatalogId] = useState<string>(MOTOR_CATALOG[0].id);
+
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -74,7 +85,7 @@ export default function App() {
   }, [lang, dark]);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -84,12 +95,14 @@ export default function App() {
       setInductorView(nextView);
     } else if (track === 'zener') {
       setZenerView(nextView);
+    } else if (track === 'motor') {
+      setMotorView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -130,6 +143,18 @@ export default function App() {
     setTeacherMode(false);
     setActiveZenerCatalogId(circuitId);
     setZenerView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectMotorChapter = (chapterId: number, exampleId?: string) => {
+    setActiveMotorChapterId(chapterId);
+    setActiveMotorExampleId(exampleId);
+  };
+
+  const handleLaunchMotorCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveMotorCatalogId(circuitId);
+    setMotorView('catalog-sim');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -178,6 +203,8 @@ export default function App() {
       ? INDUCTOR_CATALOG.length
       : track === 'zener'
       ? ZENER_CATALOG.length
+      : track === 'motor'
+      ? MOTOR_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -201,6 +228,8 @@ export default function App() {
                   ? 'text-violet-600 dark:text-violet-400'
                   : track === 'zener'
                   ? 'text-teal-600 dark:text-teal-400'
+                  : track === 'motor'
+                  ? 'text-orange-600 dark:text-orange-400'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             />
@@ -260,6 +289,13 @@ export default function App() {
                 >
                   {tr(lang, 'Zener', 'زينر', 'Zener')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('motor')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Moteurs', 'المحركات', 'Motors')}
+                </button>
               </>
             ) : (
               <>
@@ -276,6 +312,8 @@ export default function App() {
                         ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
                         : track === 'zener'
                         ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
+                        : track === 'motor'
+                        ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -298,6 +336,8 @@ export default function App() {
                         ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
                         : track === 'zener'
                         ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
+                        : track === 'motor'
+                        ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -325,6 +365,8 @@ export default function App() {
                         ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
                         : track === 'zener'
                         ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
+                        : track === 'motor'
+                        ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -366,11 +408,13 @@ export default function App() {
                 ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
                 : track === 'zener'
                 ? tr(lang, 'Filière Zener · Claquage, courbe I-V, régulation, résistance de limitation, puissance & applications', 'مسار زينر · الانهيار، منحنى I-V، التنظيم، مقاومة التحديد، القدرة والتطبيقات', 'Zener Track · Breakdown, I-V Curve, Regulation, Limiting Resistor, Power & Applications')
+                : track === 'motor'
+                ? tr(lang, 'Filière Moteurs · MCC, asynchrone, synchrone, pas à pas, brushless, rendement & variation de vitesse', 'مسار المحركات · التيار المستمر، اللاتزامني، التزامني، الخطوي، بدون فرش، المردود وتغيير السرعة', 'Motor Track · DC, Induction, Synchronous, Stepper, Brushless, Efficiency & Speed Control')
                 : track === 'kirchhoff'
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines & Zener', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors & Zener')}
+                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines, Zener & Moteurs', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر والمحركات', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors, Zener & Motors')}
             </span>
 
             {track !== 'home' && (
@@ -382,6 +426,7 @@ export default function App() {
                     { id: 'kirchhoff', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff') },
                     { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
                     { id: 'zener', label: 'Zener' },
+                    { id: 'motor', label: tr(lang, 'Moteurs', 'المحركات', 'Motors') },
                   ] as const
                 ).map((t) => (
                   <button
@@ -398,6 +443,8 @@ export default function App() {
                           ? 'bg-violet-700 text-white'
                           : t.id === 'zener'
                           ? 'bg-teal-700 text-white'
+                          : t.id === 'motor'
+                          ? 'bg-orange-700 text-white'
                           : 'bg-amber-600 text-white'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
@@ -475,6 +522,8 @@ export default function App() {
             inductorCatalogCount={INDUCTOR_CATALOG.length}
             zenerChapterCount={ZENER_CHAPTERS.length}
             zenerCatalogCount={ZENER_CATALOG.length}
+            motorChapterCount={MOTOR_CHAPTERS.length}
+            motorCatalogCount={MOTOR_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -673,6 +722,41 @@ export default function App() {
             {zenerView === 'tools' && <ZenerToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'motor' && (
+          <>
+            {motorView === 'chapters' && (
+              <MotorWorkspace
+                chapters={MOTOR_CHAPTERS}
+                activeChapterId={activeMotorChapterId}
+                activeExampleId={activeMotorExampleId}
+                onSelectChapter={handleSelectMotorChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {motorView === 'catalog' && (
+              <CatalogView circuits={MOTOR_CATALOG} lang={lang} onLaunchCatalogSim={handleLaunchMotorCatalogSim} track="motor" />
+            )}
+
+            {motorView === 'catalog-sim' && (
+              <MotorCatalogLabView
+                circuits={MOTOR_CATALOG}
+                activeCircuitId={activeMotorCatalogId}
+                onSelectCircuit={setActiveMotorCatalogId}
+                onBackToCatalog={() => setMotorView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {motorView === 'tools' && <MotorToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -699,6 +783,13 @@ export default function App() {
                   'Cours interactif Zener : claquage, courbe I-V, régulation shunt, calcul de R, puissance, paramètres, associations & applications',
                   'دورة زينر التفاعلية: الانهيار، منحنى I-V، التنظيم التفرعي، حساب R، القدرة، المعاملات، التركيبات والتطبيقات',
                   'Interactive Zener Course: breakdown, I-V curve, shunt regulation, R design, power, parameters, combinations & applications'
+                )
+              : track === 'motor'
+              ? tr(
+                  lang,
+                  'Cours interactif Moteurs : principe, classification, MCC, asynchrone, synchrone, pas à pas, brushless, rendement, variation de vitesse & applications',
+                  'دورة المحركات التفاعلية: المبدأ، التصنيف، التيار المستمر، اللاتزامني، التزامني، الخطوي، بدون فرش، المردود، تغيير السرعة والتطبيقات',
+                  'Interactive Motor Course: principle, classification, DC, induction, synchronous, stepper, brushless, efficiency, speed control & applications'
                 )
               : track === 'kirchhoff'
               ? tr(
@@ -736,6 +827,13 @@ export default function App() {
                   `${ZENER_CHAPTERS.length} فصول · ${ZENER_CATALOG.length} دارة زينر · حاسبات`,
                   `${ZENER_CHAPTERS.length} chapters · ${ZENER_CATALOG.length} Zener circuits · Calculators`
                 )
+              : track === 'motor'
+              ? tr(
+                  lang,
+                  `${MOTOR_CHAPTERS.length} chapitres · ${MOTOR_CATALOG.length} montages à moteurs · Calculateurs`,
+                  `${MOTOR_CHAPTERS.length} فصول · ${MOTOR_CATALOG.length} دارة بالمحركات · حاسبات`,
+                  `${MOTOR_CHAPTERS.length} chapters · ${MOTOR_CATALOG.length} motor circuits · Calculators`
+                )
               : track === 'kirchhoff'
               ? tr(
                   lang,
@@ -745,9 +843,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener`,
-                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر`,
-                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener chapters`
+                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs`,
+                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات`,
+                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor chapters`
                 )}
           </span>
         </div>
