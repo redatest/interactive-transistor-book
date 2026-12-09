@@ -203,6 +203,8 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
               <line x1={sx(plot.markerX)} x2={sx(plot.markerX)} y1={PAD.t} y2={PAD.t + ih} stroke="#e879f9" strokeDasharray="3 3" />
               {axes[0]?.traces[0] &&
                 (() => {
+                  if (plot.markerY !== undefined && Number.isFinite(plot.markerY))
+                    return <circle cx={sx(plot.markerX!)} cy={syFor(axes[0])(plot.markerY)} r={4.5} fill="#e879f9" stroke="#020617" strokeWidth={1.5} />;
                   const t = axes[0].traces[0];
                   const pts = t.points;
                   let best = pts[0];

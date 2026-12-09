@@ -23,6 +23,11 @@ import { INDUCTOR_CATALOG } from './data/inductorCatalog';
 import { InductorWorkspace } from './components/InductorWorkspace';
 import { InductorCatalogLabView } from './components/InductorCatalogLabView';
 import { InductorToolsView } from './components/InductorToolsView';
+import { ZENER_CHAPTERS } from './data/zenerChapters';
+import { ZENER_CATALOG } from './data/zenerCatalog';
+import { ZenerWorkspace } from './components/ZenerWorkspace';
+import { ZenerCatalogLabView } from './components/ZenerCatalogLabView';
+import { ZenerToolsView } from './components/ZenerToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
@@ -30,6 +35,7 @@ export default function App() {
   const [mosfetView, setMosfetView] = useState<AppView>('chapters');
   const [kirchhoffView, setKirchhoffView] = useState<AppView>('chapters');
   const [inductorView, setInductorView] = useState<AppView>('chapters');
+  const [zenerView, setZenerView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -55,6 +61,11 @@ export default function App() {
   const [activeInductorExampleId, setActiveInductorExampleId] = useState<string | undefined>(undefined);
   const [activeInductorCatalogId, setActiveInductorCatalogId] = useState<string>(INDUCTOR_CATALOG[0].id);
 
+  // Zener selection states
+  const [activeZenerChapterId, setActiveZenerChapterId] = useState<number>(1);
+  const [activeZenerExampleId, setActiveZenerExampleId] = useState<string | undefined>(undefined);
+  const [activeZenerCatalogId, setActiveZenerCatalogId] = useState<string>(ZENER_CATALOG[0].id);
+
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -63,7 +74,7 @@ export default function App() {
   }, [lang, dark]);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -71,12 +82,14 @@ export default function App() {
       setKirchhoffView(nextView);
     } else if (track === 'inductor') {
       setInductorView(nextView);
+    } else if (track === 'zener') {
+      setZenerView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -105,6 +118,18 @@ export default function App() {
     setTeacherMode(false);
     setActiveInductorCatalogId(circuitId);
     setInductorView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectZenerChapter = (chapterId: number, exampleId?: string) => {
+    setActiveZenerChapterId(chapterId);
+    setActiveZenerExampleId(exampleId);
+  };
+
+  const handleLaunchZenerCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveZenerCatalogId(circuitId);
+    setZenerView('catalog-sim');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -151,6 +176,8 @@ export default function App() {
       ? KIRCHHOFF_CATALOG.length
       : track === 'inductor'
       ? INDUCTOR_CATALOG.length
+      : track === 'zener'
+      ? ZENER_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -172,6 +199,8 @@ export default function App() {
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : track === 'inductor'
                   ? 'text-violet-600 dark:text-violet-400'
+                  : track === 'zener'
+                  ? 'text-teal-600 dark:text-teal-400'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             />
@@ -224,6 +253,13 @@ export default function App() {
                 >
                   {tr(lang, 'Bobines', 'الوشائع', 'Inductors')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('zener')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Zener', 'زينر', 'Zener')}
+                </button>
               </>
             ) : (
               <>
@@ -238,6 +274,8 @@ export default function App() {
                         ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
                         : track === 'inductor'
                         ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
+                        : track === 'zener'
+                        ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -258,6 +296,8 @@ export default function App() {
                         ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
                         : track === 'inductor'
                         ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
+                        : track === 'zener'
+                        ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -283,6 +323,8 @@ export default function App() {
                         ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
                         : track === 'inductor'
                         ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
+                        : track === 'zener'
+                        ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -322,11 +364,13 @@ export default function App() {
                 ? tr(lang, 'Filière MOSFET · Effet de Champ & Puissance', 'مسار MOSFET · تأثير المجال والقدرة', 'MOSFET Track · Field-Effect & Power')
                 : track === 'inductor'
                 ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
+                : track === 'zener'
+                ? tr(lang, 'Filière Zener · Claquage, courbe I-V, régulation, résistance de limitation, puissance & applications', 'مسار زينر · الانهيار، منحنى I-V، التنظيم، مقاومة التحديد، القدرة والتطبيقات', 'Zener Track · Breakdown, I-V Curve, Regulation, Limiting Resistor, Power & Applications')
                 : track === 'kirchhoff'
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff & Bobines', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع', 'Interactive Electronics · BJT, MOSFET, Kirchhoff & Inductors')}
+                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines & Zener', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors & Zener')}
             </span>
 
             {track !== 'home' && (
@@ -337,6 +381,7 @@ export default function App() {
                     { id: 'mosfet', label: 'MOSFET' },
                     { id: 'kirchhoff', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff') },
                     { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
+                    { id: 'zener', label: 'Zener' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -351,6 +396,8 @@ export default function App() {
                           ? 'bg-emerald-700 text-white'
                           : t.id === 'inductor'
                           ? 'bg-violet-700 text-white'
+                          : t.id === 'zener'
+                          ? 'bg-teal-700 text-white'
                           : 'bg-amber-600 text-white'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
@@ -426,6 +473,8 @@ export default function App() {
             kirchhoffCatalogCount={KIRCHHOFF_CATALOG.length}
             inductorChapterCount={INDUCTOR_CHAPTERS.length}
             inductorCatalogCount={INDUCTOR_CATALOG.length}
+            zenerChapterCount={ZENER_CHAPTERS.length}
+            zenerCatalogCount={ZENER_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -589,6 +638,41 @@ export default function App() {
             {inductorView === 'tools' && <InductorToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'zener' && (
+          <>
+            {zenerView === 'chapters' && (
+              <ZenerWorkspace
+                chapters={ZENER_CHAPTERS}
+                activeChapterId={activeZenerChapterId}
+                activeExampleId={activeZenerExampleId}
+                onSelectChapter={handleSelectZenerChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {zenerView === 'catalog' && (
+              <CatalogView circuits={ZENER_CATALOG} lang={lang} onLaunchCatalogSim={handleLaunchZenerCatalogSim} track="zener" />
+            )}
+
+            {zenerView === 'catalog-sim' && (
+              <ZenerCatalogLabView
+                circuits={ZENER_CATALOG}
+                activeCircuitId={activeZenerCatalogId}
+                onSelectCircuit={setActiveZenerCatalogId}
+                onBackToCatalog={() => setZenerView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {zenerView === 'tools' && <ZenerToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -608,6 +692,13 @@ export default function App() {
                   'Cours interactif Bobines : inductance, u = L·di/dt, énergie, réactance, mutuelle, RL, bobines réelles & applications',
                   'دورة الوشائع التفاعلية: المحاثة، u = L·di/dt، الطاقة، المفاعلة، المحاثة المتبادلة، RL، الوشائع الحقيقية والتطبيقات',
                   'Interactive Inductor Course: inductance, u = L·di/dt, energy, reactance, mutual inductance, RL, real coils & applications'
+                )
+              : track === 'zener'
+              ? tr(
+                  lang,
+                  'Cours interactif Zener : claquage, courbe I-V, régulation shunt, calcul de R, puissance, paramètres, associations & applications',
+                  'دورة زينر التفاعلية: الانهيار، منحنى I-V، التنظيم التفرعي، حساب R، القدرة، المعاملات، التركيبات والتطبيقات',
+                  'Interactive Zener Course: breakdown, I-V curve, shunt regulation, R design, power, parameters, combinations & applications'
                 )
               : track === 'kirchhoff'
               ? tr(
@@ -638,6 +729,13 @@ export default function App() {
                   `${INDUCTOR_CHAPTERS.length} فصول · ${INDUCTOR_CATALOG.length} دارة بالوشائع · حاسبات`,
                   `${INDUCTOR_CHAPTERS.length} chapters · ${INDUCTOR_CATALOG.length} inductor circuits · Calculators`
                 )
+              : track === 'zener'
+              ? tr(
+                  lang,
+                  `${ZENER_CHAPTERS.length} chapitres · ${ZENER_CATALOG.length} montages Zener · Calculateurs`,
+                  `${ZENER_CHAPTERS.length} فصول · ${ZENER_CATALOG.length} دارة زينر · حاسبات`,
+                  `${ZENER_CHAPTERS.length} chapters · ${ZENER_CATALOG.length} Zener circuits · Calculators`
+                )
               : track === 'kirchhoff'
               ? tr(
                   lang,
@@ -647,9 +745,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines`,
-                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع`,
-                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor chapters`
+                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener`,
+                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر`,
+                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener chapters`
                 )}
           </span>
         </div>
