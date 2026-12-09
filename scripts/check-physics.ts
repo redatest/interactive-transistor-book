@@ -3,6 +3,22 @@ import { computeAmplifier, ampParamsFromSim } from '../src/utils/amplifier';
 import { computeCatalogSimulation, createDefaultSimParams, R_220, VLED, VS_9V } from '../src/utils/physics';
 import { computeMosfetSimulation, createDefaultMosfetParams, FET_SPECS, MosfetModelId, solveFetDc } from '../src/utils/mosfetPhysics';
 import { computeKirchhoffSimulation, createDefaultKirchhoffParams } from '../src/utils/kirchhoffPhysics';
+import {
+  buckRipple,
+  combineInductors,
+  computeInductorSimulation,
+  createDefaultInductorParams,
+  decodeInductorCode,
+  lcLowpassGain,
+  realCoilImpedance,
+  rlTransient,
+  solenoidInductance,
+  solveTransformer,
+  wheelerInductance,
+} from '../src/utils/inductorPhysics';
+import { INDUCTOR_CHAPTERS } from '../src/data/inductorChapters';
+import { INDUCTOR_CATALOG } from '../src/data/inductorCatalog';
+import { buildInductorCatalogParams, buildInductorParams } from '../src/data/inductorCatalog';
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -88,6 +104,84 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
 
   const rcTau = computeKirchhoffSimulation(createDefaultKirchhoffParams({ topology: 'rc-transient', e1: 10, r1: 2000, capacitanceUF: 470, rcPhase: 'charge', timeRatioTau: 1.0 }));
   check('RC Charge à t=1τ ≈ 63.2 % & KVL=0', Math.abs((rcTau.chargePct ?? 0) - 63.212) < 0.05 && Math.abs(rcTau.kvlLoop1ResidualV) < 1e-9, `u_C=${rcTau.u2.toFixed(2)} V (${(rcTau.chargePct ?? 0).toFixed(1)} %)`);
+}
+
+// 7. Filière Bobines
+{
+  const L1 = solenoidInductance(200, 0.04, 0.01);
+  const L2 = solenoidInductance(400, 0.04, 0.01);
+  check('Solénoïde : L ∝ N²', Math.abs(L2 / L1 - 4) < 1e-12, `${(L1 * 1e6).toFixed(1)} µH → ${(L2 * 1e6).toFixed(1)} µH`);
+  check('Solénoïde : 200 sp. Ø10 l40 ≈ 98,7 µH', Math.abs(L1 * 1e6 - 98.7) < 0.1);
+  const wh = wheelerInductance(200, 0.04, 0.01) * 1e6;
+  check('Wheeler < solénoïde long (effets de bord)', wh < L1 * 1e6 && wh > 80, `${wh.toFixed(1)} µH`);
+
+  // RL : KVL à tout instant et 63,2 % à τ
+  let worst = 0;
+  for (const phase of ['rise', 'decay'] as const)
+    for (let k = 0; k <= 50; k++) {
+      const r = rlTransient(12, 100, 0.1, k * 1e-4, phase);
+      const kvl = phase === 'rise' ? 12 - r.uR - r.uL : r.uR + r.uL;
+      worst = Math.max(worst, Math.abs(kvl));
+    }
+  const atTau = rlTransient(12, 100, 0.1, 1e-3, 'rise');
+  check('RL : KVL exacte et i(τ) = 63,2 %', worst < 1e-12 && Math.abs(atTau.i / atTau.iFinal - 0.63212) < 1e-4, `i(τ) = ${(atTau.i * 1000).toFixed(1)} mA`);
+
+  // Énergie : ∫ R·i² dt = ½·L·I²
+  const L = 0.1, I = 0.5, R = 1000, tau = L / R;
+  let e = 0;
+  const dt = tau / 20000;
+  for (let t = 0; t < 20 * tau; t += dt) e += R * (I * Math.exp(-(t + dt / 2) / tau)) ** 2 * dt;
+  check('Énergie restituée = ½LI²', Math.abs(e / (0.5 * L * I * I) - 1) < 1e-6, `${(e * 1000).toFixed(3)} mJ`);
+
+  // Transformateur : idéal si k = 1 et L₁ grand ; puissance conservée (sans pertes) pour tout k
+  const ratio = 60 / 1150;
+  const t1 = solveTransformer(230, 50, 5, 5 * ratio * ratio, 1, 10);
+  const u2 = Math.hypot(t1.u2.re, t1.u2.im);
+  check('Transfo k = 1 : U₂ = U₁·N₂/N₁', Math.abs(u2 / (230 * ratio) - 1) < 1e-9, `U₂ = ${u2.toFixed(3)} V`);
+  for (const k of [0.3, 0.9, 0.99]) {
+    const t = solveTransformer(230, 50, 5, 5 * ratio * ratio, k, 10);
+    const pin = 230 * t.i1.re; // Re(U₁·I₁*) with U₁ real
+    const pout = (t.u2.re ** 2 + t.u2.im ** 2) / 10;
+    check(`Transfo k = ${k} : P_in = P_out`, Math.abs(pin / pout - 1) < 1e-9, `${pout.toFixed(2)} W`);
+  }
+
+  // Réactance : U² = U_R² + U_L²
+  const ac = computeInductorSimulation(createDefaultInductorParams({ topology: 'ac-reactance', inductanceMH: 100, freqHz: 50, voltageV: 12, resistanceOhm: 10 }));
+  check('R-L série : X_L(50 Hz, 100 mH) = 31,4 Ω', ac.cards[0].value === '31.4 Ω', ac.cards[0].value);
+
+  check('Parallèle 10 // 10 = 5 mH', Math.abs(combineInductors([10, 10], 'parallel') - 5) < 1e-12);
+  check('Parallèle 10 // 22 // 47 ≈ 6,00 mH', Math.abs(combineInductors([10, 22, 47], 'parallel') - 6.0) < 0.01);
+
+  // Bobine réelle : |Z| maximal à la SRF, comportement capacitif au-delà
+  const Lr = 100e-6, Cp = 10e-12, srf = 1 / (2 * Math.PI * Math.sqrt(Lr * Cp));
+  const zs = [0.9, 1, 1.1].map((k) => realCoilImpedance(Lr, 0.2, Cp, k * srf));
+  const abs = zs.map((z) => Math.hypot(z.re, z.im));
+  check('Bobine réelle : pic de |Z| à la SRF', abs[1] > abs[0] && abs[1] > abs[2], `SRF = ${(srf / 1e6).toFixed(2)} MHz`);
+  check('Bobine réelle : inductive sous SRF, capacitive au-dessus', zs[0].im > 0 && zs[2].im < 0);
+
+  const { ripple } = buckRipple(12, 5, 22e-6, 200e3);
+  check('Buck 12→5 V, 22 µH, 200 kHz : ΔI ≈ 0,663 A', Math.abs(ripple - 0.6629) < 1e-3, `${ripple.toFixed(4)} A`);
+
+  const Lf = 1e-3, Cf = 10e-6, Rf = 10, f0 = 1 / (2 * Math.PI * Math.sqrt(Lf * Cf));
+  check('Filtre LC : |H(f₀)| = Q = R·√(C/L)', Math.abs(lcLowpassGain(Lf, Cf, Rf, f0) - Rf * Math.sqrt(Cf / Lf)) < 1e-9);
+  check('Filtre LC : ≈ −40 dB/décade', Math.abs(20 * Math.log10(lcLowpassGain(Lf, Cf, Rf, 100 * f0) / lcLowpassGain(Lf, Cf, Rf, 10 * f0)) + 40) < 0.2);
+
+  check('Code CMS 4R7 / 101 / 47N', decodeInductorCode('4R7') === 4.7 && decodeInductorCode('101') === 100 && Math.abs((decodeInductorCode('47N') ?? 0) - 0.047) < 1e-12);
+
+  // Tous les exemples et montages du catalogue se simulent sans valeur non finie
+  let bad = 0;
+  const all = [
+    ...INDUCTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => buildInductorParams(c.id, e.id))),
+    ...INDUCTOR_CATALOG.map((c) => buildInductorCatalogParams(c.id)),
+  ];
+  for (const p of all) {
+    for (const mode of ['default', 'alt'] as const) {
+      const s = computeInductorSimulation({ ...p, plotMode: mode });
+      const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+      if (!finite || s.cards.some((c) => /NaN|undefined/.test(c.value))) bad++;
+    }
+  }
+  check(`Bobines : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
 }
 
 void VS_9V;

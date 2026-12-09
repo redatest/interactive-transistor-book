@@ -286,3 +286,60 @@
     animation: none !important;
   }
 }
+
+/* ---- Inductor track animations ---- */
+@keyframes indFlow {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+@keyframes indFlowRev {
+  to {
+    stroke-dashoffset: 36;
+  }
+}
+@keyframes indGlow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes indField {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+@keyframes indSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ind-flow {
+  animation: indFlow 1.2s linear infinite;
+}
+.ind-flow-rev {
+  animation: indFlowRev 1.2s linear infinite;
+}
+.ind-glow {
+  animation: indGlow 0.9s ease-in-out infinite;
+}
+.ind-field {
+  animation: indField 2.4s linear infinite;
+}
+.ind-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: indSpin 2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ind-flow,
+  .ind-flow-rev,
+  .ind-glow,
+  .ind-field,
+  .ind-spin {
+    animation: none !important;
+  }
+}
