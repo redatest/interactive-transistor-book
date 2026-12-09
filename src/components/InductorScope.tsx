@@ -166,12 +166,12 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
             </text>
           ))}
         {left && (
-          <text x={6} y={PAD.t + 8} fontSize="10" fill={left.traces[0].color} className="font-mono-num">
+          <text x={6} y={PAD.t - 4} fontSize="10" fill={left.traces[0].color} className="font-mono-num">
             {left.unit}
           </text>
         )}
         {right && (
-          <text x={W - 6} y={PAD.t + 8} fontSize="10" textAnchor="end" fill={right.traces[0].color} className="font-mono-num">
+          <text x={W - 6} y={PAD.t - 4} fontSize="10" textAnchor="end" fill={right.traces[0].color} className="font-mono-num">
             {right.unit}
           </text>
         )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck, Cog } from 'lucide-react';
 import { Lang, tr } from '../types';
 
 interface Props {
@@ -14,7 +14,9 @@ interface Props {
   inductorCatalogCount: number;
   zenerChapterCount: number;
   zenerCatalogCount: number;
-  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener') => void;
+  motorChapterCount: number;
+  motorCatalogCount: number;
+  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor') => void;
 }
 
 export const TrackSelectorView: React.FC<Props> = ({
@@ -29,6 +31,8 @@ export const TrackSelectorView: React.FC<Props> = ({
   inductorCatalogCount,
   zenerChapterCount,
   zenerCatalogCount,
+  motorChapterCount,
+  motorCatalogCount,
   onSelectTrack,
 }) => {
   return (
@@ -485,12 +489,80 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
+        {/* TRACK 6: ELECTRIC MOTORS */}
+        <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-orange-500/60">
+          <div>
+            <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
+              <div className="text-stone-100">
+                <div className="text-xs font-mono-num text-orange-300">
+                  {tr(lang, 'FILIÈRE 06 · CONVERSION ÉLECTROMÉCANIQUE', 'المسار 06 · التحويل الكهروميكانيكي', 'TRACK 06 · ELECTROMECHANICAL CONVERSION')}
+                </div>
+                <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Moteurs électriques', 'المحركات الكهربائية', 'Electric Motors')}</h2>
+                <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
+                  F = B·I·L · T = k·I · E = k·Ω · n_s = 60f/p · P = T·Ω
+                </p>
+              </div>
+
+              {/* Motor emblem: stator ring + rotor */}
+              <svg viewBox="0 0 110 100" className="w-24 h-24 shrink-0" direction="ltr" aria-hidden="true">
+                <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#f97316" strokeWidth="2" />
+                <path d="M27,50 A28,28 0 0 1 41,26" fill="none" stroke="#ef4444" strokeWidth="6" />
+                <path d="M83,50 A28,28 0 0 1 69,74" fill="none" stroke="#3b82f6" strokeWidth="6" />
+                <circle cx="55" cy="50" r="15" fill="#334155" stroke="#fb923c" strokeWidth="2" />
+                <line x1="44" y1="50" x2="66" y2="50" stroke="#fdba74" strokeWidth="3" />
+                <circle cx="55" cy="50" r="3" fill="#fed7aa" />
+                <text x="55" y="94" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#fed7aa">M</text>
+              </svg>
+            </div>
+
+            <div className="p-5 flex flex-col gap-4">
+              <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
+                {tr(
+                  lang,
+                  'De la force de Laplace à l’atelier : principe et classification, moteur à courant continu, asynchrone à cage, synchrone, pas à pas, brushless (BLDC), couple, puissance et rendement, hacheur MLI et variateur U/f, puis dimensionnement des applications (ventilation, levage, positionnement).',
+                  'من قوّة لابلاس إلى الورشة: المبدأ والتصنيف، محرّك التيار المستمر، اللاتزامني بقفص، التزامني، الخطوي، بدون فرش (BLDC)، العزم والقدرة والمردود، المقطّع PWM ومغيّر U/f، ثم تحديد أبعاد التطبيقات (التهوية، الرفع، التموضع).',
+                  'From the Laplace force to the workshop: principle and classification, DC motor, squirrel-cage induction, synchronous, stepper, brushless (BLDC), torque, power and efficiency, PWM chopper and V/f drive, then sizing real applications (ventilation, hoisting, positioning).'
+                )}
+              </p>
+
+              <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs">
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Grandeur', 'المقدار', 'Quantity')}</dt>
+                  <dd className="font-mono-num font-bold text-stone-900 dark:text-stone-100 mt-0.5">{tr(lang, 'T en N·m, n en min⁻¹', 'T بـ N·m و n بـ min⁻¹', 'T in N·m, n in rpm')}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Chapitres', 'الفصول', 'Chapters')}</dt>
+                  <dd className="font-mono-num font-bold text-orange-700 dark:text-orange-400 mt-0.5">{motorChapterCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Montages', 'الدارات', 'Circuits')}</dt>
+                  <dd className="font-mono-num font-bold text-orange-700 dark:text-orange-400 mt-0.5">{motorCatalogCount}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="p-5 pt-0 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
+              {tr(lang, 'Glissement · Modèle MCC · Treuil', 'الانزلاق · نموذج المستمر · الرافعة', 'Slip · DC Model · Hoist')}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTrack('motor')}
+              className="px-4 py-2.5 rounded-xl bg-orange-700 hover:bg-orange-800 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Cog className="w-4 h-4 shrink-0" />
+              <span>{tr(lang, 'Ouvrir le cours Moteurs', 'دخول مسار المحركات', 'Open Motor Course')}</span>
+              <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+        </article>
       </section>
 
       {/* Concise Side-by-Side Comparison Strip */}
       <section className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5">
         <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50 mb-3">
-          {tr(lang, 'Repère comparatif rapide : BJT · MOSFET · Kirchhoff · Bobines · Zener', 'مقارنة سريعة بين المسارات الخمسة', 'Quick Reference: BJT · MOSFET · Kirchhoff · Inductors · Zener')}
+          {tr(lang, 'Repère comparatif rapide : BJT · MOSFET · Kirchhoff · Bobines · Zener · Moteurs', 'مقارنة سريعة بين المسارات الستّة', 'Quick Reference: BJT · MOSFET · Kirchhoff · Inductors · Zener · Motors')}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start border-collapse">
@@ -501,7 +573,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <th className="py-2 pe-4 font-semibold text-sky-700 dark:text-sky-400">MOSFET (IRLZ44N / IRF9540)</th>
                 <th className="py-2 pe-4 font-semibold text-emerald-700 dark:text-emerald-400">Kirchhoff (KVL / KCL)</th>
                 <th className="py-2 pe-4 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
-                <th className="py-2 font-semibold text-teal-700 dark:text-teal-400">Zener (1N47xx / BZX)</th>
+                <th className="py-2 pe-4 font-semibold text-teal-700 dark:text-teal-400">Zener (1N47xx / BZX)</th>
+                <th className="py-2 font-semibold text-orange-700 dark:text-orange-400">{tr(lang, 'Moteurs (MCC / asynchrone)', 'المحركات (مستمر / لاتزامني)', 'Motors (DC / induction)')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200/70 dark:divide-stone-800/70 text-stone-700 dark:text-stone-300">
@@ -511,7 +584,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-mono-num">Gate (G) · Drain (D) · Source (S)</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL Loops · KCL Nodes · Thévenin')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
-                <td className="py-2.5 font-mono-num">{tr(lang, 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max')}</td>
+                <td className="py-2.5 font-mono-num">{tr(lang, 'Couple T · Vitesse n · Glissement g · η', 'العزم T · السرعة n · الانزلاق g · η', 'Torque T · Speed n · Slip s · η')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Mécanisme', 'المبدأ', 'Core Principle')}</td>
@@ -519,7 +593,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4">{tr(lang, 'Champ électrique sans courant (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
-                <td className="py-2.5">{tr(lang, 'Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies')}</td>
+                <td className="py-2.5">{tr(lang, 'Force de Laplace F = B·I·L et champ tournant (n_s = 60f/p)', 'قوّة لابلاس F = B·I·L والحقل الدوّار (n_s = 60f/p)', 'Laplace force F = B·I·L and rotating field (n_s = 60f/p)')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Outils labo', 'أدوات المختبر', 'Lab Tools')}</td>
@@ -527,7 +602,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate Latch · Thermal Calc')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman Solver · Thévenin Reducer')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
-                <td className="py-2.5 font-mono-num">{tr(lang, 'Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R Design · BZX Code · Thermal')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R Design · BZX Code · Thermal')}</td>
+                <td className="py-2.5 font-mono-num">{tr(lang, 'Glissement · Modèle MCC · Treuil · Pas à pas', 'الانزلاق · نموذج المستمر · الرافعة · الخطوي', 'Slip · DC Model · Hoist · Stepper')}</td>
               </tr>
             </tbody>
           </table>

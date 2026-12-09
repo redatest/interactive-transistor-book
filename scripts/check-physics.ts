@@ -37,6 +37,28 @@ import {
 } from '../src/utils/zenerPhysics';
 import { ZENER_CHAPTERS } from '../src/data/zenerChapters';
 import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
+import {
+  bldcPoint,
+  computeMotorSimulation,
+  createDefaultMotorParams,
+  dcMaxEffCurrent,
+  dcSteady,
+  fanTorque,
+  hoistSizing,
+  inductionBreakdown,
+  inductionModelOf,
+  inductionOperating,
+  kvToK,
+  pwmSteady,
+  rpmOf,
+  stepAngle,
+  stepperPullout,
+  stepperRpm,
+  syncPoint,
+  syncRpm,
+} from '../src/utils/motorPhysics';
+import { MOTOR_CHAPTERS } from '../src/data/motorChapters';
+import { MOTOR_CATALOG, buildMotorCatalogParams, buildMotorParams } from '../src/data/motorCatalog';
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -241,6 +263,68 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
     if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value))) bad++;
   }
   check(`Zener : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+}
+
+// ── Moteurs électriques ──
+{
+  const dc = dcSteady(12, 1.2, 0.025, 0.05, 0.005);
+  check('MCC : 12 V, 50 mN·m → 2,2 A', Math.abs(dc.i - 2.2) < 1e-9, `${dc.i.toFixed(3)} A`);
+  check('MCC : vitesse ≈ 3575 min⁻¹', Math.abs(rpmOf(dc.w) - 3575) < 2, `${rpmOf(dc.w).toFixed(0)} min⁻¹`);
+  check('MCC : bilan P_a = P_u + RI² + T0·Ω', Math.abs(dc.pin - dc.pout - 1.2 * dc.i ** 2 - 0.005 * dc.w) < 1e-9);
+  const iBest = dcMaxEffCurrent(12, 1.2, 0.025, 0.005);
+  check('MCC : I(η max) = √(I0·Id) = 1,414 A', Math.abs(iBest - Math.SQRT2) < 1e-9);
+  // η(I) maximal au point prédit
+  const effAt = (i: number) => dcSteady(12, 1.2, 0.025, 0.025 * i - 0.005, 0.005).eff;
+  check('MCC : η(I_best) ≥ η(I_best ± 5 %)', effAt(iBest) >= effAt(iBest * 0.95) && effAt(iBest) >= effAt(iBest * 1.05));
+
+  check('n_s = 60 f / p = 1500 min⁻¹', syncRpm(50, 2) === 1500);
+  const p = createDefaultMotorParams();
+  const im = inductionModelOf(p);
+  const op = inductionOperating(im, () => 10);
+  check('Asynchrone : g ≈ 3,5 % à 10 N·m', !!op && Math.abs(op.s - 0.035) < 0.002, op ? `${(op.s * 100).toFixed(2)} %` : 'null');
+  check('Asynchrone : η < 1 et cos φ ∈ ]0,1[', !!op && op.eff > 0.8 && op.eff < 0.95 && op.pf > 0 && op.pf < 1);
+  const tm1 = inductionBreakdown(im).t;
+  const tm2 = inductionBreakdown(inductionModelOf({ ...p, r2: 8 })).t;
+  check('Asynchrone : T_max indépendant de R2', Math.abs(tm1 - tm2) / tm1 < 0.01, `${tm1.toFixed(2)} / ${tm2.toFixed(2)} N·m`);
+
+  const sp = syncPoint(230, 230, 30, 50, 2, 15);
+  check('Synchrone : δ ≈ 26,4° à 15 N·m', Math.abs((sp.delta * 180) / Math.PI - 26.4) < 0.2, `${((sp.delta * 180) / Math.PI).toFixed(2)}°`);
+  check('Synchrone : P = T·Ωs (R négligée)', Math.abs(sp.p - 15 * sp.ws) / sp.p < 1e-6);
+  check('Synchrone : surexcitation → courant en avance', !syncPoint(230, 280, 30, 50, 2, 15).lagging);
+
+  check('Pas à pas : 200 pas → 1,8°', Math.abs(stepAngle(200, 1) - 1.8) < 1e-12);
+  check('Pas à pas : 1/16 → 0,1125°', Math.abs(stepAngle(200, 16) - 0.1125) < 1e-12);
+  check('Pas à pas : 1 kHz → 300 min⁻¹', stepperRpm(1000, 200, 1) === 300);
+  check('Pas à pas : couple décroissant avec f', stepperPullout(p, 6000) < stepperPullout(p, 1000) && stepperPullout(p, 1) <= p.holdNm);
+
+  check('K_v 920 → k = 10,38 mN·m/A', Math.abs(kvToK(920) - 0.010379) < 1e-5);
+  const b = bldcPoint(createDefaultMotorParams({ supplyV: 11.1 }));
+  check('BLDC : équilibre U = kΩ + RI', Math.abs(b.u - b.k * b.w - 0.1 * b.i) < 1e-9);
+  check('BLDC : 9230 min⁻¹ plein gaz', Math.abs(rpmOf(b.w) - 9230) < 15, `${rpmOf(b.w).toFixed(0)} min⁻¹`);
+
+  const w = pwmSteady(12, 1.2, 1e-3, 3.36, 0.5, 20000);
+  check('Hacheur continu : ⟨u⟩ = αU', !w.discontinuous && Math.abs(w.vAvg - 6) < 1e-9);
+  check('Hacheur : ΔI ≈ Uα(1−α)/(Lf)', Math.abs(w.iMax - w.iMin - 0.15) / 0.15 < 0.02, `${((w.iMax - w.iMin) * 1000).toFixed(1)} mA`);
+  const wd = pwmSteady(12, 1.2, 1e-3, 9, 0.5, 500);
+  check('Hacheur 500 Hz faible charge : discontinu, ⟨u⟩ > αU', wd.discontinuous && wd.vAvg > 6);
+
+  const h = hoistSizing(200, 0.5, 0.1, 20, 0.85);
+  check('Treuil : P_m = 1,154 kW → 1,5 kW normalisé', Math.abs(h.pMotor - 1154.1) < 1 && h.kw === 1.5, `${h.pMotor.toFixed(1)} W`);
+  check('Ventilateur : T(1450) = 10 N·m, T(725) = 2,5 N·m', fanTorque(1450) === 10 && Math.abs(fanTorque(725) - 2.5) < 1e-12);
+
+  let bad = 0;
+  const all = [
+    ...MOTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => buildMotorParams(c.id, e.id))),
+    ...MOTOR_CATALOG.map((c) => buildMotorCatalogParams(c.id)),
+  ];
+  for (const q of all) {
+    const s = computeMotorSimulation(q);
+    const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+    if (!finite || !Number.isFinite(s.speedRpm) || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value))) bad++;
+  }
+  check(`Moteurs : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+  const ids = MOTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Moteurs : 10 chapitres, 30 exemples uniques', MOTOR_CHAPTERS.length === 10 && new Set(ids).size === 30);
 }
 
 void VS_9V;
