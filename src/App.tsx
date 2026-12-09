@@ -18,12 +18,18 @@ import { MosfetToolsView } from './components/MosfetToolsView';
 import { KirchhoffWorkspace } from './components/KirchhoffWorkspace';
 import { KirchhoffCatalogLabView } from './components/KirchhoffCatalogLabView';
 import { KirchhoffToolsView } from './components/KirchhoffToolsView';
+import { INDUCTOR_CHAPTERS } from './data/inductorChapters';
+import { INDUCTOR_CATALOG } from './data/inductorCatalog';
+import { InductorWorkspace } from './components/InductorWorkspace';
+import { InductorCatalogLabView } from './components/InductorCatalogLabView';
+import { InductorToolsView } from './components/InductorToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
   const [bjtView, setBjtView] = useState<AppView>('chapters');
   const [mosfetView, setMosfetView] = useState<AppView>('chapters');
   const [kirchhoffView, setKirchhoffView] = useState<AppView>('chapters');
+  const [inductorView, setInductorView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -44,6 +50,11 @@ export default function App() {
   const [activeKirchhoffExampleId, setActiveKirchhoffExampleId] = useState<string | undefined>(undefined);
   const [activeKirchhoffCatalogId, setActiveKirchhoffCatalogId] = useState<string>(KIRCHHOFF_CATALOG[0].id);
 
+  // Inductor selection states
+  const [activeInductorChapterId, setActiveInductorChapterId] = useState<number>(1);
+  const [activeInductorExampleId, setActiveInductorExampleId] = useState<string | undefined>(undefined);
+  const [activeInductorCatalogId, setActiveInductorCatalogId] = useState<string>(INDUCTOR_CATALOG[0].id);
+
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -51,18 +62,21 @@ export default function App() {
     root.classList.toggle('dark', dark);
   }, [lang, dark]);
 
-  const activeView = track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : bjtView;
+  const activeView =
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
     } else if (track === 'kirchhoff') {
       setKirchhoffView(nextView);
+    } else if (track === 'inductor') {
+      setInductorView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -80,6 +94,18 @@ export default function App() {
   const handleSelectKirchhoffChapter = (chapterId: number, exampleId?: string) => {
     setActiveKirchhoffChapterId(chapterId);
     setActiveKirchhoffExampleId(exampleId);
+  };
+
+  const handleSelectInductorChapter = (chapterId: number, exampleId?: string) => {
+    setActiveInductorChapterId(chapterId);
+    setActiveInductorExampleId(exampleId);
+  };
+
+  const handleLaunchInductorCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveInductorCatalogId(circuitId);
+    setInductorView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLaunchBjtCatalogSim = (circuitId: string) => {
@@ -123,6 +149,8 @@ export default function App() {
       ? MOSFET_CATALOG.length
       : track === 'kirchhoff'
       ? KIRCHHOFF_CATALOG.length
+      : track === 'inductor'
+      ? INDUCTOR_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -142,6 +170,8 @@ export default function App() {
                   ? 'text-sky-600 dark:text-sky-400'
                   : track === 'kirchhoff'
                   ? 'text-emerald-600 dark:text-emerald-400'
+                  : track === 'inductor'
+                  ? 'text-violet-600 dark:text-violet-400'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             />
@@ -187,6 +217,13 @@ export default function App() {
                 >
                   {tr(lang, 'Mailles & Nœuds', 'الحلقات والعقد', 'Kirchhoff KVL/KCL')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('inductor')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Bobines', 'الوشائع', 'Inductors')}
+                </button>
               </>
             ) : (
               <>
@@ -199,6 +236,8 @@ export default function App() {
                         ? 'border-sky-600 text-stone-950 dark:border-sky-400 dark:text-stone-50'
                         : track === 'kirchhoff'
                         ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
+                        : track === 'inductor'
+                        ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -217,6 +256,8 @@ export default function App() {
                         ? 'border-sky-600 text-stone-950 dark:border-sky-400 dark:text-stone-50'
                         : track === 'kirchhoff'
                         ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
+                        : track === 'inductor'
+                        ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -240,6 +281,8 @@ export default function App() {
                         ? 'border-sky-600 text-stone-950 dark:border-sky-400 dark:text-stone-50'
                         : track === 'kirchhoff'
                         ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
+                        : track === 'inductor'
+                        ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -277,11 +320,13 @@ export default function App() {
             <span>
               {track === 'mosfet'
                 ? tr(lang, 'Filière MOSFET · Effet de Champ & Puissance', 'مسار MOSFET · تأثير المجال والقدرة', 'MOSFET Track · Field-Effect & Power')
+                : track === 'inductor'
+                ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
                 : track === 'kirchhoff'
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · BJT, MOSFET & Kirchhoff', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف', 'Interactive Electronics · BJT, MOSFET & Kirchhoff')}
+                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff & Bobines', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع', 'Interactive Electronics · BJT, MOSFET, Kirchhoff & Inductors')}
             </span>
 
             {track !== 'home' && (
@@ -291,6 +336,7 @@ export default function App() {
                     { id: 'bjt', label: 'BJT' },
                     { id: 'mosfet', label: 'MOSFET' },
                     { id: 'kirchhoff', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff') },
+                    { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
                   ] as const
                 ).map((t) => (
                   <button
@@ -303,6 +349,8 @@ export default function App() {
                           ? 'bg-sky-600 text-white'
                           : t.id === 'kirchhoff'
                           ? 'bg-emerald-700 text-white'
+                          : t.id === 'inductor'
+                          ? 'bg-violet-700 text-white'
                           : 'bg-amber-600 text-white'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
@@ -376,6 +424,8 @@ export default function App() {
             mosfetCatalogCount={MOSFET_CATALOG.length}
             kirchhoffChapterCount={KIRCHHOFF_CHAPTERS.length}
             kirchhoffCatalogCount={KIRCHHOFF_CATALOG.length}
+            inductorChapterCount={INDUCTOR_CHAPTERS.length}
+            inductorCatalogCount={INDUCTOR_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -499,6 +549,46 @@ export default function App() {
             {kirchhoffView === 'tools' && <KirchhoffToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'inductor' && (
+          <>
+            {inductorView === 'chapters' && (
+              <InductorWorkspace
+                chapters={INDUCTOR_CHAPTERS}
+                activeChapterId={activeInductorChapterId}
+                activeExampleId={activeInductorExampleId}
+                onSelectChapter={handleSelectInductorChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {inductorView === 'catalog' && (
+              <CatalogView
+                circuits={INDUCTOR_CATALOG}
+                lang={lang}
+                onLaunchCatalogSim={handleLaunchInductorCatalogSim}
+                track="inductor"
+              />
+            )}
+
+            {inductorView === 'catalog-sim' && (
+              <InductorCatalogLabView
+                circuits={INDUCTOR_CATALOG}
+                activeCircuitId={activeInductorCatalogId}
+                onSelectCircuit={setActiveInductorCatalogId}
+                onBackToCatalog={() => setInductorView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {inductorView === 'tools' && <InductorToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -511,6 +601,13 @@ export default function App() {
                   'Cours interactif MOSFET : grille isolée, R_DS(on), CMOS, Boost & Pont en H',
                   'دورة MOSFET التفاعلية: البوابة المعزولة، R_DS(on)، CMOS، Boost وجسر H',
                   'Interactive MOSFET Course: Insulated Gate, R_DS(on), CMOS, Boost & H-Bridge'
+                )
+              : track === 'inductor'
+              ? tr(
+                  lang,
+                  'Cours interactif Bobines : inductance, u = L·di/dt, énergie, réactance, mutuelle, RL, bobines réelles & applications',
+                  'دورة الوشائع التفاعلية: المحاثة، u = L·di/dt، الطاقة، المفاعلة، المحاثة المتبادلة، RL، الوشائع الحقيقية والتطبيقات',
+                  'Interactive Inductor Course: inductance, u = L·di/dt, energy, reactance, mutual inductance, RL, real coils & applications'
                 )
               : track === 'kirchhoff'
               ? tr(
@@ -534,6 +631,13 @@ export default function App() {
                   `${MOSFET_CHAPTERS.length} فصول · ${MOSFET_CATALOG.length} دارة تطبيقية · فاحص وحاسبة الحرارة`,
                   `${MOSFET_CHAPTERS.length} chapters · ${MOSFET_CATALOG.length} MOSFET circuits · Gate Tester & Thermal Calc`
                 )
+              : track === 'inductor'
+              ? tr(
+                  lang,
+                  `${INDUCTOR_CHAPTERS.length} chapitres · ${INDUCTOR_CATALOG.length} montages à bobines · Calculateurs`,
+                  `${INDUCTOR_CHAPTERS.length} فصول · ${INDUCTOR_CATALOG.length} دارة بالوشائع · حاسبات`,
+                  `${INDUCTOR_CHAPTERS.length} chapters · ${INDUCTOR_CATALOG.length} inductor circuits · Calculators`
+                )
               : track === 'kirchhoff'
               ? tr(
                   lang,
@@ -543,9 +647,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} chapitres MOSFET · ${KIRCHHOFF_CHAPTERS.length} chapitres Kirchhoff`,
-                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} فصول MOSFET · ${KIRCHHOFF_CHAPTERS.length} فصول كيرشوف`,
-                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff chapters`
+                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines`,
+                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع`,
+                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor chapters`
                 )}
           </span>
         </div>
