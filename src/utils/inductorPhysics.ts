@@ -175,6 +175,8 @@ export interface ScopePlot {
   yLog?: boolean;
   traces: ScopeTrace[];
   markerX?: number;
+  /** Optional y of the marker dot (left axis); otherwise the nearest point of the first trace is used. */
+  markerY?: number;
 }
 
 export interface InductorCard {

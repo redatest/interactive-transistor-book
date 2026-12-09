@@ -7,7 +7,7 @@ interface Props {
   circuits: CatalogCircuit[];
   lang: Lang;
   onLaunchCatalogSim: (circuitId: string) => void;
-  track?: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor';
+  track?: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener';
 }
 
 const CATEGORIES: { id: CatalogCategory; fr: string; ar: string; en: string }[] = [
@@ -50,6 +50,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                 ? 'text-emerald-700 dark:text-emerald-400'
                 : track === 'inductor'
                 ? 'text-violet-700 dark:text-violet-400'
+                : track === 'zener'
+                ? 'text-teal-700 dark:text-teal-400'
                 : 'text-amber-700 dark:text-amber-400'
             }`}
           >
@@ -59,6 +61,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
               ? tr(lang, 'Filière Mailles & Nœuds · Lois de Kirchhoff (KVL & KCL)', 'مسار الحلقات والعقد · قوانين كيرشوف', 'Kirchhoff Track · KVL Loops & KCL Nodes')
               : track === 'inductor'
               ? tr(lang, 'Filière Bobines · Inductance, transformateurs & convertisseurs', 'مسار الوشائع · المحاثة والمحوّلات ومغذّيات التقطيع', 'Inductor Track · Inductance, Transformers & Converters')
+              : track === 'zener'
+              ? tr(lang, 'Filière Zener · Régulation, protection & références', 'مسار زينر · التنظيم والحماية ومراجع الجهد', 'Zener Track · Regulation, Protection & References')
               : '1-100 Transistor Circuits · Colin Mitchell'}
           </p>
           <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50 mt-1">
@@ -68,6 +72,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
               ? tr(lang, 'Explorateur de réseaux KVL / KCL', 'دليل شبكات كيرشوف التطبيقية', 'Kirchhoff Circuit Explorer')
               : track === 'inductor'
               ? tr(lang, 'Explorateur de montages à bobines', 'دليل الدارات ذات الوشائع', 'Inductor Circuit Explorer')
+              : track === 'zener'
+              ? tr(lang, 'Explorateur de montages Zener', 'دليل دارات زينر', 'Zener Circuit Explorer')
               : tr(lang, 'Explorateur de circuits concrets', 'دليل الدارات التطبيقية من الكتاب', 'Hands-On Circuit Explorer')}
           </h2>
           <p className="text-sm text-stone-600 dark:text-stone-300 mt-1 max-w-2xl">
@@ -92,6 +98,13 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                   'اختبر دارات عملية: وشيعة هوائية، هوائي فريت، مرحّل ودايود حماية، محوّل Buck، مرشحات LC، محوّل، شحن لاسلكي وتشبّع.',
                   'Test real circuits: air-core coil, ferrite antenna, relay and flyback diode, Buck converter, LC filters, transformer, wireless charging and saturation.'
                 )
+              : track === 'zener'
+              ? tr(
+                  lang,
+                  'Testez des montages concrets : régulateur shunt 5,1 V, ballast transistor, protection de grille et d’entrée CAN, écrêteur, associations série/parallèle, référence compensée et pièges thermiques.',
+                  'اختبر دارات عملية: منظّم تفرعي 5.1 V، ترانزستور تمرير، حماية البوابة ومدخل ADC، مقلّم، تركيبات التوالي والتوازي، مرجع معوَّض وفخاخ حرارية.',
+                  'Test real circuits: 5.1 V shunt regulator, transistor ballast, gate and ADC-input protection, clipper, series/parallel combinations, compensated reference and thermal traps.'
+                )
               : tr(
                   lang,
                   'Parcourez les montages emblématiques du livre, avec leur page exacte et leurs composants, puis lancez directement leur simulation interactive.',
@@ -114,6 +127,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                 ? tr(lang, 'Chercher (KVL, Millman, Pont...)', 'ابحث (KVL، ميلمان، جسر...)', 'Search (KVL, Millman, Bridge...)')
                 : track === 'inductor'
                 ? tr(lang, 'Chercher (relais, Buck, 22 µH...)', 'ابحث (مرحّل، Buck، 22 µH...)', 'Search (relay, Buck, 22 µH...)')
+                : track === 'zener'
+                ? tr(lang, 'Chercher (5V1, BZX, ballast...)', 'ابحث (5V1، BZX، تمرير...)', 'Search (5V1, BZX, ballast...)')
                 : tr(lang, 'Chercher (BC547, LDR, p. 50...)', 'ابحث (BC547، LDR، صفحة 50...)', 'Search (BC547, LDR, p. 50...)')
             }
             className="w-full ps-9 pe-3 py-2 text-sm rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -160,7 +175,7 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                   <div className="flex items-center gap-2 text-xs font-mono-num text-stone-500 dark:text-stone-400">
                     <span className="font-bold text-amber-700 dark:text-amber-400">#{num}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{track === 'inductor' ? 'Ch.' : 'p.'} {item.page}</span>
+                    <span>{track === 'inductor' || track === 'zener' ? 'Ch.' : 'p.'} {item.page}</span>
                     <span aria-hidden="true">·</span>
                     <span>{item.transistors.join(' + ')}</span>
                     <span aria-hidden="true">·</span>

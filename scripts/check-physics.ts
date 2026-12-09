@@ -19,6 +19,24 @@ import {
 import { INDUCTOR_CHAPTERS } from '../src/data/inductorChapters';
 import { INDUCTOR_CATALOG } from '../src/data/inductorCatalog';
 import { buildInductorCatalogParams, buildInductorParams } from '../src/data/inductorCatalog';
+import {
+  antiSeriesCurrent,
+  clipperOutput,
+  computeZenerSimulation,
+  decodeZenerCode,
+  pickE12Below,
+  seriesZenerVoltage,
+  solveShunt,
+  zenerDeratedPmax,
+  zenerDynamicResistance,
+  zenerReverseCurrent,
+  zenerResistorWindow,
+  zenerTc,
+  zenerVoltageAt,
+  ZenerModel,
+} from '../src/utils/zenerPhysics';
+import { ZENER_CHAPTERS } from '../src/data/zenerChapters';
+import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -182,6 +200,47 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
     }
   }
   check(`Bobines : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+}
+
+// ── Diodes Zener ──
+{
+  const m: ZenerModel = { vz: 5.1, rz: 7, izt: 0.049, tempC: 25 };
+  check('Zener : V(I_ZT) = V_Z à 25 °C', Math.abs(zenerVoltageAt(m, 0.049) - 5.1) < 1e-6, `${zenerVoltageAt(m, 0.049).toFixed(4)} V`);
+  check('Zener : courant inverse ↔ tension (inverse exacte)', Math.abs(zenerReverseCurrent(m, zenerVoltageAt(m, 0.02)) - 0.02) < 1e-6);
+  check('Zener : r_d(I_ZT) ≈ r_z', Math.abs(zenerDynamicResistance(m, 0.049) - 7) / 7 < 0.01, `${zenerDynamicResistance(m, 0.049).toFixed(2)} Ω`);
+
+  const sh = solveShunt(m, 12, 470, 1000);
+  check('Shunt : KCL I_R = I_Z + I_L', Math.abs(sh.ir - sh.iz - sh.il) < 1e-7, `I_R ${(sh.ir * 1e3).toFixed(2)} mA`);
+
+  const w = zenerResistorWindow(9, 15, 5.1, 0, 0.03, 0.001, 1 / 5.1);
+  check('Calcul de R : R_max ≈ 126 Ω, R_min ≈ 50,5 Ω', Math.abs(w.rMax - 125.8) < 0.2 && Math.abs(w.rMin - 50.5) < 0.1, `${w.rMax.toFixed(1)} / ${w.rMin.toFixed(1)} Ω`);
+  check('Calcul de R : valeur E12 = 120 Ω', pickE12Below(w.rMax, w.rMin) === 120);
+  check('Déclassement : 1 W, 150 K/W, 70 °C → 0,867 W', Math.abs(zenerDeratedPmax(1, 70, 200, 150) - 0.8667) < 1e-3);
+
+  const m12: ZenerModel = { vz: 12, rz: 9, izt: 0.021, tempC: 25 };
+  check('Série : 12 V + 12 V ≈ 24 V à I_ZT', Math.abs(seriesZenerVoltage(m12, m12, 0.021) - 24) < 1e-6);
+  const tcRef = zenerTc(6.2) - 0.002;
+  check('Zener 6,2 V + diode : TC ≈ +0,1 mV/K', Math.abs(tcRef * 1000 - 0.1) < 0.05, `${(tcRef * 1000).toFixed(2)} mV/K`);
+
+  const pos = clipperOutput(m, 12, 470, null, 'double');
+  const neg = clipperOutput(m, -12, 470, null, 'double');
+  check('Écrêteur tête-bêche symétrique', Math.abs(pos + neg) < 1e-6 && pos > 5 && pos < 6.5, `±${pos.toFixed(2)} V`);
+  check('Tête-bêche : courant impair', Math.abs(antiSeriesCurrent(m, 5.8) + antiSeriesCurrent(m, -5.8)) < 1e-9);
+
+  const d = decodeZenerCode('BZX84-C5V1');
+  check('Code BZX84-C5V1 → 5,1 V ± 5 %', d?.vz === 5.1 && d?.tolPct === 5);
+
+  let bad = 0;
+  const all = [
+    ...ZENER_CHAPTERS.flatMap((c) => c.examples.map((e) => buildZenerParams(c.id, e.id))),
+    ...ZENER_CATALOG.map((c) => buildZenerCatalogParams(c.id)),
+  ];
+  for (const p of all) {
+    const s = computeZenerSimulation(p);
+    const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+    if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value))) bad++;
+  }
+  check(`Zener : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
 }
 
 void VS_9V;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet } from 'lucide-react';
+import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck } from 'lucide-react';
 import { Lang, tr } from '../types';
 
 interface Props {
@@ -12,7 +12,9 @@ interface Props {
   kirchhoffCatalogCount: number;
   inductorChapterCount: number;
   inductorCatalogCount: number;
-  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor') => void;
+  zenerChapterCount: number;
+  zenerCatalogCount: number;
+  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener') => void;
 }
 
 export const TrackSelectorView: React.FC<Props> = ({
@@ -25,6 +27,8 @@ export const TrackSelectorView: React.FC<Props> = ({
   kirchhoffCatalogCount,
   inductorChapterCount,
   inductorCatalogCount,
+  zenerChapterCount,
+  zenerCatalogCount,
   onSelectTrack,
 }) => {
   return (
@@ -414,12 +418,79 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
+        {/* TRACK 5: ZENER DIODES */}
+        <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-teal-500/60">
+          <div>
+            <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
+              <div className="text-stone-100">
+                <div className="text-xs font-mono-num text-teal-300">
+                  {tr(lang, 'FILIÈRE 05 · CLAQUAGE INVERSE', 'المسار 05 · الانهيار العكسي', 'TRACK 05 · REVERSE BREAKDOWN')}
+                </div>
+                <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Diodes Zener', 'دايودات زينر', 'Zener Diodes')}</h2>
+                <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
+                  V_Z · I_Z = (E − V_Z)/R − I_L · P_Z = V_Z·I_Z · r_z
+                </p>
+              </div>
+
+              {/* Zener symbol emblem */}
+              <svg viewBox="0 0 110 100" className="w-24 h-24 shrink-0" direction="ltr" aria-hidden="true">
+                <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#14b8a6" strokeWidth="2" />
+                <line x1="14" y1="50" x2="44" y2="50" stroke="#e2e8f0" strokeWidth="2.5" />
+                <polygon points="44,36 44,64 66,50" fill="#2dd4bf" />
+                <path d="M60,32 L66,36 L66,64 L72,68" fill="none" stroke="#2dd4bf" strokeWidth="3" />
+                <line x1="66" y1="50" x2="96" y2="50" stroke="#e2e8f0" strokeWidth="2.5" />
+                <text x="55" y="82" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#99f6e4">Z</text>
+              </svg>
+            </div>
+
+            <div className="p-5 flex flex-col gap-4">
+              <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
+                {tr(
+                  lang,
+                  'De la jonction PN au régulateur : effet Zener et avalanche, courbe I-V, tension de claquage et coefficient de température, polarisation directe et inverse, régulation shunt, calcul de la résistance de limitation, puissance et déclassement thermique, paramètres de fiche technique, associations et applications (ballast, protection, références).',
+                  'من الوصلة PN إلى المنظّم: ظاهرة زينر والانهيار الجليدي، منحنى I-V، جهد الانهيار ومعامل الحرارة، الانحياز المباشر والعكسي، التنظيم التفرعي، حساب مقاومة التحديد، القدرة والتخفيض الحراري، معاملات ورقة البيانات، التركيبات والتطبيقات (التمرير، الحماية، المراجع).',
+                  'From PN junction to regulator: Zener and avalanche effects, I-V curve, breakdown voltage and temperature coefficient, forward and reverse bias, shunt regulation, limiting-resistor design, power and thermal derating, datasheet parameters, combinations and applications (ballast, protection, references).'
+                )}
+              </p>
+
+              <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs">
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Grandeur', 'المقدار', 'Quantity')}</dt>
+                  <dd className="font-mono-num font-bold text-stone-900 dark:text-stone-100 mt-0.5">{tr(lang, 'V_Z en volts', 'V_Z بالفولط', 'V_Z in volts')}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Chapitres', 'الفصول', 'Chapters')}</dt>
+                  <dd className="font-mono-num font-bold text-teal-700 dark:text-teal-400 mt-0.5">{zenerChapterCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Montages', 'الدارات', 'Circuits')}</dt>
+                  <dd className="font-mono-num font-bold text-teal-700 dark:text-teal-400 mt-0.5">{zenerCatalogCount}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="p-5 pt-0 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
+              {tr(lang, 'Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R Design · BZX Code · Thermal')}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTrack('zener')}
+              className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>{tr(lang, 'Ouvrir le cours Zener', 'دخول مسار زينر', 'Open Zener Course')}</span>
+              <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+        </article>
       </section>
 
       {/* Concise Side-by-Side Comparison Strip */}
       <section className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5">
         <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50 mb-3">
-          {tr(lang, 'Repère comparatif rapide : BJT · MOSFET · Kirchhoff · Bobines', 'مقارنة سريعة بين المسارات الأربعة', 'Quick Reference: BJT · MOSFET · Kirchhoff · Inductors')}
+          {tr(lang, 'Repère comparatif rapide : BJT · MOSFET · Kirchhoff · Bobines · Zener', 'مقارنة سريعة بين المسارات الخمسة', 'Quick Reference: BJT · MOSFET · Kirchhoff · Inductors · Zener')}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start border-collapse">
@@ -429,7 +500,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <th className="py-2 pe-4 font-semibold text-amber-700 dark:text-amber-400">BJT (BC547 / 2N3055)</th>
                 <th className="py-2 pe-4 font-semibold text-sky-700 dark:text-sky-400">MOSFET (IRLZ44N / IRF9540)</th>
                 <th className="py-2 pe-4 font-semibold text-emerald-700 dark:text-emerald-400">Kirchhoff (KVL / KCL)</th>
-                <th className="py-2 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
+                <th className="py-2 pe-4 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
+                <th className="py-2 font-semibold text-teal-700 dark:text-teal-400">Zener (1N47xx / BZX)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200/70 dark:divide-stone-800/70 text-stone-700 dark:text-stone-300">
@@ -438,21 +510,24 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-mono-num">Base (B) · Collector (C) · Emitter (E)</td>
                 <td className="py-2.5 pe-4 font-mono-num">Gate (G) · Drain (D) · Source (S)</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL Loops · KCL Nodes · Thévenin')}</td>
-                <td className="py-2.5 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
+                <td className="py-2.5 font-mono-num">{tr(lang, 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Mécanisme', 'المبدأ', 'Core Principle')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر في القاعدة I_B (V_BE ≈ 0.7 V)', 'Steady Base current I_B (V_BE ≈ 0.7 V)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Champ électrique sans courant (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction')}</td>
-                <td className="py-2.5">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
+                <td className="py-2.5">{tr(lang, 'Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Outils labo', 'أدوات المختبر', 'Lab Tools')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Multimètre ×10/×10k · Code couleurs', 'فاحص BJT · ألوان المقاومات', 'BJT Tester · Color Code')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate Latch · Thermal Calc')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman Solver · Thévenin Reducer')}</td>
-                <td className="py-2.5 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
+                <td className="py-2.5 font-mono-num">{tr(lang, 'Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R Design · BZX Code · Thermal')}</td>
               </tr>
             </tbody>
           </table>

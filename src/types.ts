@@ -1,6 +1,6 @@
 export type Lang = 'fr' | 'ar' | 'en';
 
-export type CourseTrack = 'home' | 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor';
+export type CourseTrack = 'home' | 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener';
 
 export type AppView = 'chapters' | 'catalog' | 'catalog-sim' | 'tools';
 
