@@ -6,7 +6,7 @@ import { VoltageCalcReport } from '../utils/voltageCalculations';
 interface Props {
   report: VoltageCalcReport;
   lang: Lang;
-  accent?: 'amber' | 'sky' | 'emerald' | 'violet' | 'teal' | 'orange';
+  accent?: 'amber' | 'sky' | 'emerald' | 'violet' | 'teal' | 'orange' | 'fuchsia';
 }
 
 export const VoltageCalculationCard: React.FC<Props> = ({
@@ -19,6 +19,8 @@ export const VoltageCalculationCard: React.FC<Props> = ({
       ? 'border-sky-500/40 bg-sky-50/50 dark:bg-sky-950/20'
       : accent === 'violet'
       ? 'border-violet-500/40 bg-violet-50/50 dark:bg-violet-950/20'
+      : accent === 'fuchsia'
+      ? 'border-fuchsia-500/40 bg-fuchsia-50/50 dark:bg-fuchsia-950/20'
       : accent === 'orange'
       ? 'border-orange-500/40 bg-orange-50/50 dark:bg-orange-950/20'
       : accent === 'teal'
@@ -32,6 +34,8 @@ export const VoltageCalculationCard: React.FC<Props> = ({
       ? 'text-sky-800 dark:text-sky-300'
       : accent === 'violet'
       ? 'text-violet-800 dark:text-violet-300'
+      : accent === 'fuchsia'
+      ? 'text-fuchsia-800 dark:text-fuchsia-300'
       : accent === 'orange'
       ? 'text-orange-800 dark:text-orange-300'
       : accent === 'teal'

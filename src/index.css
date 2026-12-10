@@ -343,3 +343,39 @@
     animation: none !important;
   }
 }
+
+/* ---- Capacitor track animations ---- */
+@keyframes capFlowAc {
+  0%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dashoffset: -36;
+  }
+}
+@keyframes capSwap {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  95% {
+    opacity: 0.15;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.cap-flow-ac {
+  animation: capFlowAc 1.6s ease-in-out infinite;
+}
+.cap-swap {
+  animation: capSwap 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cap-flow-ac,
+  .cap-swap {
+    animation: none !important;
+  }
+}
