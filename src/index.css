@@ -379,3 +379,21 @@
     animation: none !important;
   }
 }
+
+@keyframes pcbAcPulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.pcb-ac-pulse {
+  animation: pcbAcPulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcb-ac-pulse {
+    animation: none !important;
+  }
+}
