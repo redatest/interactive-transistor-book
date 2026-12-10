@@ -19,6 +19,7 @@ import {
 } from '../utils/kirchhoffPhysics';
 import { playRelayClick } from '../utils/sound';
 import { KirchhoffBoard3D } from './KirchhoffBoard3D';
+import { KirchhoffPcbView } from './KirchhoffPcbView';
 import { KirchhoffSchematicScope } from './KirchhoffSchematicScope';
 import { KirchhoffAnalogyView } from './KirchhoffAnalogyView';
 
@@ -32,7 +33,7 @@ interface Props {
   onToggleMute: () => void;
 }
 
-type StageView = 'board3d' | 'schematic' | 'analogy';
+type StageView = 'board3d' | 'pcb' | 'schematic' | 'analogy';
 
 function buildInitialKirchhoffCatalogParams(circuitId: string): KirchhoffSimParams {
   switch (circuitId) {
@@ -162,6 +163,7 @@ export const KirchhoffCatalogLabView: React.FC<Props> = ({
               {(
                 [
                   { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D PCB' },
+                  { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
                   { id: 'schematic', fr: 'Schéma & Bilan', ar: 'المخطط والميزان', en: 'Schematic & KVL' },
                   { id: 'analogy', fr: 'Analogie', ar: 'التشبيه', en: 'Analogy' },
                 ] as const
@@ -199,7 +201,8 @@ export const KirchhoffCatalogLabView: React.FC<Props> = ({
             </div>
           </div>
 
-          {stageView === 'board3d' && <KirchhoffBoard3D params={params} sim={sim} lang={lang} />}
+          {stageView === 'pcb' && <KirchhoffPcbView params={params} sim={sim} lang={lang} />}
+{stageView === 'board3d' && <KirchhoffBoard3D params={params} sim={sim} lang={lang} />}
           {stageView === 'schematic' && <KirchhoffSchematicScope params={params} sim={sim} lang={lang} />}
           {stageView === 'analogy' && <KirchhoffAnalogyView params={params} sim={sim} lang={lang} />}
 

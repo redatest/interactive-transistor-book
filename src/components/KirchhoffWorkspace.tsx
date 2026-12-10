@@ -24,6 +24,7 @@ import {
 } from '../utils/kirchhoffPhysics';
 import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
 import { KirchhoffBoard3D } from './KirchhoffBoard3D';
+import { KirchhoffPcbView } from './KirchhoffPcbView';
 import { KirchhoffSchematicScope } from './KirchhoffSchematicScope';
 import { KirchhoffAnalogyView } from './KirchhoffAnalogyView';
 import { VoltageCalculationCard } from './VoltageCalculationCard';
@@ -41,7 +42,7 @@ interface Props {
   onToggleMute: () => void;
 }
 
-type StageView = 'board3d' | 'schematic' | 'analogy';
+type StageView = 'board3d' | 'pcb' | 'schematic' | 'analogy';
 
 function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): KirchhoffSimParams {
   const ex = exampleId ?? '';
@@ -937,6 +938,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
               {(
                 [
                   { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D PCB' },
+                  { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
                   { id: 'schematic', fr: 'Schéma & Bilan', ar: 'المخطط والميزان', en: 'Schematic & KVL' },
                   { id: 'analogy', fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
                 ] as const
@@ -977,7 +979,8 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
           </div>
 
           {/* Stage View Content */}
-          {stageView === 'board3d' && (
+          {stageView === 'pcb' && <KirchhoffPcbView params={params} sim={sim} lang={lang} />}
+{stageView === 'board3d' && (
             <KirchhoffBoard3D params={params} sim={sim} lang={lang} onQuickAction={handleCycleFault} />
           )}
           {stageView === 'schematic' && <KirchhoffSchematicScope params={params} sim={sim} lang={lang} />}

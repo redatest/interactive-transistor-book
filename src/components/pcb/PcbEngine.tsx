@@ -1,0 +1,1238 @@
+import React, { useId, useState } from 'react';
+import { Lang, tr } from '../../types';
+
+/**
+ * Moteur de rendu « carte électronique » 2,5D partagé par toutes les filières : vernis épargne
+ * vert, cuivre, pastilles dorées, sérigraphie, composants en relief ; la tension de chaque piste
+ * est codée en couleur et le courant animé par des impulsions.
+ */
+
+export type Pt = [number, number];
+
+// ---------------------------------------------------------------- projection (mm → px)
+export const S = 7; // px par mm
+export const K = 0.58; // écrasement vertical (inclinaison de la carte)
+export const HZ = 0.81; // composante écran de la hauteur
+const TH = (-16 * Math.PI) / 180;
+export const CO = Math.cos(TH);
+export const SI = Math.sin(TH);
+const OX = 50;
+const OY = 172;
+export const VIEW = { w: 900, h: 470 };
+export const BW = 100; // largeur carte (mm)
+export const BH = 64; // profondeur carte (mm)
+/** Direction « vers l'observateur » dans le plan de la carte. */
+export const DV: Pt = [SI, CO];
+const LIGHT: Pt = (() => {
+  const l = Math.hypot(-0.75, 0.66);
+  return [-0.75 / l, 0.66 / l];
+})();
+
+export const proj = (x: number, y: number, h = 0): Pt => [OX + S * (x * CO - y * SI), OY + S * K * (x * SI + y * CO) - S * HZ * h];
+export const flat = (h = 0) => `matrix(${S * CO} ${S * K * SI} ${-S * SI} ${S * K * CO} ${OX} ${OY - S * HZ * h})`;
+export const pts = (a: Pt[]) => a.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+export const rotL = (x: number, y: number, rot: number, lx: number, ly: number): Pt => {
+  const r = (rot * Math.PI) / 180;
+  return [x + lx * Math.cos(r) - ly * Math.sin(r), y + lx * Math.sin(r) + ly * Math.cos(r)];
+};
+
+export const shade = (hex: string, f: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${c((n >> 16) & 255)},${c((n >> 8) & 255)},${c(n & 255)})`;
+};
+
+export function hull(p: Pt[]): Pt[] {
+  const a = [...p].sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+  const cross = (o: Pt, u: Pt, v: Pt) => (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]);
+  const lo: Pt[] = [];
+  for (const q of a) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: Pt[] = [];
+  for (let i = a.length - 1; i >= 0; i--) {
+    const q = a[i];
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop();
+    up.push(q);
+  }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+/** Couleur de tension : bleu (0 V) → violet → orange → rouge (U max). */
+export function voltColor(v: number) {
+  const stops: [number, number, number][] = [
+    [59, 130, 246],
+    [168, 85, 247],
+    [249, 115, 22],
+    [239, 68, 68],
+  ];
+  const t = Math.max(0, Math.min(1, v)) * (stops.length - 1);
+  const i = Math.min(stops.length - 2, Math.floor(t));
+  const f = t - i;
+  const c = stops[i].map((a, k) => Math.round(a + (stops[i + 1][k] - a) * f));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+
+// ---------------------------------------------------------------- 3D primitives
+export interface BoxSpec {
+  x: number;
+  y: number;
+  w: number;
+  l: number;
+  h: number;
+  rot?: number;
+  z?: number;
+  side: string;
+  top: string;
+  opacity?: number;
+  detail?: React.ReactNode;
+  glow?: { color: string; amount: number };
+}
+
+export function Box3D({ b, gid }: { b: BoxSpec; gid: string }) {
+  const rot = b.rot ?? 0;
+  const z = b.z ?? 0;
+  const loc: Pt[] = [
+    [-b.w / 2, -b.l / 2],
+    [b.w / 2, -b.l / 2],
+    [b.w / 2, b.l / 2],
+    [-b.w / 2, b.l / 2],
+  ];
+  const c = loc.map(([lx, ly]) => rotL(b.x, b.y, rot, lx, ly));
+  const faces: React.ReactNode[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = c[i];
+    const d = c[(i + 1) % 4];
+    const mx = (a[0] + d[0]) / 2 - b.x;
+    const my = (a[1] + d[1]) / 2 - b.y;
+    let nx = d[1] - a[1];
+    let ny = -(d[0] - a[0]);
+    if (nx * mx + ny * my < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const nl = Math.hypot(nx, ny) || 1;
+    nx /= nl;
+    ny /= nl;
+    if (nx * DV[0] + ny * DV[1] <= 0.001) continue;
+    const lum = 0.5 + 0.38 * Math.max(0, nx * LIGHT[0] + ny * LIGHT[1]);
+    faces.push(<polygon key={i} points={pts([proj(a[0], a[1], z), proj(d[0], d[1], z), proj(d[0], d[1], z + b.h), proj(a[0], a[1], z + b.h)])} fill={shade(b.side, lum)} stroke="rgba(0,0,0,0.25)" strokeWidth={0.5} />);
+  }
+  const top = c.map(([x, y]) => proj(x, y, z + b.h));
+  return (
+    <g opacity={b.opacity ?? 1}>
+      {faces}
+      <polygon points={pts(top)} fill={b.top} stroke="rgba(255,255,255,0.10)" strokeWidth={0.6} />
+      {b.detail && <g transform={`${flat(z + b.h)} translate(${b.x} ${b.y}) rotate(${rot})`}>{b.detail}</g>}
+      {b.glow && b.glow.amount > 0.02 && <polygon points={pts(top)} fill={b.glow.color} opacity={Math.min(0.85, b.glow.amount)} filter={`url(#${gid}-glowS)`} />}
+    </g>
+  );
+}
+
+export interface CylSpec {
+  x: number;
+  y: number;
+  r: number;
+  h: number;
+  z?: number;
+  sideFill: string;
+  topFill: string;
+  stripe?: string;
+  detail?: React.ReactNode;
+  glow?: { color: string; amount: number };
+}
+
+export function Cyl3D({ c, gid }: { c: CylSpec; gid: string }) {
+  const z = c.z ?? 0;
+  const N = 44;
+  const bot: Pt[] = [];
+  const top: Pt[] = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    bot.push(proj(c.x + c.r * Math.cos(a), c.y + c.r * Math.sin(a), z));
+    top.push(proj(c.x + c.r * Math.cos(a), c.y + c.r * Math.sin(a), z + c.h));
+  }
+  let stripe: React.ReactNode = null;
+  if (c.stripe) {
+    const a0 = Math.atan2(DV[1], DV[0]) - 0.95;
+    const band: Pt[] = [];
+    const M = 10;
+    for (let i = 0; i <= M; i++) {
+      const a = a0 - 0.32 + (0.64 * i) / M;
+      band.push(proj(c.x + c.r * Math.cos(a), c.y + c.r * Math.sin(a), z + 0.4));
+    }
+    for (let i = M; i >= 0; i--) {
+      const a = a0 - 0.32 + (0.64 * i) / M;
+      band.push(proj(c.x + c.r * Math.cos(a), c.y + c.r * Math.sin(a), z + c.h - 0.3));
+    }
+    stripe = <polygon points={pts(band)} fill={c.stripe} opacity={0.85} />;
+  }
+  return (
+    <g>
+      <polygon points={pts(hull([...bot, ...top]))} fill={c.sideFill} stroke="rgba(0,0,0,0.35)" strokeWidth={0.6} />
+      {stripe}
+      <polygon points={pts(top)} fill={c.topFill} stroke="rgba(255,255,255,0.25)" strokeWidth={0.6} />
+      {c.detail && <g transform={`${flat(z + c.h)} translate(${c.x} ${c.y})`}>{c.detail}</g>}
+      {c.glow && c.glow.amount > 0.02 && <polygon points={pts(top)} fill={c.glow.color} opacity={Math.min(0.8, c.glow.amount)} filter={`url(#${gid}-glowS)`} />}
+    </g>
+  );
+}
+
+// ---------------------------------------------------------------- scene builder
+export interface Net {
+  paths: Pt[][];
+  v: number;
+  ac?: boolean;
+  flow?: number;
+  rev?: boolean;
+  w?: number;
+  bottom?: Pt[][];
+}
+
+export interface Callout {
+  at: [number, number, number];
+  text: string;
+  color: string;
+  dx: number;
+  dy: number;
+}
+
+export type Part = { d: number; el: React.ReactNode };
+
+export class Pcb {
+  nets: Net[] = [];
+  pads: React.ReactNode[] = [];
+  silk: React.ReactNode[] = [];
+  vias: Pt[] = [];
+  parts: Part[] = [];
+  callouts: Callout[] = [];
+  glows: React.ReactNode[] = [];
+  private k = 0;
+  constructor(public gid: string) {}
+  key() {
+    return `p${this.k++}`;
+  }
+  addPart(x: number, y: number, el: React.ReactNode) {
+    this.parts.push({ d: proj(x, y, 0)[1], el: <g key={this.key()}>{el}</g> });
+  }
+  net(n: Net) {
+    this.nets.push(n);
+  }
+  co(x: number, y: number, h: number, text: string, color: string, dx: number, dy: number) {
+    this.callouts.push({ at: [x, y, h], text, color, dx, dy });
+  }
+  padRect(x: number, y: number, w: number, l: number, rot = 0) {
+    this.pads.push(<rect key={this.key()} x={-w / 2} y={-l / 2} width={w} height={l} rx={0.25} fill={`url(#${this.gid}-gold)`} transform={`translate(${x} ${y}) rotate(${rot})`} />);
+  }
+  padTht(x: number, y: number, r = 1.1) {
+    this.pads.push(
+      <g key={this.key()}>
+        <circle cx={x} cy={y} r={r} fill={`url(#${this.gid}-gold)`} />
+        <circle cx={x} cy={y} r={r * 0.45} fill="#0b0f0c" />
+      </g>
+    );
+  }
+  text(x: number, y: number, t: string, size = 2.2, anchor: 'start' | 'middle' | 'end' = 'middle', color = '#f8fafc') {
+    this.silk.push(
+      <text key={this.key()} x={x} y={y} fontSize={size} textAnchor={anchor} fill={color} fontWeight={700} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" opacity={0.92}>
+        {t}
+      </text>
+    );
+  }
+  outline(x: number, y: number, w: number, l: number, rot = 0, round = false) {
+    this.silk.push(
+      round ? (
+        <circle key={this.key()} cx={x} cy={y} r={w / 2} fill="none" stroke="#f8fafc" strokeWidth={0.25} opacity={0.85} />
+      ) : (
+        <rect key={this.key()} x={-w / 2} y={-l / 2} width={w} height={l} fill="none" stroke="#f8fafc" strokeWidth={0.25} opacity={0.85} transform={`translate(${x} ${y}) rotate(${rot})`} />
+      )
+    );
+  }
+
+  // ------------------------------------------------------------ parts
+  /** Bornier à vis 2 points, pas 5,08 mm. rot = 90 : broche 1 en haut. */
+  terminal(ref: string, x: number, y: number, rot: number, label: string, pinTxt: [string, string] = ['+', '−']) {
+    const p1 = rotL(x, y, rot, -2.54, 0);
+    const p2 = rotL(x, y, rot, 2.54, 0);
+    this.padTht(p1[0], p1[1], 1.3);
+    this.padTht(p2[0], p2[1], 1.3);
+    const screws = (
+      <g>
+        {[-2.54, 2.54].map((sx) => (
+          <g key={sx}>
+            <circle cx={sx} cy={-0.6} r={1.55} fill={`url(#${this.gid}-alu)`} stroke="#334155" strokeWidth={0.2} />
+            <line x1={sx - 1.1} y1={-0.6} x2={sx + 1.1} y2={-0.6} stroke="#334155" strokeWidth={0.35} />
+          </g>
+        ))}
+        <rect x={-4.6} y={2.1} width={9.2} height={1.2} fill="#1e3a8a" />
+      </g>
+    );
+    this.addPart(x, y, <Box3D gid={this.gid} b={{ x, y, w: 10.2, l: 7.6, h: 9, rot, side: '#2563eb', top: '#3b82f6', detail: screws }} />);
+    const lp = rotL(x, y, rot, 0, -5.4);
+    this.text(lp[0] + 6.2, lp[1] + 0.8, ref, 2.2, 'start');
+    this.text(p1[0] + 4.2, p1[1] + 0.8, pinTxt[0], 2.4, 'middle');
+    this.text(p2[0] + 4.2, p2[1] + 0.8, pinTxt[1], 2.4, 'middle');
+    this.text(x + 6.2, y + 9.5, label, 1.9, 'start', '#e2e8f0');
+    return { p1, p2 };
+  }
+
+  /** Résistance CMS 2512. */
+  res(ref: string, x: number, y: number, rot: number, code: string) {
+    const p1 = rotL(x, y, rot, -2.9, 0);
+    const p2 = rotL(x, y, rot, 2.9, 0);
+    this.padRect(p1[0], p1[1], 1.8, 3.6, rot);
+    this.padRect(p2[0], p2[1], 1.8, 3.6, rot);
+    const e1 = rotL(x, y, rot, -2.75, 0);
+    const e2 = rotL(x, y, rot, 2.75, 0);
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 4.7, l: 3.2, h: 0.65, rot, side: '#111111', top: '#1c1c1e', detail: <text x={0} y={0.6} fontSize={1.6} textAnchor="middle" fill="#f4f4f5" fontFamily="ui-monospace, monospace">{code}</text> }} />
+        <Box3D gid={this.gid} b={{ x: e1[0], y: e1[1], w: 0.9, l: 3.2, h: 0.7, rot, side: '#9ca3af', top: '#e5e7eb' }} />
+        <Box3D gid={this.gid} b={{ x: e2[0], y: e2[1], w: 0.9, l: 3.2, h: 0.7, rot, side: '#9ca3af', top: '#e5e7eb' }} />
+      </>
+    );
+    const lp = rotL(x, y, rot, 0, -3.4);
+    this.text(lp[0], lp[1], ref);
+    return { p1, p2 };
+  }
+
+  /** LED CMS 1206 ; intensité 0..1. p1 = anode. */
+  led(ref: string, x: number, y: number, rot: number, intensity: number, color = '#fde047') {
+    const p1 = rotL(x, y, rot, -1.7, 0);
+    const p2 = rotL(x, y, rot, 1.7, 0);
+    this.padRect(p1[0], p1[1], 1.4, 1.9, rot);
+    this.padRect(p2[0], p2[1], 1.4, 1.9, rot);
+    const lens = intensity > 0.05 ? color : '#e7e5e4';
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 3.2, l: 1.7, h: 0.4, rot, side: '#f5f5f4', top: '#fafaf9' }} />
+        <Box3D gid={this.gid} b={{ x, y, w: 2.4, l: 1.5, h: 0.75, z: 0.4, rot, side: shade('#fef3c7', 0.95), top: lens, glow: { color, amount: intensity } }} />
+      </>
+    );
+    if (intensity > 0.05) {
+      const [sx, sy] = proj(x, y, 1.2);
+      this.glows.push(<circle key={this.key()} cx={sx} cy={sy} r={6 + 18 * intensity} fill={color} opacity={0.25 + 0.55 * intensity} filter={`url(#${this.gid}-glowS)`} />);
+    }
+    const lp = rotL(x, y, rot, 0, -2.6);
+    this.text(lp[0], lp[1], ref);
+    const cat = rotL(x, y, rot, 2.9, 0);
+    this.text(cat[0], cat[1] + 0.8, '▸', 1.8);
+    return { p1, p2 };
+  }
+
+  /** Diode SMA (M7) ; p1 = anode, p2 = cathode (bande). */
+  diode(ref: string, x: number, y: number, rot: number, opts: { label?: string; glow?: { color: string; amount: number }; body?: string; size?: number } = {}) {
+    const k = opts.size ?? 1;
+    const p1 = rotL(x, y, rot, -2.4 * k, 0);
+    const p2 = rotL(x, y, rot, 2.4 * k, 0);
+    this.padRect(p1[0], p1[1], 1.7 * k, 1.9 * k, rot);
+    this.padRect(p2[0], p2[1], 1.7 * k, 1.9 * k, rot);
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 4.3 * k,
+          l: 2.7 * k,
+          h: 2.1 * k,
+          rot,
+          side: shade(opts.body ?? '#27272a', 0.6),
+          top: opts.body ?? '#27272a',
+          glow: opts.glow,
+          detail: (
+            <g transform={`scale(${k})`}>
+              <rect x={1.15} y={-1.35} width={0.65} height={2.7} fill="#a1a1aa" />
+              <text x={-0.5} y={0.55} fontSize={1.3} textAnchor="middle" fill="#d4d4d8" fontFamily="ui-monospace, monospace">
+                {opts.label ?? 'M7'}
+              </text>
+            </g>
+          ),
+        }}
+      />
+    );
+    const lp = rotL(x, y, rot, 0, -2.7 * k);
+    this.text(lp[0], lp[1], ref);
+    return { p1, p2 };
+  }
+
+  /** Circuit intégré SOIC-8. Broches renvoyées par numéro (1..8). */
+  soic8(ref: string, x: number, y: number, label: string) {
+    const pins: Record<number, Pt> = {};
+    const xs = [-1.905, -0.635, 0.635, 1.905];
+    const leads: React.ReactNode[] = [];
+    xs.forEach((px, i) => {
+      pins[i + 1] = [x + px, y + 3.0];
+      pins[8 - i] = [x + px, y - 3.0];
+      this.padRect(x + px, y + 3.0, 0.6, 1.6);
+      this.padRect(x + px, y - 3.0, 0.6, 1.6);
+      leads.push(<Box3D key={`b${i}`} gid={this.gid} b={{ x: x + px, y: y + 2.4, w: 0.42, l: 1.3, h: 0.3, side: '#9ca3af', top: '#d1d5db' }} />);
+      leads.push(<Box3D key={`t${i}`} gid={this.gid} b={{ x: x + px, y: y - 2.4, w: 0.42, l: 1.3, h: 0.3, side: '#9ca3af', top: '#d1d5db' }} />);
+    });
+    this.addPart(
+      x,
+      y,
+      <>
+        {leads}
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 4.9,
+            l: 3.9,
+            h: 1.5,
+            side: '#111111',
+            top: '#1f1f23',
+            detail: (
+              <g>
+                <circle cx={-1.8} cy={1.2} r={0.3} fill="#52525b" />
+                <text x={0} y={0.5} fontSize={1.25} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace">
+                  {label}
+                </text>
+              </g>
+            ),
+          }}
+        />
+      </>
+    );
+    this.text(x - 4.4, y + 0.8, ref, 2.2, 'end');
+    return pins;
+  }
+
+  /** Microcontrôleur QFN (décor du découplage). */
+  qfn(ref: string, x: number, y: number, label: string) {
+    for (let i = -2; i <= 2; i++) {
+      this.padRect(x - 3.7, y + i * 1.1, 1.0, 0.45);
+      this.padRect(x + 3.7, y + i * 1.1, 1.0, 0.45);
+      this.padRect(x + i * 1.1, y - 3.7, 0.45, 1.0);
+      this.padRect(x + i * 1.1, y + 3.7, 0.45, 1.0);
+    }
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 7,
+          l: 7,
+          h: 0.9,
+          side: '#111111',
+          top: '#1f1f23',
+          detail: (
+            <g>
+              <circle cx={-2.6} cy={-2.6} r={0.4} fill="#52525b" />
+              <text x={0} y={0.5} fontSize={1.5} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace">
+                {label}
+              </text>
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 5.2, ref);
+    return { vdd: [x - 3.7, y - 2.2] as Pt, gnd: [x - 3.7, y + 2.2] as Pt };
+  }
+
+  /** Bouton-poussoir 6×6. */
+  button(ref: string, x: number, y: number) {
+    const p1: Pt = [x - 3.25, y];
+    const p2: Pt = [x + 3.25, y];
+    this.padTht(p1[0], p1[1], 1.0);
+    this.padTht(p2[0], p2[1], 1.0);
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 6, l: 6, h: 3.4, side: '#3f3f46', top: '#52525b' }} />
+        <Cyl3D gid={this.gid} c={{ x, y, r: 1.75, h: 1.4, z: 3.4, sideFill: '#0a0a0a', topFill: '#27272a' }} />
+      </>
+    );
+    this.text(x, y - 4.2, ref);
+    return { p1, p2 };
+  }
+
+  /** Cavalier JP1 : fermé (shunt noir) ou ouvert. */
+  jumper(ref: string, x: number, y: number, closed: boolean) {
+    const p1: Pt = [x - 1.27, y];
+    const p2: Pt = [x + 1.27, y];
+    this.padTht(p1[0], p1[1], 0.9);
+    this.padTht(p2[0], p2[1], 0.9);
+    this.addPart(
+      x,
+      y,
+      closed ? (
+        <Box3D gid={this.gid} b={{ x, y, w: 5, l: 2.5, h: 6, side: '#18181b', top: '#27272a' }} />
+      ) : (
+        <>
+          <Box3D gid={this.gid} b={{ x: p1[0], y, w: 0.6, l: 0.6, h: 6, side: '#a16207', top: '#facc15' }} />
+          <Box3D gid={this.gid} b={{ x: p2[0], y, w: 0.6, l: 0.6, h: 6, side: '#a16207', top: '#facc15' }} />
+        </>
+      )
+    );
+    this.text(x, y - 2.6, ref);
+    return { p1, p2 };
+  }
+
+  /**
+   * Condensateur dont le boîtier suit la valeur : électrolytique radial (≥ 1 µF), film
+   * (tension élevée) ou céramique MLCC. p1 = + ; rot = 90 : p1 en haut.
+   */
+  cap(ref: string, x: number, y: number, rot: number, cF: number, u: number, opts: { charge?: number; heat?: number; alarm?: boolean; x2?: boolean } = {}) {
+    const q = Math.min(1, Math.abs(opts.charge ?? 0));
+    const alarm = opts.alarm ? { color: '#ef4444', amount: 0.75 } : undefined;
+    const heat = opts.heat && opts.heat > 0.02 ? { color: '#f97316', amount: 0.15 + 0.6 * opts.heat } : undefined;
+    const chargeGlow = q > 0.02 ? { color: '#f472b6', amount: 0.1 + 0.25 * q } : undefined;
+    const glow = alarm ?? heat ?? chargeGlow;
+    const cuF = cF * 1e6;
+    if (cF >= 1e-6) {
+      const r = Math.min(9.5, Math.max(2.5, 2.5 + 1.4 * Math.log10(Math.max(1, cuF))) + (u > 100 ? 2 : 0));
+      const h = Math.min(22, Math.max(6, 2 * r + 3));
+      const pitch = r >= 6 ? 5 : r >= 4 ? 3.5 : 2.5;
+      const p1 = rotL(x, y, rot, -pitch / 2, 0);
+      const p2 = rotL(x, y, rot, pitch / 2, 0);
+      this.padTht(p1[0], p1[1], 1.1);
+      this.padTht(p2[0], p2[1], 1.1);
+      const superCap = cF >= 0.5;
+      const vent = (
+        <g stroke="#64748b" strokeWidth={0.22}>
+          <line x1={-r * 0.6} y1={0} x2={r * 0.6} y2={0} />
+          <line x1={0} y1={-r * 0.6} x2={0} y2={r * 0.6} />
+          <circle cx={0} cy={0} r={r * 0.92} fill="none" stroke="#cbd5e1" strokeWidth={0.3} />
+        </g>
+      );
+      this.addPart(
+        x,
+        y,
+        <Cyl3D
+          gid={this.gid}
+          c={{
+            x,
+            y,
+            r,
+            h,
+            sideFill: `url(#${this.gid}-${superCap ? 'sleeveBlack' : 'sleeveBlue'})`,
+            topFill: `url(#${this.gid}-alu)`,
+            stripe: '#cbd5e1',
+            detail: vent,
+            glow,
+          }}
+        />
+      );
+      this.outline(x, y, 2 * r + 1, 0, 0, true);
+      const plus = rotL(x, y, rot, -r - 1.6, 0);
+      this.text(plus[0], plus[1] + 0.8, '+', 2.6, 'middle', '#fca5a5');
+      this.text(x + r + 1.2, y - r + 1.5, ref, 2.2, 'start');
+      return { p1, p2, h, r };
+    }
+    if (u > 60 || opts.x2) {
+      const p1 = rotL(x, y, rot, -5, 0);
+      const p2 = rotL(x, y, rot, 5, 0);
+      this.padTht(p1[0], p1[1], 1.1);
+      this.padTht(p2[0], p2[1], 1.1);
+      const nf = cuF * 1000;
+      const val = nf >= 1000 ? `${(nf / 1000).toPrecision(2)}µF` : `${nf.toPrecision(3)}nF`;
+      this.addPart(
+        x,
+        y,
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 13,
+            l: 6,
+            h: 12,
+            rot,
+            side: '#ca8a04',
+            top: '#facc15',
+            glow,
+            detail: (
+              <g fontFamily="ui-monospace, monospace" fill="#422006" textAnchor="middle">
+                <text x={0} y={-0.6} fontSize={1.6} fontWeight={700}>
+                  {opts.x2 ? 'X2' : 'MKP'} {val}
+                </text>
+                <text x={0} y={1.6} fontSize={1.3}>
+                  {opts.x2 ? '275V~' : '630V'}
+                </text>
+              </g>
+            ),
+          }}
+        />
+      );
+      const lp = rotL(x, y, rot, 0, -4.3);
+      this.text(lp[0], lp[1], ref);
+      return { p1, p2, h: 12, r: 3 };
+    }
+    const p1 = rotL(x, y, rot, -1.6, 0);
+    const p2 = rotL(x, y, rot, 1.6, 0);
+    this.padRect(p1[0], p1[1], 1.3, 2.9, rot);
+    this.padRect(p2[0], p2[1], 1.3, 2.9, rot);
+    const e1 = rotL(x, y, rot, -1.35, 0);
+    const e2 = rotL(x, y, rot, 1.35, 0);
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 2.3, l: 2.5, h: 1.6, rot, side: '#9c7a55', top: '#c8a27a', glow }} />
+        <Box3D gid={this.gid} b={{ x: e1[0], y: e1[1], w: 0.55, l: 2.5, h: 1.65, rot, side: '#9ca3af', top: '#e5e7eb' }} />
+        <Box3D gid={this.gid} b={{ x: e2[0], y: e2[1], w: 0.55, l: 2.5, h: 1.65, rot, side: '#9ca3af', top: '#e5e7eb' }} />
+      </>
+    );
+    const lp = rotL(x, y, rot, 0, -2.8);
+    this.text(lp[0], lp[1], ref);
+    return { p1, p2, h: 1.6, r: 1.6 };
+  }
+
+  /** Inductance : CMS blindée (« smd »), tore bobiné (« toroid ») ou bobine à tambour (« drum »). */
+  inductor(ref: string, x: number, y: number, rot: number, kind: 'smd' | 'toroid' | 'drum', label: string, opts: { glow?: { color: string; amount: number }; size?: number } = {}) {
+    const k = opts.size ?? 1;
+    if (kind === 'smd') {
+      const p1 = rotL(x, y, rot, -4.2 * k, 0);
+      const p2 = rotL(x, y, rot, 4.2 * k, 0);
+      this.padRect(p1[0], p1[1], 2.6 * k, 4.2 * k, rot);
+      this.padRect(p2[0], p2[1], 2.6 * k, 4.2 * k, rot);
+      this.addPart(
+        x,
+        y,
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 10 * k,
+            l: 10 * k,
+            h: 4.5 * k,
+            rot,
+            side: '#27272a',
+            top: '#3f3f46',
+            glow: opts.glow,
+            detail: (
+              <g fontFamily="ui-monospace, monospace" textAnchor="middle">
+                <circle cx={0} cy={0} r={3.6 * k} fill="none" stroke="#52525b" strokeWidth={0.4} />
+                <text x={0} y={0.6} fontSize={1.7 * k} fill="#e4e4e7" fontWeight={700}>
+                  {label}
+                </text>
+              </g>
+            ),
+          }}
+        />
+      );
+      const lp = rotL(x, y, rot, 0, -6.6 * k);
+      this.text(lp[0], lp[1], ref);
+      return { p1, p2, h: 4.5 * k };
+    }
+    if (kind === 'toroid') {
+      const r = 6.5 * k;
+      const p1 = rotL(x, y, rot, -r - 1.5, 2);
+      const p2 = rotL(x, y, rot, r + 1.5, 2);
+      this.padTht(p1[0], p1[1], 1.1);
+      this.padTht(p2[0], p2[1], 1.1);
+      const turns = Array.from({ length: 26 }, (_, i) => {
+        const a = (i / 26) * Math.PI * 2;
+        return <line key={i} x1={Math.cos(a) * r * 0.42} y1={Math.sin(a) * r * 0.42} x2={Math.cos(a) * r * 0.98} y2={Math.sin(a) * r * 0.98} stroke="#b45309" strokeWidth={0.55} />;
+      });
+      this.addPart(
+        x,
+        y,
+        <Cyl3D
+          gid={this.gid}
+          c={{
+            x,
+            y,
+            r,
+            h: 4.5 * k,
+            sideFill: `url(#${this.gid}-copper)`,
+            topFill: '#d97706',
+            glow: opts.glow,
+            detail: (
+              <g>
+                {turns}
+                <circle cx={0} cy={0} r={r * 0.4} fill="#0b2e16" stroke="#78350f" strokeWidth={0.4} />
+              </g>
+            ),
+          }}
+        />
+      );
+      this.text(x, y - r - 2, ref);
+      this.text(x, y + r + 3.6, label, 1.9, 'middle', '#e2e8f0');
+      return { p1, p2, h: 4.5 * k };
+    }
+    const r = 4.2 * k;
+    const p1 = rotL(x, y, rot, -2.5 * k, 0);
+    const p2 = rotL(x, y, rot, 2.5 * k, 0);
+    this.padTht(p1[0], p1[1], 1.0);
+    this.padTht(p2[0], p2[1], 1.0);
+    this.addPart(
+      x,
+      y,
+      <>
+        <Cyl3D gid={this.gid} c={{ x, y, r: r * 1.1, h: 1.2, sideFill: '#27272a', topFill: '#3f3f46' }} />
+        <Cyl3D gid={this.gid} c={{ x, y, r, h: 6 * k, z: 1.2, sideFill: `url(#${this.gid}-copper)`, topFill: '#b45309', glow: opts.glow }} />
+        <Cyl3D gid={this.gid} c={{ x, y, r: r * 1.1, h: 1.2, z: 1.2 + 6 * k, sideFill: '#27272a', topFill: '#3f3f46', detail: <text x={0} y={0.5} fontSize={1.4} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace">{label}</text> }} />
+      </>
+    );
+    this.text(x + r + 1.5, y - r, ref, 2.2, 'start');
+    return { p1, p2, h: 8.4 * k };
+  }
+
+  /** Transformateur EE : primaire à gauche (p1, p2), secondaire à droite (s1, s2). */
+  transformer(ref: string, x: number, y: number, label: string, glow?: { color: string; amount: number }) {
+    const p1: Pt = [x - 9, y - 5];
+    const p2: Pt = [x - 9, y + 5];
+    const s1: Pt = [x + 9, y - 5];
+    const s2: Pt = [x + 9, y + 5];
+    [p1, p2, s1, s2].forEach((q) => this.padTht(q[0], q[1], 1.1));
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 20, l: 16, h: 3, side: '#1c1917', top: '#292524' }} />
+        <Box3D gid={this.gid} b={{ x: x - 4.5, y, w: 7, l: 13, h: 11, z: 3, side: '#b45309', top: '#d97706', glow }} />
+        <Box3D gid={this.gid} b={{ x: x + 4.5, y, w: 7, l: 13, h: 11, z: 3, side: '#92400e', top: '#c2410c', glow }} />
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 3,
+            l: 16,
+            h: 14,
+            z: 0,
+            side: '#3f3f46',
+            top: '#52525b',
+            detail: (
+              <text x={0} y={0.5} fontSize={1.3} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace" transform="rotate(90)">
+                {label}
+              </text>
+            ),
+          }}
+        />
+      </>
+    );
+    this.text(x, y - 10, ref);
+    return { p1, p2, s1, s2 };
+  }
+
+  /** Relais 5 broches : bobine (c1, c2), commun, travail. */
+  relay(ref: string, x: number, y: number, on: boolean) {
+    const c1: Pt = [x - 7, y + 4];
+    const c2: Pt = [x - 7, y - 4];
+    const com: Pt = [x + 7, y];
+    const no: Pt = [x + 2, y - 5];
+    const nc: Pt = [x + 2, y + 5];
+    [c1, c2, com, no, nc].forEach((q) => this.padTht(q[0], q[1], 1.0));
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 19,
+          l: 15.5,
+          h: 15,
+          side: '#1d4ed8',
+          top: '#2563eb',
+          glow: on ? { color: '#60a5fa', amount: 0.25 } : undefined,
+          detail: (
+            <g fontFamily="ui-monospace, monospace" textAnchor="middle" fill="#e0f2fe">
+              <text x={0} y={-2} fontSize={1.8} fontWeight={700}>
+                SRD-12VDC
+              </text>
+              <text x={0} y={1} fontSize={1.3}>
+                10A 250VAC
+              </text>
+              <text x={0} y={4} fontSize={1.4} fill={on ? '#fde047' : '#94a3b8'}>
+                {on ? 'ON' : 'OFF'}
+              </text>
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 9.5, ref);
+    return { c1, c2, com, no, nc };
+  }
+
+  /** Transistor TO-92 : broches 1-2-3 de gauche à droite (face plate vers l'observateur). */
+  to92(ref: string, x: number, y: number, label: string, glow?: { color: string; amount: number }) {
+    const pins: Pt[] = [
+      [x - 2.54, y],
+      [x, y],
+      [x + 2.54, y],
+    ];
+    pins.forEach((q) => this.padTht(q[0], q[1], 0.9));
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y: y - 0.4,
+          w: 4.8,
+          l: 3.8,
+          h: 5,
+          z: 2,
+          side: '#1c1c1e',
+          top: '#27272a',
+          glow,
+          detail: (
+            <text x={0} y={0.5} fontSize={1.1} textAnchor="middle" fill="#d4d4d8" fontFamily="ui-monospace, monospace">
+              {label}
+            </text>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 3.6, ref);
+    return pins;
+  }
+
+  /** Boîtier TO-220 debout : broches 1-2-3 (G/B, D/C, S/E), languette métallique à l'arrière. */
+  to220(ref: string, x: number, y: number, label: string, heat = 0) {
+    const pins: Pt[] = [
+      [x - 2.54, y + 1],
+      [x, y + 1],
+      [x + 2.54, y + 1],
+    ];
+    pins.forEach((q) => this.padTht(q[0], q[1], 1.0));
+    const g = heat > 0.03 ? { color: '#f97316', amount: 0.15 + 0.6 * Math.min(1, heat) } : undefined;
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D
+          gid={this.gid}
+          b={{ x, y: y - 1.6, w: 10, l: 1.3, h: 15.5, side: '#94a3b8', top: '#cbd5e1', glow: g }}
+        />
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y: y - 0.2,
+            w: 10,
+            l: 1.6,
+            h: 9,
+            side: '#18181b',
+            top: '#27272a',
+            glow: g,
+          }}
+        />
+        <Box3D gid={this.gid} b={{ x, y: y + 0.65, w: 10, l: 0.1, h: 9, side: '#18181b', top: '#18181b' }} />
+      </>
+    );
+    // marquage sur la face avant (projeté sur la face verticale)
+    const [tx, ty] = proj(x, y + 0.7, 5);
+    this.glows.push(
+      <text key={this.key()} x={tx} y={ty} fontSize={8} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace" fontWeight={700} transform={`rotate(-9 ${tx} ${ty})`}>
+        {label}
+      </text>
+    );
+    this.text(x + 6.2, y + 1.6, ref, 2.2, 'start');
+    return pins;
+  }
+
+  /** SOT-23 : broches 1 et 2 en bas, 3 en haut. */
+  sot23(ref: string, x: number, y: number, label: string, glow?: { color: string; amount: number }) {
+    const pins: Pt[] = [
+      [x - 0.95, y + 1.6],
+      [x + 0.95, y + 1.6],
+      [x, y - 1.6],
+    ];
+    pins.forEach((q) => this.padRect(q[0], q[1], 0.9, 1.1));
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 2.9,
+          l: 1.6,
+          h: 1.1,
+          side: '#111111',
+          top: '#1f1f23',
+          glow,
+          detail: (
+            <text x={0} y={0.4} fontSize={0.9} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace">
+              {label}
+            </text>
+          ),
+        }}
+      />
+    );
+    this.text(x + 2.4, y + 0.6, ref, 1.8, 'start');
+    return pins;
+  }
+
+  /** Moteur à courant continu vertical (boîtier acier) avec hélice qui tourne à `rpm`. */
+  motor(ref: string, x: number, y: number, rpm: number, label: string, opts: { r?: number; blades?: boolean; heat?: number; stepDeg?: number; pins?: number } = {}) {
+    const r = opts.r ?? 8;
+    const np = opts.pins ?? 2;
+    const pitch = np === 2 ? 6 : 3.4;
+    const pins: Pt[] = Array.from({ length: np }, (_, i) => [x + (i - (np - 1) / 2) * pitch, y + r + 2.5] as Pt);
+    pins.forEach((q) => this.padTht(q[0], q[1], np === 2 ? 1.1 : 0.95));
+    const p1 = pins[0];
+    const p2 = pins[np - 1];
+    const dur = rpm > 1 ? Math.max(0.12, Math.min(6, 400 / rpm)) : 0;
+    const bladeLen = opts.blades ? r * 1.5 : r * 0.55;
+    const rotor = (
+      <g transform={`rotate(${opts.stepDeg ?? 0})`}>
+        {dur > 0 && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${dur.toFixed(2)}s`} repeatCount="indefinite" />}
+        {opts.blades ? (
+          [0, 120, 240].map((a) => <ellipse key={a} cx={bladeLen / 2} cy={0} rx={bladeLen / 2} ry={1.8} fill="#e2e8f0" fillOpacity={0.85} stroke="#64748b" strokeWidth={0.2} transform={`rotate(${a})`} />)
+        ) : (
+          <rect x={-0.4} y={-bladeLen} width={0.8} height={bladeLen} fill="#facc15" />
+        )}
+        <circle cx={0} cy={0} r={1.1} fill="#cbd5e1" stroke="#475569" strokeWidth={0.2} />
+      </g>
+    );
+    const heat = opts.heat && opts.heat > 0.03 ? { color: '#f97316', amount: 0.15 + 0.6 * Math.min(1, opts.heat) } : undefined;
+    this.addPart(
+      x,
+      y,
+      <>
+        <Cyl3D gid={this.gid} c={{ x, y, r, h: 15, sideFill: `url(#${this.gid}-steel)`, topFill: `url(#${this.gid}-alu)`, stripe: '#1e293b', glow: heat, detail: (
+          <g>
+            <circle cx={0} cy={0} r={r * 0.55} fill="#1f2937" />
+            {[0, 90, 180, 270].map((a) => (
+              <circle key={a} cx={Math.cos((a * Math.PI) / 180) * r * 0.75} cy={Math.sin((a * Math.PI) / 180) * r * 0.75} r={0.45} fill="#475569" />
+            ))}
+          </g>
+        ) }} />
+        <Cyl3D gid={this.gid} c={{ x, y, r: 0.6, h: 3, z: 15, sideFill: '#cbd5e1', topFill: '#e2e8f0', detail: rotor }} />
+      </>
+    );
+    this.text(x + r + 1.5, y - r + 1, ref, 2.2, 'start');
+    this.text(x + r + 1.5, y - r + 4, label, 1.8, 'start', '#e2e8f0');
+    return { p1, p2, pins };
+  }
+
+  /** Potentiomètre 9 mm ; frac 0..1 = position du curseur. Broches 1, 2 (curseur), 3. */
+  pot(ref: string, x: number, y: number, frac: number, label: string) {
+    const pins: Pt[] = [
+      [x - 2.5, y + 6],
+      [x, y + 6],
+      [x + 2.5, y + 6],
+    ];
+    pins.forEach((q) => this.padTht(q[0], q[1], 0.95));
+    const a = -135 + 270 * Math.max(0, Math.min(1, frac));
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 9.8, l: 9.8, h: 6, side: '#1e3a8a', top: '#1d4ed8' }} />
+        <Cyl3D
+          gid={this.gid}
+          c={{
+            x,
+            y,
+            r: 3.2,
+            h: 5,
+            z: 6,
+            sideFill: '#52525b',
+            topFill: '#71717a',
+            detail: <line x1={0} y1={0} x2={0} y2={-2.8} stroke="#f8fafc" strokeWidth={0.6} transform={`rotate(${a})`} />,
+          }}
+        />
+      </>
+    );
+    this.text(x, y - 6.2, ref);
+    this.text(x + 6, y + 1, label, 1.8, 'start', '#e2e8f0');
+    return pins;
+  }
+
+  /** Lampe à incandescence sur douille (luminosité 0..1). */
+  lamp(ref: string, x: number, y: number, intensity: number) {
+    const p1: Pt = [x - 2.5, y];
+    const p2: Pt = [x + 2.5, y];
+    this.padTht(p1[0], p1[1], 1.0);
+    this.padTht(p2[0], p2[1], 1.0);
+    this.addPart(
+      x,
+      y,
+      <>
+        <Cyl3D gid={this.gid} c={{ x, y, r: 3.5, h: 4, sideFill: `url(#${this.gid}-alu)`, topFill: '#94a3b8' }} />
+        <Cyl3D gid={this.gid} c={{ x, y, r: 3.2, h: 6, z: 4, sideFill: intensity > 0.05 ? '#fde68a' : '#e7e5e4', topFill: intensity > 0.05 ? '#fef9c3' : '#f5f5f4', glow: { color: '#fde047', amount: intensity } }} />
+      </>
+    );
+    if (intensity > 0.05) {
+      const [sx, sy] = proj(x, y, 8);
+      this.glows.push(<circle key={this.key()} cx={sx} cy={sy} r={10 + 26 * intensity} fill="#fde047" opacity={0.25 + 0.55 * intensity} filter={`url(#${this.gid}-glowS)`} />);
+    }
+    this.text(x, y - 5, ref);
+    return { p1, p2 };
+  }
+
+
+  /** Barrette mâle verticale, pas 2,54 mm ; broches de haut en bas. */
+  header(ref: string, x: number, y: number, labels: string[]) {
+    const n = labels.length;
+    const pins: Pt[] = labels.map((_, i) => [x, y + (i - (n - 1) / 2) * 2.54] as Pt);
+    pins.forEach((q) => this.padTht(q[0], q[1], 0.85));
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x, y, w: 2.5, l: 2.54 * n, h: 2.5, side: '#18181b', top: '#27272a' }} />
+        {pins.map((q, i) => (
+          <Box3D key={i} gid={this.gid} b={{ x: q[0], y: q[1], w: 0.64, l: 0.64, h: 6, side: '#a16207', top: '#facc15' }} />
+        ))}
+      </>
+    );
+    this.text(x, y - (2.54 * n) / 2 - 1.4, ref);
+    labels.forEach((t, i) => this.text(x - 2.2, pins[i][1] + 0.7, t, 1.7, 'end', '#e2e8f0'));
+    return pins;
+  }
+
+}
+
+// ---------------------------------------------------------------- layouts
+export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** Lit la première valeur numérique d'une étiquette (« 5,1 mA », « 12 V~ », « 4…6 V ») en unité SI. */
+export function parseSi(label: string | undefined): number {
+  if (!label) return 0;
+  const m = label.replace(',', '.').match(/(-?\d+(?:\.\d+)?(?:e-?\d+)?)\s*([pnµumkM]?)/);
+  if (!m) return 0;
+  const mult: Record<string, number> = { p: 1e-12, n: 1e-9, µ: 1e-6, u: 1e-6, m: 1e-3, k: 1e3, M: 1e6, '': 1 };
+  return parseFloat(m[1]) * (mult[m[2]] ?? 1);
+}
+
+/** Code CMS à 3 chiffres d'une résistance (ex. 10 kΩ → 103). */
+export function rCode(r: number) {
+  if (r < 10) return `${r.toPrecision(2).replace('.', 'R')}`;
+  const e = Math.floor(Math.log10(r)) - 1;
+  const m = Math.round(r / 10 ** e);
+  return `${m}${e}`;
+}
+
+
+// ---------------------------------------------------------------- component
+export interface PcbFrameProps {
+  lang: Lang;
+  /** Remplit la carte et renvoie la légende. */
+  build: (b: Pcb) => string;
+  /** Texte de l'extrémité haute de l'échelle de tension (ex. « 12 V »). */
+  umax: string;
+  /** Marquage sérigraphié du coin de la carte. */
+  tag: string;
+}
+
+export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) => {
+  const gid = `pcb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const [showV, setShowV] = useState(true);
+  const [showI, setShowI] = useState(true);
+  const b = new Pcb(gid);
+  const caption = build(b);
+  const parts = [...b.parts].sort((a, c) => a.d - c.d);
+  const boardCorners: Pt[] = [
+    [0, 0],
+    [BW, 0],
+    [BW, BH],
+    [0, BH],
+  ];
+  const holes: Pt[] = [
+    [3.5, 3.5],
+    [BW - 3.5, 3.5],
+    [3.5, BH - 3.5],
+    [BW - 3.5, BH - 3.5],
+  ];
+  const dPath = (a: Pt[]) => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+
+  return (
+    <div className="rounded-xl border border-slate-800 overflow-hidden" style={{ background: 'radial-gradient(ellipse at 50% 35%, #1e293b 0%, #0b1120 55%, #020617 100%)' }}>
+      <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="w-full" direction="ltr" role="img" aria-label={caption}>
+        <defs>
+          <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#1f7a3a" />
+            <stop offset="0.55" stopColor="#17602d" />
+            <stop offset="1" stopColor="#114a23" />
+          </linearGradient>
+          <linearGradient id={`${gid}-gold`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fde68a" />
+            <stop offset="0.5" stopColor="#d4a440" />
+            <stop offset="1" stopColor="#a87b23" />
+          </linearGradient>
+          <radialGradient id={`${gid}-alu`} cx="0.35" cy="0.3" r="0.8">
+            <stop offset="0" stopColor="#f8fafc" />
+            <stop offset="0.6" stopColor="#cbd5e1" />
+            <stop offset="1" stopColor="#64748b" />
+          </radialGradient>
+          <linearGradient id={`${gid}-sleeveBlue`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#0b1633" />
+            <stop offset="0.3" stopColor="#2c4a94" />
+            <stop offset="0.55" stopColor="#13285e" />
+            <stop offset="1" stopColor="#060c1d" />
+          </linearGradient>
+          <linearGradient id={`${gid}-sleeveBlack`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#050505" />
+            <stop offset="0.3" stopColor="#3f3f46" />
+            <stop offset="0.55" stopColor="#18181b" />
+            <stop offset="1" stopColor="#020202" />
+          </linearGradient>
+          <linearGradient id={`${gid}-copper`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#451a03" />
+            <stop offset="0.3" stopColor="#d97706" />
+            <stop offset="0.55" stopColor="#92400e" />
+            <stop offset="1" stopColor="#2a1002" />
+          </linearGradient>
+          <linearGradient id={`${gid}-steel`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#334155" />
+            <stop offset="0.3" stopColor="#e2e8f0" />
+            <stop offset="0.6" stopColor="#94a3b8" />
+            <stop offset="1" stopColor="#1e293b" />
+          </linearGradient>
+          <filter id={`${gid}-glowS`} x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+          <filter id={`${gid}-glowF`} filterUnits="userSpaceOnUse" x={-10} y={-10} width={BW + 20} height={BH + 20}>
+            <feGaussianBlur stdDeviation="0.5" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* ombre portée */}
+        <ellipse cx={proj(BW / 2, BH / 2)[0] + 10} cy={proj(BW / 2, BH / 2)[1] + 40} rx={400} ry={95} fill="#000" opacity={0.45} filter={`url(#${gid}-glowS)`} />
+
+        {/* tranche de la carte (1,6 mm) */}
+        <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#2f5d3a', top: '#17602d' }} />
+
+        {/* plan de la carte */}
+        <g transform={flat(0)}>
+          <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} />
+          {/* pistes du dessous (vues à travers le vernis) */}
+          {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#0f3f1d" strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 0" />))}
+          {/* plan de masse hachuré discret */}
+          <rect x={2} y={56} width={BW - 4} height={6} fill="#1a6c33" opacity={0.6} rx={1} />
+          {/* cuivre sous vernis */}
+          {b.nets.flatMap((n, i) =>
+            n.paths.map((a, k) => (
+              <g key={`n${i}-${k}`}>
+                <path d={dPath(a)} fill="none" stroke="#0e3d1b" strokeWidth={(n.w ?? 1.3) + 0.5} strokeLinecap="round" strokeLinejoin="round" />
+                <path d={dPath(a)} fill="none" stroke="#3c9a52" strokeWidth={n.w ?? 1.3} strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            ))
+          )}
+          {/* tension : coloration des pistes */}
+          {showV &&
+            b.nets.flatMap((n, i) =>
+              [...n.paths, ...(n.bottom ?? [])].map((a, k) => (
+                <path
+                  key={`v${i}-${k}`}
+                  d={dPath(a)}
+                  fill="none"
+                  stroke={voltColor(n.v)}
+                  strokeWidth={(n.w ?? 1.3) * 0.85}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity={0.85}
+                  className={n.ac ? 'pcb-ac-pulse' : undefined}
+                  filter={`url(#${gid}-glowF)`}
+                />
+              ))
+            )}
+          {/* trous de fixation */}
+          {holes.map(([x, y]) => (
+            <g key={`h${x}${y}`}>
+              <circle cx={x} cy={y} r={2.6} fill={`url(#${gid}-gold)`} />
+              <circle cx={x} cy={y} r={1.6} fill="#020617" />
+            </g>
+          ))}
+          {b.pads}
+          {b.vias.map(([x, y]) => (
+            <g key={`via${x}${y}`}>
+              <circle cx={x} cy={y} r={0.75} fill={`url(#${gid}-gold)`} />
+              <circle cx={x} cy={y} r={0.3} fill="#020617" />
+            </g>
+          ))}
+          {/* courant : impulsions animées */}
+          {showI &&
+            b.nets.flatMap((n, i) =>
+              (n.flow ?? 0) > 0.01
+                ? [...n.paths, ...(n.bottom ?? [])].map((a, k) => (
+                    <path
+                      key={`f${i}-${k}`}
+                      d={dPath(a)}
+                      fill="none"
+                      stroke="#fef08a"
+                      strokeWidth={0.9}
+                      strokeLinecap="round"
+                      strokeDasharray="1.2 4.8"
+                      filter={`url(#${gid}-glowF)`}
+                      className={n.ac ? 'cap-flow-ac' : n.rev ? 'ind-flow-rev' : 'ind-flow'}
+                      style={{ animationDuration: `${Math.max(0.5, 3.2 - 2.6 * Math.min(1, n.flow ?? 0)).toFixed(2)}s`, opacity: 0.45 + 0.55 * Math.min(1, n.flow ?? 0) }}
+                    />
+                  ))
+                : []
+            )}
+          {b.silk}
+          <text x={4} y={BH - 2.6} fontSize={2.4} fill="#f8fafc" fontWeight={700} fontFamily="ui-monospace, monospace" opacity={0.9}>
+            {tag}
+          </text>
+        </g>
+
+        {parts.map((pp) => pp.el)}
+        {b.glows}
+
+        {/* étiquettes de mesure */}
+        {b.callouts.map((c, i) => {
+          const [ax, ay] = proj(c.at[0], c.at[1], c.at[2]);
+          const tx = clamp(ax + c.dx, 8, VIEW.w - 8);
+          const ty = clamp(ay + c.dy, 14, VIEW.h - 14);
+          const w = 14 + c.text.length * 7.1;
+          const left = c.dx < 0;
+          const rx = clamp(left ? tx - w : tx, 4, VIEW.w - w - 4);
+          return (
+            <g key={`c${i}`}>
+              <line x1={ax} y1={ay} x2={left ? rx + w : rx} y2={ty} stroke="#e2e8f0" strokeWidth={1} opacity={0.7} />
+              <circle cx={ax} cy={ay} r={2.6} fill={c.color} stroke="#0f172a" strokeWidth={1} />
+              <rect x={rx} y={ty - 12} width={w} height={24} rx={12} fill="#0b1220" fillOpacity={0.88} stroke={c.color} strokeWidth={1.2} />
+              <text x={rx + w / 2} y={ty + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} fill="#f8fafc" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+                {c.text}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-800 text-[11px] text-slate-300">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-800 text-slate-300'}`}>
+            {tr(lang, 'Tension', 'الجهد', 'Voltage')}
+          </button>
+          <button type="button" onClick={() => setShowI((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showI ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
+            {tr(lang, 'Courant', 'التيار', 'Current')}
+          </button>
+        </div>
+        <div className="flex items-center gap-2" dir="ltr">
+          <span>0 V</span>
+          <span className="inline-block w-28 h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${voltColor(0)}, ${voltColor(0.33)}, ${voltColor(0.66)}, ${voltColor(1)})` }} />
+          <span>{umax}</span>
+          <span className="inline-flex items-center gap-1 ms-3">
+            <span className="inline-block w-2 h-2 rounded-full bg-yellow-200 shadow-[0_0_6px_#fef08a]" />
+            {tr(lang, 'courant (sens conventionnel)', 'التيار (الاتجاه الاصطلاحي)', 'current (conventional direction)')}
+          </span>
+        </div>
+      </div>
+      <div className="text-center text-[11px] text-slate-400 pb-2">{caption}</div>
+    </div>
+  );
+};
+
