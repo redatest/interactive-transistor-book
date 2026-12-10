@@ -19,6 +19,7 @@ import {
 import { ChapterDef, Lang, tr } from '../types';
 import { computeSimulation, fingerResistance, SimParams } from '../utils/physics';
 import { InteractiveBoard3D } from './InteractiveBoard3D';
+import { BjtPcbView } from './BjtPcbView';
 import { LiveSchematicScope } from './LiveSchematicScope';
 import { WaterValveAnalogy } from './WaterValveAnalogy';
 import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
@@ -39,7 +40,7 @@ interface Props {
   onToggleMute: () => void;
 }
 
-type StageView = 'board3d' | 'schematic' | 'analogy';
+type StageView = 'board3d' | 'pcb' | 'schematic' | 'analogy';
 
 export const ChapterWorkspace: React.FC<Props> = ({
   chapters,
@@ -425,6 +426,18 @@ export const ChapterWorkspace: React.FC<Props> = ({
               </button>
               <button
                 type="button"
+                onClick={() => setStageView('pcb')}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  stageView === 'pcb'
+                    ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                }`}
+              >
+                <Cpu className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Carte PCB', 'البطاقة الإلكترونية', 'PCB Board')}</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setStageView('schematic')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   stageView === 'schematic'
@@ -457,6 +470,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
           </div>
 
           {/* Visual Stage Content */}
+          {stageView === 'pcb' && <BjtPcbView params={params} sim={sim} lang={lang} />}
           {stageView === 'board3d' && chapter.id === 10 && <AmplifierBoard params={params} lang={lang} />}
           {stageView === 'board3d' && chapter.id !== 10 && (
             <InteractiveBoard3D

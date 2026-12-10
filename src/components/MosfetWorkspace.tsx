@@ -24,6 +24,7 @@ import {
 } from '../utils/mosfetPhysics';
 import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
 import { MosfetBoard3D } from './MosfetBoard3D';
+import { MosfetPcbView } from './MosfetPcbView';
 import { MosfetSchematicScope } from './MosfetSchematicScope';
 import { MosfetAnalogyView } from './MosfetAnalogyView';
 import { VoltageCalculationCard } from './VoltageCalculationCard';
@@ -41,7 +42,7 @@ interface Props {
   onToggleMute: () => void;
 }
 
-type StageView = 'board3d' | 'schematic' | 'analogy';
+type StageView = 'board3d' | 'pcb' | 'schematic' | 'analogy';
 
 function buildMosfetParamsForChapter(chapterId: number, exampleId?: string): MosfetSimParams {
   const ex = exampleId ?? '';
@@ -813,6 +814,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
               {(
                 [
                   { id: 'board3d', icon: Cpu, fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D Board' },
+                  { id: 'pcb', icon: Cpu, fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
                   { id: 'schematic', icon: AlertTriangle, fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
                   { id: 'analogy', icon: Droplets, fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
                 ] as const
@@ -853,7 +855,8 @@ export const MosfetWorkspace: React.FC<Props> = ({
             </button>
           </div>
 
-          {stageView === 'board3d' && (
+          {stageView === 'pcb' && <MosfetPcbView params={params} sim={sim} lang={lang} />}
+{stageView === 'board3d' && (
             <MosfetBoard3D params={params} sim={sim} lang={lang} onQuickAction={handleQuickAction} />
           )}
           {stageView === 'schematic' && <MosfetSchematicScope params={params} sim={sim} lang={lang} />}

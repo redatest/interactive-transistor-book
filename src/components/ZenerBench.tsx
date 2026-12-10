@@ -4,10 +4,11 @@ import { BiText, Lang, tr } from '../types';
 import { computeZenerSimulation, ZENER_PARTS, ZenerCard, ZenerSimParams, ZenerSimReadout } from '../utils/zenerPhysics';
 import { playRelayClick } from '../utils/sound';
 import { ZenerSchematic } from './ZenerSchematic';
+import { ZenerPcbView } from './ZenerPcbView';
 import { InductorScope } from './InductorScope';
 import { ZenerAnalogyView } from './ZenerAnalogyView';
 
-type StageView = 'schematic' | 'scope' | 'analogy';
+type StageView = 'pcb' | 'schematic' | 'scope' | 'analogy';
 
 interface Props {
   params: ZenerSimParams;
@@ -175,7 +176,7 @@ const Segmented: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 export const ZenerBench: React.FC<Props> = ({ params, setParams, onReset, lang, muted, onToggleMute, analogyTitle, analogyText, sim: simProp }) => {
-  const [stage, setStage] = useState<StageView>('schematic');
+  const [stage, setStage] = useState<StageView>('pcb');
   const sim = useMemo(() => simProp ?? computeZenerSimulation(params), [simProp, params]);
   const sliders = slidersFor(params);
   const set = <K extends keyof ZenerSimParams>(k: K, v: ZenerSimParams[K]) => setParams((p) => ({ ...p, [k]: v }));
@@ -211,6 +212,7 @@ export const ZenerBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
         <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-200/75 dark:bg-stone-800/80">
           {(
             [
+              { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
               { id: 'schematic', fr: 'Schéma animé', ar: 'المخطط المتحرّك', en: 'Live Schematic' },
               { id: 'scope', fr: 'Graphe', ar: 'المنحنى', en: 'Plot' },
               { id: 'analogy', fr: 'Analogie', ar: 'التشبيه', en: 'Analogy' },
@@ -248,6 +250,12 @@ export const ZenerBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
         </div>
       </div>
 
+      {stage === 'pcb' && (
+        <div className="flex flex-col gap-3">
+          <ZenerPcbView params={params} sim={sim} lang={lang} />
+          <InductorScope plot={sim.plot} lang={lang} height={200} />
+        </div>
+      )}
       {stage === 'schematic' && (
         <div className="flex flex-col gap-3">
           <ZenerSchematic params={params} sim={sim} lang={lang} />

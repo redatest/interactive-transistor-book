@@ -9,10 +9,11 @@ import {
 } from '../utils/inductorPhysics';
 import { playRelayClick } from '../utils/sound';
 import { InductorSchematic } from './InductorSchematic';
+import { InductorPcbView } from './InductorPcbView';
 import { InductorScope } from './InductorScope';
 import { InductorAnalogyView } from './InductorAnalogyView';
 
-type StageView = 'schematic' | 'scope' | 'analogy';
+type StageView = 'pcb' | 'schematic' | 'scope' | 'analogy';
 
 interface Props {
   params: InductorSimParams;
@@ -205,7 +206,7 @@ const Segmented: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 export const InductorBench: React.FC<Props> = ({ params, setParams, onReset, lang, muted, onToggleMute, analogyTitle, analogyText, sim: simProp }) => {
-  const [stage, setStage] = useState<StageView>('schematic');
+  const [stage, setStage] = useState<StageView>('pcb');
   const sim = useMemo(() => simProp ?? computeInductorSimulation(params), [simProp, params]);
   const sliders = slidersFor(params);
   const set = <K extends keyof InductorSimParams>(k: K, v: InductorSimParams[K]) => setParams((p) => ({ ...p, [k]: v }));
@@ -229,6 +230,7 @@ export const InductorBench: React.FC<Props> = ({ params, setParams, onReset, lan
         <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-200/75 dark:bg-stone-800/80">
           {(
             [
+              { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
               { id: 'schematic', fr: 'Schéma animé', ar: 'المخطط المتحرّك', en: 'Live Schematic' },
               { id: 'scope', fr: 'Oscilloscope', ar: 'راسم الإشارة', en: 'Oscilloscope' },
               { id: 'analogy', fr: 'Analogie', ar: 'التشبيه', en: 'Analogy' },
@@ -266,6 +268,12 @@ export const InductorBench: React.FC<Props> = ({ params, setParams, onReset, lan
         </div>
       </div>
 
+      {stage === 'pcb' && (
+        <div className="flex flex-col gap-3">
+          <InductorPcbView params={params} sim={sim} lang={lang} />
+          <InductorScope plot={sim.plot} lang={lang} height={200} />
+        </div>
+      )}
       {stage === 'schematic' && (
         <div className="flex flex-col gap-3">
           <InductorSchematic params={params} sim={sim} lang={lang} />
