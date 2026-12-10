@@ -59,6 +59,23 @@ import {
 } from '../src/utils/motorPhysics';
 import { MOTOR_CHAPTERS } from '../src/data/motorChapters';
 import { MOTOR_CATALOG, buildMotorCatalogParams, buildMotorParams } from '../src/data/motorCatalog';
+import {
+  combineCaps,
+  computeCapSimulation,
+  createDefaultCapParams,
+  capEnergy,
+  decodeCapCode,
+  plateCapacitance,
+  rcCharge,
+  rcSquareLevels,
+  reactance,
+  realImpedance,
+  selfResonance,
+  smoothingSim,
+} from '../src/utils/capacitorPhysics';
+import { CAP_CHAPTERS } from '../src/data/capacitorChapters';
+import { CAP_CATALOG, buildCapCatalogParams, buildCapParams } from '../src/data/capacitorCatalog';
+import { nextE6 } from '../src/components/CapacitorToolsView';
 
 let failures = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -325,6 +342,56 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check(`Moteurs : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = MOTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
   check('Moteurs : 10 chapitres, 30 exemples uniques', MOTOR_CHAPTERS.length === 10 && new Set(ids).size === 30);
+}
+
+// ---------------------------------------------------------------- Condensateurs
+{
+  const near = (a: number, b: number, tol = 0.005) => Math.abs(a - b) <= Math.abs(b) * tol;
+  const c0 = plateCapacitance(100, 1000, 1);
+  check('Plan : 100 cm², 1 mm, air → 88,5 pF', near(c0, 88.54e-12), `${(c0 * 1e12).toFixed(2)} pF`);
+  check('MLCC : 100 couches → 354 nF', near(plateCapacitance(0.01, 5, 2000, 100), 354.2e-9));
+
+  const ser = combineCaps(10e-6, 22e-6, 47e-6, 'series', 30);
+  check('Série 10/22/47 µF : C_eq = 6,00 µF', near(ser.ceq, 6.0e-6, 0.002), `${(ser.ceq * 1e6).toFixed(3)} µF`);
+  check('Série : U₁ = 18 V, ΣU = 30 V', near(ser.us[0], 18, 0.002) && near(ser.us.reduce((a, b) => a + b, 0), 30, 1e-9));
+  const par = combineCaps(10e-6, 22e-6, 47e-6, 'parallel', 12);
+  check('Parallèle : 79 µF, Q = 948 µC', near(par.ceq, 79e-6, 1e-9) && near(par.q, 948e-6, 1e-9));
+  const mix = combineCaps(10e-6, 22e-6, 47e-6, 'mixed', 12);
+  check('Mixte : C₁ + (C₂∥C₃) = 8,73 µF', near(mix.ceq, 8.734e-6, 0.002));
+
+  check('Énergie : ½CU² (1000 µF, 12 V) = 72 mJ', near(capEnergy(1e-3, 12), 0.072, 1e-12));
+  check('RC : u(τ) = 63,2 % de U', near(rcCharge(9, 1, 1) / 9, 1 - Math.exp(-1), 1e-12) && near(rcCharge(9, 1, 1), 5.689, 0.001));
+  const lv = rcSquareLevels(5, 1000, 100e-6);
+  check('Créneau : u_haut + u_bas = U, u_haut = 4,97 V', near(lv.hi + lv.lo, 5, 1e-12) && near(lv.hi, 4.966, 0.001), `${lv.hi.toFixed(3)} V`);
+  check('X_C(10 µF, 50 Hz) = 318 Ω', near(reactance(50, 10e-6), 318.3, 0.001));
+  const f0 = selfResonance(1e-3, 20e-9);
+  check('Autorésonance 1000 µF / 20 nH = 35,6 kHz', near(f0, 35588, 0.002), `${(f0 / 1e3).toFixed(2)} kHz`);
+  const zf0 = realImpedance(f0, 1e-3, 0.05, 20e-9, 1e5).mag;
+  const zLo = realImpedance(f0 / 3, 1e-3, 0.05, 20e-9, 1e5).mag;
+  const zHi = realImpedance(f0 * 3, 1e-3, 0.05, 20e-9, 1e5).mag;
+  check('|Z| minimal ≈ ESR à f₀', near(zf0, 0.05, 0.01) && zf0 < zLo && zf0 < zHi, `${(zf0 * 1e3).toFixed(2)} mΩ`);
+  const sm = smoothingSim(12, 50, 2200e-6, 0.5);
+  check('Lissage : ondulation simulée < I/(2fC)', sm.ripple < sm.approx && sm.ripple > 0.7 * sm.approx, `${sm.ripple.toFixed(2)} < ${sm.approx.toFixed(2)} V`);
+  check('Lissage : crête = 12√2 − 1,4 V', near(sm.vpk, 12 * Math.SQRT2 - 1.4, 1e-9));
+  const d = decodeCapCode('104K');
+  check('Code 104K = 100 nF ±10 %', !!d && d.pF === 100000 && d.tolPct === 10);
+  check('Code 4R7 = 4,7 pF', near(decodeCapCode('4R7')?.pF ?? 0, 4.7, 1e-9));
+  check('E6 : 1,9 mF → 2,2 mF', near(nextE6(1.9e-3), 2.2e-3, 1e-9));
+
+  let bad = 0;
+  const all = [
+    createDefaultCapParams(),
+    ...CAP_CHAPTERS.flatMap((c) => c.examples.map((e) => buildCapParams(c.id, e.id))),
+    ...CAP_CATALOG.map((c) => buildCapCatalogParams(c.id)),
+  ];
+  for (const q of all) {
+    const s = computeCapSimulation(q);
+    const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+    if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value))) bad++;
+  }
+  check(`Condensateurs : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+  const ids = CAP_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Condensateurs : 10 chapitres, 30 exemples uniques, 13 montages', CAP_CHAPTERS.length === 10 && new Set(ids).size === 30 && CAP_CATALOG.length === 13);
 }
 
 void VS_9V;

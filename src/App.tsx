@@ -33,6 +33,11 @@ import { MOTOR_CATALOG } from './data/motorCatalog';
 import { MotorWorkspace } from './components/MotorWorkspace';
 import { MotorCatalogLabView } from './components/MotorCatalogLabView';
 import { MotorToolsView } from './components/MotorToolsView';
+import { CAP_CHAPTERS } from './data/capacitorChapters';
+import { CAP_CATALOG } from './data/capacitorCatalog';
+import { CapacitorWorkspace } from './components/CapacitorWorkspace';
+import { CapacitorCatalogLabView } from './components/CapacitorCatalogLabView';
+import { CapacitorToolsView } from './components/CapacitorToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
@@ -42,6 +47,7 @@ export default function App() {
   const [inductorView, setInductorView] = useState<AppView>('chapters');
   const [zenerView, setZenerView] = useState<AppView>('chapters');
   const [motorView, setMotorView] = useState<AppView>('chapters');
+  const [capacitorView, setCapacitorView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -77,6 +83,11 @@ export default function App() {
   const [activeMotorExampleId, setActiveMotorExampleId] = useState<string | undefined>(undefined);
   const [activeMotorCatalogId, setActiveMotorCatalogId] = useState<string>(MOTOR_CATALOG[0].id);
 
+  // Capacitor selection states
+  const [activeCapChapterId, setActiveCapChapterId] = useState<number>(1);
+  const [activeCapExampleId, setActiveCapExampleId] = useState<string | undefined>(undefined);
+  const [activeCapCatalogId, setActiveCapCatalogId] = useState<string>(CAP_CATALOG[0].id);
+
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -85,7 +96,7 @@ export default function App() {
   }, [lang, dark]);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -97,12 +108,14 @@ export default function App() {
       setZenerView(nextView);
     } else if (track === 'motor') {
       setMotorView(nextView);
+    } else if (track === 'capacitor') {
+      setCapacitorView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -158,6 +171,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSelectCapChapter = (chapterId: number, exampleId?: string) => {
+    setActiveCapChapterId(chapterId);
+    setActiveCapExampleId(exampleId);
+  };
+
+  const handleLaunchCapCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveCapCatalogId(circuitId);
+    setCapacitorView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLaunchBjtCatalogSim = (circuitId: string) => {
     setTeacherMode(false);
     setActiveCatalogId(circuitId);
@@ -205,6 +230,8 @@ export default function App() {
       ? ZENER_CATALOG.length
       : track === 'motor'
       ? MOTOR_CATALOG.length
+      : track === 'capacitor'
+      ? CAP_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -230,6 +257,8 @@ export default function App() {
                   ? 'text-teal-600 dark:text-teal-400'
                   : track === 'motor'
                   ? 'text-orange-600 dark:text-orange-400'
+                  : track === 'capacitor'
+                  ? 'text-fuchsia-600 dark:text-fuchsia-400'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             />
@@ -296,6 +325,13 @@ export default function App() {
                 >
                   {tr(lang, 'Moteurs', 'المحركات', 'Motors')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('capacitor')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors')}
+                </button>
               </>
             ) : (
               <>
@@ -314,6 +350,8 @@ export default function App() {
                         ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
                         : track === 'motor'
                         ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
+                        : track === 'capacitor'
+                        ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -338,6 +376,8 @@ export default function App() {
                         ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
                         : track === 'motor'
                         ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
+                        : track === 'capacitor'
+                        ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -367,6 +407,8 @@ export default function App() {
                         ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
                         : track === 'motor'
                         ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
+                        : track === 'capacitor'
+                        ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -408,13 +450,15 @@ export default function App() {
                 ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
                 : track === 'zener'
                 ? tr(lang, 'Filière Zener · Claquage, courbe I-V, régulation, résistance de limitation, puissance & applications', 'مسار زينر · الانهيار، منحنى I-V، التنظيم، مقاومة التحديد، القدرة والتطبيقات', 'Zener Track · Breakdown, I-V Curve, Regulation, Limiting Resistor, Power & Applications')
+                : track === 'capacitor'
+                ? tr(lang, 'Filière Condensateurs · Capacité, énergie, réactance, circuits RC, ESR & applications', 'مسار المكثّفات · السعة، الطاقة، الممانعة، دارات RC، ESR والتطبيقات', 'Capacitor Track · Capacitance, Energy, Reactance, RC Circuits, ESR & Applications')
                 : track === 'motor'
                 ? tr(lang, 'Filière Moteurs · MCC, asynchrone, synchrone, pas à pas, brushless, rendement & variation de vitesse', 'مسار المحركات · التيار المستمر، اللاتزامني، التزامني، الخطوي، بدون فرش، المردود وتغيير السرعة', 'Motor Track · DC, Induction, Synchronous, Stepper, Brushless, Efficiency & Speed Control')
                 : track === 'kirchhoff'
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines, Zener & Moteurs', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر والمحركات', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors, Zener & Motors')}
+                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines, Zener, Moteurs & Condensateurs', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر والمحركات والمكثّفات', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors, Zener, Motors & Capacitors')}
             </span>
 
             {track !== 'home' && (
@@ -427,6 +471,7 @@ export default function App() {
                     { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
                     { id: 'zener', label: 'Zener' },
                     { id: 'motor', label: tr(lang, 'Moteurs', 'المحركات', 'Motors') },
+                    { id: 'capacitor', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors') },
                   ] as const
                 ).map((t) => (
                   <button
@@ -445,6 +490,8 @@ export default function App() {
                           ? 'bg-teal-700 text-white'
                           : t.id === 'motor'
                           ? 'bg-orange-700 text-white'
+                          : t.id === 'capacitor'
+                          ? 'bg-fuchsia-700 text-white'
                           : 'bg-amber-600 text-white'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
@@ -524,6 +571,8 @@ export default function App() {
             zenerCatalogCount={ZENER_CATALOG.length}
             motorChapterCount={MOTOR_CHAPTERS.length}
             motorCatalogCount={MOTOR_CATALOG.length}
+            capacitorChapterCount={CAP_CHAPTERS.length}
+            capacitorCatalogCount={CAP_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -757,6 +806,41 @@ export default function App() {
             {motorView === 'tools' && <MotorToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'capacitor' && (
+          <>
+            {capacitorView === 'chapters' && (
+              <CapacitorWorkspace
+                chapters={CAP_CHAPTERS}
+                activeChapterId={activeCapChapterId}
+                activeExampleId={activeCapExampleId}
+                onSelectChapter={handleSelectCapChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {capacitorView === 'catalog' && (
+              <CatalogView circuits={CAP_CATALOG} lang={lang} onLaunchCatalogSim={handleLaunchCapCatalogSim} track="capacitor" />
+            )}
+
+            {capacitorView === 'catalog-sim' && (
+              <CapacitorCatalogLabView
+                circuits={CAP_CATALOG}
+                activeCircuitId={activeCapCatalogId}
+                onSelectCircuit={setActiveCapCatalogId}
+                onBackToCatalog={() => setCapacitorView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {capacitorView === 'tools' && <CapacitorToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -783,6 +867,13 @@ export default function App() {
                   'Cours interactif Zener : claquage, courbe I-V, régulation shunt, calcul de R, puissance, paramètres, associations & applications',
                   'دورة زينر التفاعلية: الانهيار، منحنى I-V، التنظيم التفرعي، حساب R، القدرة، المعاملات، التركيبات والتطبيقات',
                   'Interactive Zener Course: breakdown, I-V curve, shunt regulation, R design, power, parameters, combinations & applications'
+                )
+              : track === 'capacitor'
+              ? tr(
+                  lang,
+                  'Cours interactif Condensateurs : principe, capacité, i = C du/dt, énergie, associations, continu/alternatif, réactance, circuits RC, condensateurs réels & applications',
+                  'دورة المكثّفات التفاعلية: المبدأ، السعة، i = C du/dt، الطاقة، التركيب، المستمر/المتناوب، الممانعة، دارات RC، المكثّفات الحقيقية والتطبيقات',
+                  'Interactive Capacitor Course: principle, capacitance, i = C du/dt, energy, combinations, DC/AC, reactance, RC circuits, real capacitors & applications'
                 )
               : track === 'motor'
               ? tr(
@@ -827,6 +918,13 @@ export default function App() {
                   `${ZENER_CHAPTERS.length} فصول · ${ZENER_CATALOG.length} دارة زينر · حاسبات`,
                   `${ZENER_CHAPTERS.length} chapters · ${ZENER_CATALOG.length} Zener circuits · Calculators`
                 )
+              : track === 'capacitor'
+              ? tr(
+                  lang,
+                  `${CAP_CHAPTERS.length} chapitres · ${CAP_CATALOG.length} montages à condensateurs · Calculateurs`,
+                  `${CAP_CHAPTERS.length} فصول · ${CAP_CATALOG.length} دارة بالمكثّفات · حاسبات`,
+                  `${CAP_CHAPTERS.length} chapters · ${CAP_CATALOG.length} capacitor circuits · Calculators`
+                )
               : track === 'motor'
               ? tr(
                   lang,
@@ -843,9 +941,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs`,
-                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات`,
-                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor chapters`
+                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CAP_CHAPTERS.length} Condensateurs`,
+                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CAP_CHAPTERS.length} المكثّفات`,
+                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CAP_CHAPTERS.length} Capacitor chapters`
                 )}
           </span>
         </div>
