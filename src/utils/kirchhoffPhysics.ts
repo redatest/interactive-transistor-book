@@ -84,7 +84,7 @@ export interface KirchhoffSimReadout {
   warningFr?: string;
   warningAr?: string;
   warningEn?: string;
-  // Thévenin / Norton equivalent parameters (used in Ch. 9 & Réducteur)
+  // Thévenin / Norton equivalent parameters (used in the Thévenin chapter & Réducteur)
   eTh: number;
   rTh: number;
   iNortonMA: number;

@@ -6,7 +6,7 @@ import { BookExample, Lang, tr } from '../types';
 interface Props {
   example: BookExample;
   lang: Lang;
-  accent?: 'amber' | 'sky' | 'emerald' | 'violet' | 'teal' | 'orange' | 'fuchsia' | 'indigo';
+  accent?: 'amber' | 'sky' | 'emerald' | 'violet' | 'teal' | 'orange' | 'fuchsia' | 'indigo' | 'rose';
 }
 
 export const ExampleOperationBox: React.FC<Props> = ({
@@ -38,6 +38,12 @@ export const ExampleOperationBox: React.FC<Props> = ({
           wrap: 'border-orange-200 dark:border-orange-900/60 bg-orange-50/60 dark:bg-orange-950/20',
           heading: 'text-orange-800 dark:text-orange-300',
           badge: 'bg-orange-100 dark:bg-orange-900/50 text-orange-900 dark:text-orange-200 border-orange-200 dark:border-orange-800',
+        }
+      : accent === 'rose'
+      ? {
+          wrap: 'border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/20',
+          heading: 'text-rose-800 dark:text-rose-300',
+          badge: 'bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-200 border-rose-200 dark:border-rose-800',
         }
       : accent === 'indigo'
       ? {
