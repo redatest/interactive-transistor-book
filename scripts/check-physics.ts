@@ -35,6 +35,19 @@ import {
   zenerVoltageAt,
   ZenerModel,
 } from '../src/utils/zenerPhysics';
+import {
+  computeDiodeSimulation,
+  createDefaultDiodeParams,
+  diodeCurrent,
+  diodeVoltage,
+  DIODES,
+  nextE12,
+  simulateFlyback,
+  simulateRectifier,
+  solveSeries,
+} from '../src/utils/diodePhysics';
+import { DIODE_CHAPTERS } from '../src/data/diodeChapters';
+import { DIODE_CATALOG, buildDiodeCatalogParams, buildDiodeParams } from '../src/data/diodeCatalog';
 import { ZENER_CHAPTERS } from '../src/data/zenerChapters';
 import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
 import {
@@ -392,6 +405,58 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check(`Condensateurs : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = CAP_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
   check('Condensateurs : 10 chapitres, 30 exemples uniques, 13 montages', CAP_CHAPTERS.length === 10 && new Set(ids).size === 30 && CAP_CATALOG.length === 13);
+}
+
+// ── Diodes ──
+{
+  const d4148 = DIODES['1N4148'];
+  check('1N4148 : V_F(10 mA) = 0,72 V', Math.abs(diodeVoltage(d4148, 0.01) - 0.72) < 1e-6);
+  check('Diode : I(V(I)) = I (inverse exacte)', Math.abs(diodeCurrent(d4148, diodeVoltage(d4148, 0.005)) - 0.005) < 1e-7);
+  check('Diode : −2 mV/K à courant constant', Math.abs(diodeVoltage(d4148, 0.01, 75) - diodeVoltage(d4148, 0.01) + 0.1) < 1e-6);
+  const s9 = solveSeries(d4148, 9, 1000);
+  check('9 V / 1 kΩ / 1N4148 : E = R·I + V_D', Math.abs(1000 * s9.i + s9.vd - 9) < 1e-6 && s9.vd > 0.65 && s9.vd < 0.76, `I = ${(s9.i * 1e3).toFixed(2)} mA`);
+  const sr = solveSeries(d4148, -9, 1000);
+  check('Inverse : seul le courant de fuite circule', Math.abs(sr.i) < 1e-7 && Math.abs(sr.vd + 9) < 1e-3);
+  check('Schottky < Si à 1 A', diodeVoltage(DIODES['1N5819'], 1) < diodeVoltage(DIODES['1N4007'], 1));
+  check('LED bleue > LED rouge à 20 mA', diodeVoltage(DIODES['LED-blue'], 0.02) > diodeVoltage(DIODES['LED-red'], 0.02) + 1);
+  const hw = simulateRectifier('half', 12, 50, 1000, 0);
+  check('Simple alternance : V_moy ≈ V̂_out/π', Math.abs(hw.vdc - hw.vpk / Math.PI) / hw.vdc < 0.06, `${hw.vdc.toFixed(2)} V`);
+  check('Simple alternance sans C : PIV = V̂_s', Math.abs(hw.piv - 12) < 0.2);
+  const hwc = simulateRectifier('half', 12, 50, 1000, 470e-6);
+  check('Simple alternance + C : PIV ≈ 2V̂_s', hwc.piv > 21 && hwc.piv < 24, `${hwc.piv.toFixed(1)} V`);
+  const br = simulateRectifier('bridge', 12, 50, 1000, 0);
+  check('Pont : V_moy légèrement sous 2V̂_out/π (zone morte 2V_F)', br.vdc < (2 * br.vpk) / Math.PI && br.vdc > 0.9 * (2 * br.vpk) / Math.PI, `${br.vdc.toFixed(2)} V`);
+  check('Pont : PIV ≈ V̂_s', br.piv > 10.5 && br.piv < 12.2, `${br.piv.toFixed(1)} V`);
+  const ct = simulateRectifier('center', 12, 50, 1000, 0);
+  check('Point milieu : PIV ≈ 2V̂_s', ct.piv > 22 && ct.piv < 24.5, `${ct.piv.toFixed(1)} V`);
+  const sm = simulateRectifier('bridge', 12, 50, 100, 1000e-6);
+  const approx = sm.iload / (100 * 1000e-6);
+  check('Filtrage : ondulation ≤ I/(2fC)', sm.ripple <= approx && sm.ripple > 0.6 * approx, `${sm.ripple.toFixed(2)} ≤ ${approx.toFixed(2)} V`);
+  const fn = simulateFlyback(12, 0.5, 240, 'none');
+  const fd = simulateFlyback(12, 0.5, 240, 'diode');
+  const fz = simulateFlyback(12, 0.5, 240, 'zener');
+  check('Roue libre : énergie ½LI₀² = 0,625 mJ', Math.abs(fd.energy - 0.625e-3) < 1e-9);
+  check('Sans diode : avalanche ≈ 60 V', Math.abs(fn.vPeak - 60) < 1);
+  check('Avec diode : v_CE ≈ V_s + V_F', fd.vPeak > 12.5 && fd.vPeak < 13.2, `${fd.vPeak.toFixed(2)} V`);
+  check('Diode + Zener : plus rapide que la diode seule', fz.tRelease < fd.tRelease / 4 && fz.vPeak < 60, `${(fz.tRelease * 1e3).toFixed(2)} vs ${(fd.tRelease * 1e3).toFixed(2)} ms`);
+  check('E12 : 352 Ω → 390 Ω', nextE12(352) === 390);
+
+  let bad = 0;
+  const all = [
+    createDefaultDiodeParams(),
+    ...DIODE_CHAPTERS.flatMap((c) => c.examples.map((e) => buildDiodeParams(c.id, e.id))),
+    ...DIODE_CATALOG.map((c) => buildDiodeCatalogParams(c.id)),
+  ];
+  for (const q of all) {
+    for (const plotMode of ['default', 'alt'] as const) {
+      const s = computeDiodeSimulation({ ...q, plotMode });
+      const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+      if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value)) || Object.values(s.v).some((x) => !Number.isFinite(x))) bad++;
+    }
+  }
+  check(`Diodes : ${all.length} préréglages × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+  const ids = DIODE_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Diodes : 8 chapitres, 16 exemples uniques, 12 montages', DIODE_CHAPTERS.length === 8 && new Set(ids).size === 16 && DIODE_CATALOG.length === 12);
 }
 
 void VS_9V;

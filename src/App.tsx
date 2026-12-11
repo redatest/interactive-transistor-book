@@ -38,6 +38,11 @@ import { CAP_CATALOG } from './data/capacitorCatalog';
 import { CapacitorWorkspace } from './components/CapacitorWorkspace';
 import { CapacitorCatalogLabView } from './components/CapacitorCatalogLabView';
 import { CapacitorToolsView } from './components/CapacitorToolsView';
+import { DIODE_CHAPTERS } from './data/diodeChapters';
+import { DIODE_CATALOG } from './data/diodeCatalog';
+import { DiodeWorkspace } from './components/DiodeWorkspace';
+import { DiodeCatalogLabView } from './components/DiodeCatalogLabView';
+import { DiodeToolsView } from './components/DiodeToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
@@ -48,6 +53,7 @@ export default function App() {
   const [zenerView, setZenerView] = useState<AppView>('chapters');
   const [motorView, setMotorView] = useState<AppView>('chapters');
   const [capacitorView, setCapacitorView] = useState<AppView>('chapters');
+  const [diodeView, setDiodeView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -88,6 +94,11 @@ export default function App() {
   const [activeCapExampleId, setActiveCapExampleId] = useState<string | undefined>(undefined);
   const [activeCapCatalogId, setActiveCapCatalogId] = useState<string>(CAP_CATALOG[0].id);
 
+  // Diode selection states
+  const [activeDiodeChapterId, setActiveDiodeChapterId] = useState<number>(1);
+  const [activeDiodeExampleId, setActiveDiodeExampleId] = useState<string | undefined>(undefined);
+  const [activeDiodeCatalogId, setActiveDiodeCatalogId] = useState<string>(DIODE_CATALOG[0].id);
+
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -96,7 +107,7 @@ export default function App() {
   }, [lang, dark]);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -110,12 +121,14 @@ export default function App() {
       setMotorView(nextView);
     } else if (track === 'capacitor') {
       setCapacitorView(nextView);
+    } else if (track === 'diode') {
+      setDiodeView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -183,6 +196,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSelectDiodeChapter = (chapterId: number, exampleId?: string) => {
+    setActiveDiodeChapterId(chapterId);
+    setActiveDiodeExampleId(exampleId);
+  };
+
+  const handleLaunchDiodeCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveDiodeCatalogId(circuitId);
+    setDiodeView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLaunchBjtCatalogSim = (circuitId: string) => {
     setTeacherMode(false);
     setActiveCatalogId(circuitId);
@@ -232,6 +257,8 @@ export default function App() {
       ? MOTOR_CATALOG.length
       : track === 'capacitor'
       ? CAP_CATALOG.length
+      : track === 'diode'
+      ? DIODE_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -259,6 +286,8 @@ export default function App() {
                   ? 'text-orange-600 dark:text-orange-400'
                   : track === 'capacitor'
                   ? 'text-fuchsia-600 dark:text-fuchsia-400'
+                  : track === 'diode'
+                  ? 'text-indigo-600 dark:text-indigo-400'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             />
@@ -332,6 +361,13 @@ export default function App() {
                 >
                   {tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('diode')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Diodes', 'الدايودات', 'Diodes')}
+                </button>
               </>
             ) : (
               <>
@@ -352,6 +388,8 @@ export default function App() {
                         ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
                         : track === 'capacitor'
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
+                        : track === 'diode'
+                        ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -378,6 +416,8 @@ export default function App() {
                         ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
                         : track === 'capacitor'
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
+                        : track === 'diode'
+                        ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -409,6 +449,8 @@ export default function App() {
                         ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
                         : track === 'capacitor'
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
+                        : track === 'diode'
+                        ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -450,6 +492,8 @@ export default function App() {
                 ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
                 : track === 'zener'
                 ? tr(lang, 'Filière Zener · Claquage, courbe I-V, régulation, résistance de limitation, puissance & applications', 'مسار زينر · الانهيار، منحنى I-V، التنظيم، مقاومة التحديد، القدرة والتطبيقات', 'Zener Track · Breakdown, I-V Curve, Regulation, Limiting Resistor, Power & Applications')
+                : track === 'diode'
+                ? tr(lang, 'Filière Diodes · Jonction PN, courbe I-V, LED, redressement, filtrage, écrêtage & roue libre', 'مسار الدايودات · الوصلة PN، منحنى I-V، LED، التقويم، الترشيح، القصّ والعجلة الحرّة', 'Diode Track · PN Junction, I-V Curve, LEDs, Rectification, Filtering, Clipping & Freewheeling')
                 : track === 'capacitor'
                 ? tr(lang, 'Filière Condensateurs · Capacité, énergie, réactance, circuits RC, ESR & applications', 'مسار المكثّفات · السعة، الطاقة، الممانعة، دارات RC، ESR والتطبيقات', 'Capacitor Track · Capacitance, Energy, Reactance, RC Circuits, ESR & Applications')
                 : track === 'motor'
@@ -458,7 +502,7 @@ export default function App() {
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines, Zener, Moteurs & Condensateurs', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر والمحركات والمكثّفات', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors, Zener, Motors & Capacitors')}
+                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines, Zener, Moteurs, Condensateurs & Diodes', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر والمحركات والمكثّفات والدايودات', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors, Zener, Motors, Capacitors & Diodes')}
             </span>
 
             {track !== 'home' && (
@@ -472,6 +516,7 @@ export default function App() {
                     { id: 'zener', label: 'Zener' },
                     { id: 'motor', label: tr(lang, 'Moteurs', 'المحركات', 'Motors') },
                     { id: 'capacitor', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors') },
+                    { id: 'diode', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes') },
                   ] as const
                 ).map((t) => (
                   <button
@@ -492,6 +537,8 @@ export default function App() {
                           ? 'bg-orange-700 text-white'
                           : t.id === 'capacitor'
                           ? 'bg-fuchsia-700 text-white'
+                          : t.id === 'diode'
+                          ? 'bg-indigo-700 text-white'
                           : 'bg-amber-600 text-white'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
@@ -573,6 +620,8 @@ export default function App() {
             motorCatalogCount={MOTOR_CATALOG.length}
             capacitorChapterCount={CAP_CHAPTERS.length}
             capacitorCatalogCount={CAP_CATALOG.length}
+            diodeChapterCount={DIODE_CHAPTERS.length}
+            diodeCatalogCount={DIODE_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -841,6 +890,41 @@ export default function App() {
             {capacitorView === 'tools' && <CapacitorToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'diode' && (
+          <>
+            {diodeView === 'chapters' && (
+              <DiodeWorkspace
+                chapters={DIODE_CHAPTERS}
+                activeChapterId={activeDiodeChapterId}
+                activeExampleId={activeDiodeExampleId}
+                onSelectChapter={handleSelectDiodeChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {diodeView === 'catalog' && (
+              <CatalogView circuits={DIODE_CATALOG} lang={lang} onLaunchCatalogSim={handleLaunchDiodeCatalogSim} track="diode" />
+            )}
+
+            {diodeView === 'catalog-sim' && (
+              <DiodeCatalogLabView
+                circuits={DIODE_CATALOG}
+                activeCircuitId={activeDiodeCatalogId}
+                onSelectCircuit={setActiveDiodeCatalogId}
+                onBackToCatalog={() => setDiodeView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {diodeView === 'tools' && <DiodeToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -867,6 +951,13 @@ export default function App() {
                   'Cours interactif Zener : claquage, courbe I-V, régulation shunt, calcul de R, puissance, paramètres, associations & applications',
                   'دورة زينر التفاعلية: الانهيار، منحنى I-V، التنظيم التفرعي، حساب R، القدرة، المعاملات، التركيبات والتطبيقات',
                   'Interactive Zener Course: breakdown, I-V curve, shunt regulation, R design, power, parameters, combinations & applications'
+                )
+              : track === 'diode'
+              ? tr(
+                  lang,
+                  'Cours interactif Diodes : jonction PN, loi de Shockley, Schottky & LED, redressement simple et double alternance, filtrage, écrêtage & diode de roue libre',
+                  'دورة الدايودات التفاعلية: الوصلة PN، قانون شوكلي، شوتكي و LED، التقويم أحادي وثنائي النصف، الترشيح، القصّ ودايود العجلة الحرّة',
+                  'Interactive Diode Course: PN junction, Shockley law, Schottky & LEDs, half- and full-wave rectification, filtering, clipping & freewheel diodes'
                 )
               : track === 'capacitor'
               ? tr(
@@ -918,6 +1009,13 @@ export default function App() {
                   `${ZENER_CHAPTERS.length} فصول · ${ZENER_CATALOG.length} دارة زينر · حاسبات`,
                   `${ZENER_CHAPTERS.length} chapters · ${ZENER_CATALOG.length} Zener circuits · Calculators`
                 )
+              : track === 'diode'
+              ? tr(
+                  lang,
+                  `${DIODE_CHAPTERS.length} chapitres · ${DIODE_CATALOG.length} montages à diodes · Calculateurs`,
+                  `${DIODE_CHAPTERS.length} فصول · ${DIODE_CATALOG.length} دارة بالدايودات · حاسبات`,
+                  `${DIODE_CHAPTERS.length} chapters · ${DIODE_CATALOG.length} diode circuits · Calculators`
+                )
               : track === 'capacitor'
               ? tr(
                   lang,
@@ -941,9 +1039,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CAP_CHAPTERS.length} Condensateurs`,
-                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CAP_CHAPTERS.length} المكثّفات`,
-                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CAP_CHAPTERS.length} Capacitor chapters`
+                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CAP_CHAPTERS.length} Condensateurs · ${DIODE_CHAPTERS.length} Diodes`,
+                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CAP_CHAPTERS.length} المكثّفات · ${DIODE_CHAPTERS.length} الدايودات`,
+                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CAP_CHAPTERS.length} Capacitor · ${DIODE_CHAPTERS.length} Diode chapters`
                 )}
           </span>
         </div>
