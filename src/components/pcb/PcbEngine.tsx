@@ -998,6 +998,165 @@ export class Pcb {
     return pins;
   }
 
+
+  /** Pastilles tactiles en peigne (cuivre doré nu). a = haut, b = bas. overlay : doigt / terre / main. */
+  touch(ref: string, x: number, y: number, label: string, overlay?: { color: string; amount: number }, w = 10, l = 8) {
+    const a: Pt = [x, y - l / 2];
+    const bb: Pt = [x, y + l / 2];
+    const n = 4;
+    const fingers: React.ReactNode[] = [];
+    for (let i = 0; i < n; i++) {
+      const fx = x - w / 2 + 0.8 + (i * (w - 1.6)) / (n - 0.5);
+      fingers.push(<rect key={`t${i}`} x={fx} y={y - l / 2} width={0.9} height={l - 1.4} fill={`url(#${this.gid}-gold)`} />);
+      fingers.push(<rect key={`u${i}`} x={fx + (w - 1.6) / (2 * n - 1)} y={y - l / 2 + 1.4} width={0.9} height={l - 1.4} fill={`url(#${this.gid}-gold)`} />);
+    }
+    this.pads.push(
+      <g key={this.key()}>
+        <rect x={x - w / 2} y={y - l / 2 - 0.6} width={w} height={1.2} fill={`url(#${this.gid}-gold)`} />
+        <rect x={x - w / 2} y={y + l / 2 - 0.6} width={w} height={1.2} fill={`url(#${this.gid}-gold)`} />
+        {fingers}
+        {overlay && overlay.amount > 0.02 && <ellipse cx={x} cy={y} rx={w * 0.62} ry={l * 0.62} fill={overlay.color} opacity={Math.min(0.75, overlay.amount)} />}
+      </g>
+    );
+    this.text(x, y - l / 2 - 1.6, ref, 2);
+    this.text(x, y + l / 2 + 3, label, 1.8, 'middle', '#fde68a');
+    return { a, b: bb };
+  }
+
+  /** Photorésistance (LDR) ; light 0..1 éclaire la piste sensible. Broches p1 (haut) / p2 (bas). */
+  ldr(ref: string, x: number, y: number, light: number) {
+    const p1: Pt = [x, y - 2.5];
+    const p2: Pt = [x, y + 2.5];
+    this.padTht(p1[0], p1[1], 0.9);
+    this.padTht(p2[0], p2[1], 0.9);
+    const zig = Array.from({ length: 7 }, (_, i) => `${i ? 'L' : 'M'}${-2.4 + (i % 2) * 4.8},${-2.2 + i * 0.73}`).join(' ');
+    this.addPart(
+      x,
+      y,
+      <Cyl3D
+        gid={this.gid}
+        c={{
+          x,
+          y,
+          r: 3.1,
+          h: 2.2,
+          z: 3,
+          sideFill: '#b45309',
+          topFill: '#f5f5f4',
+          glow: { color: '#fde047', amount: 0.15 + 0.5 * light },
+          detail: <path d={zig} fill="none" stroke="#c2410c" strokeWidth={0.55} />,
+        }}
+      />
+    );
+    this.text(x + 4.2, y + 0.6, ref, 2, 'start');
+    return { p1, p2 };
+  }
+
+  /** Micro électret. p1 = +, p2 = masse. */
+  mic(ref: string, x: number, y: number, active: boolean) {
+    const p1: Pt = [x - 1.27, y + 4];
+    const p2: Pt = [x + 1.27, y + 4];
+    this.padTht(p1[0], p1[1], 0.85);
+    this.padTht(p2[0], p2[1], 0.85);
+    this.addPart(
+      x,
+      y,
+      <Cyl3D
+        gid={this.gid}
+        c={{ x, y, r: 3, h: 5, sideFill: `url(#${this.gid}-steel)`, topFill: '#18181b', glow: active ? { color: '#a5f3fc', amount: 0.5 } : undefined, detail: <circle cx={0} cy={0} r={2.2} fill="#3f3f46" /> }}
+      />
+    );
+    this.text(x + 4, y - 2, ref, 2, 'start');
+    return { p1, p2 };
+  }
+
+  /** Haut-parleur 8 Ω ou buzzer piézo (disque noir). */
+  speaker(ref: string, x: number, y: number, active: number, label = '8Ω', r = 7) {
+    const p1: Pt = [x - 2.5, y + r + 2];
+    const p2: Pt = [x + 2.5, y + r + 2];
+    this.padTht(p1[0], p1[1], 1);
+    this.padTht(p2[0], p2[1], 1);
+    const rings = [0.85, 0.6, 0.35].map((k) => <circle key={k} cx={0} cy={0} r={r * k} fill="none" stroke="#3f3f46" strokeWidth={0.4} />);
+    this.addPart(
+      x,
+      y,
+      <Cyl3D
+        gid={this.gid}
+        c={{
+          x,
+          y,
+          r,
+          h: 4,
+          sideFill: '#18181b',
+          topFill: '#27272a',
+          glow: active > 0.05 ? { color: '#fbbf24', amount: 0.15 + 0.5 * active } : undefined,
+          detail: (
+            <g>
+              {rings}
+              <text x={0} y={0.6} fontSize={1.7} textAnchor="middle" fill="#d4d4d8" fontFamily="ui-monospace, monospace">
+                {label}
+              </text>
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x + r + 1, y - r + 1, ref, 2.1, 'start');
+    return { p1, p2 };
+  }
+
+  /** Piste-antenne en serpentin (cuivre nu). Retourne le point de raccordement. */
+  antenna(x: number, y: number, w: number, field: number) {
+    const d = Array.from({ length: 7 }, (_, i) => `${i ? 'L' : 'M'}${x + (i * w) / 6},${y + (i % 2 ? -2.5 : 2.5)}`).join(' ');
+    this.pads.push(
+      <g key={this.key()}>
+        <path d={d} fill="none" stroke={`url(#${this.gid}-gold)`} strokeWidth={1.1} strokeLinejoin="round" />
+        {field > 0.03 && <ellipse cx={x + w / 2} cy={y} rx={w * 0.7} ry={6} fill="#f472b6" opacity={0.12 + 0.4 * field} />}
+      </g>
+    );
+    this.text(x + w / 2, y - 4.5, 'ANTENNE', 1.8, 'middle', '#fde68a');
+    return [x + w, y + 2.5] as Pt;
+  }
+
+  /** Résistance de puissance céramique (5 W). */
+  powerRes(ref: string, x: number, y: number, label: string, heat = 0) {
+    const p1: Pt = [x - 12, y];
+    const p2: Pt = [x + 12, y];
+    this.padTht(p1[0], p1[1], 1.1);
+    this.padTht(p2[0], p2[1], 1.1);
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 20,
+          l: 6.5,
+          h: 6.5,
+          z: 1,
+          side: '#d6d3d1',
+          top: '#f5f5f4',
+          glow: heat > 0.03 ? { color: '#f97316', amount: 0.2 + 0.6 * heat } : undefined,
+          detail: (
+            <text x={0} y={0.6} fontSize={1.8} textAnchor="middle" fill="#44403c" fontFamily="ui-monospace, monospace" fontWeight={700}>
+              {label}
+            </text>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 5, ref);
+    return { p1, p2 };
+  }
+
+  /** Traversée par la face cuivre du dessous (pont) : vias aux deux extrémités. */
+  bottomBridge(pts0: Pt[]) {
+    this.vias.push(pts0[0], pts0[pts0.length - 1]);
+    return pts0;
+  }
+
 }
 
 // ---------------------------------------------------------------- layouts
