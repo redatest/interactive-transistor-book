@@ -1191,6 +1191,68 @@ export class Pcb {
     return { p1, p2 };
   }
 
+  /**
+   * Résistance traversante axiale (pas 10,16 mm) avec ses anneaux de couleur.
+   * `bands` : couleurs des anneaux, le dernier (tolérance) est écarté des autres.
+   */
+  axial(ref: string, x: number, y: number, rot: number, bands: string[], opts: { body?: string; heat?: number; label?: string; long?: boolean } = {}) {
+    const half = opts.long ? 7.62 : 5.08;
+    const p1 = rotL(x, y, rot, -half, 0);
+    const p2 = rotL(x, y, rot, half, 0);
+    this.padTht(p1[0], p1[1], 1.05);
+    this.padTht(p2[0], p2[1], 1.05);
+    const bw = opts.long ? 9 : 6.4;
+    const body = opts.body ?? '#d6c4a0';
+    const heat = opts.heat ?? 0;
+    const step = bw / (bands.length + 2.2);
+    const pos = bands.map((_, i) => (i < bands.length - 1 ? -bw / 2 + step * (i + 1) : bw / 2 - step * 0.95));
+    const leadL = half - bw / 2;
+    const l1 = rotL(x, y, rot, -bw / 2 - leadL / 2, 0);
+    const l2 = rotL(x, y, rot, bw / 2 + leadL / 2, 0);
+    this.addPart(
+      x,
+      y,
+      <>
+        <Box3D gid={this.gid} b={{ x: l1[0], y: l1[1], w: leadL, l: 0.55, h: 0.55, z: 0.9, rot, side: '#9ca3af', top: '#e5e7eb' }} />
+        <Box3D gid={this.gid} b={{ x: l2[0], y: l2[1], w: leadL, l: 0.55, h: 0.55, z: 0.9, rot, side: '#9ca3af', top: '#e5e7eb' }} />
+        <Box3D
+          gid={this.gid}
+          b={{ x, y, w: bw, l: 2.3, h: 2.3, z: 0.2, rot, side: shade(body, 0.8), top: body, glow: heat > 0.03 ? { color: '#f97316', amount: 0.2 + 0.65 * heat } : undefined }}
+        />
+        {pos.map((px, i) => {
+          const c = rotL(x, y, rot, px, 0);
+          return <Box3D key={i} gid={this.gid} b={{ x: c[0], y: c[1], w: step * 0.55, l: 2.36, h: 2.36, z: 0.17, rot, side: shade(bands[i], 0.75), top: bands[i] }} />;
+        })}
+      </>
+    );
+    const lp = rotL(x, y, rot, 0, -3);
+    this.text(lp[0], lp[1], ref);
+    if (opts.label) {
+      const tp = rotL(x, y, rot, 0, 3.9);
+      this.text(tp[0], tp[1] + 0.6, opts.label, 1.7, 'middle', '#e2e8f0');
+    }
+    return { p1, p2 };
+  }
+
+  /** Thermistance / sonde en perle (CTN noire, Pt1000 blanche). p1, p2 au pas 2,54 mm. */
+  bead(ref: string, x: number, y: number, kind: 'ntc' | 'pt', glow = 0) {
+    const p1: Pt = [x - 1.27, y + 3];
+    const p2: Pt = [x + 1.27, y + 3];
+    this.padTht(p1[0], p1[1], 0.85);
+    this.padTht(p2[0], p2[1], 0.85);
+    this.addPart(
+      x,
+      y,
+      kind === 'ntc' ? (
+        <Cyl3D gid={this.gid} c={{ x, y, r: 1.9, h: 1.8, z: 2.5, sideFill: '#1f2937', topFill: '#374151', glow: glow > 0.03 ? { color: '#f97316', amount: 0.2 + 0.6 * glow } : undefined }} />
+      ) : (
+        <Box3D gid={this.gid} b={{ x, y, w: 2.2, l: 1.4, h: 0.8, z: 2.4, side: '#d6d3d1', top: '#fafaf9', detail: <rect x={-0.8} y={-0.4} width={1.6} height={0.8} fill="none" stroke="#a8a29e" strokeWidth={0.12} /> }} />
+      )
+    );
+    this.text(x + 3.2, y + 0.6, ref, 2, 'start');
+    return { p1, p2 };
+  }
+
   /** Traversée par la face cuivre du dessous (pont) : vias aux deux extrémités. */
   bottomBridge(pts0: Pt[]) {
     this.vias.push(pts0[0], pts0[pts0.length - 1]);

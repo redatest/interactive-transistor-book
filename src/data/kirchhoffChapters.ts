@@ -3,260 +3,8 @@ import { ChapterDef } from '../types';
 export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
   {
     id: 1,
-    slug: 'series-resistors',
-    pageRef: 'Ch. 1 · Série',
-    title: {
-      fr: 'Résistances en série : additionner les obstacles',
-      ar: 'المقاومات على التوالي: جمع العوائق الكهربائية',
-      en: 'Resistors in Series: Adding Up the Obstacles',
-    },
-    subtitle: {
-      fr: 'Avant d’aborder les circuits à plusieurs mailles, découvrez pourquoi des résistances placées bout à bout **additionnent leurs valeurs** ($R_{eq} = R_1 + R_2$) et freinent d’autant le courant.',
-      ar: 'قبل التطرّق إلى الدارات متعددة الحلقات، اكتشف لماذا **تُجمع قيم** المقاومات الموصولة طرفاً لطرف ($R_{eq} = R_1 + R_2$) فتكبح التيار بالقدر نفسه.',
-      en: 'Before tackling multi-loop circuits, discover why resistors placed end to end **add their values** ($R_{eq} = R_1 + R_2$) and hold back the current accordingly.',
-    },
-    analogyTitle: {
-      fr: 'Deux rétrécissements à la queue leu leu',
-      ar: 'ممرّان ضيّقان متتاليان في طريق واحد',
-      en: 'Two Bottlenecks in a Row',
-    },
-    analogyText: {
-      fr: 'Imaginez une route à une seule voie : chaque voiture doit franchir un premier rétrécissement $R_1$, puis un second $R_2$.\n\n- Il n’existe **aucun raccourci** : chaque électron subit les deux freins, l’un après l’autre.\n- La résistance totale s’additionne donc : $R_{eq} = R_1 + R_2$.\n- Conséquence : le débit $I$ diminue.',
-      ar: 'تخيّل طريقاً بمسار واحد: على كل سيارة أن تعبر ممرّاً ضيّقاً أول $R_1$، ثم ممرّاً ثانياً $R_2$.\n\n- **لا يوجد أي طريق مختصر**: يتعرّض كل إلكترون للكابحين، واحداً تلو الآخر.\n- لذلك تُجمع المقاومة الكلية: $R_{eq} = R_1 + R_2$.\n- النتيجة: ينخفض التدفق $I$.',
-      en: 'Picture a single-lane road: every car must get through a first bottleneck $R_1$, then a second one $R_2$.\n\n- There is **no shortcut**: each electron suffers both brakes, one after the other.\n- The total resistance therefore adds up: $R_{eq} = R_1 + R_2$.\n- Consequence: the flow $I$ decreases.',
-    },
-    theory: [
-      {
-        fr: '### Reconnaître un montage en série\nDeux résistances sont **en série** lorsqu’elles sont reliées bout à bout par un fil unique, **sans aucun embranchement** entre elles. Le **même courant** $I$ traverse donc obligatoirement $R_1$, $R_2$ et $R_3$.',
-        ar: '### التعرّف على التركيب على التوالي\nتكون مقاومتان **على التوالي** عندما تُوصلان طرفاً لطرف بسلك واحد، **دون أي تفرّع** بينهما. لذلك يمرّ **التيار نفسه** $I$ حتماً عبر $R_1$ و$R_2$ و$R_3$.',
-        en: '### Recognising a series circuit\nTwo resistors are **in series** when they are joined end to end by a single wire, **with no branch** between them. The **same current** $I$ must therefore flow through $R_1$, $R_2$ and $R_3$.',
-      },
-      {
-        fr: '### Calculer la résistance équivalente\nOn additionne simplement les valeurs :\n$$R_{eq} = R_1 + R_2 \\ (+ R_3)$$\n**Contrôle rapide** : $R_{eq}$ est toujours strictement **plus grande que la plus grande** des résistances.',
-        ar: '### حساب المقاومة المكافئة\nنجمع القيم ببساطة:\n$$R_{eq} = R_1 + R_2 \\ (+ R_3)$$\n**تحقّق سريع**: تكون $R_{eq}$ دائماً **أكبر تماماً من أكبر** المقاومات.',
-        en: '### Computing the equivalent resistance\nSimply add the values:\n$$R_{eq} = R_1 + R_2 \\ (+ R_3)$$\n**Quick check**: $R_{eq}$ is always strictly **greater than the largest** of the resistors.',
-      },
-      {
-        fr: '### Partage de la tension et de la puissance\nLe courant $I$ étant identique partout, la loi d’Ohm $U_k = R_k \\cdot I$ montre que **la plus grande résistance reçoit la plus grande chute de tension**. C’est donc aussi elle qui chauffe le plus : $P_k = R_k \\cdot I^2$.',
-        ar: '### تقاسم الجهد والقدرة\nبما أن التيار $I$ متماثل في كل مكان، يبيّن قانون أوم $U_k = R_k \\cdot I$ أن **المقاومة الأكبر تتلقّى أكبر هبوط في الجهد**. وهي أيضاً التي تسخن أكثر: $P_k = R_k \\cdot I^2$.',
-        en: '### Sharing voltage and power\nSince the current $I$ is the same everywhere, Ohm’s law $U_k = R_k \\cdot I$ shows that **the largest resistor receives the largest voltage drop**. It is therefore also the one that heats up most: $P_k = R_k \\cdot I^2$.',
-      },
-      {
-        fr: '### Astuce d’atelier\nOn associe des résistances en série pour :\n\n- obtenir une valeur absente de sa boîte (par exemple $1\\,\\text{k}\\Omega + 2{,}2\\,\\text{k}\\Omega = 3{,}2\\,\\text{k}\\Omega$) ;\n- **répartir la chaleur** sur deux résistances identiques.',
-        ar: '### حيلة من الورشة\nنجمع المقاومات على التوالي من أجل:\n\n- الحصول على قيمة غير موجودة في علبتك (مثلاً $1\\,\\text{k}\\Omega + 2.2\\,\\text{k}\\Omega = 3.2\\,\\text{k}\\Omega$)؛\n- **توزيع الحرارة** على مقاومتين متماثلتين.',
-        en: '### Workshop tip\nResistors are combined in series to:\n\n- obtain a value missing from your kit (for example $1\\,\\text{k}\\Omega + 2.2\\,\\text{k}\\Omega = 3.2\\,\\text{k}\\Omega$);\n- **spread the heat** over two identical resistors.',
-      },
-    ],
-    formula: '$R_{eq} = R_1 + R_2 \\ (+R_3) \\quad \\cdot \\quad I = \\dfrac{E}{R_{eq}} \\quad \\cdot \\quad U_k = R_k \\cdot I$',
-    formulaVars: [
-      { symbol: '$R_{eq}$', meaning: { fr: 'Résistance équivalente totale (somme)', ar: 'المقاومة المكافئة الكلية (المجموع)', en: 'Total equivalent resistance (sum)' }, unit: '$\\Omega$' },
-      { symbol: '$I$', meaning: { fr: 'Courant identique dans toute la chaîne', ar: 'التيار المشترك في السلسلة كلها', en: 'Same current throughout the chain' }, unit: '$\\text{mA}$' },
-      { symbol: '$U_1,\\ U_2$', meaning: { fr: 'Tensions individuelles ($U_1 + U_2 = E$)', ar: 'الجهود الفردية ($U_1 + U_2 = E$)', en: 'Individual voltages ($U_1 + U_2 = E$)' }, unit: '$\\text{V}$' },
-    ],
-    examples: [
-      {
-        id: 'series-res-combine',
-        pageRef: 'Ex. 1.1',
-        title: { fr: 'Fabriquer 3 kΩ avec 1 kΩ + 2 kΩ', ar: 'تركيب 3kΩ من 1kΩ + 2kΩ', en: 'Making 3 kΩ from 1 kΩ + 2 kΩ' },
-        summary: {
-          fr: 'Deux résistances bout à bout forment un bloc équivalent de $3{,}0\\,\\text{k}\\Omega$, qui limite le courant de la pile de $9\\,\\text{V}$ à exactement $3{,}00\\,\\text{mA}$.',
-          ar: 'تشكّل مقاومتان موصولتان طرفاً لطرف كتلة مكافئة قيمتها $3.0\\,\\text{k}\\Omega$، تحدّ تيار البطارية $9\\,\\text{V}$ عند $3.00\\,\\text{mA}$ تماماً.',
-          en: 'Two resistors end to end form an equivalent $3.0\\,\\text{k}\\Omega$ block, which limits the current from the $9\\,\\text{V}$ battery to exactly $3.00\\,\\text{mA}$.',
-        },
-        howItWorks: {
-          fr: '1. **Câblage.** $R_1$ ($1\\,\\text{k}\\Omega$) et $R_2$ ($2\\,\\text{k}\\Omega$) sont reliées l’une après l’autre entre $+9\\,\\text{V}$ et la masse.\n2. **Résistance équivalente.** Vue de la pile $E_1$, la chaîne équivaut à une résistance unique : $R_{eq} = R_1 + R_2 = 3\\,000\\,\\Omega$.\n3. **Courant.** $I = \\dfrac{9\\,\\text{V}}{3\\,000\\,\\Omega} = 3{,}00\\,\\text{mA}$.\n4. **Tensions.** Ce même courant crée $U_1 = 3{,}00\\,\\text{V}$ aux bornes de $R_1$, et le double, $U_2 = 6{,}00\\,\\text{V}$, aux bornes de $R_2$.\n\n**Vérification** : $3{,}00 + 6{,}00 = 9\\,\\text{V}$.',
-          ar: '1. **التوصيل.** توصل $R_1$ ($1\\,\\text{k}\\Omega$) و$R_2$ ($2\\,\\text{k}\\Omega$) واحدة تلو الأخرى بين $+9\\,\\text{V}$ والأرضي.\n2. **المقاومة المكافئة.** من وجهة نظر البطارية $E_1$، تكافئ السلسلةُ مقاومةً واحدة: $R_{eq} = R_1 + R_2 = 3\\,000\\,\\Omega$.\n3. **التيار.** $I = \\dfrac{9\\,\\text{V}}{3\\,000\\,\\Omega} = 3.00\\,\\text{mA}$.\n4. **الجهود.** يُنشئ هذا التيار نفسه $U_1 = 3.00\\,\\text{V}$ على طرفي $R_1$، وضعفه، $U_2 = 6.00\\,\\text{V}$، على طرفي $R_2$.\n\n**التحقّق**: $3.00 + 6.00 = 9\\,\\text{V}$.',
-          en: '1. **Wiring.** $R_1$ ($1\\,\\text{k}\\Omega$) and $R_2$ ($2\\,\\text{k}\\Omega$) are connected one after the other between $+9\\,\\text{V}$ and ground.\n2. **Equivalent resistance.** Seen from battery $E_1$, the chain is equivalent to a single resistor: $R_{eq} = R_1 + R_2 = 3\\,000\\,\\Omega$.\n3. **Current.** $I = \\dfrac{9\\,\\text{V}}{3\\,000\\,\\Omega} = 3.00\\,\\text{mA}$.\n4. **Voltages.** This same current creates $U_1 = 3.00\\,\\text{V}$ across $R_1$, and twice as much, $U_2 = 6.00\\,\\text{V}$, across $R_2$.\n\n**Check**: $3.00 + 6.00 = 9\\,\\text{V}$.',
-        },
-        components: ['9V', 'R₁ 1kΩ', 'R₂ 2kΩ', 'R_eq 3kΩ'],
-      },
-      {
-        id: 'series-res-equal-double',
-        pageRef: 'Ex. 1.2',
-        title: { fr: 'Doubler R et partager la chaleur (2,2 kΩ + 2,2 kΩ)', ar: 'مضاعفة المقاومة وتقاسم الحرارة (2.2kΩ + 2.2kΩ)', en: 'Doubling R and Sharing the Heat (2.2 kΩ + 2.2 kΩ)' },
-        summary: {
-          fr: 'Deux résistances égales en série donnent $R_{eq} = 2R$ ($4{,}4\\,\\text{k}\\Omega$) : elles divisent la tension par 2 et doublent la capacité à évacuer la chaleur.',
-          ar: 'تعطي مقاومتان متساويتان على التوالي $R_{eq} = 2R$ ($4.4\\,\\text{k}\\Omega$): فيتقاسمان الجهد مناصفةً وتتضاعف القدرة على تصريف الحرارة.',
-          en: 'Two equal resistors in series give $R_{eq} = 2R$ ($4.4\\,\\text{k}\\Omega$): they halve the voltage across each and double the ability to shed heat.',
-        },
-        howItWorks: {
-          fr: 'Avec $R_1 = R_2 = 2{,}2\\,\\text{k}\\Omega$ sous $12\\,\\text{V}$ :\n\n- la résistance équivalente **double exactement** : $R_{eq} = 4{,}4\\,\\text{k}\\Omega$ ;\n- le courant tombe à $I = \\dfrac{12\\,\\text{V}}{4{,}4\\,\\text{k}\\Omega} \\approx 2{,}73\\,\\text{mA}$ ;\n- les résistances étant identiques, chacune reçoit **exactement la moitié** de la tension ($U_1 = U_2 = 6{,}00\\,\\text{V}$) et la moitié de la chaleur totale.\n\nC’est une astuce très courante pour éviter qu’une résistance seule ne surchauffe ou ne dépasse sa tension maximale.',
-          ar: 'مع $R_1 = R_2 = 2.2\\,\\text{k}\\Omega$ تحت $12\\,\\text{V}$:\n\n- **تتضاعف** المقاومة المكافئة **تماماً**: $R_{eq} = 4.4\\,\\text{k}\\Omega$؛\n- ينخفض التيار إلى $I = \\dfrac{12\\,\\text{V}}{4.4\\,\\text{k}\\Omega} \\approx 2.73\\,\\text{mA}$؛\n- ولأن المقاومتين متماثلتان، تتلقّى كلٌّ منهما **نصف** الجهد **تماماً** ($U_1 = U_2 = 6.00\\,\\text{V}$) ونصف الحرارة الكلية.\n\nوهي حيلة شائعة جداً لتجنّب أن تسخن مقاومة واحدة أكثر من اللازم أو تتجاوز جهدها الأقصى.',
-          en: 'With $R_1 = R_2 = 2.2\\,\\text{k}\\Omega$ at $12\\,\\text{V}$:\n\n- the equivalent resistance **exactly doubles**: $R_{eq} = 4.4\\,\\text{k}\\Omega$;\n- the current falls to $I = \\dfrac{12\\,\\text{V}}{4.4\\,\\text{k}\\Omega} \\approx 2.73\\,\\text{mA}$;\n- since the resistors are identical, each receives **exactly half** of the voltage ($U_1 = U_2 = 6.00\\,\\text{V}$) and half of the total heat.\n\nThis is a very common trick to stop a single resistor from overheating or exceeding its maximum voltage.',
-        },
-        components: ['12V', '2.2kΩ', '2.2kΩ', 'R_eq 4.4kΩ'],
-      },
-      {
-        id: 'series-res-3chain',
-        pageRef: 'Ex. 1.3',
-        title: { fr: 'Chaîne de 3 résistances (ajustement précis)', ar: 'سلسلة من 3 مقاومات (توليف دقيق)', en: 'Chain of 3 Resistors (Fine Adjustment)' },
-        summary: {
-          fr: 'Additionnez $R_1$ ($1\\,\\text{k}\\Omega$) $+ R_2$ ($2{,}2\\,\\text{k}\\Omega$) $+ R_3$ ($1{,}5\\,\\text{k}\\Omega$) $= 4{,}7\\,\\text{k}\\Omega$ et observez comment $R_3$ ajuste finement le courant total.',
-          ar: 'اجمع $R_1$ ($1\\,\\text{k}\\Omega$) $+ R_2$ ($2.2\\,\\text{k}\\Omega$) $+ R_3$ ($1.5\\,\\text{k}\\Omega$) $= 4.7\\,\\text{k}\\Omega$ ولاحظ كيف تضبط $R_3$ التيار الكلي بدقة.',
-          en: 'Add $R_1$ ($1\\,\\text{k}\\Omega$) $+ R_2$ ($2.2\\,\\text{k}\\Omega$) $+ R_3$ ($1.5\\,\\text{k}\\Omega$) $= 4.7\\,\\text{k}\\Omega$ and watch how $R_3$ fine-tunes the total current.',
-        },
-        howItWorks: {
-          fr: '1. **Une seule chaîne.** Les trois résistances forment une chaîne continue : $R_{eq} = R_1 + R_2 + R_3 = 4{,}7\\,\\text{k}\\Omega$. Sous $12\\,\\text{V}$, cela donne $I \\approx 2{,}55\\,\\text{mA}$.\n2. **Effet de $R_3$.** Faites glisser $R_3$ vers le haut : $R_{eq}$ augmente régulièrement et le courant diminue **simultanément dans toute la boucle**. C’est la preuve qu’aucune charge ne s’accumule nulle part.\n3. **Chutes de tension.** Chaque résistance crée une chute $U_k$ proportionnelle à sa valeur.',
-          ar: '1. **سلسلة واحدة.** تشكّل المقاومات الثلاث سلسلة متصلة: $R_{eq} = R_1 + R_2 + R_3 = 4.7\\,\\text{k}\\Omega$. تحت $12\\,\\text{V}$ يعطي ذلك $I \\approx 2.55\\,\\text{mA}$.\n2. **تأثير $R_3$.** حرّك $R_3$ نحو الأعلى: تزداد $R_{eq}$ بانتظام وينخفض التيار **في الوقت نفسه في الحلقة كلها**. وهذا دليل على أن الشحنة لا تتراكم في أي مكان.\n3. **هبوطات الجهد.** تُنشئ كل مقاومة هبوطاً $U_k$ يتناسب مع قيمتها.',
-          en: '1. **A single chain.** The three resistors form one continuous chain: $R_{eq} = R_1 + R_2 + R_3 = 4.7\\,\\text{k}\\Omega$. At $12\\,\\text{V}$, this gives $I \\approx 2.55\\,\\text{mA}$.\n2. **Effect of $R_3$.** Slide $R_3$ upward: $R_{eq}$ rises steadily and the current falls **simultaneously throughout the loop**. This proves that no charge accumulates anywhere.\n3. **Voltage drops.** Each resistor creates a drop $U_k$ proportional to its value.',
-        },
-        components: ['12V', '1kΩ', '2.2kΩ', '1.5kΩ'],
-      },
-    ],
-    prediction: {
-      question: {
-        fr: 'Vous avez une résistance $R_1 = 1\\,\\text{k}\\Omega$ sous $10\\,\\text{V}$ ($I = 10\\,\\text{mA}$). Vous ajoutez $R_2 = 4\\,\\text{k}\\Omega$ EN SÉRIE avec $R_1$. Que deviennent la résistance équivalente $R_{eq}$ et le courant ?',
-        ar: 'لديك مقاومة $R_1 = 1\\,\\text{k}\\Omega$ تحت $10\\,\\text{V}$ ($I = 10\\,\\text{mA}$). تضيف $R_2 = 4\\,\\text{k}\\Omega$ **على التوالي** مع $R_1$. ماذا يحدث للمقاومة المكافئة $R_{eq}$ وللتيار؟',
-        en: 'You have a resistor $R_1 = 1\\,\\text{k}\\Omega$ at $10\\,\\text{V}$ ($I = 10\\,\\text{mA}$). You add $R_2 = 4\\,\\text{k}\\Omega$ IN SERIES with $R_1$. What happens to the equivalent resistance $R_{eq}$ and the current?',
-      },
-      options: [
-        { fr: '$R_{eq} = 5\\,\\text{k}\\Omega$ et le courant chute à $2{,}0\\,\\text{mA}$', ar: '$R_{eq} = 5\\,\\text{k}\\Omega$ وينخفض التيار إلى $2.0\\,\\text{mA}$', en: '$R_{eq} = 5\\,\\text{k}\\Omega$ and the current drops to $2.0\\,\\text{mA}$' },
-        { fr: '$R_{eq} = 800\\,\\Omega$ et le courant monte à $12{,}5\\,\\text{mA}$', ar: '$R_{eq} = 800\\,\\Omega$ ويرتفع التيار إلى $12.5\\,\\text{mA}$', en: '$R_{eq} = 800\\,\\Omega$ and the current rises to $12.5\\,\\text{mA}$' },
-        { fr: '$R_{eq} = 4\\,\\text{k}\\Omega$ car seule la plus grande compte', ar: '$R_{eq} = 4\\,\\text{k}\\Omega$ لأن المقاومة الأكبر وحدها تُحسب', en: '$R_{eq} = 4\\,\\text{k}\\Omega$ because only the largest counts' },
-      ],
-      correctIndex: 0,
-      explanation: {
-        fr: '**Réponse : $R_{eq} = 5\\,\\text{k}\\Omega$ et $I = 2{,}0\\,\\text{mA}$.**\n\n- En série, les résistances s’additionnent : $R_{eq} = 1\\,\\text{k}\\Omega + 4\\,\\text{k}\\Omega = 5\\,\\text{k}\\Omega$ (bien $> 4\\,\\text{k}\\Omega$).\n- Donc $I = \\dfrac{10\\,\\text{V}}{5\\,\\text{k}\\Omega} = 2{,}0\\,\\text{mA}$ : **5 fois moins** qu’avant !',
-        ar: '**الجواب: $R_{eq} = 5\\,\\text{k}\\Omega$ و$I = 2.0\\,\\text{mA}$.**\n\n- على التوالي تُجمع المقاومات: $R_{eq} = 1\\,\\text{k}\\Omega + 4\\,\\text{k}\\Omega = 5\\,\\text{k}\\Omega$ (وهي فعلاً $> 4\\,\\text{k}\\Omega$).\n- إذن $I = \\dfrac{10\\,\\text{V}}{5\\,\\text{k}\\Omega} = 2.0\\,\\text{mA}$: **أقل بخمس مرات** من قبل!',
-        en: '**Answer: $R_{eq} = 5\\,\\text{k}\\Omega$ and $I = 2.0\\,\\text{mA}$.**\n\n- In series, resistors add up: $R_{eq} = 1\\,\\text{k}\\Omega + 4\\,\\text{k}\\Omega = 5\\,\\text{k}\\Omega$ (indeed $> 4\\,\\text{k}\\Omega$).\n- Hence $I = \\dfrac{10\\,\\text{V}}{5\\,\\text{k}\\Omega} = 2.0\\,\\text{mA}$: **5 times less** than before!',
-      },
-    },
-    teacherNote: {
-      fr: '**Conseil pédagogique.** Avant d’introduire la loi des mailles, faites ajouter $R_2$ puis $R_3$ en série par les élèves. Ils comprendront immédiatement que « **en série = obstacle plus long = moins de courant** ».',
-      ar: '**نصيحة تربوية.** قبل تقديم قانون الحلقات، اطلب من الطلاب إضافة $R_2$ ثم $R_3$ على التوالي. سيفهمون فوراً أن «**على التوالي = عائق أطول = تيار أقل**».',
-      en: '**Teaching tip.** Before introducing the loop law, have students add $R_2$ then $R_3$ in series. They will immediately understand that “**in series = longer obstacle = less current**”.',
-    },
-  },
-  {
-    id: 2,
-    slug: 'parallel-resistors',
-    pageRef: 'Ch. 2 · Parallèle',
-    title: {
-      fr: 'Résistances en parallèle : multiplier les chemins',
-      ar: 'المقاومات على التوازي: فتح مسارات إضافية',
-      en: 'Resistors in Parallel: Multiplying the Paths',
-    },
-    subtitle: {
-      fr: 'Pourquoi brancher une résistance supplémentaire sur la même tension **DIMINUE** la résistance totale ($R_{eq} < \\min R_i$) et augmente le courant total.',
-      ar: 'لماذا يؤدّي وصل مقاومة إضافية على الجهد نفسه إلى **تخفيض** المقاومة الكلية ($R_{eq} < \\min R_i$) وزيادة التيار الكلي.',
-      en: 'Why connecting an extra resistor across the same voltage **DECREASES** the total resistance ($R_{eq} < \\min R_i$) and increases the total current.',
-    },
-    analogyTitle: {
-      fr: 'Ouvrir de nouvelles voies au péage d’autoroute',
-      ar: 'فتح مسارات جديدة عند محطة تحصيل الطريق السريع',
-      en: 'Opening New Lanes at the Motorway Toll',
-    },
-    analogyText: {
-      fr: 'Imaginez un péage engorgé, avec une seule voie étroite $R_1$. Si l’on ouvre à côté une deuxième voie $R_2$ (même un peu étroite), les voitures disposent désormais de **deux passages simultanés** entre l’entrée ($+E$) et la sortie ($0\\,\\text{V}$).\n\nLe bouchon diminue donc toujours : $R_{eq}$ est forcément **inférieure à la voie la plus rapide** !',
-      ar: 'تخيّل محطة تحصيل مزدحمة بمسار ضيّق واحد $R_1$. إذا فُتح بجانبه مسار ثانٍ $R_2$ (ولو كان ضيّقاً بعض الشيء)، أصبح للسيارات **ممرّان متزامنان** بين المدخل ($+E$) والمخرج ($0\\,\\text{V}$).\n\nلذلك يتراجع الازدحام دائماً: $R_{eq}$ هي بالضرورة **أصغر من أسرع مسار**!',
-      en: 'Picture a congested toll plaza with a single narrow lane $R_1$. If a second lane $R_2$ is opened beside it (even a slightly narrow one), cars now have **two simultaneous passages** between the entrance ($+E$) and the exit ($0\\,\\text{V}$).\n\nThe jam therefore always shrinks: $R_{eq}$ is necessarily **lower than the fastest lane**!',
-    },
-    theory: [
-      {
-        fr: '### Reconnaître un montage en parallèle\nToutes les résistances ont leurs **deux extrémités reliées aux deux mêmes nœuds** (le bus $+E$ en haut, la masse $0\\,\\text{V}$ en bas). Elles sont donc soumises à la **même tension** : $U_1 = U_2 = E$.',
-        ar: '### التعرّف على التركيب على التوازي\nتكون **نهايتا** كل المقاومات **موصولتين بالعقدتين نفسيهما** (ناقل $+E$ في الأعلى، والأرضي $0\\,\\text{V}$ في الأسفل). لذلك تخضع كلها **للجهد نفسه**: $U_1 = U_2 = E$.',
-        en: '### Recognising a parallel circuit\nAll the resistors have their **two ends connected to the same two nodes** (the $+E$ bus at the top, the $0\\,\\text{V}$ ground at the bottom). They are therefore subjected to the **same voltage**: $U_1 = U_2 = E$.',
-      },
-      {
-        fr: '### Pourquoi $R_{eq}$ diminue\nChaque branche ajoute une voie de passage, c’est-à-dire une **conductance** $G = 1/R$. Les conductances s’additionnent :\n$$\\dfrac{1}{R_{eq}} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} \\ \\left(+ \\dfrac{1}{R_3}\\right)$$\n**Règle d’or** : $R_{eq}$ est toujours strictement **plus petite que la plus petite** résistance du groupe.',
-        ar: '### لماذا تنخفض $R_{eq}$\nيضيف كل فرع ممرّاً، أي **ناقلية** $G = 1/R$. والناقليات تُجمع:\n$$\\dfrac{1}{R_{eq}} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} \\ \\left(+ \\dfrac{1}{R_3}\\right)$$\n**القاعدة الذهبية**: تكون $R_{eq}$ دائماً **أصغر تماماً من أصغر** مقاومة في المجموعة.',
-        en: '### Why $R_{eq}$ decreases\nEach branch adds a path, that is, a **conductance** $G = 1/R$. Conductances add up:\n$$\\dfrac{1}{R_{eq}} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} \\ \\left(+ \\dfrac{1}{R_3}\\right)$$\n**Golden rule**: $R_{eq}$ is always strictly **smaller than the smallest** resistor in the group.',
-      },
-      {
-        fr: '### Deux raccourcis pratiques\n- **Deux résistances** : la règle « produit sur somme »\n$$R_{eq} = \\dfrac{R_1 \\cdot R_2}{R_1 + R_2}$$\n- **$n$ résistances identiques $R$** : on divise simplement par $n$, soit $R_{eq} = R/n$ (par exemple $1\\,\\text{k}\\Omega \\parallel 1\\,\\text{k}\\Omega = 500\\,\\Omega$).',
-        ar: '### اختصاران عمليان\n- **مقاومتان**: قاعدة «الضرب على الجمع»\n$$R_{eq} = \\dfrac{R_1 \\cdot R_2}{R_1 + R_2}$$\n- **$n$ مقاومات متماثلة $R$**: نقسم ببساطة على $n$، أي $R_{eq} = R/n$ (مثلاً $1\\,\\text{k}\\Omega \\parallel 1\\,\\text{k}\\Omega = 500\\,\\Omega$).',
-        en: '### Two practical shortcuts\n- **Two resistors**: the “product over sum” rule\n$$R_{eq} = \\dfrac{R_1 \\cdot R_2}{R_1 + R_2}$$\n- **$n$ identical resistors $R$**: simply divide by $n$, giving $R_{eq} = R/n$ (for example $1\\,\\text{k}\\Omega \\parallel 1\\,\\text{k}\\Omega = 500\\,\\Omega$).',
-      },
-      {
-        fr: '### La plus petite résistance prend le plus de courant\nComme $I_k = E / R_k$, la branche la plus faible laisse passer **le courant le plus fort**, et chauffe donc le plus. C’est exactement **l’inverse du montage en série** !',
-        ar: '### المقاومة الأصغر تأخذ أكبر تيار\nبما أن $I_k = E / R_k$، يمرّر الفرع الأضعف **أقوى تيار**، فيسخن أكثر من غيره. وهذا **عكس التركيب على التوالي** تماماً!',
-        en: '### The smallest resistor takes the most current\nSince $I_k = E / R_k$, the weakest branch passes **the strongest current**, and therefore heats up the most. This is exactly **the opposite of the series circuit**!',
-      },
-    ],
-    formula: '$\\dfrac{1}{R_{eq}} = \\dfrac{1}{R_1} + \\dfrac{1}{R_2} \\left(+\\dfrac{1}{R_3}\\right) \\quad \\cdot \\quad R_1 \\parallel R_2 = \\dfrac{R_1 R_2}{R_1 + R_2} \\quad \\cdot \\quad R \\parallel R = \\dfrac{R}{2}$',
-    formulaVars: [
-      { symbol: '$R_{eq}$', meaning: { fr: 'Résistance équivalente ($< \\min R_i$)', ar: 'المقاومة المكافئة ($< \\min R_i$)', en: 'Equivalent resistance ($< \\min R_i$)' }, unit: '$\\Omega$' },
-      { symbol: '$U_{branche}$', meaning: { fr: 'Tension commune à chaque branche ($= E$)', ar: 'الجهد المشترك على كل فرع ($= E$)', en: 'Common voltage across each branch ($= E$)' }, unit: '$\\text{V}$' },
-      { symbol: '$I_{tot}$', meaning: { fr: 'Courant total $E / R_{eq} = \\sum I_k$', ar: 'التيار الكلي $E / R_{eq} = \\sum I_k$', en: 'Total current $E / R_{eq} = \\sum I_k$' }, unit: '$\\text{mA}$' },
-    ],
-    examples: [
-      {
-        id: 'parallel-res-equal',
-        pageRef: 'Ex. 2.1',
-        title: { fr: 'Deux résistances égales (1 kΩ // 1 kΩ = 500 Ω)', ar: 'مقاومتان متساويتان على التوازي (1kΩ // 1kΩ = 500Ω)', en: 'Two Equal Resistors (1 kΩ // 1 kΩ = 500 Ω)' },
-        summary: {
-          fr: 'Deux chemins identiques de $1\\,\\text{k}\\Omega$ divisent la résistance par deux ($R_{eq} = 500\\,\\Omega$) et doublent le courant total, qui atteint $20\\,\\text{mA}$.',
-          ar: 'يقسم مساران متماثلان قيمة كلٍّ منهما $1\\,\\text{k}\\Omega$ المقاومةَ على اثنين ($R_{eq} = 500\\,\\Omega$) ويضاعفان التيار الكلي، الذي يبلغ $20\\,\\text{mA}$.',
-          en: 'Two identical $1\\,\\text{k}\\Omega$ paths halve the resistance ($R_{eq} = 500\\,\\Omega$) and double the total current, which reaches $20\\,\\text{mA}$.',
-        },
-        howItWorks: {
-          fr: '1. **Câblage.** $R_1$ ($1\\,\\text{k}\\Omega$) et $R_2$ ($1\\,\\text{k}\\Omega$) sont toutes deux branchées directement entre $+10\\,\\text{V}$ et $0\\,\\text{V}$.\n2. **Courant par branche.** Chacune reçoit $10\\,\\text{V}$ et laisse passer $\\dfrac{10\\,\\text{V}}{1\\,\\text{k}\\Omega} = 10{,}0\\,\\text{mA}$.\n3. **Courant total.** La pile alimente les deux chemins à la fois : $20{,}0\\,\\text{mA}$ au total.\n4. **Résistance équivalente.** Pour la pile, le circuit équivaut à une seule résistance : $R_{eq} = \\dfrac{10\\,\\text{V}}{20\\,\\text{mA}} = 500\\,\\Omega = R/2$ !',
-          ar: '1. **التوصيل.** توصل $R_1$ ($1\\,\\text{k}\\Omega$) و$R_2$ ($1\\,\\text{k}\\Omega$) كلتاهما مباشرةً بين $+10\\,\\text{V}$ و$0\\,\\text{V}$.\n2. **تيار كل فرع.** تتلقّى كلٌّ منهما $10\\,\\text{V}$ وتمرّر $\\dfrac{10\\,\\text{V}}{1\\,\\text{k}\\Omega} = 10.0\\,\\text{mA}$.\n3. **التيار الكلي.** تغذّي البطارية المسارين معاً: $20.0\\,\\text{mA}$ في المجموع.\n4. **المقاومة المكافئة.** بالنسبة للبطارية، تكافئ الدارةُ مقاومةً واحدة: $R_{eq} = \\dfrac{10\\,\\text{V}}{20\\,\\text{mA}} = 500\\,\\Omega = R/2$!',
-          en: '1. **Wiring.** $R_1$ ($1\\,\\text{k}\\Omega$) and $R_2$ ($1\\,\\text{k}\\Omega$) are both connected directly between $+10\\,\\text{V}$ and $0\\,\\text{V}$.\n2. **Current per branch.** Each receives $10\\,\\text{V}$ and passes $\\dfrac{10\\,\\text{V}}{1\\,\\text{k}\\Omega} = 10.0\\,\\text{mA}$.\n3. **Total current.** The battery feeds both paths at once: $20.0\\,\\text{mA}$ in total.\n4. **Equivalent resistance.** For the battery, the circuit is equivalent to a single resistor: $R_{eq} = \\dfrac{10\\,\\text{V}}{20\\,\\text{mA}} = 500\\,\\Omega = R/2$!',
-        },
-        components: ['10V', 'R₁ 1kΩ', 'R₂ 1kΩ', 'R_eq 500Ω'],
-      },
-      {
-        id: 'parallel-res-unequal',
-        pageRef: 'Ex. 2.2',
-        title: { fr: 'Produit sur somme (1 kΩ // 4 kΩ = 800 Ω)', ar: 'الضرب على الجمع (1kΩ // 4kΩ = 800Ω)', en: 'Product over Sum (1 kΩ // 4 kΩ = 800 Ω)' },
-        summary: {
-          fr: 'Vérifiez que $1\\,\\text{k}\\Omega \\parallel 4\\,\\text{k}\\Omega$ donne $800\\,\\Omega$ ($< 1\\,\\text{k}\\Omega$), et que le chemin le plus faible ($1\\,\\text{k}\\Omega$) absorbe 4 fois plus de courant.',
-          ar: 'تحقّق من أن $1\\,\\text{k}\\Omega \\parallel 4\\,\\text{k}\\Omega$ تعطي $800\\,\\Omega$ ($< 1\\,\\text{k}\\Omega$)، وأن المسار الأضعف ($1\\,\\text{k}\\Omega$) يمتصّ تياراً أكبر بأربع مرات.',
-          en: 'Check that $1\\,\\text{k}\\Omega \\parallel 4\\,\\text{k}\\Omega$ gives $800\\,\\Omega$ ($< 1\\,\\text{k}\\Omega$), and that the weakest path ($1\\,\\text{k}\\Omega$) takes 4 times more current.',
-        },
-        howItWorks: {
-          fr: 'Avec $R_1 = 1\\,\\text{k}\\Omega$ et $R_2 = 4\\,\\text{k}\\Omega$ sous $10\\,\\text{V}$ :\n\n1. **Produit sur somme** : $R_{eq} = \\dfrac{1000 \\times 4000}{1000 + 4000} = 800\\,\\Omega$, bien plus petit que la branche la plus faible ($1\\,\\text{k}\\Omega$).\n2. **Courants** : $R_1$ laisse passer $I_1 = 10\\,\\text{mA}$, tandis que $R_2$, quatre fois plus grande, ne laisse passer que $I_2 = 2{,}5\\,\\text{mA}$.\n3. **Vérification** : $I_{tot} = 12{,}5\\,\\text{mA} = \\dfrac{10\\,\\text{V}}{800\\,\\Omega}$.',
-          ar: 'مع $R_1 = 1\\,\\text{k}\\Omega$ و$R_2 = 4\\,\\text{k}\\Omega$ تحت $10\\,\\text{V}$:\n\n1. **الضرب على الجمع**: $R_{eq} = \\dfrac{1000 \\times 4000}{1000 + 4000} = 800\\,\\Omega$، وهي أصغر بكثير من الفرع الأضعف ($1\\,\\text{k}\\Omega$).\n2. **التيارات**: تمرّر $R_1$ التيار $I_1 = 10\\,\\text{mA}$، بينما لا تمرّر $R_2$، الأكبر بأربع مرات، إلا $I_2 = 2.5\\,\\text{mA}$.\n3. **التحقّق**: $I_{tot} = 12.5\\,\\text{mA} = \\dfrac{10\\,\\text{V}}{800\\,\\Omega}$.',
-          en: 'With $R_1 = 1\\,\\text{k}\\Omega$ and $R_2 = 4\\,\\text{k}\\Omega$ at $10\\,\\text{V}$:\n\n1. **Product over sum**: $R_{eq} = \\dfrac{1000 \\times 4000}{1000 + 4000} = 800\\,\\Omega$, well below the weakest branch ($1\\,\\text{k}\\Omega$).\n2. **Currents**: $R_1$ passes $I_1 = 10\\,\\text{mA}$, while $R_2$, four times larger, passes only $I_2 = 2.5\\,\\text{mA}$.\n3. **Check**: $I_{tot} = 12.5\\,\\text{mA} = \\dfrac{10\\,\\text{V}}{800\\,\\Omega}$.',
-        },
-        components: ['10V', '1kΩ', '4kΩ', 'R_eq 800Ω'],
-      },
-      {
-        id: 'parallel-res-3branch',
-        pageRef: 'Ex. 2.3',
-        title: { fr: 'Réduction à 3 branches (1 kΩ // 2 kΩ // 2 kΩ = 500 Ω)', ar: 'اختزال 3 مقاومات على التوازي (1kΩ // 2kΩ // 2kΩ = 500Ω)', en: 'Reducing 3 Branches (1 kΩ // 2 kΩ // 2 kΩ = 500 Ω)' },
-        summary: {
-          fr: 'Regroupez d’abord $2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega = 1\\,\\text{k}\\Omega$, puis $1\\,\\text{k}\\Omega \\parallel 1\\,\\text{k}\\Omega = 500\\,\\Omega$ : la méthode de calcul mental des électroniciens !',
-          ar: 'اجمع أولاً $2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega = 1\\,\\text{k}\\Omega$، ثم $1\\,\\text{k}\\Omega \\parallel 1\\,\\text{k}\\Omega = 500\\,\\Omega$: إنها طريقة الحساب الذهني لدى مهندسي الإلكترونيات!',
-          en: 'First group $2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega = 1\\,\\text{k}\\Omega$, then $1\\,\\text{k}\\Omega \\parallel 1\\,\\text{k}\\Omega = 500\\,\\Omega$: the electronics engineer’s mental-arithmetic method!',
-        },
-        howItWorks: {
-          fr: 'Pour calculer de tête trois branches en parallèle ($1\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega$) sous $12\\,\\text{V}$, on les **regroupe par paires** :\n\n1. $R_2 \\parallel R_3 = 2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega = 1\\,\\text{k}\\Omega$ ;\n2. il reste $R_1$ ($1\\,\\text{k}\\Omega$) en parallèle avec $1\\,\\text{k}\\Omega$, d’où $R_{eq} = 500\\,\\Omega$ ;\n3. courant total : $I_{tot} = \\dfrac{12\\,\\text{V}}{500\\,\\Omega} = 24{,}0\\,\\text{mA}$, soit $12 + 6 + 6\\,\\text{mA}$.',
-          ar: 'لحساب ثلاثة فروع متوازية ذهنياً ($1\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega$) تحت $12\\,\\text{V}$، **نجمعها أزواجاً**:\n\n1. $R_2 \\parallel R_3 = 2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega = 1\\,\\text{k}\\Omega$؛\n2. تبقى $R_1$ ($1\\,\\text{k}\\Omega$) على التوازي مع $1\\,\\text{k}\\Omega$، ومنه $R_{eq} = 500\\,\\Omega$؛\n3. التيار الكلي: $I_{tot} = \\dfrac{12\\,\\text{V}}{500\\,\\Omega} = 24.0\\,\\text{mA}$، أي $12 + 6 + 6\\,\\text{mA}$.',
-          en: 'To work out three parallel branches in your head ($1\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega$) at $12\\,\\text{V}$, **group them in pairs**:\n\n1. $R_2 \\parallel R_3 = 2\\,\\text{k}\\Omega \\parallel 2\\,\\text{k}\\Omega = 1\\,\\text{k}\\Omega$;\n2. what remains is $R_1$ ($1\\,\\text{k}\\Omega$) in parallel with $1\\,\\text{k}\\Omega$, hence $R_{eq} = 500\\,\\Omega$;\n3. total current: $I_{tot} = \\dfrac{12\\,\\text{V}}{500\\,\\Omega} = 24.0\\,\\text{mA}$, i.e. $12 + 6 + 6\\,\\text{mA}$.',
-        },
-        components: ['12V', '1kΩ', '2kΩ', '2kΩ'],
-      },
-    ],
-    prediction: {
-      question: {
-        fr: 'Une résistance $R_1 = 100\\,\\Omega$ est déjà branchée sur une batterie. Vous branchez $R_2 = 10\\,\\text{k}\\Omega$ (très grande !) EN PARALLÈLE avec $R_1$. Que devient $R_{eq}$ ?',
-        ar: 'مقاومة $R_1 = 100\\,\\Omega$ موصولة أصلاً ببطارية. تصل $R_2 = 10\\,\\text{k}\\Omega$ (كبيرة جداً!) **على التوازي** مع $R_1$. ماذا يحدث لـ $R_{eq}$؟',
-        en: 'A resistor $R_1 = 100\\,\\Omega$ is already connected to a battery. You connect $R_2 = 10\\,\\text{k}\\Omega$ (very large!) IN PARALLEL with $R_1$. What happens to $R_{eq}$?',
-      },
-      options: [
-        { fr: 'Elle descend légèrement sous $100\\,\\Omega$ ($\\approx 99\\,\\Omega$)', ar: 'تنخفض قليلاً تحت $100\\,\\Omega$ ($\\approx 99\\,\\Omega$)', en: 'It falls slightly below $100\\,\\Omega$ ($\\approx 99\\,\\Omega$)' },
-        { fr: 'Elle monte à $10\\,100\\,\\Omega$', ar: 'ترتفع إلى $10\\,100\\,\\Omega$', en: 'It rises to $10\\,100\\,\\Omega$' },
-        { fr: 'Elle vaut la moyenne ($\\approx 5\\,050\\,\\Omega$)', ar: 'تساوي المتوسط ($\\approx 5\\,050\\,\\Omega$)', en: 'It equals the average ($\\approx 5\\,050\\,\\Omega$)' },
-      ],
-      correctIndex: 0,
-      explanation: {
-        fr: '**Réponse : elle descend légèrement sous $100\\,\\Omega$.** En parallèle, ajouter un chemin (même étroit, comme $10\\,\\text{k}\\Omega$) ne peut **que diminuer** la résistance totale :\n$$R_{eq} = \\dfrac{100 \\times 10\\,000}{10\\,100} \\approx 99{,}0\\,\\Omega < 100\\,\\Omega$$',
-        ar: '**الجواب: تنخفض قليلاً تحت $100\\,\\Omega$.** على التوازي، لا يمكن لإضافة مسار (ولو كان ضيّقاً مثل $10\\,\\text{k}\\Omega$) إلا أن **تخفّض** المقاومة الكلية:\n$$R_{eq} = \\dfrac{100 \\times 10\\,000}{10\\,100} \\approx 99.0\\,\\Omega < 100\\,\\Omega$$',
-        en: '**Answer: it falls slightly below $100\\,\\Omega$.** In parallel, adding a path (even a narrow one, like $10\\,\\text{k}\\Omega$) can **only decrease** the total resistance:\n$$R_{eq} = \\dfrac{100 \\times 10\\,000}{10\\,100} \\approx 99.0\\,\\Omega < 100\\,\\Omega$$',
-      },
-    },
-    teacherNote: {
-      fr: '**Réflexe de contrôle à installer : « $R_{eq} < \\min(R_i)$ ».** Neuf erreurs de calcul sur dix disparaissent dès que l’on vérifie que le résultat est plus petit que la plus petite résistance.',
-      ar: '**عادة تحقّق يجب ترسيخها: «$R_{eq} < \\min(R_i)$».** تختفي تسعة أخطاء حسابية من كل عشرة بمجرد التحقّق من أن النتيجة أصغر من أصغر مقاومة.',
-      en: '**A checking reflex to instil: “$R_{eq} < \\min(R_i)$”.** Nine calculation errors out of ten disappear as soon as you check that the result is smaller than the smallest resistor.',
-    },
-  },
-  {
-    id: 3,
     slug: 'kvl-closed-loop',
-    pageRef: 'Ch. 3 · KVL',
+    pageRef: 'Ch. 1 · KVL',
     title: {
       fr: 'La loi des mailles (KVL) : un bilan d’altitude',
       ar: 'قانون كيرشوف للحلقات (KVL): ميزان الارتفاع',
@@ -303,7 +51,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'kvl-2r-loop',
-        pageRef: 'Ex. 3.1',
+        pageRef: 'Ex. 1.1',
         title: { fr: 'Maille simple à 2 résistances', ar: 'حلقة بسيطة بمقاومتين', en: 'Simple Loop with 2 Resistors' },
         summary: {
           fr: 'Pile de $9\\,\\text{V}$ avec $R_1 = 1\\,\\text{k}\\Omega$ et $R_2 = 2\\,\\text{k}\\Omega$ : observez $V_A = 6{,}00\\,\\text{V}$ et $\\sum U = 0{,}00\\,\\text{V}$.',
@@ -319,7 +67,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'kvl-3r-loop',
-        pageRef: 'Ex. 3.2',
+        pageRef: 'Ex. 1.2',
         title: { fr: 'Chaîne série à 3 potentiels', ar: 'سلسلة من 3 مقاومات', en: 'Series Chain with 3 Potentials' },
         summary: {
           fr: 'Trois chutes $U_1 + U_2 + U_3$ ramènent progressivement le potentiel de $V_+$ jusqu’à $0\\,\\text{V}$.',
@@ -359,9 +107,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 4,
+    id: 2,
     slug: 'loaded-voltage-divider',
-    pageRef: 'Ch. 4 · Diviseur',
+    pageRef: 'Ch. 2 · Diviseur',
     title: {
       fr: 'Pont diviseur à vide et en charge (2 mailles)',
       ar: 'مقسّم الجهد: بين الفراغ والحمل (حلقتان)',
@@ -408,7 +156,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'divider-loaded',
-        pageRef: 'Ex. 4.1',
+        pageRef: 'Ex. 2.1',
         title: { fr: 'Diviseur 10 kΩ chargé par 1 kΩ', ar: 'مقسّم 10kΩ محمّل بـ 1kΩ', en: '10 kΩ Divider Loaded by 1 kΩ' },
         summary: {
           fr: 'Passez de « À vide » ($5{,}00\\,\\text{V}$) à « En charge » et observez l’effondrement brutal du potentiel.',
@@ -424,7 +172,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'divider-stiff',
-        pageRef: 'Ex. 4.2',
+        pageRef: 'Ex. 2.2',
         title: { fr: 'Pont rigide (règle du 1/10)', ar: 'مقسّم صلب (قاعدة 10×)', en: 'Stiff Divider (1/10 Rule)' },
         summary: {
           fr: 'Avec $R_1 = R_2 = 220\\,\\Omega$ et $R_L = 2{,}2\\,\\text{k}\\Omega$, le pont ne fléchit presque plus.',
@@ -464,9 +212,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 5,
+    id: 3,
     slug: 'dual-sources-kvl',
-    pageRef: 'Ch. 5 · Signes',
+    pageRef: 'Ch. 3 · Signes',
     title: {
       fr: 'Sens des flèches : deux sources dans une maille',
       ar: 'إشارات الجهد ومصدران في حلقة واحدة',
@@ -513,7 +261,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'dual-opposing',
-        pageRef: 'Ex. 5.1',
+        pageRef: 'Ex. 3.1',
         title: { fr: 'Batterie en charge (opposition)', ar: 'شحن بطارية (مصدران متعاكسان)', en: 'Battery Being Charged (Opposition)' },
         summary: {
           fr: '$E_1 = 12\\,\\text{V}$ s’oppose à $E_2$ : montez $E_2$ au-dessus de $E_1$ pour voir le courant s’inverser en direct.',
@@ -529,7 +277,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'dual-aiding',
-        pageRef: 'Ex. 5.2',
+        pageRef: 'Ex. 3.2',
         title: { fr: 'Piles en série additive (+)', ar: 'بطاريتان متعاضدتان على التوالي (+)', en: 'Series-Aiding Batteries (+)' },
         summary: {
           fr: 'Les deux tensions s’additionnent ($E_1 + E_2$), car elles agissent dans le même sens autour de la maille.',
@@ -569,9 +317,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 6,
+    id: 4,
     slug: 'kcl-node-junction',
-    pageRef: 'Ch. 6 · KCL',
+    pageRef: 'Ch. 4 · KCL',
     title: {
       fr: 'La loi des nœuds (KCL) : conservation du courant',
       ar: 'قانون كيرشوف للعقد (KCL): حفظ التيار الكهربائي',
@@ -617,7 +365,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'kcl-2-branches',
-        pageRef: 'Ex. 6.1',
+        pageRef: 'Ex. 4.1',
         title: { fr: 'Nœud à 2 branches (1 kΩ // 2 kΩ)', ar: 'عقدة بفرعين على التوازي (1 kΩ // 2 kΩ)', en: 'Node with 2 Branches (1 kΩ // 2 kΩ)' },
         summary: {
           fr: '$I_1 = 9\\,\\text{mA}$ et $I_2 = 4{,}5\\,\\text{mA}$ se rejoignent au retour pour redonner exactement $13{,}5\\,\\text{mA}$.',
@@ -633,7 +381,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'kcl-3-branches',
-        pageRef: 'Ex. 6.2',
+        pageRef: 'Ex. 4.2',
         title: { fr: 'Bus d’alimentation à 3 branches', ar: 'ناقل تغذية بـ 3 فروع متوازية', en: '3-Branch Supply Bus' },
         summary: {
           fr: 'Trois charges indépendantes sous $9\\,\\text{V}$ : observez $\\sum I = I_1 + I_2 + I_3$.',
@@ -673,9 +421,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 7,
+    id: 5,
     slug: 'leds-kvl-parallel-trap',
-    pageRef: 'Ch. 7 · LEDs',
+    pageRef: 'Ch. 5 · LEDs',
     title: {
       fr: 'Mailles non linéaires : LEDs et piège du parallèle',
       ar: 'الحلقات غير الخطية: مصابيح LED وفخ التوازي',
@@ -722,7 +470,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'led-parallel-trap',
-        pageRef: 'Ex. 7.1',
+        pageRef: 'Ex. 5.1',
         title: { fr: 'Piège : rouge (1,9 V) // bleue (3,1 V)', ar: 'فخ التوازي: أحمر (1.9 V) // أزرق (3.1 V)', en: 'Trap: Red (1.9 V) // Blue (3.1 V)' },
         summary: {
           fr: 'Une seule résistance pour deux LEDs : la rouge brille à pleine puissance, la bleue reste éteinte.',
@@ -738,7 +486,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'led-kvl-series',
-        pageRef: 'Ex. 7.2',
+        pageRef: 'Ex. 5.2',
         title: { fr: 'Dimensionnement série par la loi des mailles', ar: 'حساب مقاومة LED على التوالي بقانون الحلقات', en: 'Series Sizing with the Loop Law' },
         summary: {
           fr: 'Calculez $U_R = E - V_F$ et réglez $R_1$ pour viser $10$ à $15\\,\\text{mA}$ sans surchauffer la LED.',
@@ -778,9 +526,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 8,
+    id: 6,
     slug: 'two-mesh-millman-bridge',
-    pageRef: 'Ch. 8 · 2 Mailles',
+    pageRef: 'Ch. 6 · 2 Mailles',
     title: {
       fr: 'Réseaux à 2 mailles : théorème de Millman et pont de Wheatstone',
       ar: 'الشبكات ذات الحلقتين، مبرهنة ميلمان وجسر ويتستون',
@@ -827,7 +575,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'two-mesh-millman',
-        pageRef: 'Ex. 8.1',
+        pageRef: 'Ex. 6.1',
         title: { fr: 'Réseau à 2 mailles (E₁, E₂, R₃)', ar: 'شبكة حلقتين بمصدرين وR₃', en: '2-Loop Network (E₁, E₂, R₃)' },
         summary: {
           fr: 'Modifiez $E_1$, $E_2$ et $R_3$ : $V_A$ et les 3 courants obéissent simultanément à la loi des mailles et à la loi des nœuds.',
@@ -843,7 +591,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'wheatstone-bridge',
-        pageRef: 'Ex. 8.2',
+        pageRef: 'Ex. 6.2',
         title: { fr: 'Pont de Wheatstone (capteur R_L)', ar: 'جسر ويتستون (حسّاس R_L)', en: 'Wheatstone Bridge (Sensor R_L)' },
         summary: {
           fr: 'Ajustez $R_L$ pour annuler exactement $\\Delta V_{AB} = V_A - V_B$ ($0{,}00\\,\\text{V}$).',
@@ -883,9 +631,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 9,
+    id: 7,
     slug: 'internal-resistance-sag',
-    pageRef: 'Ch. 9 · Pile r_i',
+    pageRef: 'Ch. 7 · Pile r_i',
     title: {
       fr: 'Résistance interne r_i : l’effondrement de la batterie',
       ar: 'المقاومة الداخلية r_i وهبوط جهد البطارية',
@@ -932,7 +680,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'ri-battery-sag',
-        pageRef: 'Ex. 9.1',
+        pageRef: 'Ex. 7.1',
         title: { fr: 'Pile neuve contre pile usée, en charge', ar: 'بطارية جديدة مقابل بطارية مستهلكة تحت الحمل', en: 'New Battery vs. Worn Battery, Under Load' },
         summary: {
           fr: 'Augmentez $r_i$ de $0{,}5\\,\\Omega$ à $15\\,\\Omega$ et observez $V_{bornes}$ s’effondrer dès que $R_L$ tire du courant.',
@@ -972,9 +720,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 10,
+    id: 8,
     slug: 'fault-diagnosis-kvl-kcl',
-    pageRef: 'Ch. 10 · Diagnostic',
+    pageRef: 'Ch. 8 · Diagnostic',
     title: {
       fr: 'Dépannage au multimètre par KVL et KCL',
       ar: 'تشخيص الأعطال بالمقياس المتعدّد عبر KVL وKCL',
@@ -1020,7 +768,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'fault-series-lab',
-        pageRef: 'Ex. 10.1',
+        pageRef: 'Ex. 8.1',
         title: { fr: 'Injecteur de pannes, série (ouvert / court-circuit)', ar: 'مختبر أعطال التوالي (قطع / قصر)', en: 'Fault Injector, Series (Open / Short)' },
         summary: {
           fr: 'Provoquez une coupure ou un court-circuit sur $R_2$, puis lisez les signatures au voltmètre.',
@@ -1036,7 +784,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'fault-parallel-lab',
-        pageRef: 'Ex. 10.2',
+        pageRef: 'Ex. 8.2',
         title: { fr: 'Injecteur de pannes, parallèle', ar: 'مختبر أعطال التوازي', en: 'Fault Injector, Parallel' },
         summary: {
           fr: 'Comparez la survie du circuit avec une coupure, et son effondrement total avec un court-circuit.',
@@ -1076,9 +824,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 11,
+    id: 9,
     slug: 'thevenin-theorem',
-    pageRef: 'Ch. 11 · Thévenin',
+    pageRef: 'Ch. 9 · Thévenin',
     title: {
       fr: 'Théorème de Thévenin (E_th, R_th)',
       ar: 'مبرهنة ثيفنان (E_th, R_th)',
@@ -1125,7 +873,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'thevenin-divider',
-        pageRef: 'Ex. 11.1',
+        pageRef: 'Ex. 9.1',
         title: { fr: 'Réduction du pont diviseur (E₁, R₁, R₂)', ar: 'اختزال مقسّم الجهد إلى مكافئ ثيفنان (E₁, R₁, R₂)', en: 'Reducing the Voltage Divider (E₁, R₁, R₂)' },
         summary: {
           fr: 'Comparez le pont diviseur complet et son modèle ($E_{th}$, $R_{th}$) : $V_L$ et $I_L$ restent strictement identiques.',
@@ -1141,7 +889,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'thevenin-dual-mesh',
-        pageRef: 'Ex. 11.2',
+        pageRef: 'Ex. 9.2',
         title: { fr: 'Thévenin sur un réseau à 2 sources (E₁, E₂)', ar: 'ثيفنان لشبكة بمصدرين (E₁, E₂)', en: 'Thévenin on a 2-Source Network (E₁, E₂)' },
         summary: {
           fr: 'Réduisez un réseau actif à deux piles en une seule source $E_{th}$, grâce à Millman et à $R_{th} = R_1 \\parallel R_2$.',
@@ -1181,9 +929,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 12,
+    id: 10,
     slug: 'norton-duality',
-    pageRef: 'Ch. 12 · Norton',
+    pageRef: 'Ch. 10 · Norton',
     title: {
       fr: 'Théorème de Norton et dualité (I_N, R_N)',
       ar: 'مبرهنة نورتن والازدواجية (I_N, R_N)',
@@ -1235,7 +983,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'norton-divider',
-        pageRef: 'Ex. 12.1',
+        pageRef: 'Ex. 10.1',
         title: { fr: 'Dualité sur le pont diviseur (I_N // R_N)', ar: 'الازدواجية على مقسّم الجهد (I_N // R_N)', en: 'Duality on the Voltage Divider (I_N // R_N)' },
         summary: {
           fr: 'Transformez ($E_{th}$, $R_{th}$) en ($I_N$, $R_N$) et vérifiez que le diviseur de courant donne exactement les mêmes $V_L$ et $I_L$.',
@@ -1251,7 +999,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'norton-parallel-combine',
-        pageRef: 'Ex. 12.2',
+        pageRef: 'Ex. 10.2',
         title: { fr: 'Addition de 2 sources en parallèle (I_N1 + I_N2)', ar: 'جمع مصدرين متوازيين بطريقة نورتن (I_N1 + I_N2)', en: 'Adding 2 Sources in Parallel (I_N1 + I_N2)' },
         summary: {
           fr: 'Additionnez deux branches sources ($E_1/R_1 + E_2/R_2$) en un seul courant $I_{N,tot}$ pour résoudre un réseau en 3 secondes.',
@@ -1291,9 +1039,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 13,
+    id: 11,
     slug: 'superposition-theorem',
-    pageRef: 'Ch. 13 · Superposition',
+    pageRef: 'Ch. 11 · Superposition',
     title: {
       fr: 'Théorème de superposition (réseaux à 2 sources)',
       ar: 'مبرهنة التراكب (تحليل الشبكات متعددة المصادر)',
@@ -1345,7 +1093,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'superposition-sum',
-        pageRef: 'Ex. 13.1',
+        pageRef: 'Ex. 11.1',
         title: { fr: 'Addition directe de 2 contributions (E₁ + E₂)', ar: 'جمع مباشر لمساهمتين (E₁ + E₂)', en: 'Direct Addition of 2 Contributions (E₁ + E₂)' },
         summary: {
           fr: 'Basculez entre « $E_1$ seule », « $E_2$ seule » et « Les deux » : vous constaterez que $V_A\' + V_A\'\' = V_A$ au centième près.',
@@ -1361,7 +1109,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'superposition-opposing',
-        pageRef: 'Ex. 13.2',
+        pageRef: 'Ex. 11.2',
         title: { fr: 'Courants partiels de signes opposés', ar: 'تيارات جزئية متعاكسة الإشارة', en: 'Partial Currents of Opposite Signs' },
         summary: {
           fr: 'Observez comment $E_1$ pousse du courant à rebours dans $R_2$ ($-I_2\'$), et comment l’addition algébrique avec $+I_2\'\'$ le corrige automatiquement.',
@@ -1401,9 +1149,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 14,
+    id: 12,
     slug: 'mixed-series-parallel',
-    pageRef: 'Ch. 14 · Mixte & Adaptation',
+    pageRef: 'Ch. 12 · Mixte & Adaptation',
     title: {
       fr: 'Circuits mixtes série-parallèle et adaptation',
       ar: 'الدارات المختلطة (توالي–توازي) ومواءمة القدرة',
@@ -1455,7 +1203,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'mixed-r1-plus-r2r3',
-        pageRef: 'Ex. 14.1',
+        pageRef: 'Ex. 12.1',
         title: { fr: 'Échelle mixte classique : R₁ + (R₂ // R₃)', ar: 'سلم مختلط تقليدي: R₁ + (R₂ // R₃)', en: 'Classic Mixed Ladder: R₁ + (R₂ // R₃)' },
         summary: {
           fr: 'Réduisez $R_2 \\parallel R_3$, trouvez $R_{eq}$, remontez jusqu’au potentiel $V_A$ et vérifiez simultanément la loi des mailles et la loi des nœuds.',
@@ -1471,7 +1219,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'mixed-max-power',
-        pageRef: 'Ex. 14.2',
+        pageRef: 'Ex. 12.2',
         title: { fr: 'Théorème du transfert maximal (R₂₃ = R₁)', ar: 'مبرهنة مواءمة القدرة القصوى (R₂₃ = R₁)', en: 'Maximum Transfer Theorem (R₂₃ = R₁)' },
         summary: {
           fr: 'Faites glisser $R_2$ ou $R_3$ autour de la valeur d’équilibre $R_{23} = R_1 = 1\\,\\text{k}\\Omega$ : $P_{charge}$ diminue de part et d’autre du maximum !',
@@ -1511,9 +1259,9 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     },
   },
   {
-    id: 15,
+    id: 13,
     slug: 'rc-transient-tau',
-    pageRef: 'Ch. 15 · Circuits RC',
+    pageRef: 'Ch. 13 · Circuits RC',
     title: {
       fr: 'Circuits RC en régime variable (τ = R · C)',
       ar: 'دارات RC في النظام العابر وثابت الزمن (τ = R · C)',
@@ -1565,7 +1313,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
     examples: [
       {
         id: 'rc-charge-tau',
-        pageRef: 'Ex. 15.1',
+        pageRef: 'Ex. 13.1',
         title: { fr: 'Charge exponentielle et point clé t = 1τ (63,2 %)', ar: 'الشحن الأسي والنقطة المفتاحية t = 1τ (63.2%)', en: 'Exponential Charge and the Key Point t = 1τ (63.2 %)' },
         summary: {
           fr: 'Déplacez le curseur temporel $t/\\tau$ de $0$ à $5\\tau$ : $u_C$ monte tandis que $u_R$ et $i(t)$ décroissent, avec toujours $u_R + u_C = E_1$.',
@@ -1581,7 +1329,7 @@ export const KIRCHHOFF_CHAPTERS: ChapterDef[] = [
       },
       {
         id: 'rc-discharge-5tau',
-        pageRef: 'Ex. 15.2',
+        pageRef: 'Ex. 13.2',
         title: { fr: 'Décharge du condensateur et seuil des 5τ', ar: 'تفريغ المكثف وعتبة 5τ', en: 'Capacitor Discharge and the 5τ Threshold' },
         summary: {
           fr: 'Source retirée ($0\\,\\text{V}$) : le condensateur se vide dans $R_1$. À $1\\tau$, il reste $36{,}8\\,\\%$ ; à $5\\tau$, il ne reste que $0{,}7\\,\\%$.',

@@ -7,7 +7,7 @@ interface Props {
   circuits: CatalogCircuit[];
   lang: Lang;
   onLaunchCatalogSim: (circuitId: string) => void;
-  track?: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode';
+  track?: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor';
 }
 
 const CATEGORIES: { id: CatalogCategory; fr: string; ar: string; en: string }[] = [
@@ -58,6 +58,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                 ? 'text-fuchsia-700 dark:text-fuchsia-400'
                 : track === 'diode'
                 ? 'text-indigo-700 dark:text-indigo-400'
+                : track === 'resistor'
+                ? 'text-rose-700 dark:text-rose-400'
                 : 'text-amber-700 dark:text-amber-400'
             }`}
           >
@@ -75,6 +77,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
               ? tr(lang, 'Filière Condensateurs · Stockage, filtrage & temporisation', 'مسار المكثّفات · التخزين والترشيح والتوقيت', 'Capacitor Track · Storage, Filtering & Timing')
               : track === 'diode'
               ? tr(lang, 'Filière Diodes · Redressement, LED, protection & mise en forme', 'مسار الدايودات · التقويم و LED والحماية وتشكيل الإشارات', 'Diode Track · Rectification, LEDs, Protection & Signal Shaping')
+              : track === 'resistor'
+              ? tr(lang, 'Filière Résistances · Polarisation, mesure, puissance & capteurs', 'مسار المقاومات · الاستقطاب والقياس والقدرة والحساسات', 'Resistor Track · Biasing, Sensing, Power & Sensors')
               : '1-100 Transistor Circuits · Colin Mitchell'}
           </p>
           <h2 className="text-2xl font-bold text-stone-900 dark:text-stone-50 mt-1">
@@ -92,6 +96,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
               ? tr(lang, 'Explorateur de montages à condensateurs', 'دليل دارات المكثّفات', 'Capacitor Circuit Explorer')
               : track === 'diode'
               ? tr(lang, 'Explorateur de montages à diodes', 'دليل دارات الدايودات', 'Diode Circuit Explorer')
+              : track === 'resistor'
+              ? tr(lang, 'Explorateur de montages à résistances', 'دليل دارات المقاومات', 'Resistor Circuit Explorer')
               : tr(lang, 'Explorateur de circuits concrets', 'دليل الدارات التطبيقية من الكتاب', 'Hands-On Circuit Explorer')}
           </h2>
           <p className="text-sm text-stone-600 dark:text-stone-300 mt-1 max-w-2xl">
@@ -144,6 +150,13 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                   'اختبر دارات عملية: حماية القطبية، مؤشّرات LED على 12 V و USB، ميزان حرارة بدايود، شاحن أحادي النصف، تغذيات مرشَّحة، محدّد صوتي، حماية المدخل، استرجاع المركّبة المستمرة ودايودات العجلة الحرّة.',
                   'Test real circuits: polarity protection, 12 V and USB LED indicators, diode thermometer, half-wave charger, filtered supplies, audio limiter, input protection, DC restorer and freewheel diodes.'
                 )
+              : track === 'resistor'
+              ? tr(
+                  lang,
+                  'Testez des montages concrets : pull-up, chaîne haute tension, résistances en parallèle, shunt de mesure, chute de tension qui chauffe, surveillance de batterie, température d’enroulement, volume, réglage de courant, ventilateur à CTN, sonde Pt1000 et veilleuse à LDR.',
+                  'اختبر دارات عملية: مقاومة سحب، سلسلة جهد عالٍ، مقاومات على التوازي، مقاومة قياس التيار، مقاومة إسقاط ساخنة، مراقبة البطارية، حرارة الملف، التحكم في الصوت، ضبط التيار، مروحة بـ NTC، مسبار Pt1000 وإنارة ليلية بـ LDR.',
+                  'Test real circuits: pull-up, high-voltage chain, parallel resistors, current shunt, hot dropper, battery monitor, winding temperature, volume control, current adjust, NTC fan, Pt1000 probe and LDR night light.'
+                )
               : tr(
                   lang,
                   'Parcourez les montages emblématiques du livre, avec leur page exacte et leurs composants, puis lancez directement leur simulation interactive.',
@@ -174,6 +187,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                 ? tr(lang, 'Chercher (ESR, RC, 555...)', 'ابحث (ESR، RC، 555...)', 'Search (ESR, RC, 555...)')
                 : track === 'diode'
                 ? tr(lang, 'Chercher (1N4007, LED, pont...)', 'ابحث (1N4007، LED، جسر...)', 'Search (1N4007, LED, bridge...)')
+                : track === 'resistor'
+                ? tr(lang, 'Chercher (4k7, shunt, CTN...)', 'ابحث (4k7، شنت، NTC...)', 'Search (4k7, shunt, NTC...)')
                 : tr(lang, 'Chercher (BC547, LDR, p. 50...)', 'ابحث (BC547، LDR، صفحة 50...)', 'Search (BC547, LDR, p. 50...)')
             }
             className="w-full ps-9 pe-3 py-2 text-sm rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -220,7 +235,7 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                   <div className="flex items-center gap-2 text-xs font-mono-num text-stone-500 dark:text-stone-400">
                     <span className="font-bold text-amber-700 dark:text-amber-400">#{num}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{track === 'inductor' || track === 'zener' || track === 'motor' || track === 'capacitor' || track === 'diode' ? 'Ch.' : 'p.'} {item.page}</span>
+                    <span>{track === 'inductor' || track === 'zener' || track === 'motor' || track === 'capacitor' || track === 'diode' || track === 'resistor' ? 'Ch.' : 'p.'} {item.page}</span>
                     <span aria-hidden="true">·</span>
                     <span>{item.transistors.join(' + ')}</span>
                     <span aria-hidden="true">·</span>

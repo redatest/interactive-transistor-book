@@ -16,6 +16,9 @@ import {
   solveTransformer,
   wheelerInductance,
 } from '../src/utils/inductorPhysics';
+import { colorBands, computeResistorSimulation, createDefaultResistorParams, nearestE, pt1000R } from '../src/utils/resistorPhysics';
+import { RESISTOR_CHAPTERS } from '../src/data/resistorChapters';
+import { RESISTOR_CATALOG, buildResistorCatalogParams, buildResistorParams } from '../src/data/resistorCatalog';
 import { INDUCTOR_CHAPTERS } from '../src/data/inductorChapters';
 import { INDUCTOR_CATALOG } from '../src/data/inductorCatalog';
 import { buildInductorCatalogParams, buildInductorParams } from '../src/data/inductorCatalog';
@@ -158,7 +161,7 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check('Phase : émetteur commun inverse, pré-ampli non', inverted);
 }
 
-// 6. Filière Kirchhoff ch. 12-15 : Norton, Superposition, Mixte & RC transitoire
+// 6. Filière Kirchhoff ch. 10-13 : Norton, Superposition, Mixte & RC transitoire
 {
   const th = computeKirchhoffSimulation(createDefaultKirchhoffParams({ topology: 'thevenin-equiv', e1: 12, r1: 2000, r2: 2000, rLoad: 1000, loadConnected: true }));
   const no = computeKirchhoffSimulation(createDefaultKirchhoffParams({ topology: 'norton-equiv', e1: 12, r1: 2000, r2: 2000, rLoad: 1000, loadConnected: true }));
@@ -457,6 +460,50 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check(`Diodes : ${all.length} préréglages × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = DIODE_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
   check('Diodes : 8 chapitres, 16 exemples uniques, 12 montages', DIODE_CHAPTERS.length === 8 && new Set(ids).size === 16 && DIODE_CATALOG.length === 12);
+}
+
+// Filière Résistances : valeurs annoncées dans les chapitres
+{
+  const rv = (ch: number, ex: string) => computeResistorSimulation(buildResistorParams(ch, ex)).v;
+  const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+  const ohm = rv(1, 'ohm-basic');
+  check('Ohm : 9 V / 1 kΩ = 9 mA', near(ohm.I, 9e-3, 1e-9), `${(ohm.I * 1e3).toFixed(3)} mA`);
+  const pw = rv(4, 'power-ok');
+  check('Puissance : 5 V / 220 Ω ≈ 114 mW, ≈ 64 °C', near(pw.P, 0.1136, 1e-3) && near(pw.tHot, 64, 1), `${(pw.P * 1e3).toFixed(1)} mW, ${pw.tHot.toFixed(1)} °C`);
+  const po = rv(4, 'power-overload');
+  check('Surcharge : 12 V / 100 Ω = 1,44 W → 3 W', near(po.P, 1.44, 1e-6) && po.advise === 3, `conseil ${po.advise} W`);
+  const tl = rv(5, 'code-4band');
+  check('Diviseur 2 × 4,7 kΩ ±5 % sous 10 V : 4,75…5,25 V', near(tl.lo, 4.75, 1e-3) && near(tl.hi, 5.25, 1e-3), `${tl.lo.toFixed(3)}…${tl.hi.toFixed(3)} V`);
+  const tc = rv(6, 'tempco-carbon');
+  check('Carbone 10 kΩ à 85 °C ≈ 9,82 kΩ', near(tc.rT, 9820, 1), `${tc.rT.toFixed(0)} Ω`);
+  const cu = rv(6, 'tempco-copper');
+  check('Cuivre 100 Ω à 85 °C ≈ 123,6 Ω', near(cu.rT, 123.6, 0.1), `${cu.rT.toFixed(1)} Ω`);
+  const pd = rv(7, 'pot-divider');
+  check('Pot 10 k à mi-course chargé 10 k → 2,0 V', near(pd.vo, 2.0, 1e-6), `${pd.vo.toFixed(3)} V`);
+  const ntc = computeResistorSimulation(buildResistorParams(8, 'ntc-divider'));
+  check('CTN 10 k / 10 k à 25 °C → 2,5 V', near(ntc.v.vo, 2.5, 0.01), `${ntc.v.vo.toFixed(3)} V`);
+  const ntc50 = computeResistorSimulation({ ...buildResistorParams(8, 'ntc-divider'), tempC: 50 });
+  check('CTN à 50 °C → ≈ 3,68 V', near(ntc50.v.vo, 3.68, 0.02), `${ntc50.v.vo.toFixed(3)} V`);
+  check('Pt1000 à 100 °C ≈ 1385 Ω', near(pt1000R(100), 1385.1, 0.1));
+  check('Code couleur 4,7 kΩ ±5 % : jaune violet rouge or', colorBands(4700, 5).bands.map((b) => b.name.en).join(' ') === 'yellow violet red gold', colorBands(4700, 5).bands.map((b) => b.name.en).join(' '));
+  check('E24 : 5 kΩ → 5,1 kΩ', near(nearestE(5000, 'E24'), 5100, 1e-6));
+
+  let bad = 0;
+  const all = [
+    createDefaultResistorParams(),
+    ...RESISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => buildResistorParams(c.id, e.id))),
+    ...RESISTOR_CATALOG.map((c) => buildResistorCatalogParams(c.id)),
+  ];
+  for (const q of all) {
+    for (const plotMode of ['default', 'alt'] as const) {
+      const s = computeResistorSimulation({ ...q, plotMode });
+      const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+      if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value)) || Object.values(s.v).some((x) => !Number.isFinite(x))) bad++;
+    }
+  }
+  check(`Résistances : ${all.length} préréglages × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+  const ids = RESISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Résistances : 8 chapitres, 18 exemples uniques, 12 montages', RESISTOR_CHAPTERS.length === 8 && ids.length === 18 && new Set(ids).size === 18 && RESISTOR_CATALOG.length === 12);
 }
 
 void VS_9V;

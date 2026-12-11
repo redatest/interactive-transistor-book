@@ -43,6 +43,11 @@ import { DIODE_CATALOG } from './data/diodeCatalog';
 import { DiodeWorkspace } from './components/DiodeWorkspace';
 import { DiodeCatalogLabView } from './components/DiodeCatalogLabView';
 import { DiodeToolsView } from './components/DiodeToolsView';
+import { RESISTOR_CHAPTERS } from './data/resistorChapters';
+import { RESISTOR_CATALOG } from './data/resistorCatalog';
+import { ResistorWorkspace } from './components/ResistorWorkspace';
+import { ResistorCatalogLabView } from './components/ResistorCatalogLabView';
+import { ResistorToolsView } from './components/ResistorToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
@@ -54,6 +59,7 @@ export default function App() {
   const [motorView, setMotorView] = useState<AppView>('chapters');
   const [capacitorView, setCapacitorView] = useState<AppView>('chapters');
   const [diodeView, setDiodeView] = useState<AppView>('chapters');
+  const [resistorView, setResistorView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -99,6 +105,11 @@ export default function App() {
   const [activeDiodeExampleId, setActiveDiodeExampleId] = useState<string | undefined>(undefined);
   const [activeDiodeCatalogId, setActiveDiodeCatalogId] = useState<string>(DIODE_CATALOG[0].id);
 
+  // Resistor selection states
+  const [activeResistorChapterId, setActiveResistorChapterId] = useState<number>(1);
+  const [activeResistorExampleId, setActiveResistorExampleId] = useState<string | undefined>(undefined);
+  const [activeResistorCatalogId, setActiveResistorCatalogId] = useState<string>(RESISTOR_CATALOG[0].id);
+
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -107,7 +118,7 @@ export default function App() {
   }, [lang, dark]);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -123,12 +134,14 @@ export default function App() {
       setCapacitorView(nextView);
     } else if (track === 'diode') {
       setDiodeView(nextView);
+    } else if (track === 'resistor') {
+      setResistorView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -208,6 +221,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleSelectResistorChapter = (chapterId: number, exampleId?: string) => {
+    setActiveResistorChapterId(chapterId);
+    setActiveResistorExampleId(exampleId);
+  };
+
+  const handleLaunchResistorCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveResistorCatalogId(circuitId);
+    setResistorView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLaunchBjtCatalogSim = (circuitId: string) => {
     setTeacherMode(false);
     setActiveCatalogId(circuitId);
@@ -259,6 +284,8 @@ export default function App() {
       ? CAP_CATALOG.length
       : track === 'diode'
       ? DIODE_CATALOG.length
+      : track === 'resistor'
+      ? RESISTOR_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -288,6 +315,8 @@ export default function App() {
                   ? 'text-fuchsia-600 dark:text-fuchsia-400'
                   : track === 'diode'
                   ? 'text-indigo-600 dark:text-indigo-400'
+                  : track === 'resistor'
+                  ? 'text-rose-600 dark:text-rose-400'
                   : 'text-amber-600 dark:text-amber-400'
               }`}
             />
@@ -312,6 +341,13 @@ export default function App() {
 
             {track === 'home' ? (
               <>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('resistor')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Résistances', 'المقاومات', 'Resistors')}
+                </button>
                 <button
                   type="button"
                   onClick={() => handleEnterTrack('kirchhoff')}
@@ -390,6 +426,8 @@ export default function App() {
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : track === 'diode'
                         ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
+                        : track === 'resistor'
+                        ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -418,6 +456,8 @@ export default function App() {
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : track === 'diode'
                         ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
+                        : track === 'resistor'
+                        ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -451,6 +491,8 @@ export default function App() {
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : track === 'diode'
                         ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
+                        : track === 'resistor'
+                        ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                       : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
                   }`}
@@ -494,21 +536,24 @@ export default function App() {
                 ? tr(lang, 'Filière Zener · Claquage, courbe I-V, régulation, résistance de limitation, puissance & applications', 'مسار زينر · الانهيار، منحنى I-V، التنظيم، مقاومة التحديد، القدرة والتطبيقات', 'Zener Track · Breakdown, I-V Curve, Regulation, Limiting Resistor, Power & Applications')
                 : track === 'diode'
                 ? tr(lang, 'Filière Diodes · Jonction PN, courbe I-V, LED, redressement, filtrage, écrêtage & roue libre', 'مسار الدايودات · الوصلة PN، منحنى I-V، LED، التقويم، الترشيح، القصّ والعجلة الحرّة', 'Diode Track · PN Junction, I-V Curve, LEDs, Rectification, Filtering, Clipping & Freewheeling')
+                : track === 'resistor'
+                ? tr(lang, 'Filière Résistances · Loi d\'Ohm, série/parallèle, puissance, code couleur, technologies, potentiomètres & capteurs', 'مسار المقاومات · قانون أوم، التوالي والتوازي، القدرة، رمز الألوان، التقنيات، المقاومات المتغيرة والحساسات', 'Resistor Track · Ohm\'s Law, Series/Parallel, Power, Color Code, Technologies, Potentiometers & Sensors')
                 : track === 'capacitor'
                 ? tr(lang, 'Filière Condensateurs · Capacité, énergie, réactance, circuits RC, ESR & applications', 'مسار المكثّفات · السعة، الطاقة، الممانعة، دارات RC، ESR والتطبيقات', 'Capacitor Track · Capacitance, Energy, Reactance, RC Circuits, ESR & Applications')
                 : track === 'motor'
                 ? tr(lang, 'Filière Moteurs · MCC, asynchrone, synchrone, pas à pas, brushless, rendement & variation de vitesse', 'مسار المحركات · التيار المستمر، اللاتزامني، التزامني، الخطوي، بدون فرش، المردود وتغيير السرعة', 'Motor Track · DC, Induction, Synchronous, Stepper, Brushless, Efficiency & Speed Control')
                 : track === 'kirchhoff'
-                ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
+                ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Diviseurs, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT & MOSFET', 'الإلكترونيات التفاعلية · كيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET', 'Interactive Electronics · Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT & MOSFET')}
+                : tr(lang, 'Électronique Interactive · Résistances, Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT & MOSFET', 'الإلكترونيات التفاعلية · المقاومات وكيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET', 'Interactive Electronics · Resistors, Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT & MOSFET')}
             </span>
 
             {track !== 'home' && (
               <div className="flex items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5">
                 {(
                   [
+                    { id: 'resistor', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors') },
                     { id: 'kirchhoff', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff') },
                     { id: 'capacitor', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors') },
                     { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
@@ -539,6 +584,8 @@ export default function App() {
                           ? 'bg-fuchsia-700 text-white'
                           : t.id === 'diode'
                           ? 'bg-indigo-700 text-white'
+                          : t.id === 'resistor'
+                          ? 'bg-rose-700 text-white'
                           : 'bg-amber-600 text-white'
                         : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
                     }`}
@@ -622,6 +669,8 @@ export default function App() {
             capacitorCatalogCount={CAP_CATALOG.length}
             diodeChapterCount={DIODE_CHAPTERS.length}
             diodeCatalogCount={DIODE_CATALOG.length}
+            resistorChapterCount={RESISTOR_CHAPTERS.length}
+            resistorCatalogCount={RESISTOR_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -925,6 +974,41 @@ export default function App() {
             {diodeView === 'tools' && <DiodeToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'resistor' && (
+          <>
+            {resistorView === 'chapters' && (
+              <ResistorWorkspace
+                chapters={RESISTOR_CHAPTERS}
+                activeChapterId={activeResistorChapterId}
+                activeExampleId={activeResistorExampleId}
+                onSelectChapter={handleSelectResistorChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {resistorView === 'catalog' && (
+              <CatalogView circuits={RESISTOR_CATALOG} lang={lang} onLaunchCatalogSim={handleLaunchResistorCatalogSim} track="resistor" />
+            )}
+
+            {resistorView === 'catalog-sim' && (
+              <ResistorCatalogLabView
+                circuits={RESISTOR_CATALOG}
+                activeCircuitId={activeResistorCatalogId}
+                onSelectCircuit={setActiveResistorCatalogId}
+                onBackToCatalog={() => setResistorView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {resistorView === 'tools' && <ResistorToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -959,6 +1043,13 @@ export default function App() {
                   'دورة الدايودات التفاعلية: الوصلة PN، قانون شوكلي، شوتكي و LED، التقويم أحادي وثنائي النصف، الترشيح، القصّ ودايود العجلة الحرّة',
                   'Interactive Diode Course: PN junction, Shockley law, Schottky & LEDs, half- and full-wave rectification, filtering, clipping & freewheel diodes'
                 )
+              : track === 'resistor'
+              ? tr(
+                  lang,
+                  'Cours interactif Résistances : loi d\'Ohm, série, parallèle, puissance & échauffement, code couleur & séries E, technologies & coefficient de température, potentiomètres, CTN/Pt1000/LDR',
+                  'دورة المقاومات التفاعلية: قانون أوم، التوالي، التوازي، القدرة والتسخين، رمز الألوان وسلاسل E، التقنيات ومعامل الحرارة، المقاومات المتغيرة، NTC/Pt1000/LDR',
+                  'Interactive Resistor Course: Ohm\'s law, series, parallel, power & heating, color code & E-series, technologies & temperature coefficient, potentiometers, NTC/Pt1000/LDR'
+                )
               : track === 'capacitor'
               ? tr(
                   lang,
@@ -976,9 +1067,9 @@ export default function App() {
               : track === 'kirchhoff'
               ? tr(
                   lang,
-                  'Cours interactif Circuits & Kirchhoff : Série/Parallèle, KVL, KCL, Thévenin/Norton, Superposition, Mixte & RC',
-                  'دورة الدارات وكيرشوف التفاعلية: التوالي والتوازي، الحلقات، العقد، ثيفنان ونورتن، التراكب، المختلطة و RC',
-                  'Interactive Circuits & Kirchhoff Course: Series/Parallel, KVL, KCL, Thévenin/Norton, Superposition, Mixed & RC'
+                  'Cours interactif Circuits & Kirchhoff : KVL, Diviseurs, KCL, Thévenin/Norton, Superposition, Mixte & RC',
+                  'دورة الدارات وكيرشوف التفاعلية: الحلقات، المقسّمات، العقد، ثيفنان ونورتن، التراكب، المختلطة و RC',
+                  'Interactive Circuits & Kirchhoff Course: KVL, Dividers, KCL, Thévenin/Norton, Superposition, Mixed & RC'
                 )
               : tr(
                   lang,
@@ -1016,6 +1107,13 @@ export default function App() {
                   `${DIODE_CHAPTERS.length} فصول · ${DIODE_CATALOG.length} دارة بالدايودات · حاسبات`,
                   `${DIODE_CHAPTERS.length} chapters · ${DIODE_CATALOG.length} diode circuits · Calculators`
                 )
+              : track === 'resistor'
+              ? tr(
+                  lang,
+                  `${RESISTOR_CHAPTERS.length} chapitres · ${RESISTOR_CATALOG.length} montages à résistances · Code couleur & Calculateurs`,
+                  `${RESISTOR_CHAPTERS.length} فصول · ${RESISTOR_CATALOG.length} دارة بالمقاومات · رمز الألوان وحاسبات`,
+                  `${RESISTOR_CHAPTERS.length} chapters · ${RESISTOR_CATALOG.length} resistor circuits · Color Code & Calculators`
+                )
               : track === 'capacitor'
               ? tr(
                   lang,
@@ -1039,9 +1137,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `Chapitres : ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Condensateurs · ${INDUCTOR_CHAPTERS.length} Bobines · ${DIODE_CHAPTERS.length} Diodes · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
-                  `الفصول: ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${CAP_CHAPTERS.length} المكثّفات · ${INDUCTOR_CHAPTERS.length} الوشائع · ${DIODE_CHAPTERS.length} الدايودات · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
-                  `Chapters: ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Capacitor · ${INDUCTOR_CHAPTERS.length} Inductor · ${DIODE_CHAPTERS.length} Diode · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`
+                  `Chapitres : ${RESISTOR_CHAPTERS.length} Résistances · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Condensateurs · ${INDUCTOR_CHAPTERS.length} Bobines · ${DIODE_CHAPTERS.length} Diodes · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
+                  `الفصول: ${RESISTOR_CHAPTERS.length} المقاومات · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${CAP_CHAPTERS.length} المكثّفات · ${INDUCTOR_CHAPTERS.length} الوشائع · ${DIODE_CHAPTERS.length} الدايودات · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
+                  `Chapters: ${RESISTOR_CHAPTERS.length} Resistor · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Capacitor · ${INDUCTOR_CHAPTERS.length} Inductor · ${DIODE_CHAPTERS.length} Diode · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`
                 )}
           </span>
         </div>

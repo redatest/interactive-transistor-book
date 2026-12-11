@@ -48,68 +48,8 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
   const ex = exampleId ?? '';
   switch (chapterId) {
     case 1:
-      if (ex === 'series-res-equal-double') {
-        return createDefaultKirchhoffParams({
-          chapterId: 1,
-          exampleId: ex,
-          topology: 'series-2r',
-          e1: 12.0,
-          r1: 2200,
-          r2: 2200,
-        });
-      }
-      if (ex === 'series-res-3chain') {
-        return createDefaultKirchhoffParams({
-          chapterId: 1,
-          exampleId: ex,
-          topology: 'series-3r',
-          e1: 12.0,
-          r1: 1000,
-          r2: 2200,
-          r3: 1500,
-        });
-      }
       return createDefaultKirchhoffParams({
         chapterId: 1,
-        exampleId: ex || 'series-res-combine',
-        topology: 'series-2r',
-        e1: 9.0,
-        r1: 1000,
-        r2: 2000,
-      });
-    case 2:
-      if (ex === 'parallel-res-unequal') {
-        return createDefaultKirchhoffParams({
-          chapterId: 2,
-          exampleId: ex,
-          topology: 'parallel-2',
-          e1: 10.0,
-          r1: 1000,
-          r2: 4000,
-        });
-      }
-      if (ex === 'parallel-res-3branch') {
-        return createDefaultKirchhoffParams({
-          chapterId: 2,
-          exampleId: ex,
-          topology: 'parallel-3',
-          e1: 12.0,
-          r1: 1000,
-          r2: 2000,
-          r3: 2000,
-        });
-      }
-      return createDefaultKirchhoffParams({
-        chapterId: 2,
-        exampleId: ex || 'parallel-res-equal',
-        topology: 'parallel-2',
-        e1: 10.0,
-        r1: 1000,
-        r2: 1000,
-      });
-    case 3:
-      return createDefaultKirchhoffParams({
-        chapterId: 3,
         exampleId: ex || 'kvl-2r-loop',
         topology: ex === 'kvl-3r-loop' ? 'series-3r' : 'series-2r',
         e1: ex === 'kvl-3r-loop' ? 12.0 : 9.0,
@@ -117,9 +57,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         r2: 2000,
         r3: 1500,
       });
-    case 4:
+    case 2:
       return createDefaultKirchhoffParams({
-        chapterId: 4,
+        chapterId: 2,
         exampleId: ex || 'divider-loaded',
         topology: 'loaded-divider',
         e1: 10.0,
@@ -128,9 +68,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         rLoad: ex === 'divider-stiff' ? 2200 : 1000,
         loadConnected: true,
       });
-    case 5:
+    case 3:
       return createDefaultKirchhoffParams({
-        chapterId: 5,
+        chapterId: 3,
         exampleId: ex || 'dual-opposing',
         topology: 'dual-sources',
         e1: 12.0,
@@ -139,9 +79,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         r1: 470,
         r2: 470,
       });
-    case 6:
+    case 4:
       return createDefaultKirchhoffParams({
-        chapterId: 6,
+        chapterId: 4,
         exampleId: ex || 'kcl-2-branches',
         topology: ex === 'kcl-3-branches' ? 'parallel-3' : 'parallel-2',
         e1: 9.0,
@@ -149,9 +89,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         r2: 2000,
         r3: 1500,
       });
-    case 7:
+    case 5:
       return createDefaultKirchhoffParams({
-        chapterId: 7,
+        chapterId: 5,
         exampleId: ex || 'led-parallel-trap',
         topology: ex === 'led-kvl-series' ? 'led-series-kvl' : 'led-parallel-trap',
         e1: ex === 'led-kvl-series' ? 9.0 : 5.0,
@@ -162,9 +102,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         separateLedResistors: false,
         loadConnected: false,
       });
-    case 8:
+    case 6:
       return createDefaultKirchhoffParams({
-        chapterId: 8,
+        chapterId: 6,
         exampleId: ex || 'two-mesh-millman',
         topology: ex === 'wheatstone-bridge' ? 'wheatstone-bridge' : 'two-mesh-millman',
         e1: 10.0,
@@ -175,9 +115,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         rLoad: 1500,
         loadConnected: false,
       });
-    case 9:
+    case 7:
       return createDefaultKirchhoffParams({
-        chapterId: 9,
+        chapterId: 7,
         exampleId: ex || 'ri-battery-sag',
         topology: 'internal-resistance',
         e1: 9.0,
@@ -185,9 +125,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         rLoad: 12.0,
         loadConnected: true,
       });
-    case 10:
+    case 8:
       return createDefaultKirchhoffParams({
-        chapterId: 10,
+        chapterId: 8,
         exampleId: ex || 'fault-series-lab',
         topology: ex === 'fault-parallel-lab' ? 'parallel-2' : 'series-2r',
         e1: 9.0,
@@ -195,9 +135,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         r2: 2000,
         faultMode: 'open',
       });
-    case 11:
+    case 9:
       return createDefaultKirchhoffParams({
-        chapterId: 11,
+        chapterId: 9,
         exampleId: ex || 'thevenin-divider',
         topology: 'thevenin-equiv',
         e1: 12.0,
@@ -208,9 +148,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         loadConnected: true,
         showTheveninEquivalent: false,
       });
-    case 12:
+    case 10:
       return createDefaultKirchhoffParams({
-        chapterId: 12,
+        chapterId: 10,
         exampleId: ex || 'norton-divider',
         topology: 'norton-equiv',
         e1: 12.0,
@@ -221,9 +161,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         loadConnected: true,
         showNortonCurrentSource: true,
       });
-    case 13:
+    case 11:
       return createDefaultKirchhoffParams({
-        chapterId: 13,
+        chapterId: 11,
         exampleId: ex || 'superposition-sum',
         topology: 'superposition-2mesh',
         e1: ex === 'superposition-opposing' ? 15.0 : 12.0,
@@ -233,9 +173,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         r3: ex === 'superposition-opposing' ? 1500 : 1000,
         superpositionMode: 'both',
       });
-    case 14:
+    case 12:
       return createDefaultKirchhoffParams({
-        chapterId: 14,
+        chapterId: 12,
         exampleId: ex || 'mixed-r1-plus-r2r3',
         topology: 'mixed-series-parallel',
         e1: 12.0,
@@ -243,9 +183,9 @@ function buildKirchhoffParamsForChapter(chapterId: number, exampleId?: string): 
         r2: 2000,
         r3: 2000,
       });
-    case 15:
+    case 13:
       return createDefaultKirchhoffParams({
-        chapterId: 15,
+        chapterId: 13,
         exampleId: ex || 'rc-charge-tau',
         topology: 'rc-transient',
         e1: 10.0,
@@ -1029,7 +969,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                   ? tr(lang, 'Norton I_N · R_N', 'نورتن I_N · R_N', 'Norton I_N · R_N')
                   : params.topology === 'rc-transient'
                   ? tr(lang, 'Constante τ = R·C', 'ثابت الزمن τ = R·C', 'Time Constant τ')
-                  : (params.chapterId === 1 || params.chapterId === 2 || params.topology === 'mixed-series-parallel') && sim.rEq !== undefined
+                  : params.topology === 'mixed-series-parallel' && sim.rEq !== undefined
                   ? tr(lang, 'Résistance R_eq', 'المقاومة المكافئة R_eq', 'Equivalent R_eq')
                   : tr(lang, 'Bilan ∑U (KVL)', 'ميزان الحلقات ∑U', 'KVL Residual')}
               </div>
@@ -1040,7 +980,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                   ? `${sim.iNortonMA.toFixed(1)} mA / ${Math.round(sim.rTh)} Ω`
                   : params.topology === 'rc-transient'
                   ? `${(sim.tauSec ?? 0).toFixed(2)} s`
-                  : (params.chapterId === 1 || params.chapterId === 2 || params.topology === 'mixed-series-parallel') && sim.rEq !== undefined
+                  : params.topology === 'mixed-series-parallel' && sim.rEq !== undefined
                   ? sim.rEq >= 1000
                     ? `${(sim.rEq / 1000).toFixed(2)} kΩ`
                     : `${Math.round(sim.rEq)} Ω`

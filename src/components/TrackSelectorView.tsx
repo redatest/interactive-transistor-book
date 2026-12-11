@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck, Cog, BatteryCharging, MoveRight } from 'lucide-react';
+import { ArrowRight, Gauge, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck, Cog, BatteryCharging, MoveRight } from 'lucide-react';
 import { Lang, tr } from '../types';
 
 interface Props {
@@ -20,7 +20,9 @@ interface Props {
   capacitorCatalogCount: number;
   diodeChapterCount: number;
   diodeCatalogCount: number;
-  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode') => void;
+  resistorChapterCount: number;
+  resistorCatalogCount: number;
+  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor') => void;
 }
 
 export const TrackSelectorView: React.FC<Props> = ({
@@ -41,6 +43,8 @@ export const TrackSelectorView: React.FC<Props> = ({
   capacitorCatalogCount,
   diodeChapterCount,
   diodeCatalogCount,
+  resistorChapterCount,
+  resistorCatalogCount,
   onSelectTrack,
 }) => {
   return (
@@ -115,19 +119,89 @@ export const TrackSelectorView: React.FC<Props> = ({
 
       {/* Primary Track Cards */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* TRACK 1: KIRCHHOFF (MAILLES & NOEUDS) */}
+        {/* TRACK 1: RESISTORS */}
+        <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-rose-500/60">
+          <div>
+            <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
+              <div className="text-stone-100">
+                <div className="text-xs font-mono-num text-rose-300">
+                  {tr(lang, 'FILIÈRE 01 · LOI D’OHM', 'المسار 01 · قانون أوم', 'TRACK 01 · OHM’S LAW')}
+                </div>
+                <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Résistances', 'المقاومات', 'Resistors')}</h2>
+                <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
+                  U = R·I · Série/Parallèle · P = R·I² · E12/E24 · CTN/LDR
+                </p>
+              </div>
+
+              {/* Axial resistor emblem */}
+              <svg viewBox="0 0 110 100" className="w-24 h-24 shrink-0" direction="ltr" aria-hidden="true">
+                <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#f43f5e" strokeWidth="2" />
+                <line x1="12" y1="50" x2="98" y2="50" stroke="#cbd5e1" strokeWidth="2.4" />
+                <rect x="30" y="39" width="50" height="22" rx="8" fill="#d6c3a0" stroke="#fda4af" strokeWidth="1.4" />
+                <rect x="38" y="39" width="4" height="22" fill="#eab308" />
+                <rect x="47" y="39" width="4" height="22" fill="#7c3aed" />
+                <rect x="56" y="39" width="4" height="22" fill="#dc2626" />
+                <rect x="70" y="39" width="3" height="22" fill="#ca8a04" />
+                <text x="55" y="80" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#fda4af">4,7 kΩ</text>
+              </svg>
+            </div>
+
+            <div className="p-5 flex flex-col gap-4">
+              <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
+                {tr(
+                  lang,
+                  'Le premier composant à maîtriser : loi d’Ohm et conductance, associations série et parallèle, puissance dissipée et échauffement, code couleur, séries E et tolérance, technologies et coefficient de température, potentiomètres et rhéostats, puis capteurs résistifs (CTN, Pt1000, LDR).',
+                  'أوّل مكوّن يجب إتقانه: قانون أوم والموصلية، التركيب على التوالي والتوازي، القدرة المبدّدة والتسخين، رمز الألوان وسلاسل E والتفاوت، التقنيات ومعامل الحرارة، المقاومات المتغيرة، ثم الحساسات المقاوِمة (NTC، Pt1000، LDR).',
+                  'The first component to master: Ohm’s law and conductance, series and parallel combinations, power dissipation and heating, color code, E-series and tolerance, technologies and temperature coefficient, potentiometers and rheostats, then resistive sensors (NTC, Pt1000, LDR).'
+                )}
+              </p>
+
+              <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs">
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Lois', 'القوانين', 'Laws')}</dt>
+                  <dd className="font-mono-num font-bold text-stone-900 dark:text-stone-100 mt-0.5">U = R·I · P = U·I</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Chapitres', 'الفصول', 'Chapters')}</dt>
+                  <dd className="font-mono-num font-bold text-rose-700 dark:text-rose-400 mt-0.5">{resistorChapterCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Montages', 'الدارات', 'Circuits')}</dt>
+                  <dd className="font-mono-num font-bold text-rose-700 dark:text-rose-400 mt-0.5">{resistorCatalogCount}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="p-5 pt-0 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
+              {tr(lang, 'Code couleur · Combinaisons E12/E24', 'رمز الألوان · تركيبات E12/E24', 'Color Code · E12/E24 Combos')}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTrack('resistor')}
+              className="px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Gauge className="w-4 h-4 shrink-0" />
+              <span>{tr(lang, 'Ouvrir le cours Résistances', 'دخول مسار المقاومات', 'Open Resistor Course')}</span>
+              <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+        </article>
+
+        {/* TRACK 2: KIRCHHOFF (MAILLES & NOEUDS) */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-emerald-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-emerald-300">
-                  {tr(lang, 'FILIÈRE 01 · KIRCHHOFF & THÉVENIN', 'المسار 01 · كيرشوف وثيفنان', 'TRACK 01 · KIRCHHOFF & THÉVENIN')}
+                  {tr(lang, 'FILIÈRE 02 · KIRCHHOFF & THÉVENIN', 'المسار 02 · كيرشوف وثيفنان', 'TRACK 02 · KIRCHHOFF & THÉVENIN')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">
                   {tr(lang, 'Mailles, Nœuds & Thévenin', 'الحلقات والعقد وثيفنان', 'KVL, KCL & Thévenin')}
                 </h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
-                  Série &amp; Parallèle · KVL/KCL · Thévenin/Norton · Superposition · RC
+                  KVL/KCL · Diviseurs · Thévenin/Norton · Superposition · RC
                 </p>
               </div>
 
@@ -148,9 +222,9 @@ export const TrackSelectorView: React.FC<Props> = ({
               <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
                 {tr(
                   lang,
-                  'Les bases indispensables pour calculer et dépanner n’importe quel montage, étape par étape : résistances en série et en parallèle, lois de Kirchhoff (mailles et nœuds), Millman, Thévenin, Norton, superposition et charge/décharge RC.',
-                  'الأساسيات الضرورية لحساب أي دارة وإصلاح أعطالها. تقدّم خطوة بخطوة عبر المقاومات على التوالي والتوازي، وقانوني كيرشوف (الحلقات والعقد)، وميلمان، وثيفنان، ونورتن، والتراكب، وشحن وتفريغ المكثف RC.',
-                  'The essential foundations for calculating and troubleshooting any circuit, step by step: series and parallel resistors, Kirchhoff’s laws (loops and nodes), Millman, Thévenin, Norton, superposition and RC charge/discharge.'
+                  'Les bases indispensables pour calculer et dépanner n’importe quel montage, étape par étape : lois de Kirchhoff (mailles et nœuds), diviseurs de tension, Millman, Thévenin, Norton, superposition et charge/décharge RC.',
+                  'الأساسيات الضرورية لحساب أي دارة وإصلاح أعطالها. تقدّم خطوة بخطوة عبر قانوني كيرشوف (الحلقات والعقد)، وميلمان، وثيفنان، ونورتن، والتراكب، وشحن وتفريغ المكثف RC.',
+                  'The essential foundations for calculating and troubleshooting any circuit, step by step: Kirchhoff’s laws (loops and nodes), voltage dividers, Millman, Thévenin, Norton, superposition and RC charge/discharge.'
                 )}
               </p>
 
@@ -193,13 +267,13 @@ export const TrackSelectorView: React.FC<Props> = ({
           </div>
         </article>
 
-        {/* TRACK 2: CAPACITORS */}
+        {/* TRACK 3: CAPACITORS */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-fuchsia-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-fuchsia-300">
-                  {tr(lang, 'FILIÈRE 02 · STOCKAGE ÉLECTROSTATIQUE', 'المسار 02 · التخزين الكهروستاتيكي', 'TRACK 02 · ELECTROSTATIC STORAGE')}
+                  {tr(lang, 'FILIÈRE 03 · STOCKAGE ÉLECTROSTATIQUE', 'المسار 03 · التخزين الكهروستاتيكي', 'TRACK 03 · ELECTROSTATIC STORAGE')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors')}</h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
@@ -262,13 +336,13 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 3: INDUCTORS (BOBINES) */}
+        {/* TRACK 4: INDUCTORS (BOBINES) */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-violet-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-violet-300">
-                  {tr(lang, 'FILIÈRE 03 · INDUCTANCE', 'المسار 03 · المحاثة', 'TRACK 03 · INDUCTANCE')}
+                  {tr(lang, 'FILIÈRE 04 · INDUCTANCE', 'المسار 04 · المحاثة', 'TRACK 04 · INDUCTANCE')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">
                   {tr(lang, 'Bobines & Inductance', 'الوشائع والمحاثة', 'Inductors & Inductance')}
@@ -334,13 +408,13 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 4: DIODES */}
+        {/* TRACK 5: DIODES */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-indigo-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-indigo-300">
-                  {tr(lang, 'FILIÈRE 04 · JONCTION PN', 'المسار 04 · الوصلة PN', 'TRACK 04 · PN JUNCTION')}
+                  {tr(lang, 'FILIÈRE 05 · JONCTION PN', 'المسار 05 · الوصلة PN', 'TRACK 05 · PN JUNCTION')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Diodes', 'الدايودات', 'Diodes')}</h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
@@ -403,13 +477,13 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 5: ZENER DIODES */}
+        {/* TRACK 6: ZENER DIODES */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-teal-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-teal-300">
-                  {tr(lang, 'FILIÈRE 05 · CLAQUAGE INVERSE', 'المسار 05 · الانهيار العكسي', 'TRACK 05 · REVERSE BREAKDOWN')}
+                  {tr(lang, 'FILIÈRE 06 · CLAQUAGE INVERSE', 'المسار 06 · الانهيار العكسي', 'TRACK 06 · REVERSE BREAKDOWN')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Diodes Zener', 'دايودات زينر', 'Zener Diodes')}</h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
@@ -470,13 +544,13 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 6: ELECTRIC MOTORS */}
+        {/* TRACK 7: ELECTRIC MOTORS */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-orange-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-orange-300">
-                  {tr(lang, 'FILIÈRE 06 · CONVERSION ÉLECTROMÉCANIQUE', 'المسار 06 · التحويل الكهروميكانيكي', 'TRACK 06 · ELECTROMECHANICAL CONVERSION')}
+                  {tr(lang, 'FILIÈRE 07 · CONVERSION ÉLECTROMÉCANIQUE', 'المسار 07 · التحويل الكهروميكانيكي', 'TRACK 07 · ELECTROMECHANICAL CONVERSION')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Moteurs électriques', 'المحركات الكهربائية', 'Electric Motors')}</h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
@@ -538,14 +612,14 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 7: BJT */}
+        {/* TRACK 8: BJT */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-amber-500/60">
           <div>
             {/* Schematic Visual Header */}
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-amber-400">
-                  {tr(lang, 'FILIÈRE 07 · BIPOLAIRE', 'المسار 07 · ثنائي القطب', 'TRACK 07 · BIPOLAR')}
+                  {tr(lang, 'FILIÈRE 08 · BIPOLAIRE', 'المسار 08 · ثنائي القطب', 'TRACK 08 · BIPOLAR')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">
                   {tr(lang, 'Transistors BJT', 'ترانزستورات BJT', 'BJT Transistors')}
@@ -618,14 +692,14 @@ export const TrackSelectorView: React.FC<Props> = ({
           </div>
         </article>
 
-        {/* TRACK 8: MOSFET */}
+        {/* TRACK 9: MOSFET */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-sky-500/60">
           <div>
             {/* Schematic Visual Header */}
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-sky-400">
-                  {tr(lang, 'FILIÈRE 08 · EFFET DE CHAMP', 'المسار 08 · تأثير المجال', 'TRACK 08 · FIELD-EFFECT')}
+                  {tr(lang, 'FILIÈRE 09 · EFFET DE CHAMP', 'المسار 09 · تأثير المجال', 'TRACK 09 · FIELD-EFFECT')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">
                   {tr(lang, 'Transistors MOSFET', 'ترانزستورات MOSFET', 'MOSFET Transistors')}
@@ -708,13 +782,14 @@ export const TrackSelectorView: React.FC<Props> = ({
       {/* Concise Side-by-Side Comparison Strip */}
       <section className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5">
         <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50 mb-3">
-          {tr(lang, 'Repère comparatif rapide : Kirchhoff · Condensateurs · Bobines · Diodes · Zener · Moteurs · BJT · MOSFET', 'مقارنة سريعة بين المسارات الثمانية', 'Quick Reference: Kirchhoff · Capacitors · Inductors · Diodes · Zener · Motors · BJT · MOSFET')}
+          {tr(lang, 'Repère comparatif rapide : Résistances · Kirchhoff · Condensateurs · Bobines · Diodes · Zener · Moteurs · BJT · MOSFET', 'مقارنة سريعة بين المسارات التسعة', 'Quick Reference: Resistors · Kirchhoff · Capacitors · Inductors · Diodes · Zener · Motors · BJT · MOSFET')}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start border-collapse">
             <thead>
               <tr className="border-b border-stone-200 dark:border-stone-800 text-stone-500 dark:text-stone-400">
                 <th className="py-2 pe-4 font-semibold">{tr(lang, 'Critère', 'المعيار', 'Criterion')}</th>
+                <th className="py-2 pe-4 font-semibold text-rose-700 dark:text-rose-400">{tr(lang, 'Résistances (R)', 'المقاومات (R)', 'Resistors (R)')}</th>
                 <th className="py-2 pe-4 font-semibold text-emerald-700 dark:text-emerald-400">Kirchhoff (KVL / KCL)</th>
                 <th className="py-2 pe-4 font-semibold text-fuchsia-700 dark:text-fuchsia-400">{tr(lang, 'Condensateurs (C)', 'المكثّفات (C)', 'Capacitors (C)')}</th>
                 <th className="py-2 pe-4 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
@@ -728,6 +803,7 @@ export const TrackSelectorView: React.FC<Props> = ({
             <tbody className="divide-y divide-stone-200/70 dark:divide-stone-800/70 text-stone-700 dark:text-stone-300">
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Objet', 'المحور', 'Focus')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'R · G = 1/R · P · tolérance · α', 'R · G = 1/R · P · التفاوت · α', 'R · G = 1/R · P · tolerance · α')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL Loops · KCL Nodes · Thévenin')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
@@ -739,6 +815,7 @@ export const TrackSelectorView: React.FC<Props> = ({
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Mécanisme', 'المبدأ', 'Core Principle')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'Proportionnalité U = R·I, dissipation en chaleur P = R·I²', 'التناسب U = R·I وتبديد حراري P = R·I²', 'Proportionality U = R·I, heat dissipation P = R·I²')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
@@ -750,6 +827,7 @@ export const TrackSelectorView: React.FC<Props> = ({
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Outils labo', 'أدوات المختبر', 'Lab Tools')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Code couleur · Combinaisons E · Puissance · Diviseur', 'رمز الألوان · تركيبات E · القدرة · المقسّم', 'Color Code · E Combos · Wattage · Divider')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman Solver · Thévenin Reducer')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K Code · RC · Smoothing · Series')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
