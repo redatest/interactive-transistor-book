@@ -215,7 +215,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
                       key={t.id}
                       type="button"
                       onClick={() => onSelectTrack(t.id)}
-                      className={`group relative text-start rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-lg ${t.hover}`}
+                      className={`group relative text-start rounded-2xl border border-stone-200 dark:border-stone-800 bg-[#afd0ce61] dark:bg-stone-900/75 overflow-hidden flex flex-col cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-lg ${t.hover}`}
                     >
                       <span className={`absolute inset-x-0 top-0 h-1 ${t.bar}`} aria-hidden="true" />
                       <div className="p-5 flex flex-col gap-3 flex-1">
