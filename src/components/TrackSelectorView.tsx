@@ -262,13 +262,85 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 3: DIODES */}
+        {/* TRACK 3: INDUCTORS (BOBINES) */}
+        <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-violet-500/60">
+          <div>
+            <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
+              <div className="text-stone-100">
+                <div className="text-xs font-mono-num text-violet-300">
+                  {tr(lang, 'FILIÈRE 03 · INDUCTANCE', 'المسار 03 · المحاثة', 'TRACK 03 · INDUCTANCE')}
+                </div>
+                <h2 className="text-2xl font-bold mt-1">
+                  {tr(lang, 'Bobines & Inductance', 'الوشائع والمحاثة', 'Inductors & Inductance')}
+                </h2>
+                <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
+                  u = L·di/dt · W = ½LI² · X_L = 2πfL · τ = L/R
+                </p>
+              </div>
+
+              {/* Inductor symbol emblem */}
+              <svg viewBox="0 0 110 100" className="w-24 h-24 shrink-0" direction="ltr" aria-hidden="true">
+                <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#8b5cf6" strokeWidth="2" />
+                <line x1="14" y1="54" x2="25" y2="54" stroke="#e2e8f0" strokeWidth="2.5" />
+                <path d="M25,54 a7.5,7.5 0 0 1 15,0 a7.5,7.5 0 0 1 15,0 a7.5,7.5 0 0 1 15,0 a7.5,7.5 0 0 1 15,0" fill="none" stroke="#a78bfa" strokeWidth="3" />
+                <line x1="85" y1="54" x2="96" y2="54" stroke="#e2e8f0" strokeWidth="2.5" />
+                <line x1="26" y1="36" x2="84" y2="36" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="4 3" />
+                <polygon points="84,32 92,36 84,40" fill="#38bdf8" />
+                <text x="55" y="76" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#c4b5fd">L</text>
+              </svg>
+            </div>
+
+            <div className="p-5 flex flex-col gap-4">
+              <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
+                {tr(
+                  lang,
+                  'Du fil enroulé au convertisseur à découpage : définition et loi de Lenz, inductance et formules, u = L·di/dt, énergie ½LI², réactance en alternatif, associations, mutuelle et transformateurs, régime RL, bobines réelles (R, C parasite, saturation) et applications.',
+                  'من السلك الملفوف إلى مغذّية التقطيع: التعريف وقانون لنز، المحاثة وصيغها، u = L·di/dt، الطاقة ½LI²، المفاعلة في المتناوب، التركيب على التوالي والتوازي، المحاثة المتبادلة والمحوّلات، النظام الانتقالي RL، الوشائع الحقيقية (المقاومة، السعة الطفيلية، التشبّع) والتطبيقات.',
+                  'From wound wire to switch-mode converter: definition and Lenz’s law, inductance and formulas, u = L·di/dt, ½LI² energy, AC reactance, combinations, mutual inductance and transformers, RL transients, real coils (R, parasitic C, saturation) and applications.'
+                )}
+              </p>
+
+              <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs">
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Grandeur', 'المقدار', 'Quantity')}</dt>
+                  <dd className="font-mono-num font-bold text-stone-900 dark:text-stone-100 mt-0.5">
+                    {tr(lang, 'L en henrys', 'L بالهنري', 'L in henries')}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Chapitres', 'الفصول', 'Chapters')}</dt>
+                  <dd className="font-mono-num font-bold text-violet-700 dark:text-violet-400 mt-0.5">{inductorChapterCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Montages', 'الدارات', 'Circuits')}</dt>
+                  <dd className="font-mono-num font-bold text-violet-700 dark:text-violet-400 mt-0.5">{inductorCatalogCount}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="p-5 pt-0 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
+              {tr(lang, 'Wheeler · Code CMS · Self Buck', 'Wheeler · رمز CMS · وشيعة Buck', 'Wheeler · SMD Code · Buck Choke')}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTrack('inductor')}
+              className="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Magnet className="w-4 h-4 shrink-0" />
+              <span>{tr(lang, 'Ouvrir le cours Bobines', 'دخول مسار الوشائع', 'Open Inductor Course')}</span>
+              <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+        </article>
+        {/* TRACK 4: DIODES */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-indigo-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-indigo-300">
-                  {tr(lang, 'FILIÈRE 03 · JONCTION PN', 'المسار 03 · الوصلة PN', 'TRACK 03 · PN JUNCTION')}
+                  {tr(lang, 'FILIÈRE 04 · JONCTION PN', 'المسار 04 · الوصلة PN', 'TRACK 04 · PN JUNCTION')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Diodes', 'الدايودات', 'Diodes')}</h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
@@ -331,13 +403,13 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
-        {/* TRACK 4: ZENER DIODES */}
+        {/* TRACK 5: ZENER DIODES */}
         <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-teal-500/60">
           <div>
             <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
               <div className="text-stone-100">
                 <div className="text-xs font-mono-num text-teal-300">
-                  {tr(lang, 'FILIÈRE 04 · CLAQUAGE INVERSE', 'المسار 04 · الانهيار العكسي', 'TRACK 04 · REVERSE BREAKDOWN')}
+                  {tr(lang, 'FILIÈRE 05 · CLAQUAGE INVERSE', 'المسار 05 · الانهيار العكسي', 'TRACK 05 · REVERSE BREAKDOWN')}
                 </div>
                 <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Diodes Zener', 'دايودات زينر', 'Zener Diodes')}</h2>
                 <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
@@ -394,78 +466,6 @@ export const TrackSelectorView: React.FC<Props> = ({
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
               <span>{tr(lang, 'Ouvrir le cours Zener', 'دخول مسار زينر', 'Open Zener Course')}</span>
-              <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
-        </article>
-        {/* TRACK 5: INDUCTORS (BOBINES) */}
-        <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-violet-500/60">
-          <div>
-            <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
-              <div className="text-stone-100">
-                <div className="text-xs font-mono-num text-violet-300">
-                  {tr(lang, 'FILIÈRE 05 · INDUCTANCE', 'المسار 05 · المحاثة', 'TRACK 05 · INDUCTANCE')}
-                </div>
-                <h2 className="text-2xl font-bold mt-1">
-                  {tr(lang, 'Bobines & Inductance', 'الوشائع والمحاثة', 'Inductors & Inductance')}
-                </h2>
-                <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
-                  u = L·di/dt · W = ½LI² · X_L = 2πfL · τ = L/R
-                </p>
-              </div>
-
-              {/* Inductor symbol emblem */}
-              <svg viewBox="0 0 110 100" className="w-24 h-24 shrink-0" direction="ltr" aria-hidden="true">
-                <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#8b5cf6" strokeWidth="2" />
-                <line x1="14" y1="54" x2="25" y2="54" stroke="#e2e8f0" strokeWidth="2.5" />
-                <path d="M25,54 a7.5,7.5 0 0 1 15,0 a7.5,7.5 0 0 1 15,0 a7.5,7.5 0 0 1 15,0 a7.5,7.5 0 0 1 15,0" fill="none" stroke="#a78bfa" strokeWidth="3" />
-                <line x1="85" y1="54" x2="96" y2="54" stroke="#e2e8f0" strokeWidth="2.5" />
-                <line x1="26" y1="36" x2="84" y2="36" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="4 3" />
-                <polygon points="84,32 92,36 84,40" fill="#38bdf8" />
-                <text x="55" y="76" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#c4b5fd">L</text>
-              </svg>
-            </div>
-
-            <div className="p-5 flex flex-col gap-4">
-              <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
-                {tr(
-                  lang,
-                  'Du fil enroulé au convertisseur à découpage : définition et loi de Lenz, inductance et formules, u = L·di/dt, énergie ½LI², réactance en alternatif, associations, mutuelle et transformateurs, régime RL, bobines réelles (R, C parasite, saturation) et applications.',
-                  'من السلك الملفوف إلى مغذّية التقطيع: التعريف وقانون لنز، المحاثة وصيغها، u = L·di/dt، الطاقة ½LI²، المفاعلة في المتناوب، التركيب على التوالي والتوازي، المحاثة المتبادلة والمحوّلات، النظام الانتقالي RL، الوشائع الحقيقية (المقاومة، السعة الطفيلية، التشبّع) والتطبيقات.',
-                  'From wound wire to switch-mode converter: definition and Lenz’s law, inductance and formulas, u = L·di/dt, ½LI² energy, AC reactance, combinations, mutual inductance and transformers, RL transients, real coils (R, parasitic C, saturation) and applications.'
-                )}
-              </p>
-
-              <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs">
-                <div>
-                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Grandeur', 'المقدار', 'Quantity')}</dt>
-                  <dd className="font-mono-num font-bold text-stone-900 dark:text-stone-100 mt-0.5">
-                    {tr(lang, 'L en henrys', 'L بالهنري', 'L in henries')}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Chapitres', 'الفصول', 'Chapters')}</dt>
-                  <dd className="font-mono-num font-bold text-violet-700 dark:text-violet-400 mt-0.5">{inductorChapterCount}</dd>
-                </div>
-                <div>
-                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Montages', 'الدارات', 'Circuits')}</dt>
-                  <dd className="font-mono-num font-bold text-violet-700 dark:text-violet-400 mt-0.5">{inductorCatalogCount}</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-
-          <div className="p-5 pt-0 flex items-center justify-between gap-3">
-            <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
-              {tr(lang, 'Wheeler · Code CMS · Self Buck', 'Wheeler · رمز CMS · وشيعة Buck', 'Wheeler · SMD Code · Buck Choke')}
-            </span>
-            <button
-              type="button"
-              onClick={() => onSelectTrack('inductor')}
-              className="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
-            >
-              <Magnet className="w-4 h-4 shrink-0" />
-              <span>{tr(lang, 'Ouvrir le cours Bobines', 'دخول مسار الوشائع', 'Open Inductor Course')}</span>
               <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
             </button>
           </div>
@@ -708,7 +708,7 @@ export const TrackSelectorView: React.FC<Props> = ({
       {/* Concise Side-by-Side Comparison Strip */}
       <section className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5">
         <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50 mb-3">
-          {tr(lang, 'Repère comparatif rapide : Kirchhoff · Condensateurs · Diodes · Zener · Bobines · Moteurs · BJT · MOSFET', 'مقارنة سريعة بين المسارات الثمانية', 'Quick Reference: Kirchhoff · Capacitors · Diodes · Zener · Inductors · Motors · BJT · MOSFET')}
+          {tr(lang, 'Repère comparatif rapide : Kirchhoff · Condensateurs · Bobines · Diodes · Zener · Moteurs · BJT · MOSFET', 'مقارنة سريعة بين المسارات الثمانية', 'Quick Reference: Kirchhoff · Capacitors · Inductors · Diodes · Zener · Motors · BJT · MOSFET')}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start border-collapse">
@@ -717,9 +717,9 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <th className="py-2 pe-4 font-semibold">{tr(lang, 'Critère', 'المعيار', 'Criterion')}</th>
                 <th className="py-2 pe-4 font-semibold text-emerald-700 dark:text-emerald-400">Kirchhoff (KVL / KCL)</th>
                 <th className="py-2 pe-4 font-semibold text-fuchsia-700 dark:text-fuchsia-400">{tr(lang, 'Condensateurs (C)', 'المكثّفات (C)', 'Capacitors (C)')}</th>
+                <th className="py-2 pe-4 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
                 <th className="py-2 pe-4 font-semibold text-indigo-700 dark:text-indigo-400">{tr(lang, 'Diodes (1N4148 / 1N4007 / LED)', 'الدايودات (1N4148 / 1N4007 / LED)', 'Diodes (1N4148 / 1N4007 / LED)')}</th>
                 <th className="py-2 pe-4 font-semibold text-teal-700 dark:text-teal-400">Zener (1N47xx / BZX)</th>
-                <th className="py-2 pe-4 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
                 <th className="py-2 pe-4 font-semibold text-orange-700 dark:text-orange-400">{tr(lang, 'Moteurs (MCC / asynchrone)', 'المحركات (مستمر / لاتزامني)', 'Motors (DC / induction)')}</th>
                 <th className="py-2 pe-4 font-semibold text-amber-700 dark:text-amber-400">BJT (BC547 / 2N3055)</th>
                 <th className="py-2 font-semibold text-sky-700 dark:text-sky-400">MOSFET (IRLZ44N / IRF9540)</th>
@@ -730,9 +730,9 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Objet', 'المحور', 'Focus')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL Loops · KCL Nodes · Thévenin')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Anode (A) · Cathode (K) · V_F · PIV', 'المصعد (A) · المهبط (K) · V_F · PIV', 'Anode (A) · Cathode (K) · V_F · PIV')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max')}</td>
-                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Couple T · Vitesse n · Glissement g · η', 'العزم T · السرعة n · الانزلاق g · η', 'Torque T · Speed n · Slip s · η')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">Base (B) · Collector (C) · Emitter (E)</td>
                 <td className="py-2.5 font-mono-num">Gate (G) · Drain (D) · Source (S)</td>
@@ -741,9 +741,9 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Mécanisme', 'المبدأ', 'Core Principle')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Conduit dans un seul sens au-delà de V_F (loi exponentielle)', 'يوصل في اتجاه واحد بعد V_F (قانون أُسّي)', 'Conducts one way only beyond V_F (exponential law)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies')}</td>
-                <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Force de Laplace F = B·I·L et champ tournant (n_s = 60f/p)', 'قوّة لابلاس F = B·I·L والحقل الدوّار (n_s = 60f/p)', 'Laplace force F = B·I·L and rotating field (n_s = 60f/p)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر في القاعدة I_B (V_BE ≈ 0.7 V)', 'Steady Base current I_B (V_BE ≈ 0.7 V)')}</td>
                 <td className="py-2.5">{tr(lang, 'Champ électrique sans courant (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)')}</td>
@@ -752,9 +752,9 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Outils labo', 'أدوات المختبر', 'Lab Tools')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman Solver · Thévenin Reducer')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K Code · RC · Smoothing · Series')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'R de LED · Redresseur + C · Roue libre', 'R الـ LED · مقوّم + C · العجلة الحرّة', 'LED R · Rectifier + C · Freewheel')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R Design · BZX Code · Thermal')}</td>
-                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Glissement · Modèle MCC · Treuil · Pas à pas', 'الانزلاق · نموذج المستمر · الرافعة · الخطوي', 'Slip · DC Model · Hoist · Stepper')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Multimètre ×10/×10k · Code couleurs', 'فاحص BJT · ألوان المقاومات', 'BJT Tester · Color Code')}</td>
                 <td className="py-2.5 font-mono-num">{tr(lang, 'Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate Latch · Thermal Calc')}</td>
