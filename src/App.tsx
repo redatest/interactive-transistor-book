@@ -314,20 +314,6 @@ export default function App() {
               <>
                 <button
                   type="button"
-                  onClick={() => handleEnterTrack('bjt')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Cours BJT', 'مسار BJT', 'BJT Course')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('mosfet')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Cours MOSFET', 'مسار MOSFET', 'MOSFET Course')}
-                </button>
-                <button
-                  type="button"
                   onClick={() => handleEnterTrack('kirchhoff')}
                   className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
@@ -335,10 +321,24 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => handleEnterTrack('capacitor')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors')}
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleEnterTrack('inductor')}
                   className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   {tr(lang, 'Bobines', 'الوشائع', 'Inductors')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('diode')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Diodes', 'الدايودات', 'Diodes')}
                 </button>
                 <button
                   type="button"
@@ -356,17 +356,17 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleEnterTrack('capacitor')}
+                  onClick={() => handleEnterTrack('bjt')}
                   className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors')}
+                  {tr(lang, 'Cours BJT', 'مسار BJT', 'BJT Course')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleEnterTrack('diode')}
+                  onClick={() => handleEnterTrack('mosfet')}
                   className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  {tr(lang, 'Diodes', 'الدايودات', 'Diodes')}
+                  {tr(lang, 'Cours MOSFET', 'مسار MOSFET', 'MOSFET Course')}
                 </button>
               </>
             ) : (
@@ -502,21 +502,21 @@ export default function App() {
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · BJT, MOSFET, Kirchhoff, Bobines, Zener, Moteurs, Condensateurs & Diodes', 'الإلكترونيات التفاعلية · BJT و MOSFET وكيرشوف والوشائع وزينر والمحركات والمكثّفات والدايودات', 'Interactive Electronics · BJT, MOSFET, Kirchhoff, Inductors, Zener, Motors, Capacitors & Diodes')}
+                : tr(lang, 'Électronique Interactive · Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT & MOSFET', 'الإلكترونيات التفاعلية · كيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET', 'Interactive Electronics · Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT & MOSFET')}
             </span>
 
             {track !== 'home' && (
               <div className="flex items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5">
                 {(
                   [
-                    { id: 'bjt', label: 'BJT' },
-                    { id: 'mosfet', label: 'MOSFET' },
                     { id: 'kirchhoff', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff') },
+                    { id: 'capacitor', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors') },
                     { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
+                    { id: 'diode', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes') },
                     { id: 'zener', label: 'Zener' },
                     { id: 'motor', label: tr(lang, 'Moteurs', 'المحركات', 'Motors') },
-                    { id: 'capacitor', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors') },
-                    { id: 'diode', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes') },
+                    { id: 'bjt', label: 'BJT' },
+                    { id: 'mosfet', label: 'MOSFET' },
                   ] as const
                 ).map((t) => (
                   <button
@@ -1039,9 +1039,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `${CHAPTERS.length} chapitres BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Bobines · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CAP_CHAPTERS.length} Condensateurs · ${DIODE_CHAPTERS.length} Diodes`,
-                  `${CHAPTERS.length} فصول BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${INDUCTOR_CHAPTERS.length} الوشائع · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CAP_CHAPTERS.length} المكثّفات · ${DIODE_CHAPTERS.length} الدايودات`,
-                  `${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${INDUCTOR_CHAPTERS.length} Inductor · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CAP_CHAPTERS.length} Capacitor · ${DIODE_CHAPTERS.length} Diode chapters`
+                  `Chapitres : ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Condensateurs · ${INDUCTOR_CHAPTERS.length} Bobines · ${DIODE_CHAPTERS.length} Diodes · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
+                  `الفصول: ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${CAP_CHAPTERS.length} المكثّفات · ${INDUCTOR_CHAPTERS.length} الوشائع · ${DIODE_CHAPTERS.length} الدايودات · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
+                  `Chapters: ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Capacitor · ${INDUCTOR_CHAPTERS.length} Inductor · ${DIODE_CHAPTERS.length} Diode · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`
                 )}
           </span>
         </div>
