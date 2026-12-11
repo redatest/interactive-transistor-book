@@ -1071,6 +1071,13 @@ export default function App() {
                   'دورة الدارات وكيرشوف التفاعلية: الحلقات، المقسّمات، العقد، ثيفنان ونورتن، التراكب، المختلطة و RC',
                   'Interactive Circuits & Kirchhoff Course: KVL, Dividers, KCL, Thévenin/Norton, Superposition, Mixed & RC'
                 )
+              : track === 'home'
+              ? tr(
+                  lang,
+                  'Le Livre Vivant · laboratoire d’électronique interactif, de la loi d’Ohm aux transistors de puissance',
+                  'الكتاب الحيّ · مختبر إلكترونيات تفاعلي، من قانون أوم إلى ترانزستورات القدرة',
+                  'The Living Book · an interactive electronics lab, from Ohm’s law to power transistors'
+                )
               : tr(
                   lang,
                   'Basé sur « 1-100 Transistor Circuits » de Colin Mitchell (Talking Electronics)',
