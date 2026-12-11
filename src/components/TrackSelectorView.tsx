@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck, Cog, BatteryCharging } from 'lucide-react';
+import { ArrowRight, BookOpen, Cpu, GitFork, Activity, CircuitBoard, Zap, Magnet, ShieldCheck, Cog, BatteryCharging, MoveRight } from 'lucide-react';
 import { Lang, tr } from '../types';
 
 interface Props {
@@ -18,7 +18,9 @@ interface Props {
   motorCatalogCount: number;
   capacitorChapterCount: number;
   capacitorCatalogCount: number;
-  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor') => void;
+  diodeChapterCount: number;
+  diodeCatalogCount: number;
+  onSelectTrack: (track: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode') => void;
 }
 
 export const TrackSelectorView: React.FC<Props> = ({
@@ -37,6 +39,8 @@ export const TrackSelectorView: React.FC<Props> = ({
   motorCatalogCount,
   capacitorChapterCount,
   capacitorCatalogCount,
+  diodeChapterCount,
+  diodeCatalogCount,
   onSelectTrack,
 }) => {
   return (
@@ -630,12 +634,81 @@ export const TrackSelectorView: React.FC<Props> = ({
             </button>
           </div>
         </article>
+        {/* TRACK 8: DIODES */}
+        <article className="rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 overflow-hidden flex flex-col justify-between transition-colors hover:border-indigo-500/60">
+          <div>
+            <div className="workbench-mat border-b border-stone-800/50 p-5 flex items-center justify-between gap-4">
+              <div className="text-stone-100">
+                <div className="text-xs font-mono-num text-indigo-300">
+                  {tr(lang, 'FILIÈRE 08 · JONCTION PN', 'المسار 08 · الوصلة PN', 'TRACK 08 · PN JUNCTION')}
+                </div>
+                <h2 className="text-2xl font-bold mt-1">{tr(lang, 'Diodes', 'الدايودات', 'Diodes')}</h2>
+                <p className="text-xs font-mono-num text-stone-300 mt-1" dir="ltr">
+                  I = I_S(e^(V/nV_T) − 1) · V_F ≈ 0,7 V · ΔV = I/(f·C) · PIV
+                </p>
+              </div>
+
+              {/* Diode emblem */}
+              <svg viewBox="0 0 110 100" className="w-24 h-24 shrink-0" direction="ltr" aria-hidden="true">
+                <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#6366f1" strokeWidth="2" />
+                <line x1="14" y1="50" x2="42" y2="50" stroke="#e2e8f0" strokeWidth="2.5" />
+                <line x1="68" y1="50" x2="96" y2="50" stroke="#e2e8f0" strokeWidth="2.5" />
+                <polygon points="42,34 42,66 66,50" fill="#a5b4fc" />
+                <line x1="67" y1="33" x2="67" y2="67" stroke="#a5b4fc" strokeWidth="4" />
+                <text x="30" y="40" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">A</text>
+                <text x="80" y="40" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">K</text>
+                <text x="55" y="94" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#c7d2fe">PN</text>
+              </svg>
+            </div>
+
+            <div className="p-5 flex flex-col gap-4">
+              <p className="text-sm text-stone-700 dark:text-stone-200 leading-relaxed">
+                {tr(
+                  lang,
+                  'Le composant à sens unique : jonction PN et seuil, loi de Shockley et température, familles (silicium, Schottky, germanium, LED), redressement simple et double alternance, filtrage par condensateur, écrêtage et verrouillage, puis diode de roue libre pour protéger un transistor.',
+                  'المكوّن ذو الاتجاه الواحد: الوصلة PN والعتبة، قانون شوكلي والحرارة، العائلات (سيليسيوم، شوتكي، جرمانيوم، LED)، التقويم أحادي وثنائي النصف، الترشيح بالمكثّف، القصّ وتثبيت المستوى، ثم دايود العجلة الحرّة لحماية الترانزستور.',
+                  'The one-way component: PN junction and threshold, Shockley law and temperature, families (silicon, Schottky, germanium, LED), half- and full-wave rectification, capacitor filtering, clipping and clamping, then the freewheel diode that protects a transistor.'
+                )}
+              </p>
+
+              <dl className="grid grid-cols-3 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs">
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Grandeur', 'المقدار', 'Quantity')}</dt>
+                  <dd className="font-mono-num font-bold text-stone-900 dark:text-stone-100 mt-0.5">{tr(lang, 'V_F, I_F, V_RRM', 'V_F، I_F، V_RRM', 'V_F, I_F, V_RRM')}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Chapitres', 'الفصول', 'Chapters')}</dt>
+                  <dd className="font-mono-num font-bold text-indigo-700 dark:text-indigo-400 mt-0.5">{diodeChapterCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-stone-500 dark:text-stone-400">{tr(lang, 'Montages', 'الدارات', 'Circuits')}</dt>
+                  <dd className="font-mono-num font-bold text-indigo-700 dark:text-indigo-400 mt-0.5">{diodeCatalogCount}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div className="p-5 pt-0 flex items-center justify-between gap-3">
+            <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
+              {tr(lang, '1N4148 · 1N4007 · LED · Pont', '1N4148 · 1N4007 · LED · جسر', '1N4148 · 1N4007 · LED · Bridge')}
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectTrack('diode')}
+              className="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            >
+              <MoveRight className="w-4 h-4 shrink-0" />
+              <span>{tr(lang, 'Ouvrir le cours Diodes', 'دخول مسار الدايودات', 'Open Diode Course')}</span>
+              <ArrowRight className={`w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+        </article>
       </section>
 
       {/* Concise Side-by-Side Comparison Strip */}
       <section className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5">
         <h3 className="text-sm font-bold text-stone-900 dark:text-stone-50 mb-3">
-          {tr(lang, 'Repère comparatif rapide : BJT · MOSFET · Kirchhoff · Bobines · Zener · Moteurs · Condensateurs', 'مقارنة سريعة بين المسارات السبعة', 'Quick Reference: BJT · MOSFET · Kirchhoff · Inductors · Zener · Motors · Capacitors')}
+          {tr(lang, 'Repère comparatif rapide : BJT · MOSFET · Kirchhoff · Bobines · Zener · Moteurs · Condensateurs · Diodes', 'مقارنة سريعة بين المسارات الثمانية', 'Quick Reference: BJT · MOSFET · Kirchhoff · Inductors · Zener · Motors · Capacitors · Diodes')}
         </h3>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start border-collapse">
@@ -648,7 +721,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <th className="py-2 pe-4 font-semibold text-violet-700 dark:text-violet-400">{tr(lang, 'Bobines (L)', 'الوشائع (L)', 'Inductors (L)')}</th>
                 <th className="py-2 pe-4 font-semibold text-teal-700 dark:text-teal-400">Zener (1N47xx / BZX)</th>
                 <th className="py-2 pe-4 font-semibold text-orange-700 dark:text-orange-400">{tr(lang, 'Moteurs (MCC / asynchrone)', 'المحركات (مستمر / لاتزامني)', 'Motors (DC / induction)')}</th>
-                <th className="py-2 font-semibold text-fuchsia-700 dark:text-fuchsia-400">{tr(lang, 'Condensateurs (C)', 'المكثّفات (C)', 'Capacitors (C)')}</th>
+                <th className="py-2 pe-4 font-semibold text-fuchsia-700 dark:text-fuchsia-400">{tr(lang, 'Condensateurs (C)', 'المكثّفات (C)', 'Capacitors (C)')}</th>
+                <th className="py-2 font-semibold text-indigo-700 dark:text-indigo-400">{tr(lang, 'Diodes (1N4148 / 1N4007 / LED)', 'الدايودات (1N4148 / 1N4007 / LED)', 'Diodes (1N4148 / 1N4007 / LED)')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-200/70 dark:divide-stone-800/70 text-stone-700 dark:text-stone-300">
@@ -660,7 +734,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Couple T · Vitesse n · Glissement g · η', 'العزم T · السرعة n · الانزلاق g · η', 'Torque T · Speed n · Slip s · η')}</td>
-                <td className="py-2.5 font-mono-num">{tr(lang, 'Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ')}</td>
+                <td className="py-2.5 font-mono-num">{tr(lang, 'Anode (A) · Cathode (K) · V_F · PIV', 'المصعد (A) · المهبط (K) · V_F · PIV', 'Anode (A) · Cathode (K) · V_F · PIV')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Mécanisme', 'المبدأ', 'Core Principle')}</td>
@@ -670,7 +745,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies')}</td>
                 <td className="py-2.5 pe-4">{tr(lang, 'Force de Laplace F = B·I·L et champ tournant (n_s = 60f/p)', 'قوّة لابلاس F = B·I·L والحقل الدوّار (n_s = 60f/p)', 'Laplace force F = B·I·L and rotating field (n_s = 60f/p)')}</td>
-                <td className="py-2.5">{tr(lang, 'S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)')}</td>
+                <td className="py-2.5 pe-4">{tr(lang, 'S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)')}</td>
+                <td className="py-2.5">{tr(lang, 'Conduit dans un seul sens au-delà de V_F (loi exponentielle)', 'يوصل في اتجاه واحد بعد V_F (قانون أُسّي)', 'Conducts one way only beyond V_F (exponential law)')}</td>
               </tr>
               <tr>
                 <td className="py-2.5 pe-4 font-medium">{tr(lang, 'Outils labo', 'أدوات المختبر', 'Lab Tools')}</td>
@@ -680,7 +756,8 @@ export const TrackSelectorView: React.FC<Props> = ({
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD Code · LC Resonance')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R Design · BZX Code · Thermal')}</td>
                 <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Glissement · Modèle MCC · Treuil · Pas à pas', 'الانزلاق · نموذج المستمر · الرافعة · الخطوي', 'Slip · DC Model · Hoist · Stepper')}</td>
-                <td className="py-2.5 font-mono-num">{tr(lang, 'Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K Code · RC · Smoothing · Series')}</td>
+                <td className="py-2.5 pe-4 font-mono-num">{tr(lang, 'Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K Code · RC · Smoothing · Series')}</td>
+                <td className="py-2.5 font-mono-num">{tr(lang, 'R de LED · Redresseur + C · Roue libre', 'R الـ LED · مقوّم + C · العجلة الحرّة', 'LED R · Rectifier + C · Freewheel')}</td>
               </tr>
             </tbody>
           </table>

@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Lang, tr } from '../../types';
 
 /**
@@ -10,23 +10,63 @@ import { Lang, tr } from '../../types';
 export type Pt = [number, number];
 
 // ---------------------------------------------------------------- projection (mm → px)
-export const S = 7; // px par mm
-export const K = 0.58; // écrasement vertical (inclinaison de la carte)
-export const HZ = 0.81; // composante écran de la hauteur
-const TH = (-16 * Math.PI) / 180;
-export const CO = Math.cos(TH);
-export const SI = Math.sin(TH);
-const OX = 50;
-const OY = 172;
+// Les paramètres de vue sont modifiables (pivot / inclinaison) : PcbFrame appelle setPcbView()
+// juste avant de construire et de dessiner la carte ; les liaisons `export let` sont vivantes.
 export const VIEW = { w: 900, h: 470 };
 export const BW = 100; // largeur carte (mm)
 export const BH = 64; // profondeur carte (mm)
+const S0 = 7;
+const YAW0 = -16;
+const ELEV0 = 35.45; // sin = 0,58 ; cos = 0,81
+export let S = S0; // px par mm
+export let K = 0.58; // écrasement vertical (inclinaison de la carte)
+export let HZ = 0.81; // composante écran de la hauteur
+export let CO = Math.cos((YAW0 * Math.PI) / 180);
+export let SI = Math.sin((YAW0 * Math.PI) / 180);
+let OX = 50;
+let OY = 172;
 /** Direction « vers l'observateur » dans le plan de la carte. */
-export const DV: Pt = [SI, CO];
+export let DV: Pt = [SI, CO];
+/** Facteur de vitesse des animations (0 = pause). */
+export let ANIM_SPEED = 1;
 const LIGHT: Pt = (() => {
   const l = Math.hypot(-0.75, 0.66);
   return [-0.75 / l, 0.66 / l];
 })();
+
+const extent = (co: number, si: number, k: number) => {
+  const c: Pt[] = [
+    [0, 0],
+    [BW, 0],
+    [BW, BH],
+    [0, BH],
+  ];
+  const u = c.map(([x, y]) => x * co - y * si);
+  const v = c.map(([x, y]) => k * (x * si + y * co));
+  return { w: Math.max(...u) - Math.min(...u), h: Math.max(...v) - Math.min(...v) };
+};
+const E0 = extent(Math.cos((YAW0 * Math.PI) / 180), Math.sin((YAW0 * Math.PI) / 180), 0.58);
+const C0: Pt = [OX + S0 * (50 * CO - 32 * SI), OY + S0 * 0.58 * (50 * SI + 32 * CO)];
+
+/**
+ * Oriente la vue : `yaw` = pivot autour de la verticale (0 = vue par défaut), `elev` = élévation
+ * de l'œil en degrés (35° par défaut), `speed` = vitesse des animations. La carte reste centrée
+ * et l'échelle se réduit si la carte tournée ne tient plus dans le cadre.
+ */
+export function setPcbView(yaw = 0, elev = ELEV0, speed = 1) {
+  const th = ((YAW0 + yaw) * Math.PI) / 180;
+  CO = Math.cos(th);
+  SI = Math.sin(th);
+  K = Math.sin((elev * Math.PI) / 180);
+  HZ = Math.cos((elev * Math.PI) / 180);
+  const e = extent(CO, SI, K);
+  S = S0 * Math.min(1, E0.w / e.w, (E0.h + 0.81 * 10) / (e.h + HZ * 10));
+  OX = C0[0] - S * ((BW / 2) * CO - (BH / 2) * SI);
+  OY = C0[1] - S * K * ((BW / 2) * SI + (BH / 2) * CO);
+  DV = [SI, CO];
+  ANIM_SPEED = speed;
+}
+export const PCB_VIEW_DEFAULT = { yaw: 0, elev: ELEV0, speed: 1 };
 
 export const proj = (x: number, y: number, h = 0): Pt => [OX + S * (x * CO - y * SI), OY + S * K * (x * SI + y * CO) - S * HZ * h];
 export const flat = (h = 0) => `matrix(${S * CO} ${S * K * SI} ${-S * SI} ${S * K * CO} ${OX} ${OY - S * HZ * h})`;
@@ -887,7 +927,7 @@ export class Pcb {
     pins.forEach((q) => this.padTht(q[0], q[1], np === 2 ? 1.1 : 0.95));
     const p1 = pins[0];
     const p2 = pins[np - 1];
-    const dur = rpm > 1 ? Math.max(0.12, Math.min(6, 400 / rpm)) : 0;
+    const dur = rpm > 1 && ANIM_SPEED > 0 ? Math.max(0.12, Math.min(6, 400 / rpm)) / ANIM_SPEED : 0;
     const bladeLen = opts.blades ? r * 1.5 : r * 0.55;
     const rotor = (
       <g transform={`rotate(${opts.stepDeg ?? 0})`}>
@@ -1181,6 +1221,36 @@ export function rCode(r: number) {
 
 
 // ---------------------------------------------------------------- component
+const ELEV_MIN = 15;
+const ELEV_MAX = 80;
+const SPEEDS = [0, 0.25, 0.5, 1, 2, 4];
+const wrapYaw = (y: number) => ((((y + 180) % 360) + 360) % 360) - 180;
+type PcbViewPrefs = { yaw: number; elev: number; speed: number };
+const PREF_KEY = 'pcb-view-v1';
+/** Préférences de vue partagées par toutes les cartes (et mémorisées dans le navigateur). */
+function usePcbViewPrefs() {
+  const [v, setV] = useState<PcbViewPrefs>(() => {
+    try {
+      const o = JSON.parse(localStorage.getItem(PREF_KEY) ?? 'null');
+      if (o && typeof o.yaw === 'number' && typeof o.elev === 'number' && SPEEDS.includes(o.speed)) return { yaw: wrapYaw(o.yaw), elev: clamp(o.elev, ELEV_MIN, ELEV_MAX), speed: o.speed };
+    } catch {
+      /* stockage indisponible */
+    }
+    return { ...PCB_VIEW_DEFAULT };
+  });
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(PREF_KEY, JSON.stringify(v));
+      } catch {
+        /* stockage indisponible */
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [v]);
+  return [v, setV] as const;
+}
+
 export interface PcbFrameProps {
   lang: Lang;
   /** Remplit la carte et renvoie la légende. */
@@ -1195,6 +1265,43 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const gid = `pcb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [showV, setShowV] = useState(true);
   const [showI, setShowI] = useState(true);
+  const [view, setView] = usePcbViewPrefs();
+  const [spin, setSpin] = useState(false);
+  const drag = useRef<{ x: number; y: number; yaw: number; elev: number } | null>(null);
+  // pivot automatique (plateau tournant), à la vitesse d'animation choisie
+  useEffect(() => {
+    if (!spin || view.speed === 0) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (t: number) => {
+      const dt = Math.min(0.1, (t - last) / 1000);
+      if (dt >= 1 / 30) {
+        last = t;
+        setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 24 * v.speed * dt) }));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [spin, view.speed, setView]);
+  setPcbView(view.yaw, view.elev, view.speed);
+  const sp = view.speed;
+  const animStyle = (base: number): React.CSSProperties => (sp > 0 ? { animationDuration: `${(base / sp).toFixed(2)}s` } : { animationPlayState: 'paused' });
+  const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    drag.current = { x: e.clientX, y: e.clientY, yaw: view.yaw, elev: view.elev };
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    setSpin(false);
+  };
+  const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const r = (e.currentTarget as Element).getBoundingClientRect();
+    const k = 900 / Math.max(1, r.width);
+    setView((v) => ({ ...v, yaw: wrapYaw(d.yaw + (e.clientX - d.x) * k * 0.4), elev: clamp(d.elev - (e.clientY - d.y) * k * 0.25, ELEV_MIN, ELEV_MAX) }));
+  };
+  const onPointerUp = () => {
+    drag.current = null;
+  };
   const b = new Pcb(gid);
   const caption = build(b);
   const parts = [...b.parts].sort((a, c) => a.d - c.d);
@@ -1214,7 +1321,19 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
 
   return (
     <div className="rounded-xl border border-slate-800 overflow-hidden" style={{ background: 'radial-gradient(ellipse at 50% 35%, #1e293b 0%, #0b1120 55%, #020617 100%)' }}>
-      <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="w-full" direction="ltr" role="img" aria-label={caption}>
+      <svg
+        viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
+        className="w-full cursor-grab active:cursor-grabbing select-none"
+        style={{ touchAction: 'none' }}
+        direction="ltr"
+        role="img"
+        aria-label={caption}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onDoubleClick={() => setView((v) => ({ ...v, yaw: 0, elev: PCB_VIEW_DEFAULT.elev }))}
+      >
         <defs>
           <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#1f7a3a" />
@@ -1303,6 +1422,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
                   strokeLinejoin="round"
                   opacity={0.85}
                   className={n.ac ? 'pcb-ac-pulse' : undefined}
+                  style={n.ac ? animStyle(1.6) : undefined}
                   filter={`url(#${gid}-glowF)`}
                 />
               ))
@@ -1336,7 +1456,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
                       strokeDasharray="1.2 4.8"
                       filter={`url(#${gid}-glowF)`}
                       className={n.ac ? 'cap-flow-ac' : n.rev ? 'ind-flow-rev' : 'ind-flow'}
-                      style={{ animationDuration: `${Math.max(0.5, 3.2 - 2.6 * Math.min(1, n.flow ?? 0)).toFixed(2)}s`, opacity: 0.45 + 0.55 * Math.min(1, n.flow ?? 0) }}
+                      style={{ ...animStyle(n.ac ? 1.6 : Math.max(0.5, 3.2 - 2.6 * Math.min(1, n.flow ?? 0))), opacity: 0.45 + 0.55 * Math.min(1, n.flow ?? 0) }}
                     />
                   ))
                 : []
@@ -1371,6 +1491,34 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         })}
       </svg>
 
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-800 text-[11px] text-slate-300">
+        <label className="flex items-center gap-2">
+          <span className="font-semibold text-slate-200">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
+          <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer">⟲</button>
+          <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-28 accent-emerald-500" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
+          <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer">⟳</button>
+          <span className="w-10 tabular-nums text-end" dir="ltr">{Math.round(view.yaw)}°</span>
+        </label>
+        <label className="flex items-center gap-2">
+          <span className="font-semibold text-slate-200">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
+          <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-emerald-500" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
+          <span className="w-8 tabular-nums" dir="ltr">{Math.round(view.elev)}°</span>
+        </label>
+        <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
+          {tr(lang, 'Rotation auto', 'دوران تلقائي', 'Auto-rotate')}
+        </button>
+        <div className="flex items-center gap-1" role="group" aria-label={tr(lang, "Vitesse de l'animation", 'سرعة الحركة', 'Animation speed')}>
+          <span className="font-semibold text-slate-200 me-1">{tr(lang, 'Vitesse', 'السرعة', 'Speed')}</span>
+          {SPEEDS.map((v) => (
+            <button key={v} type="button" onClick={() => setView((o) => ({ ...o, speed: v }))} className={`px-2 py-0.5 rounded font-semibold cursor-pointer tabular-nums ${view.speed === v ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`} dir="ltr">
+              {v === 0 ? '⏸' : `×${v}`}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => { setSpin(false); setView({ ...PCB_VIEW_DEFAULT }); }} className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+          {tr(lang, 'Vue par défaut', 'العرض الافتراضي', 'Reset view')}
+        </button>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-800 text-[11px] text-slate-300">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-800 text-slate-300'}`}>
