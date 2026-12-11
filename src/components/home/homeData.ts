@@ -1,0 +1,271 @@
+import { BiText } from '../../types';
+
+export type HomeTrackId = 'resistor' | 'kirchhoff' | 'capacitor' | 'inductor' | 'diode' | 'zener' | 'motor' | 'bjt' | 'mosfet';
+
+const bi = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
+
+export interface HomeTrack {
+  id: HomeTrackId;
+  num: string;
+  level: 1 | 2 | 3 | 4;
+  title: BiText;
+  short: BiText;
+  kicker: BiText;
+  formulas: string;
+  goal: BiText;
+  prereq: string[];
+  // Literal Tailwind classes (v4 needs them spelled out)
+  text: string;
+  bar: string;
+  hover: string;
+  // Quick-reference row
+  focus: BiText;
+  principle: BiText;
+  tools: BiText;
+}
+
+export const HOME_TRACKS: HomeTrack[] = [
+  {
+    id: 'resistor',
+    num: '01',
+    level: 1,
+    title: bi('Résistances', 'المقاومات', 'Resistors'),
+    short: bi('Résistances', 'المقاومات', 'Resistors'),
+    kicker: bi('Loi d’Ohm', 'قانون أوم', 'Ohm’s law'),
+    formulas: 'U = R·I · P = R·I² · E12/E24 · CTN/LDR',
+    goal: bi(
+      'Calculer U, I, R et P, lire un code couleur et choisir la bonne puissance.',
+      'حساب U و I و R و P، قراءة رمز الألوان واختيار القدرة المناسبة.',
+      'Compute U, I, R and P, read a colour code and pick the right wattage.'
+    ),
+    prereq: [],
+    text: 'text-rose-700 dark:text-rose-400',
+    bar: 'bg-rose-500',
+    hover: 'hover:border-rose-400 dark:hover:border-rose-500/70',
+    focus: bi('R · G = 1/R · P · tolérance · α', 'R · G = 1/R · P · التفاوت · α', 'R · G = 1/R · P · tolerance · α'),
+    principle: bi('Proportionnalité U = R·I, dissipation en chaleur P = R·I²', 'التناسب U = R·I وتبديد حراري P = R·I²', 'Proportionality U = R·I, heat dissipation P = R·I²'),
+    tools: bi('Code couleur · Combinaisons E · Puissance · Diviseur', 'رمز الألوان · تركيبات E · القدرة · المقسّم', 'Color code · E combos · Wattage · Divider'),
+  },
+  {
+    id: 'kirchhoff',
+    num: '02',
+    level: 1,
+    title: bi('Mailles, Nœuds & Thévenin', 'الحلقات والعقد وثيفنان', 'KVL, KCL & Thévenin'),
+    short: bi('Mailles', 'الحلقات', 'Kirchhoff'),
+    kicker: bi('Kirchhoff', 'كيرشوف', 'Kirchhoff'),
+    formulas: 'ΣU = 0 · ΣI = 0 · E_th, R_th · Superposition',
+    goal: bi(
+      'Résoudre n’importe quel réseau : mailles, nœuds, diviseurs, Thévenin.',
+      'حلّ أي شبكة: الحلقات، العقد، المقسّمات، ثيفنان.',
+      'Solve any network: loops, nodes, dividers, Thévenin.'
+    ),
+    prereq: ['01'],
+    text: 'text-emerald-700 dark:text-emerald-400',
+    bar: 'bg-emerald-500',
+    hover: 'hover:border-emerald-400 dark:hover:border-emerald-500/70',
+    focus: bi('Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL loops · KCL nodes · Thévenin'),
+    principle: bi('Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction'),
+    tools: bi('Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman solver · Thévenin reducer'),
+  },
+  {
+    id: 'capacitor',
+    num: '03',
+    level: 2,
+    title: bi('Condensateurs', 'المكثّفات', 'Capacitors'),
+    short: bi('Condensateurs', 'المكثّفات', 'Capacitors'),
+    kicker: bi('Stockage électrostatique', 'التخزين الكهروستاتيكي', 'Electrostatic storage'),
+    formulas: 'Q = C·U · i = C·du/dt · W = ½CU² · τ = RC',
+    goal: bi(
+      'Prévoir une charge RC, lisser une alimentation, choisir un condensateur réel.',
+      'توقّع شحن RC، تنعيم التغذية، واختيار مكثّف حقيقي.',
+      'Predict an RC charge, smooth a supply, choose a real capacitor.'
+    ),
+    prereq: ['01', '02'],
+    text: 'text-fuchsia-700 dark:text-fuchsia-400',
+    bar: 'bg-fuchsia-500',
+    hover: 'hover:border-fuchsia-400 dark:hover:border-fuchsia-500/70',
+    focus: bi('Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ'),
+    principle: bi('S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)'),
+    tools: bi('Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K code · RC · Smoothing · Series'),
+  },
+  {
+    id: 'inductor',
+    num: '04',
+    level: 2,
+    title: bi('Bobines & Inductance', 'الوشائع والمحاثة', 'Inductors & Inductance'),
+    short: bi('Bobines', 'الوشائع', 'Inductors'),
+    kicker: bi('Inductance', 'المحاثة', 'Inductance'),
+    formulas: 'u = L·di/dt · W = ½LI² · X_L = 2πfL · τ = L/R',
+    goal: bi(
+      'Comprendre l’auto-induction, les transformateurs et les convertisseurs à découpage.',
+      'فهم الحثّ الذاتي والمحوّلات ومغذّيات التقطيع.',
+      'Understand self-induction, transformers and switch-mode converters.'
+    ),
+    prereq: ['01', '02'],
+    text: 'text-violet-700 dark:text-violet-400',
+    bar: 'bg-violet-500',
+    hover: 'hover:border-violet-400 dark:hover:border-violet-500/70',
+    focus: bi('Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L'),
+    principle: bi('S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)'),
+    tools: bi('Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD code · LC resonance'),
+  },
+  {
+    id: 'diode',
+    num: '05',
+    level: 3,
+    title: bi('Diodes', 'الدايودات', 'Diodes'),
+    short: bi('Diodes', 'الدايودات', 'Diodes'),
+    kicker: bi('Jonction PN', 'الوصلة PN', 'PN junction'),
+    formulas: 'V_F ≈ 0,7 V · I = I_S(e^(V/nV_T) − 1) · PIV',
+    goal: bi(
+      'Redresser, filtrer, écrêter et protéger un circuit avec des diodes et des LED.',
+      'التقويم والترشيح والقصّ وحماية الدارة بالدايودات و LED.',
+      'Rectify, filter, clip and protect circuits with diodes and LEDs.'
+    ),
+    prereq: ['01', '02'],
+    text: 'text-indigo-700 dark:text-indigo-400',
+    bar: 'bg-indigo-500',
+    hover: 'hover:border-indigo-400 dark:hover:border-indigo-500/70',
+    focus: bi('Anode (A) · Cathode (K) · V_F · PIV', 'المصعد (A) · المهبط (K) · V_F · PIV', 'Anode (A) · Cathode (K) · V_F · PIV'),
+    principle: bi('Conduit dans un seul sens au-delà de V_F (loi exponentielle)', 'يوصل في اتجاه واحد بعد V_F (قانون أُسّي)', 'Conducts one way only beyond V_F (exponential law)'),
+    tools: bi('R de LED · Redresseur + C · Roue libre', 'R الـ LED · مقوّم + C · العجلة الحرّة', 'LED R · Rectifier + C · Freewheel'),
+  },
+  {
+    id: 'zener',
+    num: '06',
+    level: 3,
+    title: bi('Diodes Zener', 'دايودات زينر', 'Zener Diodes'),
+    short: bi('Zener', 'زينر', 'Zener'),
+    kicker: bi('Claquage inverse', 'الانهيار العكسي', 'Reverse breakdown'),
+    formulas: 'V_Z · R = (E − V_Z)/(I_Z + I_L) · P_Z = V_Z·I_Z',
+    goal: bi(
+      'Concevoir un régulateur shunt et dimensionner sa résistance et sa puissance.',
+      'تصميم منظّم تفرعي وحساب مقاومته وقدرته.',
+      'Design a shunt regulator and size its resistor and power.'
+    ),
+    prereq: ['05'],
+    text: 'text-teal-700 dark:text-teal-400',
+    bar: 'bg-teal-500',
+    hover: 'hover:border-teal-400 dark:hover:border-teal-500/70',
+    focus: bi('V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max'),
+    principle: bi('Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies'),
+    tools: bi('Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R design · BZX code · Thermal'),
+  },
+  {
+    id: 'motor',
+    num: '07',
+    level: 4,
+    title: bi('Moteurs électriques', 'المحركات الكهربائية', 'Electric Motors'),
+    short: bi('Moteurs', 'المحركات', 'Motors'),
+    kicker: bi('Conversion électromécanique', 'التحويل الكهروميكانيكي', 'Electromechanical conversion'),
+    formulas: 'F = B·I·L · E = k·Ω · n_s = 60f/p · P = T·Ω',
+    goal: bi(
+      'Choisir un moteur, lire sa plaque signalétique et régler sa vitesse.',
+      'اختيار محرّك، قراءة لوحته التعريفية وضبط سرعته.',
+      'Choose a motor, read its nameplate and control its speed.'
+    ),
+    prereq: ['01', '04'],
+    text: 'text-orange-700 dark:text-orange-400',
+    bar: 'bg-orange-500',
+    hover: 'hover:border-orange-400 dark:hover:border-orange-500/70',
+    focus: bi('Couple T · Vitesse n · Glissement g · η', 'العزم T · السرعة n · الانزلاق g · η', 'Torque T · Speed n · Slip s · η'),
+    principle: bi('Force de Laplace F = B·I·L et champ tournant (n_s = 60f/p)', 'قوّة لابلاس F = B·I·L والحقل الدوّار (n_s = 60f/p)', 'Laplace force F = B·I·L and rotating field (n_s = 60f/p)'),
+    tools: bi('Glissement · Modèle MCC · Treuil · Pas à pas', 'الانزلاق · نموذج المستمر · الرافعة · الخطوي', 'Slip · DC model · Hoist · Stepper'),
+  },
+  {
+    id: 'bjt',
+    num: '08',
+    level: 4,
+    title: bi('Transistors BJT', 'ترانزستورات BJT', 'BJT Transistors'),
+    short: bi('BJT', 'BJT', 'BJT'),
+    kicker: bi('Bipolaire', 'ثنائي القطب', 'Bipolar'),
+    formulas: 'V_BE ≈ 0,7 V · I_C = β·I_B · BC547 · BC557',
+    goal: bi(
+      'Polariser un transistor, l’utiliser en interrupteur et en amplificateur.',
+      'استقطاب الترانزستور واستعماله كمفتاح وكمضخّم.',
+      'Bias a transistor and use it as a switch and an amplifier.'
+    ),
+    prereq: ['02', '05'],
+    text: 'text-amber-700 dark:text-amber-400',
+    bar: 'bg-amber-500',
+    hover: 'hover:border-amber-400 dark:hover:border-amber-500/70',
+    focus: bi('Base (B) · Collecteur (C) · Émetteur (E)', 'القاعدة (B) · المجمّع (C) · الباعث (E)', 'Base (B) · Collector (C) · Emitter (E)'),
+    principle: bi('Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر في القاعدة I_B (V_BE ≈ 0.7 V)', 'Steady base current I_B (V_BE ≈ 0.7 V)'),
+    tools: bi('Multimètre ×10/×10k · Code couleurs', 'فاحص BJT · ألوان المقاومات', 'BJT tester · Color code'),
+  },
+  {
+    id: 'mosfet',
+    num: '09',
+    level: 4,
+    title: bi('Transistors MOSFET', 'ترانزستورات MOSFET', 'MOSFET Transistors'),
+    short: bi('MOSFET', 'MOSFET', 'MOSFET'),
+    kicker: bi('Effet de champ', 'تأثير المجال', 'Field effect'),
+    formulas: 'V_GS > V_th · I_G ≈ 0 · P = R_DS(on)·I_D²',
+    goal: bi(
+      'Commuter de fortes puissances par la tension et piloter un moteur en pont en H.',
+      'تبديل قدرات كبيرة بالجهد وقيادة محرّك بجسر H.',
+      'Switch high power by voltage and drive a motor with an H-bridge.'
+    ),
+    prereq: ['03', '08'],
+    text: 'text-sky-700 dark:text-sky-400',
+    bar: 'bg-sky-500',
+    hover: 'hover:border-sky-400 dark:hover:border-sky-500/70',
+    focus: bi('Grille (G) · Drain (D) · Source (S)', 'البوابة (G) · المصرف (D) · المنبع (S)', 'Gate (G) · Drain (D) · Source (S)'),
+    principle: bi('Champ électrique sans courant de grille (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)'),
+    tools: bi('Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate latch · Thermal calc'),
+  },
+];
+
+export const LEVELS: { level: 1 | 2 | 3 | 4; title: BiText; aim: BiText }[] = [
+  {
+    level: 1,
+    title: bi('Fondamentaux', 'الأساسيات', 'Foundations'),
+    aim: bi(
+      'Les lois valables dans tous les circuits. Commencez ici, même si vous visez les transistors.',
+      'القوانين الصالحة في كل الدارات. ابدأ من هنا حتى لو كان هدفك الترانزستورات.',
+      'The laws that hold in every circuit. Start here, even if transistors are your goal.'
+    ),
+  },
+  {
+    level: 2,
+    title: bi('Stockage d’énergie', 'تخزين الطاقة', 'Energy storage'),
+    aim: bi(
+      'Les composants qui font intervenir le temps : charge, décharge et régimes transitoires.',
+      'المكوّنات التي يدخل فيها الزمن: الشحن والتفريغ والأنظمة الانتقالية.',
+      'Components that bring time into play: charge, discharge and transients.'
+    ),
+  },
+  {
+    level: 3,
+    title: bi('Jonctions PN', 'الوصلات PN', 'PN junctions'),
+    aim: bi(
+      'Les premiers semi-conducteurs : conduire dans un seul sens, puis stabiliser une tension.',
+      'أولى أشباه الموصلات: التوصيل في اتجاه واحد ثم تثبيت الجهد.',
+      'The first semiconductors: conducting one way, then holding a voltage steady.'
+    ),
+  },
+  {
+    level: 4,
+    title: bi('Commande & puissance', 'التحكم والقدرة', 'Control & power'),
+    aim: bi(
+      'Convertir l’énergie électrique en mouvement et la commander avec des transistors.',
+      'تحويل الطاقة الكهربائية إلى حركة والتحكم فيها بالترانزستورات.',
+      'Turn electrical energy into motion and control it with transistors.'
+    ),
+  },
+];
+
+export const KEY_FORMULAS: { f: string; name: BiText; units: string; track: string }[] = [
+  { f: 'U = R · I', name: bi('Loi d’Ohm', 'قانون أوم', 'Ohm’s law'), units: 'V · Ω · A', track: '01' },
+  { f: 'P = U · I = R · I²', name: bi('Puissance dissipée', 'القدرة المبدّدة', 'Power dissipated'), units: 'W', track: '01' },
+  { f: 'R_s = R₁ + R₂   ·   1/R_p = 1/R₁ + 1/R₂', name: bi('Série / parallèle', 'التوالي / التوازي', 'Series / parallel'), units: 'Ω', track: '01' },
+  { f: 'ΣU = 0   ·   ΣI_entrant = ΣI_sortant', name: bi('Lois de Kirchhoff', 'قانونا كيرشوف', 'Kirchhoff’s laws'), units: 'V · A', track: '02' },
+  { f: 'V_out = E · R₂ / (R₁ + R₂)', name: bi('Pont diviseur', 'مقسّم الجهد', 'Voltage divider'), units: 'V', track: '02' },
+  { f: 'Q = C · U   ·   τ = R · C', name: bi('Condensateur', 'المكثّف', 'Capacitor'), units: 'C · F · s', track: '03' },
+  { f: 'u = L · di/dt   ·   W = ½ L I²', name: bi('Bobine', 'الوشيعة', 'Inductor'), units: 'V · H · J', track: '04' },
+  { f: 'V_F ≈ 0,6 – 0,7 V (Si)', name: bi('Seuil d’une diode', 'عتبة الدايود', 'Diode threshold'), units: 'V', track: '05' },
+  { f: 'R = (E − V_Z) / (I_Z + I_L)', name: bi('Résistance d’une Zener', 'مقاومة زينر', 'Zener resistor'), units: 'Ω', track: '06' },
+  { f: 'P = T · Ω', name: bi('Puissance mécanique', 'القدرة الميكانيكية', 'Mechanical power'), units: 'W · N·m · rad/s', track: '07' },
+  { f: 'I_C = β · I_B', name: bi('Gain du BJT', 'ربح BJT', 'BJT gain'), units: 'A', track: '08' },
+  { f: 'P = R_DS(on) · I_D²', name: bi('Pertes du MOSFET', 'ضياعات MOSFET', 'MOSFET losses'), units: 'W', track: '09' },
+];
