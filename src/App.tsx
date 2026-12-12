@@ -354,7 +354,7 @@ export default function App() {
           </button>
 
           {/* Zone 2: Primary Navigation Links */}
-          <nav className="flex items-center gap-6 overflow-x-auto" aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}>
+          <nav className="flex items-center gap-6 overflow-x-auto min-w-0" aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}>
             <button
               type="button"
               onClick={() => setTrack('home')}
@@ -593,7 +593,7 @@ export default function App() {
             </span>
 
             {track !== 'home' && (
-              <div className="flex items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5">
+              <div className="flex flex-wrap items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5">
                 {(
                   [
                     { id: 'resistor', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors') },

@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BiText, ChapterDef, Lang } from '../../types';
+
+/**
+ * A chapter is split into short steps: principle → each theory item → formula →
+ * worked example → live calculation → prediction challenge.
+ */
+export type LessonStepKind = 'intro' | 'theory' | 'formula' | 'example' | 'calc' | 'quiz';
+
+export interface LessonStep {
+  kind: LessonStepKind;
+  /** Index into chapter.theory for 'theory' steps. */
+  theoryIndex?: number;
+  label: BiText;
+}
+
+const bi = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
+
+/** Splits "### Heading\nbody" into its heading and body. */
+export function splitHeading(text: string): { heading: string | null; body: string } {
+  const m = text.match(/^\s*#{2,3}\s+(.+?)\s*(?:\n|$)([\s\S]*)$/);
+  if (!m) return { heading: null, body: text };
+  return { heading: m[1], body: m[2].replace(/^\n+/, '') };
+}
+
+/** Heading of a theory item, or a numbered fallback. */
+export function theoryHeading(item: BiText, idx: number): BiText {
+  const pick = (l: Lang, fallback: string) => splitHeading(item[l]).heading ?? fallback;
+  return {
+    fr: pick('fr', `Notion ${idx + 1}`),
+    ar: pick('ar', `فكرة ${idx + 1}`),
+    en: pick('en', `Idea ${idx + 1}`),
+  };
+}
+
+export function buildLessonSteps(chapter: ChapterDef): LessonStep[] {
+  const steps: LessonStep[] = [{ kind: 'intro', label: bi('Principe', 'المبدأ', 'Principle') }];
+  chapter.theory.forEach((item, i) => steps.push({ kind: 'theory', theoryIndex: i, label: theoryHeading(item, i) }));
+  steps.push({ kind: 'formula', label: bi('Formule', 'الصيغة', 'Formula') });
+  if (chapter.examples.length) steps.push({ kind: 'example', label: bi('Montage', 'التركيب', 'Circuit') });
+  steps.push({ kind: 'calc', label: bi('Calcul', 'الحساب', 'Calculation') });
+  steps.push({ kind: 'quiz', label: bi('Défi', 'التحدّي', 'Challenge') });
+  return steps;
+}
+
+/** Rough reading-and-trying time, in minutes. */
+export function estimateMinutes(chapter: ChapterDef, lang: Lang): number {
+  const words = [chapter.subtitle, chapter.analogyText, ...chapter.theory, ...chapter.examples.map((e) => e.howItWorks)]
+    .map((t) => t[lang].split(/\s+/).length)
+    .reduce((a, b) => a + b, 0);
+  return Math.max(5, Math.round(words / 180 + chapter.examples.length * 2 + 2));
+}
+
+/** Visited steps per chapter, kept in localStorage. */
+type ProgressMap = Record<number, number[]>;
+
+function readProgress(key: string): ProgressMap {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as ProgressMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function useLessonProgress(trackKey: string) {
+  const storageKey = `itb:progress:${trackKey}`;
+  const [progress, setProgress] = useState<ProgressMap>(() => readProgress(storageKey));
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(progress));
+    } catch {
+      /* storage unavailable: progress lives for this visit only */
+    }
+  }, [storageKey, progress]);
+
+  const markVisited = useCallback((chapterId: number, step: number) => {
+    setProgress((p) => {
+      const cur = p[chapterId] ?? [];
+      if (cur.includes(step)) return p;
+      return { ...p, [chapterId]: [...cur, step].sort((a, b) => a - b) };
+    });
+  }, []);
+
+  const reset = useCallback(() => setProgress({}), []);
+
+  const visited = useCallback((chapterId: number) => new Set(progress[chapterId] ?? []), [progress]);
+
+  return { visited, markVisited, reset };
+}
