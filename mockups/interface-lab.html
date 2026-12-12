@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÉLEC·LAB — Banc d'essai (maquette)</title>
+<style>
+:root{
+  --bg:#07100f; --panel:#0c1817; --panel2:#10201e; --line:#1d3532; --grid:#123029;
+  --ink:#cfe9e4; --dim:#6f8f89; --cyan:#2ee6d6; --amber:#ffb547; --mag:#ff4fa3; --lime:#9dff5c; --red:#ff5a5a;
+  --glow:0 0 12px rgba(46,230,214,.45);
+  --mono:"JetBrains Mono","IBM Plex Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+body.blueprint{
+  --bg:#0b2a52; --panel:#0e3463; --panel2:#123d72; --line:#3f6fa8; --grid:#1b4a83;
+  --ink:#e8f1ff; --dim:#9db8dc; --cyan:#ffffff; --amber:#ffd88a; --mag:#ff9bd0; --lime:#c9ff9e;
+  --glow:0 0 10px rgba(255,255,255,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--mono); font-size:13px;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+  background-size:80px 80px,80px 80px,16px 16px,16px 16px;
+  transition:background-color .4s;
+}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:270px 1fr 320px;grid-template-rows:auto 1fr auto;gap:12px;padding:12px;min-height:100vh;max-width:1600px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;position:relative}
+.panel::before,.panel::after{content:"";position:absolute;width:8px;height:8px;border:1px solid var(--dim);border-radius:50%;top:6px;left:6px;opacity:.5}
+.panel::after{left:auto;right:6px}
+.ttl{font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;padding:10px 22px 6px;display:flex;justify-content:space-between;align-items:center}
+.ttl b{color:var(--cyan);font-weight:600}
+
+/* ---------- header ---------- */
+header{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:10px 18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.08em}
+.logo svg{filter:drop-shadow(var(--glow))}
+.logo small{display:block;font-size:9px;font-weight:400;color:var(--dim);letter-spacing:.25em}
+.leds{display:flex;gap:10px;margin-left:8px}
+.led{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dim)}
+.led i{width:8px;height:8px;border-radius:50%;background:#333;box-shadow:inset 0 0 2px #000}
+.led.on i{background:var(--lime);box-shadow:0 0 8px var(--lime)}
+.led.warn i{background:var(--amber);box-shadow:0 0 8px var(--amber);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.xp{margin-left:auto;display:flex;align-items:center;gap:12px}
+.lvl{border:1px solid var(--cyan);color:var(--cyan);padding:3px 8px;border-radius:3px;font-weight:700;box-shadow:var(--glow)}
+.xpbar{width:220px;height:10px;border:1px solid var(--line);border-radius:2px;background:#0004;position:relative;overflow:hidden}
+.xpbar span{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--cyan) 0 6px,transparent 6px 8px);transition:width .6s cubic-bezier(.2,1.4,.4,1)}
+.xptxt{font-size:11px;color:var(--dim);min-width:90px}
+.switch{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--dim);background:none;border:0}
+.switch .sw{width:34px;height:16px;border-radius:9px;border:1px solid var(--line);position:relative;background:#0005}
+.switch .sw::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--dim);transition:.25s}
+body.blueprint .switch .sw::after{left:20px;background:var(--cyan)}
+.clock{font-size:11px;color:var(--amber)}
+
+/* ---------- rack (tracks) ---------- */
+.rack{grid-column:1;grid-row:2/4;display:flex;flex-direction:column}
+.units{padding:4px 10px 12px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.unit{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(180deg,var(--panel2),var(--panel));text-align:left;transition:transform .15s,border-color .15s}
+.unit:hover{transform:translateX(3px);border-color:var(--cyan)}
+.unit.active{border-color:var(--cyan);box-shadow:var(--glow),inset 3px 0 0 var(--cyan)}
+.unit .num{font-size:10px;color:var(--dim)}
+.unit .nm{font-size:12px;font-weight:600}
+.unit .meter{display:flex;gap:2px;margin-top:4px}
+.unit .meter i{width:9px;height:4px;background:#ffffff14}
+.unit .meter i.f{background:var(--lime);box-shadow:0 0 4px var(--lime)}
+.unit .st{font-size:9px;padding:2px 5px;border-radius:2px;border:1px solid var(--line);color:var(--dim)}
+.unit .st.go{color:var(--lime);border-color:var(--lime)}
+.unit .st.lock{opacity:.6}
+.unit.locked{opacity:.55}
+
+/* ---------- scope ---------- */
+.scope{grid-column:2;grid-row:2;display:flex;flex-direction:column}
+.scope-wrap{margin:0 14px;border:1px solid var(--line);border-radius:6px;background:radial-gradient(ellipse at center,#0a2420 0%,#030807 80%);position:relative;overflow:hidden;box-shadow:inset 0 0 40px #000}
+body.blueprint .scope-wrap{background:radial-gradient(ellipse at center,#16477f 0%,#0a2647 85%)}
+.scope-wrap::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#ffffff06 0 1px,transparent 1px 3px)}
+canvas{display:block;width:100%;height:330px}
+.scope-hud{position:absolute;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-size:10px;pointer-events:none}
+.ch{padding:2px 6px;border-radius:2px;font-weight:700}
+.ch1{background:var(--amber);color:#000}.ch2{background:var(--cyan);color:#000}.ch3{background:var(--mag);color:#000}
+.scope-foot{position:absolute;bottom:6px;left:10px;right:10px;display:flex;justify-content:space-between;font-size:10px;color:var(--dim);pointer-events:none}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:14px}
+.knob{display:flex;flex-direction:column;align-items:center;gap:6px;user-select:none}
+.knob .dial{width:74px;height:74px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;outline:none;
+  background:radial-gradient(circle at 35% 30%,#3b4a48,#141c1b 70%);border:2px solid #000;box-shadow:0 4px 10px #0008,inset 0 1px 0 #ffffff22}
+.knob .dial:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
+.knob .dial::before{content:"";position:absolute;inset:-9px;border-radius:50%;
+  background:conic-gradient(from 225deg,var(--k-col,var(--cyan)) calc(var(--p)*270deg),#ffffff12 0 270deg,transparent 0);
+  -webkit-mask:radial-gradient(circle,transparent 42px,#000 43px);mask:radial-gradient(circle,transparent 42px,#000 43px)}
+.knob .ptr{position:absolute;left:50%;top:7px;width:3px;height:22px;margin-left:-1.5px;border-radius:2px;background:var(--k-col,var(--cyan));box-shadow:0 0 6px var(--k-col,var(--cyan));transform-origin:50% 30px}
+.knob label{font-size:9px;letter-spacing:.2em;color:var(--dim)}
+.knob output{font-size:15px;font-weight:700;color:var(--k-col,var(--cyan))}
+.btns{display:flex;flex-direction:column;gap:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{background:none;border:0;padding:7px 12px;font-size:11px;color:var(--dim)}
+.seg button.on{background:var(--cyan);color:#000;font-weight:700}
+.big{padding:12px 16px;border-radius:5px;border:1px solid var(--mag);background:#ff4fa31a;color:var(--mag);font-weight:800;letter-spacing:.08em;box-shadow:0 3px 0 #000;transition:transform .08s}
+.big:active{transform:translateY(3px);box-shadow:none}
+.big.run{border-color:var(--lime);color:var(--lime);background:#9dff5c14}
+.big.run.off{border-color:var(--red);color:var(--red);background:#ff5a5a14}
+
+/* ---------- right column ---------- */
+.right{grid-column:3;grid-row:2/4;display:flex;flex-direction:column;gap:12px}
+.readouts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 14px 14px}
+.ro{background:#0006;border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.ro small{display:block;font-size:9px;color:var(--dim);letter-spacing:.15em}
+.ro .v{font-size:22px;font-weight:800;color:var(--cyan);text-shadow:var(--glow);font-variant-numeric:tabular-nums}
+.ro .v u{text-decoration:none;font-size:11px;color:var(--dim);margin-left:3px}
+.ro.wide{grid-column:1/-1}
+.state{display:flex;align-items:center;gap:8px;font-weight:800}
+.state i{width:12px;height:12px;border-radius:50%}
+.formula{margin:0 14px 14px;padding:12px;border:1px dashed var(--line);border-radius:4px;line-height:1.9;font-size:12px}
+.formula .f{color:var(--amber)}
+.formula .r{color:var(--cyan);font-weight:800}
+.quiz{padding:0 14px 14px}
+.quiz p{margin:4px 0 10px;line-height:1.5}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.opts button{padding:9px;border:1px solid var(--line);border-radius:4px;background:#0005;font-weight:700;transition:.15s}
+.opts button:hover{border-color:var(--cyan)}
+.opts button.ok{border-color:var(--lime);color:var(--lime);background:#9dff5c18}
+.opts button.ko{border-color:var(--red);color:var(--red);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.streak{font-size:10px;color:var(--amber)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 14px}
+.badge{width:46px;height:46px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:20px;filter:grayscale(1);opacity:.35;transition:.4s;position:relative}
+.badge.got{filter:none;opacity:1;border-color:var(--amber);box-shadow:0 0 10px #ffb54766}
+.badge[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:52px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#000;border:1px solid var(--line);padding:3px 6px;font-size:10px;border-radius:3px;z-index:5}
+
+/* ---------- chapter trace ---------- */
+.trace{grid-column:2;grid-row:3}
+.pcb{padding:6px 14px 14px}
+.pcb svg{width:100%;height:120px;display:block}
+.via{cursor:pointer}
+.via:hover circle.ring{stroke:var(--cyan)}
+.chinfo{display:flex;justify-content:space-between;align-items:center;padding:0 14px 14px;font-size:12px;gap:10px}
+.chinfo b{color:var(--cyan)}
+
+/* ---------- toast / sparks ---------- */
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-80px);background:var(--panel);border:1px solid var(--amber);color:var(--amber);padding:10px 16px;border-radius:5px;font-weight:700;box-shadow:0 6px 20px #000a;transition:transform .35s cubic-bezier(.2,1.5,.4,1);z-index:20}
+.toast.show{transform:translate(-50%,0)}
+#sparks{position:fixed;inset:0;pointer-events:none;z-index:19}
+
+@media (max-width:1100px){
+  .app{grid-template-columns:1fr}
+  .rack,.right,.scope,.trace{grid-column:auto;grid-row:auto}
+  .units{flex-direction:row;overflow-x:auto}
+  .unit{min-width:190px}
+}
+</style>
+</head>
+<body>
+<canvas id="sparks"></canvas>
+<div class="toast" id="toast">+50 XP</div>
+
+<div class="app">
+  <!-- HEADER -->
+  <header class="panel">
+    <div class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="var(--cyan)" stroke-width="2">
+        <path d="M2 17h8l3-8 4 16 4-16 3 8h8"/><circle cx="17" cy="17" r="15" stroke-opacity=".35"/>
+      </svg>
+      <div>ÉLEC·LAB<small>BANC D'ESSAI INTERACTIF · v0.1 maquette</small></div>
+    </div>
+    <div class="leds">
+      <span class="led on"><i></i>SECTEUR</span>
+      <span class="led on" id="ledGate"><i></i>GÂCHETTE</span>
+      <span class="led warn" id="ledTherm"><i></i>THERMIQUE</span>
+    </div>
+    <div class="xp">
+      <button class="switch" id="themeBtn" aria-label="Basculer thème blueprint"><span class="sw"></span>BLUEPRINT</button>
+      <span class="clock" id="clock">00:00:00</span>
+      <span class="lvl" id="lvl">NIV 4</span>
+      <div class="xpbar"><span id="xpFill" style="width:40%"></span></div>
+      <span class="xptxt" id="xpTxt">400 / 1000 XP</span>
+    </div>
+  </header>
+
+  <!-- RACK -->
+  <aside class="panel rack">
+    <div class="ttl">Rack de filières <b>11 U</b></div>
+    <div class="units" id="units"></div>
+  </aside>
+
+  <!-- SCOPE -->
+  <main class="panel scope">
+    <div class="ttl">Oscilloscope · Gradateur à angle de phase <b id="scopeMode">TRIAC</b></div>
+    <div class="scope-wrap">
+      <canvas id="scope"></canvas>
+      <div class="scope-hud">
+        <span><span class="ch ch1">CH1</span> 100 V/div &nbsp; <span class="ch ch2">CH2</span> V<sub>charge</sub> &nbsp; <span class="ch ch3">TRG</span> I<sub>G</sub></span>
+        <span id="hudRun" style="color:var(--lime)">● RUN</span>
+      </div>
+      <div class="scope-foot"><span>4 ms/div · 50 Hz</span><span id="hudAlpha">α = 90°</span></div>
+    </div>
+    <div class="controls">
+      <div class="knob" id="kAlpha" style="--k-col:var(--mag)">
+        <div class="dial" tabindex="0" role="slider" aria-label="Angle d'amorçage"><div class="ptr"></div></div>
+        <output>90°</output><label>ANGLE α</label>
+      </div>
+      <div class="knob" id="kV">
+        <div class="dial" tabindex="0" role="slider" aria-label="Tension secteur"><div class="ptr"></div></div>
+        <output>230 V</output><label>V SECTEUR</label>
+      </div>
+      <div class="knob" id="kR" style="--k-col:var(--amber)">
+        <div class="dial" tabindex="0" role="slider" aria-label="Résistance de charge"><div class="ptr"></div></div>
+        <output>100 Ω</output><label>CHARGE R</label>
+      </div>
+      <div class="btns">
+        <div class="seg" id="devSeg"><button data-d="SCR">SCR</button><button data-d="TRIAC" class="on">TRIAC</button></div>
+        <button class="big run" id="runBtn">■ STOP</button>
+      </div>
+      <button class="big" id="fireBtn">⚡ IMPULSION</button>
+    </div>
+  </main>
+
+  <!-- RIGHT -->
+  <section class="right">
+    <div class="panel">
+      <div class="ttl">Multimètre <b>TRUE RMS</b></div>
+      <div class="readouts">
+        <div class="ro"><small>V CHARGE</small><div class="v" id="roV">0<u>V</u></div></div>
+        <div class="ro"><small>PUISSANCE</small><div class="v" id="roP">0<u>W</u></div></div>
+        <div class="ro"><small>CONDUCTION</small><div class="v" id="roC">0<u>%</u></div></div>
+        <div class="ro"><small>I CRÊTE</small><div class="v" id="roI">0<u>A</u></div></div>
+        <div class="ro wide"><small>ÉTAT DU COMPOSANT</small><div class="state" id="roS"><i></i>—</div></div>
+      </div>
+      <div class="formula" id="formula"></div>
+    </div>
+
+    <div class="panel">
+      <div class="ttl">Défi express <span class="streak" id="streak">🔥 série ×0</span></div>
+      <div class="quiz">
+        <p id="qText"></p>
+        <div class="opts" id="qOpts"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ttl">Badges <b id="badgeCount">1/6</b></div>
+      <div class="badges" id="badges"></div>
+    </div>
+  </section>
+
+  <!-- CHAPTER TRACE -->
+  <section class="panel trace">
+    <div class="ttl">Parcours de la filière · piste cuivre <b id="trName">THYRISTORS</b></div>
+    <div class="pcb"><svg id="pcb" viewBox="0 0 1000 120" preserveAspectRatio="none"></svg></div>
+    <div class="chinfo"><span id="chTxt"></span><span style="color:var(--dim)">clic sur un via pour ouvrir le chapitre</span></div>
+  </section>
+</div>
+
+<script>
+/* ================= DONNÉES MAQUETTE ================= */
+const TRACKS = [
+  {n:"01",name:"Mailles",p:10,ch:["Loi d'Ohm","Kirchhoff tension","Mailles multiples","Superposition"]},
+  {n:"02",name:"Résistances",p:9,ch:["Code couleur","Série/parallèle","Pont diviseur","Puissance dissipée"]},
+  {n:"03",name:"Nœuds & Thévenin",p:8,ch:["Loi des nœuds","Millman","Thévenin","Norton"]},
+  {n:"04",name:"Condensateurs",p:7,ch:["Charge RC","Constante τ","Filtrage","Énergie stockée"]},
+  {n:"05",name:"Diodes",p:6,ch:["Jonction PN","Redressement","Pont de Graetz","Écrêteurs"]},
+  {n:"06",name:"Diodes Zener",p:5,ch:["Claquage Zener","Régulateur shunt","Puissance Zener"]},
+  {n:"07",name:"Bobines",p:4,ch:["Induction","Constante L/R","Roue libre","Énergie ½LI²"]},
+  {n:"08",name:"Moteurs",p:3,ch:["Force contre-é.m.","Couple","Pont en H","PWM"]},
+  {n:"09",name:"Transistors BJT",p:6,ch:["Gain β","Saturation","Commutation","Darlington"]},
+  {n:"10",name:"MOSFET",p:2,ch:["Seuil VGS(th)","RDS(on)","Driver de grille","Pertes"]},
+  {n:"11",name:"Thyristors",p:4,ch:["Verrouillage SCR","Courant de maintien","TRIAC 4 quadrants","DIAC & relaxation","Gradateur α","Snubber RC","Optotriac","Train d'ondes","Dissipation","Commutation"]},
+];
+let activeTrack = 10, activeCh = 4;
+
+const S = {alpha:90, V:230, R:100, dev:"TRIAC", run:true, xp:400, lvl:4, streak:0, fireFlash:0, badges:new Set(["first"])};
+
+/* ================= PHYSIQUE ================= */
+function calc(){
+  const a = S.alpha*Math.PI/180;
+  const k = Math.max(0, 1 - a/Math.PI + Math.sin(2*a)/(2*Math.PI));   // pleine onde
+  const frac = S.dev==="TRIAC" ? k : k/2;                                 // SCR : une alternance
+  const Vl = S.V*Math.sqrt(frac);
+  const P = Vl*Vl/S.R;
+  const cond = S.dev==="TRIAC" ? (180-S.alpha)/180*100 : (180-S.alpha)/360*100;
+  const Vpk = S.V*Math.SQRT2;
+  const Ipk = (S.alpha<=90 ? Vpk : Vpk*Math.sin(a))/S.R;
+  return {Vl,P,cond,Ipk,k,frac,Pmax:S.V*S.V/S.R};
+}
+
+/* ================= RACK ================= */
+const unitsEl = document.getElementById("units");
+function renderRack(){
+  unitsEl.innerHTML = "";
+  TRACKS.forEach((t,i)=>{
+    const locked = i===9 && false;
+    const b = document.createElement("button");
+    b.className = "unit"+(i===activeTrack?" active":"")+(locked?" locked":"");
+    const meter = Array.from({length:10},(_,j)=>`<i class="${j<t.p?'f':''}"></i>`).join("");
+    const st = t.p>=10 ? `<span class="st go">✓ OK</span>` : i===activeTrack ? `<span class="st go">ON</span>` : `<span class="st">${t.p*10}%</span>`;
+    b.innerHTML = `<span class="num">${t.n}</span><span><div class="nm">${t.name}</div><div class="meter">${meter}</div></span>${st}`;
+    b.onclick = ()=>{activeTrack=i;activeCh=Math.min(activeCh,t.ch.length-1);renderRack();renderPcb();beep(520,.05)};
+    unitsEl.appendChild(b);
+  });
+}
+
+/* ================= PISTE PCB (chapitres) ================= */
+const pcb = document.getElementById("pcb");
+function renderPcb(){
+  const t = TRACKS[activeTrack]; const n = t.ch.length;
+  document.getElementById("trName").textContent = t.name.toUpperCase();
+  const xs = t.ch.map((_,i)=>60+i*(880/Math.max(1,n-1)));
+  const ys = t.ch.map((_,i)=> i%2 ? 78 : 42);
+  const done = Math.round(t.p/10*n);
+  let path = `M10 60 L${xs[0]-20} 60 L${xs[0]} ${ys[0]}`;
+  for(let i=1;i<n;i++){ const mx=(xs[i-1]+xs[i])/2; path += ` L${mx-12} ${ys[i-1]} L${mx+12} ${ys[i]} L${xs[i]} ${ys[i]}`; }
+  path += ` L${xs[n-1]+20} 60 L990 60`;
+  let doneLen = done>=n ? 1 : (done)/(n);
+  let s = `
+  <defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <rect x="0" y="0" width="1000" height="120" fill="none"/>
+  <path d="${path}" stroke="#b8732e55" stroke-width="10" fill="none" stroke-linejoin="round"/>
+  <path id="cu" d="${path}" stroke="var(--cyan)" stroke-width="3" fill="none" stroke-linejoin="round" filter="url(#gl)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1-doneLen}" style="transition:stroke-dashoffset .8s"/>
+  <circle r="4" fill="#fff" filter="url(#gl)"><animateMotion dur="5s" repeatCount="indefinite" path="${path}"/></circle>`;
+  t.ch.forEach((c,i)=>{
+    const st = i<done ? "done" : i===activeCh ? "cur" : "todo";
+    const col = st==="done" ? "var(--lime)" : st==="cur" ? "var(--mag)" : "var(--dim)";
+    s += `<g class="via" data-i="${i}">
+      <circle class="ring" cx="${xs[i]}" cy="${ys[i]}" r="13" fill="var(--panel)" stroke="${col}" stroke-width="${i===activeCh?3:2}"/>
+      <circle cx="${xs[i]}" cy="${ys[i]}" r="5" fill="${st==='todo'?'#0000':col}" stroke="${col}"/>
+      ${i===activeCh?`<circle cx="${xs[i]}" cy="${ys[i]}" r="13" fill="none" stroke="var(--mag)"><animate attributeName="r" values="13;22" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.4s" repeatCount="indefinite"/></circle>`:""}
+      <text x="${xs[i]}" y="${ys[i]+(i%2?32:-22)}" text-anchor="middle" font-size="11" fill="${col}" font-family="inherit">${String(i+1).padStart(2,"0")}</text>
+    </g>`;
+  });
+  pcb.innerHTML = s;
+  pcb.querySelectorAll(".via").forEach(g=>g.onclick=()=>{activeCh=+g.dataset.i;renderPcb();beep(700,.04)});
+  document.getElementById("chTxt").innerHTML = `CH.${String(activeCh+1).padStart(2,"0")} — <b>${t.ch[activeCh]}</b> · ${done}/${n} validés`;
+}
+
+/* ================= KNOBS ================= */
+function knob(id,min,max,get,set,fmt,step=1){
+  const root=document.getElementById(id), dial=root.querySelector(".dial"), ptr=root.querySelector(".ptr"), out=root.querySelector("output");
+  const draw=()=>{const p=(get()-min)/(max-min); dial.style.setProperty("--p",p); ptr.style.transform=`rotate(${-135+p*270}deg)`; out.textContent=fmt(get()); dial.setAttribute("aria-valuenow",get())};
+  let y0=null,v0=0;
+  dial.addEventListener("pointerdown",e=>{y0=e.clientY;v0=get();dial.setPointerCapture(e.pointerId)});
+  dial.addEventListener("pointermove",e=>{if(y0===null)return;let v=v0+(y0-e.clientY)*(max-min)/180;v=Math.round(v/step)*step;v=Math.min(max,Math.max(min,v));if(v!==get()){set(v);draw();update();tick()}});
+  dial.addEventListener("pointerup",()=>y0=null);
+  dial.addEventListener("wheel",e=>{e.preventDefault();set(Math.min(max,Math.max(min,get()-Math.sign(e.deltaY)*step)));draw();update();tick()},{passive:false});
+  dial.addEventListener("keydown",e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();set(Math.min(max,Math.max(min,get()+d*step)));draw();update();tick()});
+  dial.setAttribute("aria-valuemin",min);dial.setAttribute("aria-valuemax",max);
+  draw(); return draw;
+}
+knob("kAlpha",0,180,()=>S.alpha,v=>S.alpha=v,v=>v+"°",5);
+knob("kV",110,240,()=>S.V,v=>S.V=v,v=>v+" V",10);
+knob("kR",20,500,()=>S.R,v=>S.R=v,v=>v+" Ω",10);
+
+/* ================= READOUTS ================= */
+const $=id=>document.getElementById(id);
+function update(){
+  const r=calc();
+  $("roV").innerHTML=r.Vl.toFixed(1)+"<u>V</u>";
+  $("roP").innerHTML=(r.P>=1000?(r.P/1000).toFixed(2)+"<u>kW</u>":r.P.toFixed(0)+"<u>W</u>");
+  $("roC").innerHTML=r.cond.toFixed(0)+"<u>%</u>";
+  $("roI").innerHTML=r.Ipk.toFixed(2)+"<u>A</u>";
+  const on = S.alpha<180;
+  $("roS").innerHTML = on ? `<i style="background:var(--lime);box-shadow:0 0 8px var(--lime)"></i>VERROUILLÉ · amorcé à ${S.alpha}°` : `<i style="background:var(--red)"></i>BLOQUÉ · aucune impulsion`;
+  $("hudAlpha").textContent=`α = ${S.alpha}°  ·  ${(S.alpha/180*10).toFixed(2)} ms après le zéro`;
+  $("scopeMode").textContent=S.dev;
+  $("ledTherm").className="led "+(r.P>800?"warn":"on");
+  const facteur = S.dev==="TRIAC" ? "" : "½·";
+  $("formula").innerHTML=`<span class="f">V<sub>ch</sub> = V·√[${facteur}(1 − α/π + sin2α/2π)]</span><br>
+   = ${S.V}·√[${facteur}(1 − ${(S.alpha/180).toFixed(3)} + ${(Math.sin(2*S.alpha*Math.PI/180)/(2*Math.PI)).toFixed(3)})]<br>
+   = <span class="r">${r.Vl.toFixed(1)} V</span> → P = V²/R = <span class="r">${r.P.toFixed(0)} W</span> <span style="color:var(--dim)">(${(r.P/r.Pmax*100).toFixed(0)} % de P<sub>max</sub>)</span>`;
+}
+document.querySelectorAll("#devSeg button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#devSeg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");S.dev=b.dataset.d;update();beep(440,.05);
+  if(S.dev==="SCR")award("scr","Redresseur commandé testé !");
+});
+$("runBtn").onclick=()=>{S.run=!S.run;$("runBtn").textContent=S.run?"■ STOP":"▶ RUN";$("runBtn").classList.toggle("off",!S.run);$("hudRun").textContent=S.run?"● RUN":"■ STOP";$("hudRun").style.color=S.run?"var(--lime)":"var(--red)"};
+$("fireBtn").onclick=e=>{S.fireFlash=1;beep(1200,.08,"square");const r=e.target.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,24,"#ff4fa3");award("fire","Première impulsion de gâchette")};
+$("themeBtn").onclick=()=>{document.body.classList.toggle("blueprint");award("bp","Mode plan d'architecte")};
+
+/* ================= OSCILLOSCOPE ================= */
+const cv=$("scope"), cx=cv.getContext("2d");
+let W=0,H=0,dpr=1;
+function resize(){dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener("resize",resize);resize();
+let phase=0, sweep=0, last=performance.now();
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+function frame(now){
+  const dt=(now-last)/1000; last=now;
+  if(S.run){sweep=(sweep+dt*0.55)%1.15; phase+=dt*0.08}
+  const blue=document.body.classList.contains("blueprint");
+  cx.clearRect(0,0,W,H);
+  // grille 10 x 8
+  const gx=W/10, gy=H/8;
+  cx.strokeStyle=blue?"#ffffff22":"#2ee6d61c"; cx.lineWidth=1;
+  for(let i=1;i<10;i++){cx.beginPath();cx.moveTo(i*gx,0);cx.lineTo(i*gx,H);cx.stroke()}
+  for(let j=1;j<8;j++){cx.beginPath();cx.moveTo(0,j*gy);cx.lineTo(W,j*gy);cx.stroke()}
+  cx.strokeStyle=blue?"#ffffff44":"#2ee6d640";
+  cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke();
+  for(let i=0;i<50;i++){cx.beginPath();cx.moveTo(i*W/50,H/2-3);cx.lineTo(i*W/50,H/2+3);cx.stroke()}
+  // 2 périodes (40 ms) sur 10 div
+  const Vpk=S.V*Math.SQRT2, scale=(H/2-14)/(350);
+  const amber=css("--amber"), cyan=css("--cyan"), mag=css("--mag");
+  const yOf=v=>H/2 - v*scale + (Math.random()-.5)*0.6;
+  // CH1 secteur
+  cx.strokeStyle=amber; cx.globalAlpha=.55; cx.lineWidth=1.3; cx.beginPath();
+  for(let x=0;x<=W;x+=2){const th=x/W*4*Math.PI; const v=Vpk*Math.sin(th); x?cx.lineTo(x,yOf(v)):cx.moveTo(x,yOf(v))}
+  cx.stroke(); cx.globalAlpha=1;
+  // CH2 charge
+  const a=S.alpha*Math.PI/180;
+  const lim = sweep*W;
+  cx.shadowBlur=12; cx.shadowColor=cyan; cx.strokeStyle=cyan; cx.lineWidth=2.4; cx.beginPath();
+  let px=0,py=0;
+  for(let x=0;x<=Math.min(W,lim);x+=2){
+    const th=x/W*4*Math.PI, loc=th%Math.PI, pos=Math.sin(th)>=0;
+    let on = loc>=a && S.alpha<180;
+    if(S.dev==="SCR" && !pos) on=false;
+    const v = on ? Vpk*Math.sin(th) : 0;
+    x?cx.lineTo(x,yOf(v)):cx.moveTo(x,yOf(v)); px=x;py=yOf(v);
+  }
+  cx.stroke(); cx.shadowBlur=0;
+  // spot
+  if(lim<=W){cx.fillStyle="#fff";cx.shadowBlur=18;cx.shadowColor=cyan;cx.beginPath();cx.arc(px,py,3.2,0,7);cx.fill();cx.shadowBlur=0}
+  // impulsions gâchette (CH3, bas d'écran)
+  cx.strokeStyle=mag; cx.fillStyle=mag; cx.lineWidth=2;
+  for(let k=0;k<4;k++){
+    if(S.dev==="SCR" && k%2) continue;
+    if(S.alpha>=180) continue;
+    const x=(k*Math.PI+a)/(4*Math.PI)*W;
+    cx.beginPath();cx.moveTo(x-10,H-16);cx.lineTo(x,H-16);cx.lineTo(x,H-34);cx.lineTo(x+5,H-34);cx.lineTo(x+5,H-16);cx.lineTo(x+16,H-16);cx.stroke();
+    cx.setLineDash([3,4]);cx.globalAlpha=.35;cx.beginPath();cx.moveTo(x,H-36);cx.lineTo(x,10);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
+  }
+  // flash d'impulsion manuelle
+  if(S.fireFlash>0){cx.fillStyle=`rgba(255,79,163,${S.fireFlash*.25})`;cx.fillRect(0,0,W,H);S.fireFlash=Math.max(0,S.fireFlash-dt*2.5)}
+  // aire hachurée = énergie transmise
+  cx.globalAlpha=.10; cx.fillStyle=cyan;
+  for(let k=0;k<4;k++){
+    if(S.dev==="SCR"&&k%2)continue; if(S.alpha>=180)continue;
+    cx.beginPath(); const x0=(k*Math.PI+a)/(4*Math.PI)*W, x1=(k+1)/4*W; cx.moveTo(x0,H/2);
+    for(let x=x0;x<=x1;x+=2){cx.lineTo(x,H/2-Vpk*Math.sin(x/W*4*Math.PI)*scale)} cx.lineTo(x1,H/2); cx.fill();
+  }
+  cx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= QUIZ ================= */
+const Q=[
+  {q:"TRIAC, 230 V, R = 100 Ω, α = 90°. Puissance dans la charge ?",o:["132 W","264 W","374 W","529 W"],a:1,
+   why:"À 90°, le facteur 1 − α/π + sin2α/2π vaut 0,5 → P = 529 × 0,5."},
+  {q:"Un SCR amorcé reste conducteur tant que…",o:["I_G > I_GT","I_A > I_H","V_AK > V_DRM","la gâchette est à 0 V"],a:1,
+   why:"Verrouillage : il ne s'éteint que si le courant d'anode passe sous I_H."},
+  {q:"Tension de basculement typique d'un DIAC DB3 ?",o:["0,7 V","5 V","32 V","230 V"],a:2,
+   why:"DB3 : V_BO ≈ 32 V (28–36 V)."},
+  {q:"Rôle principal d'un snubber RC sur un TRIAC ?",o:["Limiter dV/dt","Augmenter I_H","Filtrer le 50 Hz","Remplacer le DIAC"],a:0,
+   why:"Il limite le dV/dt qui provoquerait un réamorçage intempestif."},
+];
+let qi=0;
+function renderQ(){
+  const q=Q[qi]; $("qText").textContent=q.q; const box=$("qOpts"); box.innerHTML="";
+  q.o.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>answer(i,b);box.appendChild(b)});
+}
+function answer(i,btn){
+  const q=Q[qi];
+  if(i===q.a){
+    btn.classList.add("ok"); S.streak++; gainXP(50+10*S.streak);
+    const r=btn.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2,40,"#9dff5c"); beep(880,.07); setTimeout(()=>beep(1320,.1),80);
+    toast(`✔ +${50+10*(S.streak)} XP — ${q.why}`);
+    if(S.streak>=3)award("streak","Série de 3 bonnes réponses");
+    setTimeout(()=>{qi=(qi+1)%Q.length;renderQ()},1400);
+  } else { btn.classList.add("ko"); S.streak=0; beep(160,.18,"sawtooth"); toast("✘ "+q.why); }
+  $("streak").textContent=`🔥 série ×${S.streak}`;
+}
+
+/* ================= XP / BADGES ================= */
+const BADGES=[["first","🔌","Premier branchement"],["fire","⚡","Première impulsion"],["scr","🔁","Mode SCR"],["bp","📐","Blueprint"],["streak","🔥","Série ×3"],["lvl","🏅","Niveau supérieur"]];
+function renderBadges(){$("badges").innerHTML=BADGES.map(([k,e,t])=>`<div class="badge ${S.badges.has(k)?'got':''}" data-tip="${t}">${e}</div>`).join("");$("badgeCount").textContent=`${S.badges.size}/${BADGES.length}`}
+function award(k,msg){if(S.badges.has(k))return;S.badges.add(k);renderBadges();gainXP(100);toast("🏆 Badge : "+msg+" (+100 XP)");burst(innerWidth-170,innerHeight-80,50,"#ffb547")}
+function gainXP(n){S.xp+=n;while(S.xp>=1000){S.xp-=1000;S.lvl++;$("lvl").textContent="NIV "+S.lvl;setTimeout(()=>award("lvl","Niveau "+S.lvl),600)}$("xpFill").style.width=(S.xp/10)+"%";$("xpTxt").textContent=`${S.xp} / 1000 XP`}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2600)}
+
+/* ================= ÉTINCELLES ================= */
+const sp=$("sparks"), sx=sp.getContext("2d"); let P=[];
+function sres(){sp.width=innerWidth;sp.height=innerHeight}addEventListener("resize",sres);sres();
+function burst(x,y,n,c){for(let i=0;i<n;i++){const a=Math.random()*7,v=2+Math.random()*6;P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,l:1,c})}}
+(function loop(){sx.clearRect(0,0,sp.width,sp.height);P=P.filter(p=>p.l>0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.025;sx.globalAlpha=p.l;sx.strokeStyle=p.c;sx.lineWidth=2;sx.beginPath();sx.moveTo(p.x,p.y);sx.lineTo(p.x-p.vx*2,p.y-p.vy*2);sx.stroke()}sx.globalAlpha=1;requestAnimationFrame(loop)})();
+
+/* ================= SON (bips) ================= */
+let ac;function beep(f,d,type="sine"){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.stop(ac.currentTime+d+.02)}catch(e){}}
+let lastTick=0;function tick(){const n=performance.now();if(n-lastTick>40){beep(2200,.012,"square");lastTick=n}}
+
+/* ================= HORLOGE ================= */
+setInterval(()=>{$("clock").textContent=new Date().toLocaleTimeString("fr-FR")},1000);
+
+renderRack();renderPcb();update();renderQ();renderBadges();
+</script>
+</body>
+</html>
