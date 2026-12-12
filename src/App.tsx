@@ -48,6 +48,11 @@ import { RESISTOR_CATALOG } from './data/resistorCatalog';
 import { ResistorWorkspace } from './components/ResistorWorkspace';
 import { ResistorCatalogLabView } from './components/ResistorCatalogLabView';
 import { ResistorToolsView } from './components/ResistorToolsView';
+import { THYRISTOR_CHAPTERS } from './data/thyristorChapters';
+import { THYRISTOR_CATALOG } from './data/thyristorCatalog';
+import { ThyristorWorkspace } from './components/ThyristorWorkspace';
+import { ThyristorCatalogLabView } from './components/ThyristorCatalogLabView';
+import { ThyristorToolsView } from './components/ThyristorToolsView';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
@@ -60,6 +65,7 @@ export default function App() {
   const [capacitorView, setCapacitorView] = useState<AppView>('chapters');
   const [diodeView, setDiodeView] = useState<AppView>('chapters');
   const [resistorView, setResistorView] = useState<AppView>('chapters');
+  const [thyristorView, setThyristorView] = useState<AppView>('chapters');
   const [lang, setLang] = useState<Lang>('fr');
   const [dark, setDark] = useState<boolean>(false);
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -109,6 +115,10 @@ export default function App() {
   const [activeResistorChapterId, setActiveResistorChapterId] = useState<number>(1);
   const [activeResistorExampleId, setActiveResistorExampleId] = useState<string | undefined>(undefined);
   const [activeResistorCatalogId, setActiveResistorCatalogId] = useState<string>(RESISTOR_CATALOG[0].id);
+  // Thyristor selection states
+  const [activeThyristorChapterId, setActiveThyristorChapterId] = useState<number>(1);
+  const [activeThyristorExampleId, setActiveThyristorExampleId] = useState<string | undefined>(undefined);
+  const [activeThyristorCatalogId, setActiveThyristorCatalogId] = useState<string>(THYRISTOR_CATALOG[0].id);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -118,7 +128,7 @@ export default function App() {
   }, [lang, dark]);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : track === 'thyristor' ? thyristorView : bjtView;
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -136,12 +146,14 @@ export default function App() {
       setDiodeView(nextView);
     } else if (track === 'resistor') {
       setResistorView(nextView);
+    } else if (track === 'thyristor') {
+      setThyristorView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor') => {
+  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor' | 'thyristor') => {
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -226,6 +238,18 @@ export default function App() {
     setActiveResistorExampleId(exampleId);
   };
 
+  const handleSelectThyristorChapter = (chapterId: number, exampleId?: string) => {
+    setActiveThyristorChapterId(chapterId);
+    setActiveThyristorExampleId(exampleId);
+  };
+
+  const handleLaunchThyristorCatalogSim = (circuitId: string) => {
+    setTeacherMode(false);
+    setActiveThyristorCatalogId(circuitId);
+    setThyristorView('catalog-sim');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleLaunchResistorCatalogSim = (circuitId: string) => {
     setTeacherMode(false);
     setActiveResistorCatalogId(circuitId);
@@ -286,6 +310,8 @@ export default function App() {
       ? DIODE_CATALOG.length
       : track === 'resistor'
       ? RESISTOR_CATALOG.length
+      : track === 'thyristor'
+      ? THYRISTOR_CATALOG.length
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -315,6 +341,8 @@ export default function App() {
                   ? 'text-fuchsia-600 dark:text-fuchsia-400'
                   : track === 'diode'
                   ? 'text-indigo-600 dark:text-indigo-400'
+                  : track === 'thyristor'
+                  ? 'text-cyan-600 dark:text-cyan-400'
                   : track === 'resistor'
                   ? 'text-rose-600 dark:text-rose-400'
                   : 'text-amber-600 dark:text-amber-400'
@@ -404,6 +432,13 @@ export default function App() {
                 >
                   {tr(lang, 'Cours MOSFET', 'مسار MOSFET', 'MOSFET Course')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleEnterTrack('thyristor')}
+                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {tr(lang, 'Thyristors', 'الثايرستورات', 'Thyristors')}
+                </button>
               </>
             ) : (
               <>
@@ -426,6 +461,8 @@ export default function App() {
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : track === 'diode'
                         ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
+                        : track === 'thyristor'
+                        ? 'border-cyan-600 text-stone-950 dark:border-cyan-400 dark:text-stone-50'
                         : track === 'resistor'
                         ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
@@ -456,6 +493,8 @@ export default function App() {
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : track === 'diode'
                         ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
+                        : track === 'thyristor'
+                        ? 'border-cyan-600 text-stone-950 dark:border-cyan-400 dark:text-stone-50'
                         : track === 'resistor'
                         ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
@@ -491,6 +530,8 @@ export default function App() {
                         ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
                         : track === 'diode'
                         ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
+                        : track === 'thyristor'
+                        ? 'border-cyan-600 text-stone-950 dark:border-cyan-400 dark:text-stone-50'
                         : track === 'resistor'
                         ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
                         : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
@@ -538,6 +579,8 @@ export default function App() {
                 ? tr(lang, 'Filière Diodes · Jonction PN, courbe I-V, LED, redressement, filtrage, écrêtage & roue libre', 'مسار الدايودات · الوصلة PN، منحنى I-V، LED، التقويم، الترشيح، القصّ والعجلة الحرّة', 'Diode Track · PN Junction, I-V Curve, LEDs, Rectification, Filtering, Clipping & Freewheeling')
                 : track === 'resistor'
                 ? tr(lang, 'Filière Résistances · Loi d\'Ohm, série/parallèle, puissance, code couleur, technologies, potentiomètres & capteurs', 'مسار المقاومات · قانون أوم، التوالي والتوازي، القدرة، رمز الألوان، التقنيات، المقاومات المتغيرة والحساسات', 'Resistor Track · Ohm\'s Law, Series/Parallel, Power, Color Code, Technologies, Potentiometers & Sensors')
+                : track === 'thyristor'
+                ? tr(lang, 'Filière Thyristors · SCR, caractéristique, DIAC/SIDAC, TRIAC & quadrants, variateur, angle de phase, snubber, optotriac & dissipation', 'مسار الثايرستورات · SCR، المميّزة، DIAC/SIDAC، TRIAC والأرباع، المُخفِّت، زاوية الطور، snubber، المقرنة الضوئية والتبديد', 'Thyristor Track · SCR, Characteristic, DIAC/SIDAC, TRIAC & Quadrants, Dimmer, Phase Angle, Snubber, Optotriac & Heatsinking')
                 : track === 'capacitor'
                 ? tr(lang, 'Filière Condensateurs · Capacité, énergie, réactance, circuits RC, ESR & applications', 'مسار المكثّفات · السعة، الطاقة، الممانعة، دارات RC، ESR والتطبيقات', 'Capacitor Track · Capacitance, Energy, Reactance, RC Circuits, ESR & Applications')
                 : track === 'motor'
@@ -546,7 +589,7 @@ export default function App() {
                 ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Diviseurs, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
                 : track === 'bjt'
                 ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · Résistances, Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT & MOSFET', 'الإلكترونيات التفاعلية · المقاومات وكيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET', 'Interactive Electronics · Resistors, Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT & MOSFET')}
+                : tr(lang, 'Électronique Interactive · Résistances, Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT, MOSFET & Thyristors', 'الإلكترونيات التفاعلية · المقاومات وكيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET والثايرستورات', 'Interactive Electronics · Resistors, Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT, MOSFET & Thyristors')}
             </span>
 
             {track !== 'home' && (
@@ -562,6 +605,7 @@ export default function App() {
                     { id: 'motor', label: tr(lang, 'Moteurs', 'المحركات', 'Motors') },
                     { id: 'bjt', label: 'BJT' },
                     { id: 'mosfet', label: 'MOSFET' },
+                    { id: 'thyristor', label: tr(lang, 'Thyristors', 'الثايرستورات', 'Thyristors') },
                   ] as const
                 ).map((t) => (
                   <button
@@ -584,6 +628,8 @@ export default function App() {
                           ? 'bg-fuchsia-700 text-white'
                           : t.id === 'diode'
                           ? 'bg-indigo-700 text-white'
+                          : t.id === 'thyristor'
+                          ? 'bg-cyan-700 text-white'
                           : t.id === 'resistor'
                           ? 'bg-rose-700 text-white'
                           : 'bg-amber-600 text-white'
@@ -671,6 +717,8 @@ export default function App() {
             diodeCatalogCount={DIODE_CATALOG.length}
             resistorChapterCount={RESISTOR_CHAPTERS.length}
             resistorCatalogCount={RESISTOR_CATALOG.length}
+            thyristorChapterCount={THYRISTOR_CHAPTERS.length}
+            thyristorCatalogCount={THYRISTOR_CATALOG.length}
             onSelectTrack={handleEnterTrack}
           />
         )}
@@ -1009,6 +1057,41 @@ export default function App() {
             {resistorView === 'tools' && <ResistorToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'thyristor' && (
+          <>
+            {thyristorView === 'chapters' && (
+              <ThyristorWorkspace
+                chapters={THYRISTOR_CHAPTERS}
+                activeChapterId={activeThyristorChapterId}
+                activeExampleId={activeThyristorExampleId}
+                onSelectChapter={handleSelectThyristorChapter}
+                lang={lang}
+                teacherMode={teacherMode}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {thyristorView === 'catalog' && (
+              <CatalogView circuits={THYRISTOR_CATALOG} lang={lang} onLaunchCatalogSim={handleLaunchThyristorCatalogSim} track="thyristor" />
+            )}
+
+            {thyristorView === 'catalog-sim' && (
+              <ThyristorCatalogLabView
+                circuits={THYRISTOR_CATALOG}
+                activeCircuitId={activeThyristorCatalogId}
+                onSelectCircuit={setActiveThyristorCatalogId}
+                onBackToCatalog={() => setThyristorView('catalog')}
+                lang={lang}
+                muted={muted}
+                onToggleMute={() => setMuted((m) => !m)}
+              />
+            )}
+
+            {thyristorView === 'tools' && <ThyristorToolsView lang={lang} />}
+          </>
+        )}
       </main>
 
       {/* Minimal Academic Footer */}
@@ -1049,6 +1132,13 @@ export default function App() {
                   'Cours interactif Résistances : loi d\'Ohm, série, parallèle, puissance & échauffement, code couleur & séries E, technologies & coefficient de température, potentiomètres, CTN/Pt1000/LDR',
                   'دورة المقاومات التفاعلية: قانون أوم، التوالي، التوازي، القدرة والتسخين، رمز الألوان وسلاسل E، التقنيات ومعامل الحرارة، المقاومات المتغيرة، NTC/Pt1000/LDR',
                   'Interactive Resistor Course: Ohm\'s law, series, parallel, power & heating, color code & E-series, technologies & temperature coefficient, potentiometers, NTC/Pt1000/LDR'
+                )
+              : track === 'thyristor'
+              ? tr(
+                  lang,
+                  'Cours interactif Thyristors : SCR, accrochage et maintien, DIAC & SIDAC, TRIAC et quadrants, variateur RC-DIAC, gradateur à angle de phase, charges inductives & snubber, optotriac & train d’ondes, dissipation thermique',
+                  'دورة الثايرستورات التفاعلية: SCR، التعلّق والإمساك، DIAC و SIDAC، TRIAC والأرباع، مُخفِّت RC-DIAC، التحكّم بزاوية الطور، الأحمال الحثّية و snubber، المقرنة الضوئية وقطار الموجات، التبديد الحراري',
+                  'Interactive Thyristor Course: SCR, latching & holding, DIAC & SIDAC, TRIAC & quadrants, RC-DIAC dimmer, phase-angle control, inductive loads & snubbers, optotriacs & burst firing, thermal design'
                 )
               : track === 'capacitor'
               ? tr(
@@ -1121,6 +1211,13 @@ export default function App() {
                   `${RESISTOR_CHAPTERS.length} فصول · ${RESISTOR_CATALOG.length} دارة بالمقاومات · رمز الألوان وحاسبات`,
                   `${RESISTOR_CHAPTERS.length} chapters · ${RESISTOR_CATALOG.length} resistor circuits · Color Code & Calculators`
                 )
+              : track === 'thyristor'
+              ? tr(
+                  lang,
+                  `${THYRISTOR_CHAPTERS.length} chapitres · ${THYRISTOR_CATALOG.length} montages à thyristors · Calculateurs`,
+                  `${THYRISTOR_CHAPTERS.length} فصول · ${THYRISTOR_CATALOG.length} دارة بالثايرستورات · حاسبات`,
+                  `${THYRISTOR_CHAPTERS.length} chapters · ${THYRISTOR_CATALOG.length} thyristor circuits · Calculators`
+                )
               : track === 'capacitor'
               ? tr(
                   lang,
@@ -1144,9 +1241,9 @@ export default function App() {
                 )
               : tr(
                   lang,
-                  `Chapitres : ${RESISTOR_CHAPTERS.length} Résistances · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Condensateurs · ${INDUCTOR_CHAPTERS.length} Bobines · ${DIODE_CHAPTERS.length} Diodes · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
-                  `الفصول: ${RESISTOR_CHAPTERS.length} المقاومات · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${CAP_CHAPTERS.length} المكثّفات · ${INDUCTOR_CHAPTERS.length} الوشائع · ${DIODE_CHAPTERS.length} الدايودات · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`,
-                  `Chapters: ${RESISTOR_CHAPTERS.length} Resistor · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Capacitor · ${INDUCTOR_CHAPTERS.length} Inductor · ${DIODE_CHAPTERS.length} Diode · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET`
+                  `Chapitres : ${RESISTOR_CHAPTERS.length} Résistances · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Condensateurs · ${INDUCTOR_CHAPTERS.length} Bobines · ${DIODE_CHAPTERS.length} Diodes · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Moteurs · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${THYRISTOR_CHAPTERS.length} Thyristors`,
+                  `الفصول: ${RESISTOR_CHAPTERS.length} المقاومات · ${KIRCHHOFF_CHAPTERS.length} كيرشوف · ${CAP_CHAPTERS.length} المكثّفات · ${INDUCTOR_CHAPTERS.length} الوشائع · ${DIODE_CHAPTERS.length} الدايودات · ${ZENER_CHAPTERS.length} زينر · ${MOTOR_CHAPTERS.length} المحركات · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${THYRISTOR_CHAPTERS.length} الثايرستورات`,
+                  `Chapters: ${RESISTOR_CHAPTERS.length} Resistor · ${KIRCHHOFF_CHAPTERS.length} Kirchhoff · ${CAP_CHAPTERS.length} Capacitor · ${INDUCTOR_CHAPTERS.length} Inductor · ${DIODE_CHAPTERS.length} Diode · ${ZENER_CHAPTERS.length} Zener · ${MOTOR_CHAPTERS.length} Motor · ${CHAPTERS.length} BJT · ${MOSFET_CHAPTERS.length} MOSFET · ${THYRISTOR_CHAPTERS.length} Thyristor`
                 )}
           </span>
         </div>

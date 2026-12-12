@@ -1,6 +1,6 @@
 import { BiText } from '../../types';
 
-export type HomeTrackId = 'resistor' | 'kirchhoff' | 'capacitor' | 'inductor' | 'diode' | 'zener' | 'motor' | 'bjt' | 'mosfet';
+export type HomeTrackId = 'resistor' | 'kirchhoff' | 'capacitor' | 'inductor' | 'diode' | 'zener' | 'motor' | 'bjt' | 'mosfet' | 'thyristor';
 
 const bi = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
@@ -214,6 +214,27 @@ export const HOME_TRACKS: HomeTrack[] = [
     principle: bi('Champ électrique sans courant de grille (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)'),
     tools: bi('Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate latch · Thermal calc'),
   },
+  {
+    id: 'thyristor',
+    num: '10',
+    level: 4,
+    title: bi('Thyristors, DIAC & TRIAC', 'الثايرستورات و DIAC و TRIAC', 'Thyristors, DIAC & TRIAC'),
+    short: bi('Thyristors', 'الثايرستورات', 'Thyristors'),
+    kicker: bi('Commande du secteur', 'التحكّم في الشبكة', 'Mains control'),
+    formulas: 'I_A > I_H · α = φ + arcsin(V_BO/V̂_C)',
+    goal: bi(
+      'Commander une charge sur le 230 V : variateur de lampe, gradateur, thermostat à optotriac.',
+      'التحكّم في حمل على 230 V: مُخفِّت مصباح، متحكّم بالطور، منظّم حرارة بمقرنة ضوئية.',
+      'Control a load on 230 V mains: lamp dimmer, phase control, optotriac thermostat.'
+    ),
+    prereq: ['03', '05', '08'],
+    text: 'text-cyan-700 dark:text-cyan-400',
+    bar: 'bg-cyan-500',
+    hover: 'hover:border-cyan-400 dark:hover:border-cyan-500/70',
+    focus: bi('SCR · TRIAC · DIAC · SIDAC · optotriac', 'SCR · TRIAC · DIAC · SIDAC · مقرنة ضوئية', 'SCR · TRIAC · DIAC · SIDAC · optotriac'),
+    principle: bi('Une impulsion amorce, le courant entretient (I_A > I_H)', 'نبضة تقدح والتيار يُبقي (I_A > I_H)', 'A pulse fires, the current sustains (I_A > I_H)'),
+    tools: bi('Variateur α · Dissipateur · R de LED', 'المُخفِّت α · المبدّد · R الـ LED', 'Dimmer α · Heatsink · LED resistor'),
+  },
 ];
 
 export const LEVELS: { level: 1 | 2 | 3 | 4; title: BiText; aim: BiText }[] = [
@@ -248,9 +269,9 @@ export const LEVELS: { level: 1 | 2 | 3 | 4; title: BiText; aim: BiText }[] = [
     level: 4,
     title: bi('Commande & puissance', 'التحكم والقدرة', 'Control & power'),
     aim: bi(
-      'Convertir l’énergie électrique en mouvement et la commander avec des transistors.',
-      'تحويل الطاقة الكهربائية إلى حركة والتحكم فيها بالترانزستورات.',
-      'Turn electrical energy into motion and control it with transistors.'
+      'Convertir l’énergie électrique en mouvement et la commander avec des transistors et des thyristors.',
+      'تحويل الطاقة الكهربائية إلى حركة والتحكم فيها بالترانزستورات والثايرستورات.',
+      'Turn electrical energy into motion and control it with transistors and thyristors.'
     ),
   },
 ];
@@ -268,4 +289,5 @@ export const KEY_FORMULAS: { f: string; name: BiText; units: string; track: stri
   { f: 'P = T · Ω', name: bi('Puissance mécanique', 'القدرة الميكانيكية', 'Mechanical power'), units: 'W · N·m · rad/s', track: '07' },
   { f: 'I_C = β · I_B', name: bi('Gain du BJT', 'ربح BJT', 'BJT gain'), units: 'A', track: '08' },
   { f: 'P = R_DS(on) · I_D²', name: bi('Pertes du MOSFET', 'ضياعات MOSFET', 'MOSFET losses'), units: 'W', track: '09' },
+  { f: 'P/P_max = 1 − α/π + sin 2α / 2π', name: bi('Gradateur à TRIAC', 'المُخفِّت بـ TRIAC', 'TRIAC phase control'), units: 'W · rad', track: '10' },
 ];

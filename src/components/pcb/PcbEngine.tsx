@@ -447,6 +447,62 @@ export class Pcb {
     return pins;
   }
 
+  /** Boîtier DIP-6 traversant (optocoupleur, optotriac) : broches 1–3 en bas (1 à gauche), 4–6 en haut (6 à gauche). */
+  dip6(ref: string, x: number, y: number, label: string, glow?: { color: string; amount: number }) {
+    const pins: Record<number, Pt> = {};
+    const xs = [-2.54, 0, 2.54];
+    xs.forEach((px, i) => {
+      pins[i + 1] = [x + px, y + 3.81];
+      pins[6 - i] = [x + px, y - 3.81];
+      this.padTht(x + px, y + 3.81, 0.85);
+      this.padTht(x + px, y - 3.81, 0.85);
+    });
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 8.6,
+          l: 6.4,
+          h: 3.3,
+          z: 0.5,
+          side: '#18181b',
+          top: '#27272a',
+          glow,
+          detail: (
+            <g>
+              <circle cx={-3.4} cy={2.2} r={0.45} fill="#52525b" />
+              <text x={0} y={0.6} fontSize={1.5} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace">
+                {label}
+              </text>
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x - 5.2, y + 0.8, ref, 2.2, 'end');
+    return pins;
+  }
+
+  /** Dissipateur à ailettes en aluminium, posé derrière un TO-220 centré en (x, y). */
+  heatsink(x: number, y: number, w = 16, fins = 6, heat = 0) {
+    const g = heat > 0.03 ? { color: '#f97316', amount: 0.1 + 0.4 * Math.min(1, heat) } : undefined;
+    const pitch = w / fins;
+    this.addPart(
+      x,
+      y - 4,
+      <>
+        <Box3D gid={this.gid} b={{ x, y: y - 3.2, w, l: 2, h: 18, side: '#64748b', top: '#94a3b8', glow: g }} />
+        {Array.from({ length: fins }, (_, i) => (
+          <Box3D key={i} gid={this.gid} b={{ x: x - w / 2 + pitch * (i + 0.5), y: y - 7.2, w: 0.9, l: 6, h: 18, side: '#94a3b8', top: '#cbd5e1', glow: g }} />
+        ))}
+      </>
+    );
+  }
+
   /** Microcontrôleur QFN (décor du découplage). */
   qfn(ref: string, x: number, y: number, label: string) {
     for (let i = -2; i <= 2; i++) {
