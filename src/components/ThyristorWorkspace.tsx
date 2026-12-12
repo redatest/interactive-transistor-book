@@ -41,12 +41,25 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
   const quizRevealed = selectedChoice !== null;
 
   const steps = useMemo(() => buildLessonSteps(chapter), [chapter]);
-  // Layout trial (?layout=collapse|shrink|top), temporary, to compare the three options.
-  const layout = useMemo(() => {
-    const v = new URLSearchParams(window.location.search).get('layout');
-    return v === 'shrink' || v === 'top' ? v : 'collapse';
+  // Contents column: open by default, choice remembered between visits.
+  const [tocOpen, setTocOpenState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('itb:toc-open') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setTocOpen = useCallback((u: (o: boolean) => boolean) => {
+    setTocOpenState((o) => {
+      const v = u(o);
+      try {
+        localStorage.setItem('itb:toc-open', v ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return v;
+    });
   }, []);
-  const [tocOpen, setTocOpen] = useState(false);
   const [cursor, setCursor] = useState<{ chapterId: number; step: number }>({ chapterId: chapter.id, step: 0 });
   const step = cursor.chapterId === chapter.id ? Math.min(cursor.step, steps.length - 1) : 0;
   const current = steps[step];
@@ -279,16 +292,13 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
             : current.label[lang];
 
   /* ------------------------------------------------------------ layout pieces */
-  const renderSidebar = (afterSelect?: () => void) => (
+  const sidebarEl = (
     <LessonSidebar
       chapters={chapters}
       activeChapterId={chapter.id}
       activeStep={step}
       visited={visited}
-      onSelect={(c, k) => {
-        goTo(c, k);
-        afterSelect?.();
-      }}
+      onSelect={goTo}
       onResetProgress={resetProgress}
       lang={lang}
     />
@@ -411,7 +421,7 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
     </article>
   );
 
-  // Text on one side, bench on the other, each on half of the width as before.
+  // Text on one side, bench on the other, each on half of the width when the contents are closed.
   const textCol = (
     <div className="flex flex-col gap-4 min-w-0">
       {teacherEl}
@@ -451,7 +461,6 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
     </button>
   );
 
-  const sidebarInGrid = layout === 'shrink' || (layout === 'collapse' && tocOpen);
 
   return (
     <div className="flex flex-col gap-4">
@@ -476,24 +485,15 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
         })}
       </nav>
 
-      {layout === 'shrink' ? (
-        headerEl
-      ) : (
-        <div className="relative flex items-stretch gap-3">
-          {tocButton}
-          <div className="flex-1 min-w-0">{headerEl}</div>
-          {layout === 'top' && tocOpen && (
-            <div className="hidden lg:flex absolute z-30 top-full mt-2 start-0 w-[320px] max-h-[70vh] flex-col shadow-2xl rounded-xl">
-              {renderSidebar(() => setTocOpen(false))}
-            </div>
-          )}
-        </div>
-      )}
+      <div className="flex items-stretch gap-3">
+        {tocButton}
+        <div className="flex-1 min-w-0">{headerEl}</div>
+      </div>
 
       <LessonStepper steps={steps} active={step} visited={seen} onSelect={(i) => goTo(chapter.id, i)} lang={lang} />
 
-      <div className={`grid grid-cols-1 gap-5 items-start ${sidebarInGrid ? 'lg:grid-cols-[240px_minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'}`}>
-        {sidebarInGrid && <aside className="hidden lg:flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">{renderSidebar()}</aside>}
+      <div className={`grid grid-cols-1 gap-5 items-start ${tocOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'}`}>
+        {tocOpen && <aside className="hidden lg:flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">{sidebarEl}</aside>}
         {textCol}
         {benchCol}
       </div>
