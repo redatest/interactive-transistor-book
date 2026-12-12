@@ -1,20 +1,10 @@
-import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
   Cpu,
   Activity,
   Droplets,
-  Volume2,
-  VolumeX,
   RotateCcw,
   Star,
-  CheckCircle2,
-  AlertCircle,
-  BookOpen,
-  Columns2,
-  Maximize2,
 } from 'lucide-react';
 import { ChapterDef, Lang, tr } from '../types';
 import { computeSimulation, fingerResistance, SimParams } from '../utils/physics';
@@ -22,10 +12,10 @@ import { InteractiveBoard3D } from './InteractiveBoard3D';
 import { BjtPcbView } from './BjtPcbView';
 import { LiveSchematicScope } from './LiveSchematicScope';
 import { WaterValveAnalogy } from './WaterValveAnalogy';
-import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
+import { playRelayClick, playTickSound } from '../utils/sound';
 import { VoltageCalculationCard } from './VoltageCalculationCard';
 import { computeBjtVoltageSteps } from '../utils/voltageCalculations';
-import { ExampleOperationBox } from './ExampleOperationBox';
+import { LessonLayout } from './lesson/LessonLayout';
 import { AmplifierAnalogy, AmplifierBoard, AmplifierScope } from './AmplifierViews';
 import { AMP_DEFAULTS } from '../utils/amplifier';
 
@@ -58,12 +48,9 @@ export const ChapterWorkspace: React.FC<Props> = ({
   );
 
   const [stageView, setStageView] = useState<StageView>('board3d');
-  const [wideReading, setWideReading] = useState<boolean>(false);
   const [selectedExampleId, setSelectedExampleId] = useState<string>(
     activeExampleId || chapter.examples[0].id
   );
-  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
-  const [flapOpen, setFlapOpen] = useState(false);
   const [challengeStars, setChallengeStars] = useState<number | null>(null);
 
   const [params, setParams] = useState<SimParams>({
@@ -105,8 +92,6 @@ export const ChapterWorkspace: React.FC<Props> = ({
         ? activeExampleId
         : chapter.examples[0].id;
     setSelectedExampleId(nextEx);
-    setSelectedAnswer(null);
-    setFlapOpen(false);
     setChallengeStars(null);
     setParams((prev) => ({
       ...prev,
@@ -177,1020 +162,813 @@ export const ChapterWorkspace: React.FC<Props> = ({
     }
   };
 
-  const handleSelectChapter = (id: number) => {
-    playPageFlip(muted);
-    onSelectChapter(id);
-  };
 
   const rbOhms = 100000 * Math.pow(100, params.rbSlider / 100);
   const rbLabel =
     rbOhms >= 1e6 ? `${(rbOhms / 1e6).toFixed(2)} MΩ` : `${(rbOhms / 1e3).toFixed(0)} kΩ`;
 
-  const currentIdx = chapters.findIndex((c) => c.id === chapter.id);
 
-  return (
-    <div className="flex flex-col gap-5">
-      {/* Compact Chapter Stepper Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-          {chapters.map((c) => {
-            const active = c.id === chapter.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => handleSelectChapter(c.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-stone-900 text-stone-50 dark:bg-amber-400 dark:text-stone-950'
-                    : 'bg-stone-200/70 text-stone-700 hover:bg-stone-300/80 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
-                }`}
-              >
-                {tr(lang, `Ch. ${c.id}`, `فصل ${c.id}`, `Ch. ${c.id}`)}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {!teacherMode && (
-            <button
-              type="button"
-              onClick={() => setWideReading((w) => !w)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                wideReading
-                  ? 'bg-amber-600 text-white border-amber-600'
-                  : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800'
-              }`}
-              title={tr(lang, 'Élargir la zone de lecture', 'توسيع مساحة القراءة', 'Widen reading pane')}
-            >
-              {wideReading ? <Columns2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span>
-                {wideReading
-                  ? tr(lang, 'Côte à côte', 'عرض مزدوج', 'Side-by-side')
-                  : tr(lang, 'Lecture large', 'قراءة موسّعة', 'Wide Reading')}
-              </span>
-            </button>
-          )}
-
+  const benchEl = (
+    <div className="flex flex-col gap-4">
+      {/* Stage Visual Mode Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800 rounded-lg">
           <button
             type="button"
-            onClick={onToggleMute}
-            className="px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 text-xs font-medium text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            onClick={() => setStageView('board3d')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              stageView === 'board3d'
+                ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
           >
-            {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            <span>{muted ? tr(lang, 'Son coupé', 'صامت', 'Muted') : tr(lang, 'Audio actif', 'صوت نشط', 'Audio on')}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={currentIdx <= 0}
-            onClick={() => handleSelectChapter(chapters[currentIdx - 1].id)}
-            className="p-1.5 rounded-lg border border-stone-300 dark:border-stone-700 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800"
-            aria-label={tr(lang, 'Chapitre précédent', 'الفصل السابق', 'Previous chapter')}
-          >
-            {lang === 'ar' ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            <Cpu className="w-3.5 h-3.5" />
+            <span>{tr(lang, 'Platine 3D', 'اللوحة 3D', '3D Board')}</span>
           </button>
           <button
             type="button"
-            disabled={currentIdx >= chapters.length - 1}
-            onClick={() => handleSelectChapter(chapters[currentIdx + 1].id)}
-            className="p-1.5 rounded-lg border border-stone-300 dark:border-stone-700 disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed hover:bg-stone-100 dark:hover:bg-stone-800"
-            aria-label={tr(lang, 'Chapitre suivant', 'الفصل التالي', 'Next chapter')}
+            onClick={() => setStageView('pcb')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              stageView === 'pcb'
+                ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
           >
-            {lang === 'ar' ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            <Cpu className="w-3.5 h-3.5" />
+            <span>{tr(lang, 'Carte PCB', 'البطاقة الإلكترونية', 'PCB Board')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStageView('schematic')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              stageView === 'schematic'
+                ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span>{tr(lang, 'Schéma & Oscillo', 'المخطط والراسم', 'Schematic & Scope')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStageView('analogy')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              stageView === 'analogy'
+                ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
+          >
+            <Droplets className="w-3.5 h-3.5" />
+            <span>{tr(lang, 'Analogie', 'تشبيه الصمّام', 'Analogy')}</span>
           </button>
         </div>
+
+        {teacherMode && (
+          <div className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+            {chapter.title[lang]}
+          </div>
+        )}
       </div>
 
-      {/* Main Two-Zone Educational Sandbox */}
-      <div className={`grid grid-cols-1 ${teacherMode || wideReading ? '' : 'lg:grid-cols-12'} gap-8 items-start`}>
-        {/* LEFT ZONE: Theory, Concrete Book Examples & Predict-Observe-Explain */}
-        {!teacherMode && (
-          <div className={`${wideReading ? 'w-full max-w-5xl mx-auto' : 'lg:col-span-6'} flex flex-col gap-6`}>
-            {/* Chapter Title + Book Page Reference */}
-            <div>
-              <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400 font-mono-num mb-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>1-100 Transistor Circuits</span>
-                <span aria-hidden="true">·</span>
-                <span>{chapter.pageRef}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-stone-50 tracking-tight text-balance">
-                {chapter.title[lang]}
-              </h2>
-              <p className="text-[15px] text-stone-600 dark:text-stone-300 mt-1.5 leading-relaxed">
-                <RichText inline text={chapter.subtitle[lang]} />
-              </p>
-            </div>
+      {/* Visual Stage Content */}
+      {stageView === 'pcb' && <BjtPcbView params={params} sim={sim} lang={lang} />}
+      {stageView === 'board3d' && chapter.id === 10 && <AmplifierBoard params={params} lang={lang} />}
+      {stageView === 'board3d' && chapter.id !== 10 && (
+        <InteractiveBoard3D
+          params={params}
+          sim={sim}
+          lang={lang}
+          onQuickAction={handleQuickAction}
+        />
+      )}
+      {stageView === 'schematic' && chapter.id === 10 && <AmplifierScope params={params} lang={lang} />}
+      {stageView === 'schematic' && chapter.id !== 10 && (
+        <LiveSchematicScope params={params} sim={sim} lang={lang} />
+      )}
+      {stageView === 'analogy' && chapter.id === 10 && (
+        <AmplifierAnalogy
+          params={params}
+          lang={lang}
+          analogyTitle={chapter.analogyTitle[lang]}
+          analogyText={chapter.analogyText[lang]}
+        />
+      )}
+      {stageView === 'analogy' && chapter.id !== 10 && (
+        <WaterValveAnalogy
+          params={params}
+          sim={sim}
+          lang={lang}
+          analogyTitle={chapter.analogyTitle[lang]}
+          analogyText={chapter.analogyText[lang]}
+        />
+      )}
 
-            {/* Key Law Box */}
-            <div className="rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/20 p-4">
-              <div className="text-center font-mono-num text-lg font-semibold text-stone-900 dark:text-amber-200 tracking-tight" dir="ltr">
-                <RichText inline text={chapter.formula} />
-              </div>
-              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 border-t border-amber-500/20">
-                {chapter.formulaVars.map((v) => (
-                  <div key={v.symbol} className="text-xs flex items-baseline justify-between gap-2">
-                    <span className="font-mono-num font-semibold text-amber-800 dark:text-amber-300"><RichText inline text={v.symbol} /></span>
-                    <span className="text-stone-600 dark:text-stone-300 truncate"><RichText inline text={v.meaning[lang]} /></span>
-                  </div>
+      {/* Parameter Controls Deck (Always clearly labeled with values & units) */}
+      <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4 flex flex-col gap-4">
+        {/* CH 1 Controls */}
+        {chapter.id === 1 && (
+          <label className="flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between font-medium">
+              <span>
+                {params.exampleId === 'plant'
+                  ? tr(lang, 'Humidité du sol', 'رطوبة التربة', 'Soil moisture')
+                  : tr(lang, 'Pression du doigt sur les fils', 'قوة الضغط بالإصبع', 'Finger pressure on leads')}
+              </span>
+              <span className="font-mono-num text-amber-700 dark:text-amber-400">
+                {params.pressure}% · R ≈ {(fingerResistance(params.pressure) / 1000).toFixed(0)} kΩ
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={params.pressure}
+              onChange={(e) => setParams((p) => ({ ...p, pressure: Number(e.target.value) }))}
+              className="w-full accent-amber-600 cursor-pointer"
+            />
+          </label>
+        )}
+
+        {/* CH 2 Controls */}
+        {chapter.id === 2 && (
+          <div className="flex flex-col gap-3">
+            {params.exampleId === 'logic-probe' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-stone-500">
+                  {tr(lang, 'Signal sur la pointe :', 'الإشارة على المجسّ:', 'Signal on probe tip:')}
+                </span>
+                {(['FLOAT', 'LOW', 'HIGH'] as const).map((lv) => (
+                  <button
+                    key={lv}
+                    type="button"
+                    onClick={() => setParams((p) => ({ ...p, logicInput: lv }))}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                      params.logicInput === lv
+                        ? 'bg-stone-900 text-white border-stone-900 dark:bg-amber-400 dark:text-stone-950'
+                        : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300'
+                    }`}
+                  >
+                    {lv === 'FLOAT'
+                      ? tr(lang, 'À vide (Flottant)', 'فراغ (بدون تلامس)', 'Open (Floating)')
+                      : lv === 'LOW'
+                      ? 'LOW (0 V)'
+                      : 'HIGH (5 V)'}
+                  </button>
                 ))}
               </div>
-            </div>
-
-            {/* Concise Theory Points */}
-            <div className="space-y-3 text-[15px] text-stone-700 dark:text-stone-300 leading-7">
-              {chapter.theory.map((t, i) => (
-                <RichText key={i} text={t[lang]} />
-              ))}
-            </div>
-
-            {/* Concrete Examples Selector from the Book */}
-            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/60 p-4 flex flex-col gap-3">
-              <div className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-                {tr(lang, 'Exemples concrets tirés du livre', 'أمثلة تطبيقية حقيقية من الكتاب', 'Real examples from the book')}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {chapter.examples.map((ex) => {
-                  const active = ex.id === selectedExampleId;
-                  return (
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(['NPN', 'PNP'] as const).map((t) => (
                     <button
-                      key={ex.id}
+                      key={t}
                       type="button"
-                      onClick={() => setSelectedExampleId(ex.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                        active
-                          ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-stone-950'
-                          : 'bg-stone-100 text-stone-700 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
+                      onClick={() => setParams((p) => ({ ...p, transistorType: t }))}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                        params.transistorType === t
+                          ? 'bg-stone-900 text-white border-stone-900 dark:bg-amber-400 dark:text-stone-950'
+                          : 'border-stone-300 dark:border-stone-700'
                       }`}
                     >
-                      {ex.title[lang]}
+                      {t === 'NPN' ? 'NPN (BC547)' : 'PNP (BC557)'}
                     </button>
-                  );
-                })}
-              </div>
-              {(() => {
-                const ex = chapter.examples.find((e) => e.id === selectedExampleId) || chapter.examples[0];
-                return (
-                  <div className="pt-2 border-t border-stone-200/70 dark:border-stone-800 text-xs space-y-2">
-                    <div className="font-mono-num text-amber-700 dark:text-amber-400">
-                      {ex.pageRef} · {ex.components.join(' · ')}
-                    </div>
-                    <div className="text-sm text-stone-700 dark:text-stone-300 leading-relaxed">
-                      <RichText text={ex.summary[lang]} />
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-
-            {(() => {
-              const ex = chapter.examples.find((e) => e.id === selectedExampleId) || chapter.examples[0];
-              return <ExampleOperationBox example={ex} lang={lang} accent="amber" />;
-            })()}
-
-            {/* Step-by-step Voltage Calculation Breakdown */}
-            <VoltageCalculationCard
-              report={computeBjtVoltageSteps({ ...params, exampleId: selectedExampleId }, sim, lang)}
-              lang={lang}
-              accent="amber"
-            />
-
-            {/* Predict-Observe-Explain Interactive Card */}
-            <div className="rounded-xl border border-dashed border-stone-400 dark:border-stone-600 p-4 flex flex-col gap-3 bg-stone-100/50 dark:bg-stone-900/40">
-              <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                {tr(lang, 'Prédis puis vérifie :', 'توقّع قبل التجربة:', 'Predict then verify:')} <RichText inline text={chapter.prediction.question[lang]} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                {chapter.prediction.options.map((opt, idx) => {
-                  const isPicked = selectedAnswer === idx;
-                  const isRight = idx === chapter.prediction.correctIndex;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setSelectedAnswer(idx);
-                        setFlapOpen(true);
-                      }}
-                      className={`text-start px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
-                        isPicked
-                          ? isRight
-                            ? 'bg-emerald-50 border-emerald-500 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
-                            : 'bg-rose-50 border-rose-500 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200'
-                          : 'bg-white dark:bg-stone-900 border-stone-200 dark:border-stone-700 hover:border-stone-400 text-stone-800 dark:text-stone-200'
-                      }`}
-                    >
-                      <span><RichText inline text={opt[lang]} /></span>
-                      {isPicked &&
-                        (isRight ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        ) : (
-                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                        ))}
-                    </button>
-                  );
-                })}
-              </div>
-              {flapOpen && (
-                <div className="text-xs text-stone-700 dark:text-stone-300 bg-white dark:bg-stone-900 rounded-lg p-3 border border-stone-200 dark:border-stone-800 leading-relaxed">
-                  <RichText text={chapter.prediction.explanation[lang]} />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setParams((p) => ({ ...p, batteryReversed: !p.batteryReversed }))}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                      params.batteryReversed
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'border-stone-300 dark:border-stone-700'
+                    }`}
+                  >
+                    {tr(lang, 'Inverser la batterie', 'اقلب البطارية', 'Reverse battery')}
+                  </button>
                 </div>
-              )}
-            </div>
-
-            {/* Teacher / Book Accuracy Note */}
-            <div className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
-              <RichText text={chapter.teacherNote[lang]} />
-            </div>
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <div className="flex justify-between font-medium">
+                    <span>{tr(lang, 'Pression de test', 'قوة الضغط', 'Test pressure')}</span>
+                    <span className="font-mono-num">{params.pressure}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={params.pressure}
+                    onChange={(e) => setParams((p) => ({ ...p, pressure: Number(e.target.value) }))}
+                    className="w-full accent-amber-600 cursor-pointer"
+                  />
+                </label>
+              </>
+            )}
           </div>
         )}
 
-        {/* RIGHT ZONE: Interactive Simulation Stage + Controls */}
-        <div className={`${teacherMode || wideReading ? 'w-full max-w-5xl mx-auto' : 'lg:col-span-6'} flex flex-col gap-4`}>
-          {/* Stage Visual Mode Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800 rounded-lg">
+        {/* CH 3 Controls (Capacitor Timing) */}
+        {chapter.id === 3 && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setStageView('board3d')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  stageView === 'board3d'
-                    ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                }`}
+                onClick={() => setParams((p) => ({ ...p, capTriggered: true }))}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
               >
-                <Cpu className="w-3.5 h-3.5" />
-                <span>{tr(lang, 'Platine 3D', 'اللوحة 3D', '3D Board')}</span>
+                {params.exampleId === 'courtesy-light'
+                  ? tr(lang, 'Fermer la portière', 'إغلاق باب السيارة', 'Close car door')
+                  : tr(lang, 'Toucher les fils (Charger C)', 'المس السلكين (شحن المكثف)', 'Touch leads (Charge C)')}
               </button>
               <button
                 type="button"
-                onClick={() => setStageView('pcb')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  stageView === 'pcb'
-                    ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                }`}
+                onClick={() => setParams((p) => ({ ...p, capTriggered: false, capCharge: 0 }))}
+                className="px-4 py-2 rounded-lg text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <Cpu className="w-3.5 h-3.5" />
-                <span>{tr(lang, 'Carte PCB', 'البطاقة الإلكترونية', 'PCB Board')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStageView('schematic')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  stageView === 'schematic'
-                    ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                }`}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                <span>{tr(lang, 'Schéma & Oscillo', 'المخطط والراسم', 'Schematic & Scope')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStageView('analogy')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                  stageView === 'analogy'
-                    ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                }`}
-              >
-                <Droplets className="w-3.5 h-3.5" />
-                <span>{tr(lang, 'Analogie', 'تشبيه الصمّام', 'Analogy')}</span>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{tr(lang, 'Décharger le condensateur', 'تفريغ المكثف', 'Discharge capacitor')}</span>
               </button>
             </div>
-
-            {teacherMode && (
-              <div className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                {chapter.title[lang]}
+            <label className="flex flex-col gap-1.5 text-sm">
+              <div className="flex justify-between font-medium">
+                <span>{tr(lang, 'Capacité du condensateur C', 'سعة المكثف C', 'Capacitance C')}</span>
+                <span className="font-mono-num text-sky-600 dark:text-sky-400">
+                  {params.capValueUF} µF · {tr(lang, 'Charge', 'الشحن', 'Charge')} {Math.round(params.capCharge * 100)}%
+                </span>
               </div>
-            )}
+              <input
+                type="range"
+                min={10}
+                max={470}
+                step={10}
+                value={params.capValueUF}
+                onChange={(e) => setParams((p) => ({ ...p, capValueUF: Number(e.target.value) }))}
+                className="w-full accent-sky-600 cursor-pointer"
+              />
+            </label>
           </div>
+        )}
 
-          {/* Visual Stage Content */}
-          {stageView === 'pcb' && <BjtPcbView params={params} sim={sim} lang={lang} />}
-          {stageView === 'board3d' && chapter.id === 10 && <AmplifierBoard params={params} lang={lang} />}
-          {stageView === 'board3d' && chapter.id !== 10 && (
-            <InteractiveBoard3D
-              params={params}
-              sim={sim}
-              lang={lang}
-              onQuickAction={handleQuickAction}
-            />
-          )}
-          {stageView === 'schematic' && chapter.id === 10 && <AmplifierScope params={params} lang={lang} />}
-          {stageView === 'schematic' && chapter.id !== 10 && (
-            <LiveSchematicScope params={params} sim={sim} lang={lang} />
-          )}
-          {stageView === 'analogy' && chapter.id === 10 && (
-            <AmplifierAnalogy
-              params={params}
-              lang={lang}
-              analogyTitle={chapter.analogyTitle[lang]}
-              analogyText={chapter.analogyText[lang]}
-            />
-          )}
-          {stageView === 'analogy' && chapter.id !== 10 && (
-            <WaterValveAnalogy
-              params={params}
-              sim={sim}
-              lang={lang}
-              analogyTitle={chapter.analogyTitle[lang]}
-              analogyText={chapter.analogyText[lang]}
-            />
-          )}
-
-          {/* Parameter Controls Deck (Always clearly labeled with values & units) */}
-          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4 flex flex-col gap-4">
-            {/* CH 1 Controls */}
-            {chapter.id === 1 && (
+        {/* CH 4 Controls (Darlington, Second Simplest, 8M Static & Mains Hum 50Hz) */}
+        {chapter.id === 4 && (
+          <div className="flex flex-col gap-3">
+            {params.exampleId === 'mains-hum' || params.exampleId === 'eight-million' ? (
               <label className="flex flex-col gap-1.5 text-sm">
                 <div className="flex justify-between font-medium">
                   <span>
-                    {params.exampleId === 'plant'
-                      ? tr(lang, 'Humidité du sol', 'رطوبة التربة', 'Soil moisture')
-                      : tr(lang, 'Pression du doigt sur les fils', 'قوة الضغط بالإصبع', 'Finger pressure on leads')}
+                    {params.exampleId === 'eight-million'
+                      ? tr(lang, 'Distance main / objet statique (cm)', 'بُعد اليد / الجسم المشحون (cm)', 'Hand / static object distance (cm)')
+                      : tr(lang, 'Distance main / câble secteur (cm)', 'بُعد اليد / السلك عن الهوائي (cm)', 'Hand / mains wire distance (cm)')}
                   </span>
-                  <span className="font-mono-num text-amber-700 dark:text-amber-400">
-                    {params.pressure}% · R ≈ {(fingerResistance(params.pressure) / 1000).toFixed(0)} kΩ
+                  <span className="font-mono-num text-amber-700 dark:text-amber-400">{params.proximityCm} cm</span>
+                </div>
+                <input
+                  type="range"
+                  min={1}
+                  max={15}
+                  value={params.proximityCm}
+                  onChange={(e) => setParams((p) => ({ ...p, proximityCm: Number(e.target.value) }))}
+                  className="w-full accent-amber-600 cursor-pointer"
+                />
+              </label>
+            ) : (
+              <>
+                {params.exampleId === 'second-simplest' ? (
+                  <div className="text-xs font-mono-num px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 text-amber-800 dark:text-amber-300">
+                    {tr(
+                      lang,
+                      'Paire Darlington fixe : 2 transistors BC547 (Gain β = 200 × 200 = 40 000×)',
+                      'ثنائي دارلنغتون ثابت: ترانزستوران BC547 (تضخيم ×40 000)',
+                      'Fixed Darlington pair: 2 × BC547 transistors (Gain β = 200 × 200 = 40,000×)'
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {([1, 2, 3] as const).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setParams((p) => ({ ...p, stages: n }))}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                          params.stages === n
+                            ? 'bg-stone-900 text-white border-stone-900 dark:bg-amber-400 dark:text-stone-950'
+                            : 'border-stone-300 dark:border-stone-700'
+                        }`}
+                      >
+                        {n}{' '}
+                        {tr(
+                          lang,
+                          n === 1 ? 'transistor (200×)' : `transistors (${Math.pow(200, n).toLocaleString('fr-FR')}×)`,
+                          'ترانزستور',
+                          n === 1 ? 'transistor (200×)' : `transistors (${Math.pow(200, n).toLocaleString('en-US')}×)`
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <div className="flex justify-between font-medium">
+                    <span>{tr(lang, 'Effleurement d’entrée', 'قوة اللمس', 'Input touch pressure')}</span>
+                    <span className="font-mono-num">{params.pressure}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={params.pressure}
+                    onChange={(e) => setParams((p) => ({ ...p, pressure: Number(e.target.value) }))}
+                    className="w-full accent-amber-600 cursor-pointer"
+                  />
+                </label>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* CH 5 Controls (Switches, Touch 4M7, LDR Schmitt, Clap, Motor/Relay) */}
+        {chapter.id === 5 && (
+          <div className="flex flex-col gap-3">
+            {params.exampleId === 'touch-latch' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setParams((p) => ({ ...p, latchedOn: true }))}
+                  className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                    params.latchedOn ? 'bg-amber-500 text-stone-950' : 'bg-stone-200 dark:bg-stone-800'
+                  }`}
+                >
+                  {tr(lang, 'Toucher pastille ON (Verrouiller)', 'لمس لوح ON (تثبيت)', 'Touch ON pad (Latch)')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setParams((p) => ({ ...p, latchedOn: false }))}
+                  className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                    !params.latchedOn ? 'bg-rose-600 text-white' : 'bg-stone-200 dark:bg-stone-800'
+                  }`}
+                >
+                  {tr(lang, 'Toucher pastille OFF (Couper)', 'لمس لوح OFF (إطفاء)', 'Touch OFF pad (Reset)')}
+                </button>
+              </div>
+            )}
+
+            {params.exampleId === 'dark-schmitt' && (
+              <label className="flex flex-col gap-1.5 text-sm">
+                <div className="flex justify-between font-medium">
+                  <span>{tr(lang, 'Luminosité ambiante sur la LDR', 'شدة الإضاءة على LDR', 'Ambient light on LDR')}</span>
+                  <span className="font-mono-num">
+                    {params.luxLevel}% · {params.schmittState ? 'ON (≤ 30%)' : 'OFF (≥ 55%)'}
                   </span>
                 </div>
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  value={params.pressure}
-                  onChange={(e) => setParams((p) => ({ ...p, pressure: Number(e.target.value) }))}
+                  value={params.luxLevel}
+                  onChange={(e) => {
+                    const lux = Number(e.target.value);
+                    setParams((p) => {
+                      let next = p.schmittState;
+                      if (lux <= 30) next = true;
+                      else if (lux >= 55) next = false;
+                      return { ...p, luxLevel: lux, schmittState: next };
+                    });
+                  }}
                   className="w-full accent-amber-600 cursor-pointer"
                 />
               </label>
             )}
 
-            {/* CH 2 Controls */}
-            {chapter.id === 2 && (
-              <div className="flex flex-col gap-3">
-                {params.exampleId === 'logic-probe' ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-stone-500">
-                      {tr(lang, 'Signal sur la pointe :', 'الإشارة على المجسّ:', 'Signal on probe tip:')}
-                    </span>
-                    {(['FLOAT', 'LOW', 'HIGH'] as const).map((lv) => (
-                      <button
-                        key={lv}
-                        type="button"
-                        onClick={() => setParams((p) => ({ ...p, logicInput: lv }))}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                          params.logicInput === lv
-                            ? 'bg-stone-900 text-white border-stone-900 dark:bg-amber-400 dark:text-stone-950'
-                            : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300'
-                        }`}
-                      >
-                        {lv === 'FLOAT'
-                          ? tr(lang, 'À vide (Flottant)', 'فراغ (بدون تلامس)', 'Open (Floating)')
-                          : lv === 'LOW'
-                          ? 'LOW (0 V)'
-                          : 'HIGH (5 V)'}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {(['NPN', 'PNP'] as const).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => setParams((p) => ({ ...p, transistorType: t }))}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                            params.transistorType === t
-                              ? 'bg-stone-900 text-white border-stone-900 dark:bg-amber-400 dark:text-stone-950'
-                              : 'border-stone-300 dark:border-stone-700'
-                          }`}
-                        >
-                          {t === 'NPN' ? 'NPN (BC547)' : 'PNP (BC557)'}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setParams((p) => ({ ...p, batteryReversed: !p.batteryReversed }))}
-                        className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                          params.batteryReversed
-                            ? 'bg-amber-600 text-white border-amber-600'
-                            : 'border-stone-300 dark:border-stone-700'
-                        }`}
-                      >
-                        {tr(lang, 'Inverser la batterie', 'اقلب البطارية', 'Reverse battery')}
-                      </button>
-                    </div>
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <div className="flex justify-between font-medium">
-                        <span>{tr(lang, 'Pression de test', 'قوة الضغط', 'Test pressure')}</span>
-                        <span className="font-mono-num">{params.pressure}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={params.pressure}
-                        onChange={(e) => setParams((p) => ({ ...p, pressure: Number(e.target.value) }))}
-                        className="w-full accent-amber-600 cursor-pointer"
-                      />
-                    </label>
-                  </>
-                )}
+            {params.exampleId === 'clap-sound' && (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTickSound(muted, 1200, 0.06);
+                    setParams((p) => ({ ...p, clapActive: true }));
+                    window.setTimeout(() => {
+                      setParams((p) => ({ ...p, clapActive: false }));
+                    }, 2400);
+                  }}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
+                >
+                  {tr(lang, 'Clapper des mains ! (Impulsion 2,4 s)', 'صفّق بيديك! (إضاءة مؤقتة)', 'Clap hands! (2.4 s pulse)')}
+                </button>
               </div>
             )}
 
-            {/* CH 3 Controls (Capacitor Timing) */}
-            {chapter.id === 3 && (
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setParams((p) => ({ ...p, capTriggered: true }))}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
-                  >
-                    {params.exampleId === 'courtesy-light'
-                      ? tr(lang, 'Fermer la portière', 'إغلاق باب السيارة', 'Close car door')
-                      : tr(lang, 'Toucher les fils (Charger C)', 'المس السلكين (شحن المكثف)', 'Touch leads (Charge C)')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setParams((p) => ({ ...p, capTriggered: false, capCharge: 0 }))}
-                    className="px-4 py-2 rounded-lg text-xs font-semibold border border-stone-300 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{tr(lang, 'Décharger le condensateur', 'تفريغ المكثف', 'Discharge capacitor')}</span>
-                  </button>
-                </div>
-                <label className="flex flex-col gap-1.5 text-sm">
-                  <div className="flex justify-between font-medium">
-                    <span>{tr(lang, 'Capacité du condensateur C', 'سعة المكثف C', 'Capacitance C')}</span>
-                    <span className="font-mono-num text-sky-600 dark:text-sky-400">
-                      {params.capValueUF} µF · {tr(lang, 'Charge', 'الشحن', 'Charge')} {Math.round(params.capCharge * 100)}%
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={10}
-                    max={470}
-                    step={10}
-                    value={params.capValueUF}
-                    onChange={(e) => setParams((p) => ({ ...p, capValueUF: Number(e.target.value) }))}
-                    className="w-full accent-sky-600 cursor-pointer"
-                  />
-                </label>
-              </div>
-            )}
-
-            {/* CH 4 Controls (Darlington, Second Simplest, 8M Static & Mains Hum 50Hz) */}
-            {chapter.id === 4 && (
-              <div className="flex flex-col gap-3">
-                {params.exampleId === 'mains-hum' || params.exampleId === 'eight-million' ? (
-                  <label className="flex flex-col gap-1.5 text-sm">
-                    <div className="flex justify-between font-medium">
-                      <span>
-                        {params.exampleId === 'eight-million'
-                          ? tr(lang, 'Distance main / objet statique (cm)', 'بُعد اليد / الجسم المشحون (cm)', 'Hand / static object distance (cm)')
-                          : tr(lang, 'Distance main / câble secteur (cm)', 'بُعد اليد / السلك عن الهوائي (cm)', 'Hand / mains wire distance (cm)')}
-                      </span>
-                      <span className="font-mono-num text-amber-700 dark:text-amber-400">{params.proximityCm} cm</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={1}
-                      max={15}
-                      value={params.proximityCm}
-                      onChange={(e) => setParams((p) => ({ ...p, proximityCm: Number(e.target.value) }))}
-                      className="w-full accent-amber-600 cursor-pointer"
-                    />
-                  </label>
-                ) : (
-                  <>
-                    {params.exampleId === 'second-simplest' ? (
-                      <div className="text-xs font-mono-num px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 text-amber-800 dark:text-amber-300">
-                        {tr(
-                          lang,
-                          'Paire Darlington fixe : 2 transistors BC547 (Gain β = 200 × 200 = 40 000×)',
-                          'ثنائي دارلنغتون ثابت: ترانزستوران BC547 (تضخيم ×40 000)',
-                          'Fixed Darlington pair: 2 × BC547 transistors (Gain β = 200 × 200 = 40,000×)'
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
-                        {([1, 2, 3] as const).map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            onClick={() => setParams((p) => ({ ...p, stages: n }))}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                              params.stages === n
-                                ? 'bg-stone-900 text-white border-stone-900 dark:bg-amber-400 dark:text-stone-950'
-                                : 'border-stone-300 dark:border-stone-700'
-                            }`}
-                          >
-                            {n}{' '}
-                            {tr(
-                              lang,
-                              n === 1 ? 'transistor (200×)' : `transistors (${Math.pow(200, n).toLocaleString('fr-FR')}×)`,
-                              'ترانزستور',
-                              n === 1 ? 'transistor (200×)' : `transistors (${Math.pow(200, n).toLocaleString('en-US')}×)`
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <div className="flex justify-between font-medium">
-                        <span>{tr(lang, 'Effleurement d’entrée', 'قوة اللمس', 'Input touch pressure')}</span>
-                        <span className="font-mono-num">{params.pressure}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={params.pressure}
-                        onChange={(e) => setParams((p) => ({ ...p, pressure: Number(e.target.value) }))}
-                        className="w-full accent-amber-600 cursor-pointer"
-                      />
-                    </label>
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* CH 5 Controls (Switches, Touch 4M7, LDR Schmitt, Clap, Motor/Relay) */}
-            {chapter.id === 5 && (
-              <div className="flex flex-col gap-3">
-                {params.exampleId === 'touch-latch' && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setParams((p) => ({ ...p, latchedOn: true }))}
-                      className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                        params.latchedOn ? 'bg-amber-500 text-stone-950' : 'bg-stone-200 dark:bg-stone-800'
-                      }`}
-                    >
-                      {tr(lang, 'Toucher pastille ON (Verrouiller)', 'لمس لوح ON (تثبيت)', 'Touch ON pad (Latch)')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setParams((p) => ({ ...p, latchedOn: false }))}
-                      className={`px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                        !params.latchedOn ? 'bg-rose-600 text-white' : 'bg-stone-200 dark:bg-stone-800'
-                      }`}
-                    >
-                      {tr(lang, 'Toucher pastille OFF (Couper)', 'لمس لوح OFF (إطفاء)', 'Touch OFF pad (Reset)')}
-                    </button>
-                  </div>
-                )}
-
-                {params.exampleId === 'dark-schmitt' && (
-                  <label className="flex flex-col gap-1.5 text-sm">
-                    <div className="flex justify-between font-medium">
-                      <span>{tr(lang, 'Luminosité ambiante sur la LDR', 'شدة الإضاءة على LDR', 'Ambient light on LDR')}</span>
-                      <span className="font-mono-num">
-                        {params.luxLevel}% · {params.schmittState ? 'ON (≤ 30%)' : 'OFF (≥ 55%)'}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={params.luxLevel}
-                      onChange={(e) => {
-                        const lux = Number(e.target.value);
-                        setParams((p) => {
-                          let next = p.schmittState;
-                          if (lux <= 30) next = true;
-                          else if (lux >= 55) next = false;
-                          return { ...p, luxLevel: lux, schmittState: next };
-                        });
-                      }}
-                      className="w-full accent-amber-600 cursor-pointer"
-                    />
-                  </label>
-                )}
-
-                {params.exampleId === 'clap-sound' && (
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playTickSound(muted, 1200, 0.06);
-                        setParams((p) => ({ ...p, clapActive: true }));
-                        window.setTimeout(() => {
-                          setParams((p) => ({ ...p, clapActive: false }));
-                        }, 2400);
-                      }}
-                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
-                    >
-                      {tr(lang, 'Clapper des mains ! (Impulsion 2,4 s)', 'صفّق بيديك! (إضاءة مؤقتة)', 'Clap hands! (2.4 s pulse)')}
-                    </button>
-                  </div>
-                )}
-
-                {params.exampleId === 'night-light' && (
-                  <label className="flex flex-col gap-1.5 text-sm">
-                    <div className="flex justify-between font-medium">
-                      <span>{tr(lang, 'Luminosité sur la LDR (Veilleuse 12 V)', 'شدة الإضاءة على LDR (مصباح ليلي 12V)', 'Light on LDR (12 V Night Light)')}</span>
-                      <span className="font-mono-num">
-                        {params.luxLevel}% · {params.luxLevel <= 40 ? tr(lang, 'Relais COLLÉ (ON)', 'المرحّل يعمل (ON)', 'Relay CLOSED (ON)') : tr(lang, 'Relais OUVERT (OFF)', 'المرحّل مفتوح (OFF)', 'Relay OPEN (OFF)')}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={params.luxLevel}
-                      onChange={(e) => setParams((p) => ({ ...p, luxLevel: Number(e.target.value) }))}
-                      className="w-full accent-amber-600 cursor-pointer"
-                    />
-                  </label>
-                )}
-
-                {params.exampleId === 'motor-pwm' && (
-                  <label className="flex flex-col gap-1.5 text-sm">
-                    <div className="flex justify-between font-medium">
-                      <span>{tr(lang, 'Rapport cyclique PWM (Moteur 3 V)', 'نسبة نبضات PWM (محرك 3V)', 'PWM duty cycle (3 V Motor)')}</span>
-                      <span className="font-mono-num text-amber-700 dark:text-amber-400">
-                        {params.pwmDuty}% · {sim.icMA.toFixed(0)} mA
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={10}
-                      max={100}
-                      step={5}
-                      value={params.pwmDuty}
-                      onChange={(e) => setParams((p) => ({ ...p, pwmDuty: Number(e.target.value) }))}
-                      className="w-full accent-amber-600 cursor-pointer"
-                    />
-                  </label>
-                )}
-
-                {params.exampleId === 'motor-relay' && (
-                  <div className="flex flex-col gap-3">
-                    <div className="flex gap-2">
-                      {(['motor', 'relay'] as const).map((lk) => (
-                        <button
-                          key={lk}
-                          type="button"
-                          onClick={() => setParams((p) => ({ ...p, loadKind: lk }))}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                            params.loadKind === lk
-                              ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
-                              : 'border-stone-300 dark:border-stone-700'
-                          }`}
-                        >
-                          {lk === 'motor' ? tr(lang, 'Moteur DC', 'محرك', 'DC Motor') : tr(lang, 'Relais + Diode D1', 'مرحّل + دايود', 'Relay + Diode D1')}
-                        </button>
-                      ))}
-                    </div>
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <div className="flex justify-between font-medium">
-                        <span>{tr(lang, 'Tension d’entrée V_in (via 10 kΩ)', 'جهد الدخل V_in', 'Input voltage V_in (via 10 kΩ)')}</span>
-                        <span className="font-mono-num">{params.vinSwitch.toFixed(1)} V</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={30}
-                        value={Math.round(params.vinSwitch * 10)}
-                        onChange={(e) => setParams((p) => ({ ...p, vinSwitch: Number(e.target.value) / 10 }))}
-                        className="w-full accent-amber-600 cursor-pointer"
-                      />
-                    </label>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* CH 6 Controls (Oscillators & Sirens) */}
-            {chapter.id === 6 && (
+            {params.exampleId === 'night-light' && (
               <label className="flex flex-col gap-1.5 text-sm">
                 <div className="flex justify-between font-medium">
-                  <span>{tr(lang, 'Résistance de rythme R', 'مقاومة ضبط السرعة R', 'Timing resistor R')}</span>
-                  <span className="font-mono-num">{params.oscSpeedR.toFixed(1)} kΩ</span>
+                  <span>{tr(lang, 'Luminosité sur la LDR (Veilleuse 12 V)', 'شدة الإضاءة على LDR (مصباح ليلي 12V)', 'Light on LDR (12 V Night Light)')}</span>
+                  <span className="font-mono-num">
+                    {params.luxLevel}% · {params.luxLevel <= 40 ? tr(lang, 'Relais COLLÉ (ON)', 'المرحّل يعمل (ON)', 'Relay CLOSED (ON)') : tr(lang, 'Relais OUVERT (OFF)', 'المرحّل مفتوح (OFF)', 'Relay OPEN (OFF)')}
+                  </span>
                 </div>
                 <input
                   type="range"
-                  min={5}
-                  max={47}
-                  step={1}
-                  value={params.oscSpeedR}
-                  onChange={(e) => setParams((p) => ({ ...p, oscSpeedR: Number(e.target.value) }))}
+                  min={0}
+                  max={100}
+                  value={params.luxLevel}
+                  onChange={(e) => setParams((p) => ({ ...p, luxLevel: Number(e.target.value) }))}
                   className="w-full accent-amber-600 cursor-pointer"
                 />
               </label>
             )}
 
-            {/* CH 7 Controls (1.5V Charge Pump & Joule Thief) */}
-            {chapter.id === 7 && (
+            {params.exampleId === 'motor-pwm' && (
+              <label className="flex flex-col gap-1.5 text-sm">
+                <div className="flex justify-between font-medium">
+                  <span>{tr(lang, 'Rapport cyclique PWM (Moteur 3 V)', 'نسبة نبضات PWM (محرك 3V)', 'PWM duty cycle (3 V Motor)')}</span>
+                  <span className="font-mono-num text-amber-700 dark:text-amber-400">
+                    {params.pwmDuty}% · {sim.icMA.toFixed(0)} mA
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={5}
+                  value={params.pwmDuty}
+                  onChange={(e) => setParams((p) => ({ ...p, pwmDuty: Number(e.target.value) }))}
+                  className="w-full accent-amber-600 cursor-pointer"
+                />
+              </label>
+            )}
+
+            {params.exampleId === 'motor-relay' && (
               <div className="flex flex-col gap-3">
-                {params.exampleId === 'charge-pump' && (
-                  <div className="flex items-center gap-2">
+                <div className="flex gap-2">
+                  {(['motor', 'relay'] as const).map((lk) => (
                     <button
+                      key={lk}
                       type="button"
-                      onClick={() => setParams((p) => ({ ...p, pumpPhase: p.pumpPhase === 'A' ? 'B' : 'A' }))}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 dark:border-stone-700 cursor-pointer whitespace-nowrap"
+                      onClick={() => setParams((p) => ({ ...p, loadKind: lk }))}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                        params.loadKind === lk
+                          ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
+                          : 'border-stone-300 dark:border-stone-700'
+                      }`}
                     >
-                      {tr(lang, `Phase actuelle : ${params.pumpPhase} (Basculer)`, `الطور الحالي: ${params.pumpPhase}`, `Current phase: ${params.pumpPhase} (Toggle)`)}
+                      {lk === 'motor' ? tr(lang, 'Moteur DC', 'محرك', 'DC Motor') : tr(lang, 'Relais + Diode D1', 'مرحّل + دايود', 'Relay + Diode D1')}
                     </button>
-                  </div>
-                )}
+                  ))}
+                </div>
                 <label className="flex flex-col gap-1.5 text-sm">
                   <div className="flex justify-between font-medium">
-                    <span>{tr(lang, 'Tension de la pile (1,5 V neuf → 0,8 V usé)', 'جهد البطارية (1.5V إلى 0.8V)', 'Cell voltage (1.5 V fresh → 0.8 V flat)')}</span>
-                    <span className="font-mono-num">{params.cellVoltage.toFixed(2)} V</span>
+                    <span>{tr(lang, 'Tension d’entrée V_in (via 10 kΩ)', 'جهد الدخل V_in', 'Input voltage V_in (via 10 kΩ)')}</span>
+                    <span className="font-mono-num">{params.vinSwitch.toFixed(1)} V</span>
                   </div>
                   <input
                     type="range"
-                    min={80}
-                    max={150}
-                    value={Math.round(params.cellVoltage * 100)}
-                    onChange={(e) => setParams((p) => ({ ...p, cellVoltage: Number(e.target.value) / 100 }))}
+                    min={0}
+                    max={30}
+                    value={Math.round(params.vinSwitch * 10)}
+                    onChange={(e) => setParams((p) => ({ ...p, vinSwitch: Number(e.target.value) / 10 }))}
                     className="w-full accent-amber-600 cursor-pointer"
                   />
                 </label>
               </div>
             )}
+          </div>
+        )}
 
-            {/* CH 8 Controls (Solar Hysteresis & Constant Current) */}
-            {chapter.id === 8 && (
-              <div className="flex flex-col gap-3">
-                {params.exampleId === 'constant-current' ? (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium text-stone-500">R_sense :</span>
-                      {[120, 47, 22].map((rv) => (
-                        <button
-                          key={rv}
-                          type="button"
-                          onClick={() => setParams((p) => ({ ...p, rSense: rv }))}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-mono-num font-semibold border cursor-pointer ${
-                            params.rSense === rv
-                              ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
-                              : 'border-stone-300 dark:border-stone-700'
-                          }`}
-                        >
-                          {rv} Ω
-                        </button>
-                      ))}
-                    </div>
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <div className="flex justify-between font-medium">
-                        <span>{tr(lang, 'Tension d’alimentation variable', 'جهد المصدر المتغيّر', 'Variable supply voltage')}</span>
-                        <span className="font-mono-num">{params.supplyV.toFixed(1)} V</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={60}
-                        max={150}
-                        value={Math.round(params.supplyV * 10)}
-                        onChange={(e) => setParams((p) => ({ ...p, supplyV: Number(e.target.value) / 10 }))}
-                        className="w-full accent-emerald-600 cursor-pointer"
-                      />
-                    </label>
-                  </>
-                ) : (
-                  <>
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <div className="flex justify-between font-medium">
-                        <span>{tr(lang, 'Tension batterie V_batt (Hystérésis 12,5–13,7 V)', 'جهد البطارية V_batt', 'Battery voltage V_batt (Hysteresis 12.5–13.7 V)')}</span>
-                        <span className="font-mono-num">{params.battVoltage.toFixed(1)} V</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={110}
-                        max={145}
-                        value={Math.round(params.battVoltage * 10)}
-                        onChange={(e) => {
-                          const v = Number(e.target.value) / 10;
-                          setParams((p) => {
-                            let div = p.solarDiverted;
-                            if (v >= 13.7 && !div) {
-                              div = true;
-                              playRelayClick(muted, false);
-                            } else if (v <= 12.5 && div) {
-                              div = false;
-                              playRelayClick(muted, true);
-                            }
-                            return { ...p, battVoltage: v, solarDiverted: div };
-                          });
-                        }}
-                        className="w-full accent-amber-600 cursor-pointer"
-                      />
-                    </label>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setParams((p) => ({ ...p, dummyLoadEnabled: !p.dummyLoadEnabled }))}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                          params.dummyLoadEnabled
-                            ? 'bg-orange-600 text-white border-orange-600'
-                            : 'border-stone-300 dark:border-stone-700'
-                        }`}
-                      >
-                        {params.dummyLoadEnabled
-                          ? tr(lang, 'Avec charge factice 100 Ω (5 W)', 'مع الحِمل الوهمي 100Ω', 'With 100 Ω dummy load (5 W)')
-                          : tr(lang, 'Sans charge factice', 'بدون الحِمل الوهمي', 'Without dummy load')}
-                      </button>
-                      <span className="text-xs font-mono-num text-stone-500">
-                        {tr(lang, 'Coupure ≥ 13,7 V · Reprise ≤ 12,5 V', 'فصل ≥ 13.7V · عودة ≤ 12.5V', 'Cutout ≥ 13.7 V · Resume ≤ 12.5 V')}
-                      </span>
-                    </div>
-                  </>
-                )}
+        {/* CH 6 Controls (Oscillators & Sirens) */}
+        {chapter.id === 6 && (
+          <label className="flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between font-medium">
+              <span>{tr(lang, 'Résistance de rythme R', 'مقاومة ضبط السرعة R', 'Timing resistor R')}</span>
+              <span className="font-mono-num">{params.oscSpeedR.toFixed(1)} kΩ</span>
+            </div>
+            <input
+              type="range"
+              min={5}
+              max={47}
+              step={1}
+              value={params.oscSpeedR}
+              onChange={(e) => setParams((p) => ({ ...p, oscSpeedR: Number(e.target.value) }))}
+              className="w-full accent-amber-600 cursor-pointer"
+            />
+          </label>
+        )}
+
+        {/* CH 7 Controls (1.5V Charge Pump & Joule Thief) */}
+        {chapter.id === 7 && (
+          <div className="flex flex-col gap-3">
+            {params.exampleId === 'charge-pump' && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setParams((p) => ({ ...p, pumpPhase: p.pumpPhase === 'A' ? 'B' : 'A' }))}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 dark:border-stone-700 cursor-pointer whitespace-nowrap"
+                >
+                  {tr(lang, `Phase actuelle : ${params.pumpPhase} (Basculer)`, `الطور الحالي: ${params.pumpPhase}`, `Current phase: ${params.pumpPhase} (Toggle)`)}
+                </button>
               </div>
             )}
+            <label className="flex flex-col gap-1.5 text-sm">
+              <div className="flex justify-between font-medium">
+                <span>{tr(lang, 'Tension de la pile (1,5 V neuf → 0,8 V usé)', 'جهد البطارية (1.5V إلى 0.8V)', 'Cell voltage (1.5 V fresh → 0.8 V flat)')}</span>
+                <span className="font-mono-num">{params.cellVoltage.toFixed(2)} V</span>
+              </div>
+              <input
+                type="range"
+                min={80}
+                max={150}
+                value={Math.round(params.cellVoltage * 100)}
+                onChange={(e) => setParams((p) => ({ ...p, cellVoltage: Number(e.target.value) / 100 }))}
+                className="w-full accent-amber-600 cursor-pointer"
+              />
+            </label>
+          </div>
+        )}
 
-            {/* CH 9 Controls (Half-Rail Challenge + AC Clipping) */}
-            {chapter.id === 10 && (() => {
-              const d = AMP_DEFAULTS[selectedExampleId] ?? AMP_DEFAULTS['ce-gain'];
-              const vin = params.ampVinMV ?? d.vinMV;
-              const icUA = params.ampIcUA ?? d.icUA;
-              const re = params.ampRe ?? d.re;
-              const rf = params.ampRf ?? d.rf;
-              const vinMax = selectedExampleId === 'ce-gain' ? 40 : selectedExampleId === 'emitter-degeneration' ? 100 : 60;
-              const chip = (active: boolean) =>
-                `px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'border-amber-600 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30'
-                    : 'border-stone-300 dark:border-stone-700'
-                }`;
-              const rbMohm = (4.4 / (icUA * 1e-6 / 57)) / 1e6;
-              return (
-                <div className="flex flex-col gap-3">
-                  <label className="flex flex-col gap-1.5 text-sm">
-                    <div className="flex justify-between font-medium">
-                      <span>{tr(lang, 'Amplitude du signal d’entrée V_in (crête)', 'سعة إشارة الدخل V_in (قمة)', 'Input signal amplitude V_in (peak)')}</span>
-                      <span className="font-mono-num text-sky-700 dark:text-sky-400">{vin.toFixed(1)} mV</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0.5}
-                      max={vinMax}
-                      step={0.5}
-                      value={Math.min(vin, vinMax)}
-                      onChange={(e) => setParams((p) => ({ ...p, ampVinMV: Number(e.target.value) }))}
-                      className="w-full accent-sky-600 cursor-pointer"
-                    />
-                  </label>
-
-                  {selectedExampleId === 'ce-gain' && (
-                    <label className="flex flex-col gap-1.5 text-sm">
-                      <div className="flex justify-between font-medium">
-                        <span>{tr(lang, 'Courant de repos I_C (via R_B)', 'تيار الراحة I_C (عبر R_B)', 'Quiescent current I_C (via R_B)')}</span>
-                        <span className="font-mono-num text-amber-700 dark:text-amber-400">
-                          {icUA.toFixed(0)} µA · R_B ≈ {rbMohm.toFixed(2)} MΩ · r_e ≈ {((25.85e-3 / (icUA * 1e-6))).toFixed(0)} Ω
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min={20}
-                        max={190}
-                        step={2}
-                        value={icUA}
-                        onChange={(e) => setParams((p) => ({ ...p, ampIcUA: Number(e.target.value) }))}
-                        className="w-full accent-amber-600 cursor-pointer"
-                      />
-                    </label>
-                  )}
-
-                  {(selectedExampleId === 'emitter-degeneration' || selectedExampleId === 'book-preamp') && (
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-medium">{tr(lang, 'Résistance d’émetteur R_E :', 'مقاومة الباعث R_E:', 'Emitter resistor R_E:')}</span>
-                      {(selectedExampleId === 'book-preamp' ? [47, 100, 220] : [0, 47, 100, 220, 470]).map((v) => (
-                        <button key={v} type="button" onClick={() => setParams((p) => ({ ...p, ampRe: v }))} className={chip(re === v)}>
-                          {v === 0 ? tr(lang, 'aucune', 'بدون', 'none') : `${v} Ω`}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {selectedExampleId === 'book-preamp' && (
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-medium">{tr(lang, 'Contre-réaction R_F :', 'التغذية العكسية R_F:', 'Feedback R_F:')}</span>
-                      {[1000, 4700, 10000, 22000, 47000].map((v) => (
-                        <button key={v} type="button" onClick={() => setParams((p) => ({ ...p, ampRf: v }))} className={chip(rf === v)}>
-                          {v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                    {tr(
-                      lang,
-                      'Astuce : ouvrez l’onglet Oscillo pour comparer V_in et V_out, puis augmentez V_in : la sortie se déforme, puis s’écrête.',
-                      'نصيحة: افتح تبويب الراسم لمقارنة V_in و V_out، ثم ارفع V_in حتى ترى الخرج يتشوّه ثم يُقصّ.',
-                      'Tip: open the Scope tab to compare V_in and V_out, then raise V_in until the output distorts and then clips.'
-                    )}
-                  </div>
+        {/* CH 8 Controls (Solar Hysteresis & Constant Current) */}
+        {chapter.id === 8 && (
+          <div className="flex flex-col gap-3">
+            {params.exampleId === 'constant-current' ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-stone-500">R_sense :</span>
+                  {[120, 47, 22].map((rv) => (
+                    <button
+                      key={rv}
+                      type="button"
+                      onClick={() => setParams((p) => ({ ...p, rSense: rv }))}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-mono-num font-semibold border cursor-pointer ${
+                        params.rSense === rv
+                          ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
+                          : 'border-stone-300 dark:border-stone-700'
+                      }`}
+                    >
+                      {rv} Ω
+                    </button>
+                  ))}
                 </div>
-              );
-            })()}
-
-            {chapter.id === 9 && (
-              <div className="flex flex-col gap-3">
                 <label className="flex flex-col gap-1.5 text-sm">
                   <div className="flex justify-between font-medium">
-                    <span>{tr(lang, 'Résistance de base R_B', 'مقاومة القاعدة R_B', 'Base resistor R_B')}</span>
-                    <span className="font-mono-num text-amber-700 dark:text-amber-400">
-                      {rbLabel} → V_C = {sim.vc.toFixed(2)} V
-                    </span>
+                    <span>{tr(lang, 'Tension d’alimentation variable', 'جهد المصدر المتغيّر', 'Variable supply voltage')}</span>
+                    <span className="font-mono-num">{params.supplyV.toFixed(1)} V</span>
                   </div>
                   <input
                     type="range"
-                    min={0}
-                    max={100}
-                    value={params.rbSlider}
+                    min={60}
+                    max={150}
+                    value={Math.round(params.supplyV * 10)}
+                    onChange={(e) => setParams((p) => ({ ...p, supplyV: Number(e.target.value) / 10 }))}
+                    className="w-full accent-emerald-600 cursor-pointer"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <div className="flex justify-between font-medium">
+                    <span>{tr(lang, 'Tension batterie V_batt (Hystérésis 12,5–13,7 V)', 'جهد البطارية V_batt', 'Battery voltage V_batt (Hysteresis 12.5–13.7 V)')}</span>
+                    <span className="font-mono-num">{params.battVoltage.toFixed(1)} V</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={110}
+                    max={145}
+                    value={Math.round(params.battVoltage * 10)}
                     onChange={(e) => {
-                      setChallengeStars(null);
-                      setParams((p) => ({ ...p, rbSlider: Number(e.target.value) }));
+                      const v = Number(e.target.value) / 10;
+                      setParams((p) => {
+                        let div = p.solarDiverted;
+                        if (v >= 13.7 && !div) {
+                          div = true;
+                          playRelayClick(muted, false);
+                        } else if (v <= 12.5 && div) {
+                          div = false;
+                          playRelayClick(muted, true);
+                        }
+                        return { ...p, battVoltage: v, solarDiverted: div };
+                      });
                     }}
                     className="w-full accent-amber-600 cursor-pointer"
                   />
                 </label>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const d = Math.abs(sim.vc - 2.5);
-                        setChallengeStars(d < 0.1 ? 3 : d < 0.3 ? 2 : d < 0.6 ? 1 : 0);
-                      }}
-                      className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
-                    >
-                      {tr(lang, 'Vérifier V_C = 2,50 V', 'تحقّق من نصف الجهد', 'Check V_C = 2.50 V')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStageView('schematic');
-                        setParams((p) => ({ ...p, acSignalOn: !p.acSignalOn }));
-                      }}
-                      className={`px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
-                        params.acSignalOn
-                          ? 'border-sky-600 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/30'
-                          : 'border-stone-300 dark:border-stone-700'
-                      }`}
-                    >
-                      {params.acSignalOn
-                        ? tr(lang, 'Signal AC injecté (Voir Oscillo)', 'إشارة AC مفعّلة', 'AC signal injected (See Scope)')
-                        : tr(lang, 'Injecter un signal AC', 'حقن موجة AC', 'Inject AC signal')}
-                    </button>
-                  </div>
-
-                  {challengeStars !== null && (
-                    <div className="flex items-center gap-1 text-amber-500">
-                      {[0, 1, 2].map((i) => (
-                        <Star
-                          key={i}
-                          className={`w-5 h-5 ${i < challengeStars ? 'fill-amber-400 text-amber-500' : 'text-stone-300 dark:text-stone-700'}`}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setParams((p) => ({ ...p, dummyLoadEnabled: !p.dummyLoadEnabled }))}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                      params.dummyLoadEnabled
+                        ? 'bg-orange-600 text-white border-orange-600'
+                        : 'border-stone-300 dark:border-stone-700'
+                    }`}
+                  >
+                    {params.dummyLoadEnabled
+                      ? tr(lang, 'Avec charge factice 100 Ω (5 W)', 'مع الحِمل الوهمي 100Ω', 'With 100 Ω dummy load (5 W)')
+                      : tr(lang, 'Sans charge factice', 'بدون الحِمل الوهمي', 'Without dummy load')}
+                  </button>
+                  <span className="text-xs font-mono-num text-stone-500">
+                    {tr(lang, 'Coupure ≥ 13,7 V · Reprise ≤ 12,5 V', 'فصل ≥ 13.7V · عودة ≤ 12.5V', 'Cutout ≥ 13.7 V · Resume ≤ 12.5 V')}
+                  </span>
                 </div>
-              </div>
+              </>
             )}
+          </div>
+        )}
 
-            {/* Live Electrical Telemetry Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs font-mono-num">
-              <div>
-                <div className="text-stone-500 dark:text-stone-400">I_B</div>
-                <div className="text-sm font-semibold text-sky-600 dark:text-sky-400">
-                  {sim.ibUA.toFixed(1)} µA
+        {/* CH 9 Controls (Half-Rail Challenge + AC Clipping) */}
+        {chapter.id === 10 && (() => {
+          const d = AMP_DEFAULTS[selectedExampleId] ?? AMP_DEFAULTS['ce-gain'];
+          const vin = params.ampVinMV ?? d.vinMV;
+          const icUA = params.ampIcUA ?? d.icUA;
+          const re = params.ampRe ?? d.re;
+          const rf = params.ampRf ?? d.rf;
+          const vinMax = selectedExampleId === 'ce-gain' ? 40 : selectedExampleId === 'emitter-degeneration' ? 100 : 60;
+          const chip = (active: boolean) =>
+            `px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+              active
+                ? 'border-amber-600 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30'
+                : 'border-stone-300 dark:border-stone-700'
+            }`;
+          const rbMohm = (4.4 / (icUA * 1e-6 / 57)) / 1e6;
+          return (
+            <div className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1.5 text-sm">
+                <div className="flex justify-between font-medium">
+                  <span>{tr(lang, 'Amplitude du signal d’entrée V_in (crête)', 'سعة إشارة الدخل V_in (قمة)', 'Input signal amplitude V_in (peak)')}</span>
+                  <span className="font-mono-num text-sky-700 dark:text-sky-400">{vin.toFixed(1)} mV</span>
                 </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={vinMax}
+                  step={0.5}
+                  value={Math.min(vin, vinMax)}
+                  onChange={(e) => setParams((p) => ({ ...p, ampVinMV: Number(e.target.value) }))}
+                  className="w-full accent-sky-600 cursor-pointer"
+                />
+              </label>
+
+              {selectedExampleId === 'ce-gain' && (
+                <label className="flex flex-col gap-1.5 text-sm">
+                  <div className="flex justify-between font-medium">
+                    <span>{tr(lang, 'Courant de repos I_C (via R_B)', 'تيار الراحة I_C (عبر R_B)', 'Quiescent current I_C (via R_B)')}</span>
+                    <span className="font-mono-num text-amber-700 dark:text-amber-400">
+                      {icUA.toFixed(0)} µA · R_B ≈ {rbMohm.toFixed(2)} MΩ · r_e ≈ {((25.85e-3 / (icUA * 1e-6))).toFixed(0)} Ω
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={20}
+                    max={190}
+                    step={2}
+                    value={icUA}
+                    onChange={(e) => setParams((p) => ({ ...p, ampIcUA: Number(e.target.value) }))}
+                    className="w-full accent-amber-600 cursor-pointer"
+                  />
+                </label>
+              )}
+
+              {(selectedExampleId === 'emitter-degeneration' || selectedExampleId === 'book-preamp') && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">{tr(lang, 'Résistance d’émetteur R_E :', 'مقاومة الباعث R_E:', 'Emitter resistor R_E:')}</span>
+                  {(selectedExampleId === 'book-preamp' ? [47, 100, 220] : [0, 47, 100, 220, 470]).map((v) => (
+                    <button key={v} type="button" onClick={() => setParams((p) => ({ ...p, ampRe: v }))} className={chip(re === v)}>
+                      {v === 0 ? tr(lang, 'aucune', 'بدون', 'none') : `${v} Ω`}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {selectedExampleId === 'book-preamp' && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">{tr(lang, 'Contre-réaction R_F :', 'التغذية العكسية R_F:', 'Feedback R_F:')}</span>
+                  {[1000, 4700, 10000, 22000, 47000].map((v) => (
+                    <button key={v} type="button" onClick={() => setParams((p) => ({ ...p, ampRf: v }))} className={chip(rf === v)}>
+                      {v >= 1000 ? `${v / 1000} kΩ` : `${v} Ω`}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
+                {tr(
+                  lang,
+                  'Astuce : ouvrez l’onglet Oscillo pour comparer V_in et V_out, puis augmentez V_in : la sortie se déforme, puis s’écrête.',
+                  'نصيحة: افتح تبويب الراسم لمقارنة V_in و V_out، ثم ارفع V_in حتى ترى الخرج يتشوّه ثم يُقصّ.',
+                  'Tip: open the Scope tab to compare V_in and V_out, then raise V_in until the output distorts and then clips.'
+                )}
               </div>
-              <div>
-                <div className="text-stone-500 dark:text-stone-400">I_C</div>
-                <div className="text-sm font-semibold text-rose-600 dark:text-rose-400">
-                  {sim.icMA.toFixed(2)} mA
-                </div>
+            </div>
+          );
+        })()}
+
+        {chapter.id === 9 && (
+          <div className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1.5 text-sm">
+              <div className="flex justify-between font-medium">
+                <span>{tr(lang, 'Résistance de base R_B', 'مقاومة القاعدة R_B', 'Base resistor R_B')}</span>
+                <span className="font-mono-num text-amber-700 dark:text-amber-400">
+                  {rbLabel} → V_C = {sim.vc.toFixed(2)} V
+                </span>
               </div>
-              <div>
-                <div className="text-stone-500 dark:text-stone-400">V_CE / V_C</div>
-                <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                  {sim.vce.toFixed(2)} V
-                </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={params.rbSlider}
+                onChange={(e) => {
+                  setChallengeStars(null);
+                  setParams((p) => ({ ...p, rbSlider: Number(e.target.value) }));
+                }}
+                className="w-full accent-amber-600 cursor-pointer"
+              />
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const d = Math.abs(sim.vc - 2.5);
+                    setChallengeStars(d < 0.1 ? 3 : d < 0.3 ? 2 : d < 0.6 ? 1 : 0);
+                  }}
+                  className="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer whitespace-nowrap"
+                >
+                  {tr(lang, 'Vérifier V_C = 2,50 V', 'تحقّق من نصف الجهد', 'Check V_C = 2.50 V')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStageView('schematic');
+                    setParams((p) => ({ ...p, acSignalOn: !p.acSignalOn }));
+                  }}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+                    params.acSignalOn
+                      ? 'border-sky-600 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/30'
+                      : 'border-stone-300 dark:border-stone-700'
+                  }`}
+                >
+                  {params.acSignalOn
+                    ? tr(lang, 'Signal AC injecté (Voir Oscillo)', 'إشارة AC مفعّلة', 'AC signal injected (See Scope)')
+                    : tr(lang, 'Injecter un signal AC', 'حقن موجة AC', 'Inject AC signal')}
+                </button>
               </div>
-              <div>
-                <div className="text-stone-500 dark:text-stone-400">
-                  {chapter.id === 10 ? tr(lang, 'β (gain en courant)', 'β (كسب التيار)', 'β (current gain)') : tr(lang, 'Gain actif', 'التضخيم', 'Active gain')}
+
+              {challengeStars !== null && (
+                <div className="flex items-center gap-1 text-amber-500">
+                  {[0, 1, 2].map((i) => (
+                    <Star
+                      key={i}
+                      className={`w-5 h-5 ${i < challengeStars ? 'fill-amber-400 text-amber-500' : 'text-stone-300 dark:text-stone-700'}`}
+                    />
+                  ))}
                 </div>
-                <div className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                  ×{sim.betaEff.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
-                </div>
-              </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Live Electrical Telemetry Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs font-mono-num">
+          <div>
+            <div className="text-stone-500 dark:text-stone-400">I_B</div>
+            <div className="text-sm font-semibold text-sky-600 dark:text-sky-400">
+              {sim.ibUA.toFixed(1)} µA
+            </div>
+          </div>
+          <div>
+            <div className="text-stone-500 dark:text-stone-400">I_C</div>
+            <div className="text-sm font-semibold text-rose-600 dark:text-rose-400">
+              {sim.icMA.toFixed(2)} mA
+            </div>
+          </div>
+          <div>
+            <div className="text-stone-500 dark:text-stone-400">V_CE / V_C</div>
+            <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+              {sim.vce.toFixed(2)} V
+            </div>
+          </div>
+          <div>
+            <div className="text-stone-500 dark:text-stone-400">
+              {chapter.id === 10 ? tr(lang, 'β (gain en courant)', 'β (كسب التيار)', 'β (current gain)') : tr(lang, 'Gain actif', 'التضخيم', 'Active gain')}
+            </div>
+            <div className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+              ×{sim.betaEff.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
             </div>
           </div>
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <LessonLayout
+      chapters={chapters}
+      activeChapterId={chapter.id}
+      exampleId={selectedExampleId}
+      onSelectChapter={onSelectChapter}
+      onSelectExample={(id) => setSelectedExampleId(id)}
+      lang={lang}
+      teacherMode={teacherMode}
+      muted={muted}
+      trackKey="bjt"
+      trackName={{ fr: 'Transistors BJT', ar: 'ترانزستورات BJT', en: 'BJT Transistors' }}
+      accent="amber"
+      analogyIcon={Droplets}
+      report={<VoltageCalculationCard report={computeBjtVoltageSteps({ ...params, exampleId: selectedExampleId }, sim, lang)} lang={lang} accent="amber" />}
+      bench={benchEl}
+    />
   );
 };

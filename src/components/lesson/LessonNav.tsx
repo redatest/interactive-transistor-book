@@ -1,7 +1,9 @@
 import React from 'react';
 import { Check, ChevronDown, ChevronRight, FolderOpen, Folder, RotateCcw } from 'lucide-react';
 import { ChapterDef, Lang, tr } from '../../types';
-import { buildLessonSteps, LessonStep } from './lessonSteps';
+import { buildLessonSteps, LessonStep, shortTitle } from './lessonSteps';
+import { RichText } from '../RichText';
+import { AccentTheme } from './accents';
 
 /* ------------------------------------------------------------------ sidebar */
 
@@ -13,9 +15,10 @@ interface SidebarProps {
   onSelect: (chapterId: number, step: number) => void;
   onResetProgress: () => void;
   lang: Lang;
+  accent: AccentTheme;
 }
 
-export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterId, activeStep, visited, onSelect, onResetProgress, lang }) => {
+export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterId, activeStep, visited, onSelect, onResetProgress, lang, accent: A }) => {
   const totals = chapters.map((c) => ({ n: buildLessonSteps(c).length, done: visited(c.id).size }));
   const all = totals.reduce((a, t) => a + t.n, 0);
   const done = totals.reduce((a, t) => a + Math.min(t.done, t.n), 0);
@@ -54,13 +57,13 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
                   <ChevronRight className={`w-3.5 h-3.5 mt-0.5 shrink-0 text-stone-400 ${lang === 'ar' ? 'rotate-180' : ''}`} />
                 )}
                 {open ? (
-                  <FolderOpen className="w-4 h-4 mt-px shrink-0 text-cyan-600 dark:text-cyan-400" />
+                  <FolderOpen className={`w-4 h-4 mt-px shrink-0 ${A.icon}`} />
                 ) : (
-                  <Folder className={`w-4 h-4 mt-px shrink-0 ${complete ? 'text-emerald-600 dark:text-emerald-400' : 'text-cyan-600/70 dark:text-cyan-400/70'}`} />
+                  <Folder className={`w-4 h-4 mt-px shrink-0 ${complete ? 'text-emerald-600 dark:text-emerald-400' : A.folderDim}`} />
                 )}
                 <span className="flex-1 min-w-0 leading-snug">
                   <span className="font-mono-num text-stone-400 me-1">{String(i + 1).padStart(2, '0')}.</span>
-                  {c.title[lang].split(/[:：]/)[0]}
+                  <RichText inline text={shortTitle(c.title[lang])} />
                 </span>
                 <span className={`font-mono-num text-[11px] mt-0.5 shrink-0 ${complete ? 'text-emerald-600 dark:text-emerald-400' : 'text-stone-400'}`}>
                   {Math.min(seen.size, steps.length)}/{steps.length}
@@ -80,7 +83,7 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
                           aria-current={current ? 'step' : undefined}
                           className={`w-full flex items-center gap-2 ps-3 pe-2 py-1 my-px text-start text-xs rounded-e-lg cursor-pointer transition-colors ${
                             current
-                              ? 'bg-cyan-100 dark:bg-cyan-900/40 text-cyan-900 dark:text-cyan-100 font-semibold border-s-2 border-cyan-600 -ms-px'
+                              ? `${A.navCurrent} font-semibold border-s-2 -ms-px`
                               : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                           }`}
                         >
@@ -91,7 +94,7 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
                           >
                             {isSeen && <Check className="w-2.5 h-2.5" strokeWidth={3} />}
                           </span>
-                          <span className="truncate">{s.label[lang]}</span>
+                          <span className="truncate"><RichText inline text={s.label[lang]} /></span>
                         </button>
                       </li>
                     );
@@ -111,7 +114,7 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
           </span>
         </div>
         <div className="mt-2 h-1.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
-          <div className="h-full bg-cyan-600 dark:bg-cyan-400 transition-all" style={{ width: `${all ? (done / all) * 100 : 0}%` }} />
+          <div className={`h-full transition-all ${A.bar}`} style={{ width: `${all ? (done / all) * 100 : 0}%` }} />
         </div>
         <button
           type="button"
@@ -136,9 +139,10 @@ interface StepperProps {
   visited: Set<number>;
   onSelect: (step: number) => void;
   lang: Lang;
+  accent: AccentTheme;
 }
 
-export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, onSelect, lang }) => (
+export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, onSelect, lang, accent: A }) => (
   <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 px-4 pt-3 pb-2">
     <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-stone-500">
       <span>{tr(lang, 'Dans ce chapitre', 'في هذا الفصل', 'In this chapter')}</span>
@@ -155,7 +159,7 @@ export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, 
             {i > 0 && (
               <span
                 aria-hidden
-                className={`absolute top-[13px] h-px end-1/2 w-full ${seen || current ? 'bg-cyan-500/70' : 'bg-stone-200 dark:bg-stone-700'}`}
+                className={`absolute top-[13px] h-px end-1/2 w-full ${seen || current ? A.line : 'bg-stone-200 dark:bg-stone-700'}`}
               />
             )}
             <button
@@ -167,9 +171,9 @@ export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, 
               <span
                 className={`w-[26px] h-[26px] rounded-full border-2 flex items-center justify-center font-mono-num text-[11px] font-bold transition-colors ${
                   current
-                    ? 'bg-cyan-600 border-cyan-600 text-white dark:bg-cyan-400 dark:border-cyan-400 dark:text-stone-950'
+                    ? A.stepCurrent
                     : seen
-                      ? 'bg-cyan-50 dark:bg-cyan-950/50 border-cyan-500 text-cyan-700 dark:text-cyan-300'
+                      ? A.stepSeen
                       : 'bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-600 text-stone-500 group-hover:border-stone-500'
                 }`}
               >
@@ -180,7 +184,7 @@ export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, 
                   current ? 'text-stone-900 dark:text-stone-100 font-semibold' : 'text-stone-500 dark:text-stone-400'
                 }`}
               >
-                {s.label[lang]}
+                <RichText inline text={s.label[lang]} />
               </span>
             </button>
           </li>
