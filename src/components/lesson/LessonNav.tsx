@@ -23,7 +23,7 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
   return (
     <nav
       aria-label={tr(lang, 'Sommaire de la filière', 'فهرس المسار', 'Track contents')}
-      className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]"
+      className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 flex flex-col min-h-0 flex-1"
     >
       <div className="px-4 pt-4 pb-2 flex items-center justify-between text-xs">
         <span className="font-bold text-stone-900 dark:text-stone-100">{tr(lang, 'Cours', 'الدروس', 'Course')}</span>
@@ -32,7 +32,7 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
         </span>
       </div>
 
-      <ol className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
+      <ol className="flex-1 min-h-0 overflow-y-auto px-2 pb-2 space-y-0.5">
         {chapters.map((c, i) => {
           const open = c.id === activeChapterId;
           const steps = buildLessonSteps(c);

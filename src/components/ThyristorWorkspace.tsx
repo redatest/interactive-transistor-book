@@ -125,10 +125,10 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
       case 'intro':
         return (
           <>
-            <p className="text-[15px] text-stone-700 dark:text-stone-200 leading-relaxed">
+            <p className="text-[15px] text-stone-700 dark:text-stone-200 leading-relaxed max-w-3xl">
               <RichText inline text={chapter.subtitle[lang]} />
             </p>
-            <div className="mt-4 rounded-lg bg-cyan-50/70 dark:bg-cyan-950/25 border border-cyan-200 dark:border-cyan-900/50 p-3.5">
+            <div className="mt-4 max-w-3xl rounded-lg bg-cyan-50/70 dark:bg-cyan-950/25 border border-cyan-200 dark:border-cyan-900/50 p-3.5">
               <div className="text-xs font-bold text-cyan-800 dark:text-cyan-300 flex items-center gap-1.5">
                 <Droplets className="w-3.5 h-3.5 shrink-0" />
                 <span>{chapter.analogyTitle[lang]}</span>
@@ -142,7 +142,7 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
       case 'theory': {
         const { body } = splitHeading(chapter.theory[current.theoryIndex ?? 0][lang]);
         return (
-          <div className="text-[14.5px] text-stone-700 dark:text-stone-200 leading-7">
+          <div className="text-[14.5px] text-stone-700 dark:text-stone-200 leading-7 max-w-3xl">
             <RichText text={body} />
           </div>
         );
@@ -296,8 +296,8 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
         })}
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)_340px] gap-5 items-start">
-        <aside className="hidden lg:block">
+      <div className="grid grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)] gap-5 items-start">
+        <aside className="hidden lg:flex flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">
           <LessonSidebar
             chapters={chapters}
             activeChapterId={chapter.id}
@@ -307,9 +307,36 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
             onResetProgress={resetProgress}
             lang={lang}
           />
+          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+              {tr(lang, 'Ce que tu vas apprendre', 'ما ستتعلّمه', 'You’ll learn')}
+            </h3>
+            <ul className="mt-2.5 space-y-1.5">
+              {chapter.theory.map((item, i) => {
+                const stepIdx = steps.findIndex((s) => s.kind === 'theory' && s.theoryIndex === i);
+                const done = seen.has(stepIdx);
+                return (
+                  <li key={i}>
+                    <button type="button" onClick={() => goTo(chapter.id, stepIdx)} className="w-full flex items-start gap-2 text-start text-xs cursor-pointer group">
+                      <span
+                        className={`mt-px w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
+                          done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-stone-300 dark:border-stone-600'
+                        }`}
+                      >
+                        {done && <CheckCircle2 className="w-3 h-3" />}
+                      </span>
+                      <span className={`group-hover:underline ${done ? 'text-stone-500 dark:text-stone-400' : 'text-stone-700 dark:text-stone-200'}`}>
+                        {theoryHeading(item, i)[lang]}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </aside>
 
-        {/* Centre: lesson header, bench, step timeline */}
+        {/* Centre: lesson header, step timeline, bench, then the step explanation */}
         <section className="flex flex-col gap-4 min-w-0">
           <header className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 px-5 py-4">
             <div className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
@@ -347,10 +374,6 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
             analogyText={chapter.analogyText[lang]}
           />
 
-        </section>
-
-        {/* Right: the current step's text and navigation */}
-        <aside className="flex flex-col gap-4 order-first lg:order-none lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
           {teacherMode && (
             <div className="rounded-xl border border-cyan-400/70 bg-cyan-50 dark:bg-cyan-950/30 p-4 flex items-start gap-3">
               <GraduationCap className="w-5 h-5 text-cyan-700 dark:text-cyan-400 shrink-0 mt-0.5" />
@@ -412,7 +435,7 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
             </div>
           </article>
 
-          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4">
+          <div className="lg:hidden rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
               {tr(lang, 'Ce que tu vas apprendre', 'ما ستتعلّمه', 'You’ll learn')}
             </h3>
@@ -439,7 +462,7 @@ export const ThyristorWorkspace: React.FC<Props> = ({ chapters, activeChapterId,
               })}
             </ul>
           </div>
-        </aside>
+        </section>
       </div>
     </div>
   );
