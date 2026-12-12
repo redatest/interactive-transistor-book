@@ -114,4 +114,19 @@ export const TRACK_EMBLEMS: Record<string, (cls: string) => React.ReactElement> 
       <text x="79" y="80" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">S</text>
     </svg>
   ),
+  thyristor: (cls) => (
+    <svg viewBox="0 0 110 100" className={cls} direction="ltr" aria-hidden="true">
+      <circle cx="55" cy="50" r="38" fill="#0f172a" stroke="#22d3ee" strokeWidth="2" />
+      <line x1="55" y1="6" x2="55" y2="30" stroke="#e2e8f0" strokeWidth="2.5" />
+      <line x1="55" y1="70" x2="55" y2="94" stroke="#e2e8f0" strokeWidth="2.5" />
+      <line x1="35" y1="30" x2="75" y2="30" stroke="#22d3ee" strokeWidth="3" />
+      <line x1="35" y1="70" x2="75" y2="70" stroke="#22d3ee" strokeWidth="3" />
+      <polygon points="37,30 55,30 46,70" fill="rgba(34,211,238,0.25)" stroke="#22d3ee" strokeWidth="2" />
+      <polygon points="55,70 73,70 64,30" fill="rgba(34,211,238,0.25)" stroke="#22d3ee" strokeWidth="2" />
+      <line x1="64" y1="70" x2="86" y2="84" stroke="#f59e0b" strokeWidth="2.5" />
+      <text x="61" y="16" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">MT2</text>
+      <text x="61" y="92" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">MT1</text>
+      <text x="88" y="80" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#f59e0b">G</text>
+    </svg>
+  ),
 };

@@ -38,6 +38,8 @@ interface Props {
   diodeCatalogCount: number;
   resistorChapterCount: number;
   resistorCatalogCount: number;
+  thyristorChapterCount: number;
+  thyristorCatalogCount: number;
   onSelectTrack: (track: HomeTrackId) => void;
 }
 
@@ -67,6 +69,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
     motor: [props.motorChapterCount, props.motorCatalogCount],
     bjt: [props.bjtChapterCount, props.bjtCatalogCount],
     mosfet: [props.mosfetChapterCount, props.mosfetCatalogCount],
+    thyristor: [props.thyristorChapterCount, props.thyristorCatalogCount],
   };
   const totalChapters = Object.values(counts).reduce((s, [c]) => s + c, 0);
   const totalCircuits = Object.values(counts).reduce((s, [, m]) => s + m, 0);
@@ -179,7 +182,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
           ar={lang === 'ar'}
           icon={<Route className="w-4 h-4" />}
           kicker={tr(lang, 'Parcours recommandé', 'المسار المقترح', 'Recommended path')}
-          title={tr(lang, '9 filières, 4 niveaux, dans l’ordre où les notions s’enchaînent', '9 مسارات و4 مستويات، بالترتيب الذي تتسلسل به المفاهيم', '9 tracks, 4 levels, in the order the ideas build on each other')}
+          title={tr(lang, `${HOME_TRACKS.length} filières, ${LEVELS.length} niveaux, dans l’ordre où les notions s’enchaînent`, `${HOME_TRACKS.length} مسارات و${LEVELS.length} مستويات، بالترتيب الذي تتسلسل به المفاهيم`, `${HOME_TRACKS.length} tracks, ${LEVELS.length} levels, in the order the ideas build on each other`)}
           lead={tr(
             lang,
             'Chaque filière indique ses prérequis. Vous pouvez entrer où vous voulez, mais une filière s’appuie sur les précédentes.',

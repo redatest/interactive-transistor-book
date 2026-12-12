@@ -19,6 +19,9 @@ import {
 import { colorBands, computeResistorSimulation, createDefaultResistorParams, nearestE, pt1000R } from '../src/utils/resistorPhysics';
 import { RESISTOR_CHAPTERS } from '../src/data/resistorChapters';
 import { RESISTOR_CATALOG, buildResistorCatalogParams, buildResistorParams } from '../src/data/resistorCatalog';
+import { computeThyristorSimulation, createDefaultThyristorParams, dimmerAlpha, phaseFrac, scrCanLatch } from '../src/utils/thyristorPhysics';
+import { THYRISTOR_CHAPTERS } from '../src/data/thyristorChapters';
+import { THYRISTOR_CATALOG, buildThyristorCatalogParams, buildThyristorParams } from '../src/data/thyristorCatalog';
 import { INDUCTOR_CHAPTERS } from '../src/data/inductorChapters';
 import { INDUCTOR_CATALOG } from '../src/data/inductorCatalog';
 import { buildInductorCatalogParams, buildInductorParams } from '../src/data/inductorCatalog';
@@ -504,6 +507,72 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check(`Résistances : ${all.length} préréglages × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = RESISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
   check('Résistances : 8 chapitres, 18 exemples uniques, 12 montages', RESISTOR_CHAPTERS.length === 8 && ids.length === 18 && new Set(ids).size === 18 && RESISTOR_CATALOG.length === 12);
+}
+
+// Filière Thyristors : valeurs annoncées dans les chapitres
+{
+  const tv = (ch: number, ex: string, o = {}) => computeThyristorSimulation({ ...buildThyristorParams(ch, ex), ...o }).v;
+  const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+  const latch = tv(1, 'scr-latch', { latched: true });
+  check('SCR 12 V / 60 Ω accroché : I_A = 183 mA', near(latch.ia, 0.1833, 5e-4) && latch.on === 1, `${(latch.ia * 1e3).toFixed(1)} mA`);
+  check('SCR 1,5 kΩ : impulsion sans accrochage (7,3 mA < I_L)', !scrCanLatch(buildThyristorParams(1, 'scr-holding')) && scrCanLatch({ ...buildThyristorParams(1, 'scr-holding'), loadOhm: 1000 }));
+  check('SCR accroché à 1,8 kΩ : blocage (< I_H)', tv(1, 'scr-latch', { latched: true, loadOhm: 1800 }).on === 0);
+  check('Caractéristique SCR : I_G = 1 mA → V_BO ≈ 350 V', near(tv(2, 'iv-scr-gate').vbo, 350, 1));
+  const ac90 = tv(3, 'scr-ac-90');
+  check('SCR secteur α = 90° : V_moy 51,8 V, P 250 W', near(ac90.vAvg, 51.77, 0.05) && near(ac90.P, 250, 1), `${ac90.vAvg.toFixed(2)} V · ${ac90.P.toFixed(1)} W`);
+  check('SCR secteur α = 0 : 500 W', near(tv(3, 'scr-ac-0').P, 500, 1));
+  const di = tv(4, 'diac-relax');
+  check('DB3 60 V / 100 k / 100 n : T 1,64 ms, W 14,8 µJ', near(di.T, 1.643e-3, 5e-6) && near(di.W, 14.75e-6, 0.1e-6), `${(di.T * 1e3).toFixed(3)} ms`);
+  const si = tv(4, 'sidac-relax');
+  check('K1200 200 V / 100 k / 1 µ : T 90,6 ms, W 7,2 mJ', near(si.T, 90.6e-3, 0.3e-3) && near(si.W, 7.2e-3, 0.05e-3), `${(si.T * 1e3).toFixed(1)} ms`);
+  check('TRIAC Q1 10 mA amorcé, Q4 10 mA non', tv(5, 'triac-q1').fires === 1 && tv(5, 'triac-q4').fires === 0 && tv(5, 'triac-q4', { ig: 30e-3 }).fires === 1);
+  const dm = tv(6, 'dimmer-mid');
+  check('Variateur 100 k / 100 n : α ≈ 91,3°, P ≈ 29 W', near(dm.alpha, 91.27, 0.1) && near(dm.P, 29.15, 0.2), `${dm.alpha.toFixed(2)}° · ${dm.P.toFixed(2)} W`);
+  check('Variateur 220 k : α ≈ 125°, 9,3 W', near(tv(6, 'dimmer-low').alpha, 125.2, 0.2) && near(tv(6, 'dimmer-low').P, 9.29, 0.1));
+  check('Variateur 330 k : jamais amorcé', dimmerAlpha(330e3, 100e-9, 230).alpha === null && dimmerAlpha(10e3, 100e-9, 230).alpha !== null);
+  const ph = tv(7, 'phase-half');
+  check('Gradateur 2 kW α = 90° : 1000 W, FP 0,707, 6,15 A', near(ph.P, 1000, 2) && near(ph.pf, 0.707, 0.002) && near(ph.iRms, 6.15, 0.01));
+  check('Gradateur α = 60° : 80,4 %', near(phaseFrac(Math.PI / 3), 0.8045, 1e-3) && near(tv(7, 'phase-60').P, 1609, 3));
+  const mn = tv(8, 'motor-nosnub');
+  const ms = tv(8, 'motor-snub');
+  check('Moteur 20 Ω / 0,1 H α 90° : φ 57,5°, β 231°, V_s 253 V', near(mn.phi, 57.5, 0.1) && near(mn.beta, 231.1, 0.3) && near(mn.vStep, 253, 1.5));
+  check('Commutation : 113 V/µs sans snubber, 2,3 V/µs avec', near(mn.dv / 1e6, 113, 3) && near(ms.dv / 1e6, 2.32, 0.1) && mn.ok === 0 && ms.ok === 1, `${(mn.dv / 1e6).toFixed(1)} / ${(ms.dv / 1e6).toFixed(2)} V/µs`);
+  check('Snubber 100 nF : fuite ≈ 7,2 mA', near(ms.leak, 7.2e-3, 0.1e-3));
+  check('α = 30° < φ : pleine onde', tv(8, 'motor-snub', { alphaDeg: 30 }).full === 1);
+  const bu = tv(9, 'burst-heater');
+  check('Train d’ondes 3/10 sur 2 kW : 600 W, I_F 11,5 mA', near(bu.P, 600, 1) && near(bu.iF, 11.5e-3, 0.1e-3) && bu.ledOk === 1);
+  const o3 = tv(9, 'opto-3v3');
+  check('3,3 V / 330 Ω : 6,4 mA, MOC3052 non amorcé, 180 Ω OK', near(o3.iF, 6.36e-3, 0.05e-3) && o3.ledOk === 0 && tv(9, 'opto-3v3', { rLed: 180 }).ledOk === 1);
+  const tl = tv(10, 'therm-lamp');
+  check('Lampe 60 W sur BT136 : P_T 0,22 W, T_j 38 °C', near(tl.pT, 0.218, 0.005) && near(tl.tj, 38.1, 0.5));
+  const th = tv(10, 'therm-heater');
+  check('BTA16 2 kW à 40 °C + 5 K/W : P_T 8,54 W, T_j 97 °C, R_sa max 8,25', near(th.pT, 8.54, 0.03) && near(th.tj, 97.2, 0.5) && near(th.rsaMax, 8.25, 0.05), `${th.pT.toFixed(2)} W · ${th.tj.toFixed(1)} °C`);
+  check('BT136 sur 2 kW : surcharge', tv(10, 'therm-heater', { part: 'bt136' }).over === 1);
+
+  let bad = 0;
+  const all = [
+    createDefaultThyristorParams(),
+    ...THYRISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => buildThyristorParams(c.id, e.id))),
+    ...THYRISTOR_CATALOG.map((c) => buildThyristorCatalogParams(c.id)),
+  ];
+  const variants = (q: ReturnType<typeof createDefaultThyristorParams>) =>
+    q.topology === 'iv' ? (['scr', 'triac', 'diac', 'sidac'] as const).map((device) => ({ ...q, device })) : q.topology === 'scr-dc' ? [q, { ...q, latched: true }] : [q];
+  for (const q0 of all) {
+    for (const q of variants(q0)) {
+      for (const plotMode of ['default', 'alt'] as const) {
+        const s = computeThyristorSimulation({ ...q, plotMode });
+        const finite = s.plot.traces.every((t) => t.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)));
+        if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value)) || Object.values(s.v).some((x) => Number.isNaN(x))) {
+          bad++;
+          console.log('   ', q.topology, q.exampleId, plotMode);
+        }
+      }
+    }
+  }
+  check(`Thyristors : ${all.length} préréglages × variantes × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
+  const ids = THYRISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Thyristors : 10 chapitres, 20 exemples uniques, 12 montages', THYRISTOR_CHAPTERS.length === 10 && ids.length === 20 && new Set(ids).size === 20 && THYRISTOR_CATALOG.length === 12);
+  check('Thyristors : tous les montages du catalogue ont un préréglage', THYRISTOR_CATALOG.every((c) => buildThyristorCatalogParams(c.id).exampleId !== ''));
 }
 
 void VS_9V;
