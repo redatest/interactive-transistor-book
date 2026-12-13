@@ -1245,4 +1245,226 @@ export const MOTOR_CHAPTERS: ChapterDef[] = [
       en: '**Teaching tip.** Run a mini-project: each group gets an application (gate, treadmill, fan, plotter) and must justify the motor type, power, gearbox and control from the load profile.',
     },
   },
+  // ------------------------------------------------------------------ 11
+  {
+    id: 11,
+    slug: "motor-power-stages",
+    pageRef: "Ch. 11 · Étages de puissance",
+    title: {
+      fr: "Étages de puissance : low side, high side, demi-pont, pont en H",
+      ar: "مراحل القدرة: low side وhigh side ونصف جسر وجسر H",
+      en: "Power Stages: Low Side, High Side, Half Bridge, H-Bridge",
+    },
+    subtitle: {
+      fr: "Le hacheur du chapitre 9 utilisait un seul transistor. Selon **où** on place les interrupteurs, on obtient quatre étages qui diffèrent par la commande de grille, les pertes, le **freinage** et le **sens de rotation**.",
+      ar: "استعمل مقطّع الفصل 9 ترانزستوراً واحداً. وحسب **موضع** المفاتيح نحصل على أربع مراحل تختلف في قيادة البوابة والضياع و**الكبح** و**اتجاه الدوران**.",
+      en: "The chapter 9 chopper used a single transistor. Depending on **where** the switches go, you get four stages that differ in gate drive, losses, **braking** and **direction of rotation**.",
+    },
+    analogyTitle: {
+      fr: "Les vannes d’une roue à aubes",
+      ar: "صمّامات العجلة المائية",
+      en: "The valves of a water wheel",
+    },
+    analogyText: {
+      fr: "La roue (moteur) est entre un réservoir haut ($+U$) et le sol (masse) :\n\n- **une vanne en bas** ou **en haut** : la roue tourne dans un seul sens ;\n- **deux vannes** en totem : on peut aussi bloquer la roue en refermant le circuit sur elle-même (frein) ;\n- **quatre vannes** en croix : l’eau traverse la roue dans un sens ou dans l’autre.",
+      ar: "العجلة (المحرّك) بين خزّان علوي ($+U$) والأرض (الأرضي):\n\n- **صمّام في الأسفل** أو **في الأعلى**: تدور العجلة في اتجاه واحد؛\n- **صمّامان** في عمود: يمكن أيضاً إيقاف العجلة بغلق الدارة عليها (كبح)؛\n- **أربعة صمّامات** متقاطعة: يعبر الماء العجلة في هذا الاتجاه أو ذاك.",
+      en: "The wheel (motor) sits between a high tank ($+U$) and the floor (ground):\n\n- **one valve at the bottom** or **at the top**: the wheel turns one way only;\n- **two valves** stacked: you can also lock the wheel by closing the loop on itself (brake);\n- **four valves** in a cross: the water flows through the wheel one way or the other.",
+    },
+    theory: [
+      {
+        fr: "### Côté bas (low side)\nImaginez un robinet placé sur le tuyau de **retour** : l’eau arrive toujours en haut, on ouvre ou on ferme en bas.\n\n- Le moteur est relié au $+U$ ; un **MOSFET N** le relie à la masse.\n- Sa source est à $0\\,\\text{V}$ : la tension de commande **est** $V_{GS}$. Un microcontrôleur peut piloter directement un MOSFET « logic level ».\n- À l’ouverture, le courant de la bobine continue dans la **diode de roue libre** montée aux bornes du moteur (cathode vers $+U$).\n- Limites : **un seul sens** de rotation, pas de freinage actif, et les deux bornes du moteur restent à $+U$ à l’arrêt.\n\n[Exemple : MCC de $12\\,\\text{V}$, $2{,}2\\,\\text{A}$, $\\alpha = 50\\,\\%$, $R_{DS(on)} = 20\\,\\text{m}\\Omega$ : le transistor perd $48\\,\\text{mW}$, la diode Schottky $0{,}5 \\times 0{,}45 \\times 2{,}2 \\approx 0{,}5\\,\\text{W}$, dix fois plus.]\n\n[À retenir : côté bas = la commande la plus simple, car la source est à la masse.]",
+        ar: "### الجهة السفلى (low side)\nتخيّل صنبوراً على أنبوب **العودة**: يصل الماء دائماً من الأعلى، ونفتح أو نغلق في الأسفل.\n\n- المحرّك موصول بـ $+U$؛ و**ترانزستور MOSFET N** يصله بالأرضي.\n- منبعه عند $0\\,\\text{V}$: جهد الأمر **هو** $V_{GS}$. ويستطيع متحكّم دقيق قيادة MOSFET من نوع « logic level » مباشرة.\n- عند الفتح يستمرّ تيار الوشيعة في **دايود العجلة الحرّة** المركّب على طرفي المحرّك (المهبط نحو $+U$).\n- الحدود: **اتجاه دوران واحد**، لا كبح فعّال، ويبقى طرفا المحرّك عند $+U$ في التوقّف.\n\n[مثال : محرّك $12\\,\\text{V}$ و$2{,}2\\,\\text{A}$ و$\\alpha = 50\\,\\%$ و$R_{DS(on)} = 20\\,\\text{m}\\Omega$: يضيع في الترانزستور $48\\,\\text{mW}$، وفي دايود شوتكي $0{,}5 \\times 0{,}45 \\times 2{,}2 \\approx 0{,}5\\,\\text{W}$، أي عشرة أضعاف.]\n\n[للتذكّر : الجهة السفلى = أبسط قيادة، لأن المنبع على الأرضي.]",
+        en: "### Low side\nPicture a tap on the **return** pipe: water always arrives at the top, and you open or close at the bottom.\n\n- The motor is tied to $+U$; an **N-MOSFET** ties it to ground.\n- Its source sits at $0\\,\\text{V}$: the drive voltage **is** $V_{GS}$. A microcontroller can drive a logic-level MOSFET directly.\n- At turn-off, the coil current carries on through the **freewheel diode** across the motor (cathode to $+U$).\n- Limits: **one direction** only, no active braking, and both motor terminals stay at $+U$ when it is off.\n\n[Example : a $12\\,\\text{V}$, $2.2\\,\\text{A}$ DC motor, $\\alpha = 50\\,\\%$, $R_{DS(on)} = 20\\,\\text{m}\\Omega$: the transistor loses $48\\,\\text{mW}$, the Schottky diode $0.5 \\times 0.45 \\times 2.2 \\approx 0.5\\,\\text{W}$, ten times more.]\n\n[Key point : low side = the simplest drive, because the source is at ground.]",
+      },
+      {
+        fr: "### Côté haut (high side)\n- L’interrupteur relie le moteur au $+U$ ; l’autre borne du moteur reste **à la masse**.\n- Avantage : un fil du moteur qui touche le châssis ne le met pas en marche. C’est la règle en automobile.\n- Difficulté : la source d’un MOSFET N **monte jusqu’à** $U$. Pour le garder passant, il faut $V_G \\approx U + 10\\,\\text{V}$, fournie par un condensateur de **bootstrap** (rechargé à chaque période, donc $\\alpha < 100\\,\\%$) ou une **pompe de charge**.\n- Alternative : un **MOSFET P**, passant quand on tire sa grille vers le bas. Plus simple, mais son $R_{DS(on)}$ est 2 à 3 fois plus grand à taille égale.\n\n[Exemple : sous $12\\,\\text{V}$, un MOSFET N côté haut demande $22\\,\\text{V}$ sur sa grille ; un MOSFET P se commande en tirant sa grille à $2\\,\\text{V}$ ($V_{GS} = -10\\,\\text{V}$).]\n\n[À retenir : côté haut = charge à la masse, mais commande de grille « flottante ».]",
+        ar: "### الجهة العليا (high side)\n- يصل المفتاح المحرّكَ بـ $+U$؛ ويبقى الطرف الآخر للمحرّك **على الأرضي**.\n- الميزة: سلك محرّك يلمس الهيكل لا يشغّله. وهذه القاعدة في السيارات.\n- الصعوبة: منبع MOSFET N **يرتفع حتى** $U$. ولإبقائه موصلاً يلزم $V_G \\approx U + 10\\,\\text{V}$، يوفّرها مكثّف **bootstrap** (يُعاد شحنه في كل دور، إذن $\\alpha < 100\\,\\%$) أو **مضخّة شحن**.\n- البديل: **MOSFET P** يوصل حين نسحب بوابته نحو الأسفل. أبسط، لكن $R_{DS(on)}$ أكبر بمرّتين إلى ثلاث بالحجم نفسه.\n\n[مثال : تحت $12\\,\\text{V}$ يتطلّب MOSFET N في الجهة العليا $22\\,\\text{V}$ على بوابته؛ ويُقاد MOSFET P بسحب بوابته إلى $2\\,\\text{V}$ ($V_{GS} = -10\\,\\text{V}$).]\n\n[للتذكّر : الجهة العليا = حمل على الأرضي، لكن قيادة بوابة « عائمة ».]",
+        en: "### High side\n- The switch ties the motor to $+U$; the other motor terminal stays **grounded**.\n- Advantage: a motor wire touching the chassis does not start it. This is the rule in cars.\n- Difficulty: an N-MOSFET source **rises up to** $U$. To keep it on, the gate needs $V_G \\approx U + 10\\,\\text{V}$, supplied by a **bootstrap** capacitor (recharged every period, so $\\alpha < 100\\,\\%$) or a **charge pump**.\n- Alternative: a **P-MOSFET**, which turns on when its gate is pulled low. Simpler, but its $R_{DS(on)}$ is 2 to 3 times higher for the same size.\n\n[Example : at $12\\,\\text{V}$, a high-side N-MOSFET needs $22\\,\\text{V}$ on its gate; a P-MOSFET is driven by pulling its gate down to $2\\,\\text{V}$ ($V_{GS} = -10\\,\\text{V}$).]\n\n[Key point : high side = grounded load, but a “floating” gate drive.]",
+      },
+      {
+        fr: "### Demi-pont (half bridge)\nDeux MOSFET N empilés (haut et bas), le moteur relié à leur point milieu.\n\n- Commandes **complémentaires** : quand le haut s’ouvre, le bas se ferme et prend la place de la diode. C’est le **redressement synchrone** : la perte passe de $V_F \\cdot I$ à $I^2 \\cdot R_{DS(on)}$.\n- Fermer le bas seul **court-circuite l’induit** : la f.c.é.m. débite dans le moteur, qui freine (2 quadrants : moteur et frein).\n- Entre les deux commandes, un **temps mort** (quelques centaines de ns) évite que les deux transistors conduisent ensemble. Pendant ce temps, la diode interne du MOSFET du bas assure la roue libre.\n\n[Exemple : à $2{,}2\\,\\text{A}$ en roue libre, une diode Schottky dissipe $0{,}45 \\times 2{,}2 \\approx 1\\,\\text{W}$ ; le MOSFET du bas, $2{,}2^2 \\times 0{,}02 \\approx 0{,}1\\,\\text{W}$. Et le moteur s’arrête en $31\\,\\text{ms}$ freiné, contre $48\\,\\text{ms}$ en roue libre.]\n\n[À retenir : demi-pont = rendement et freinage, à condition de respecter le temps mort.]",
+        ar: "### نصف الجسر (half bridge)\nترانزستورا MOSFET N فوق بعضهما (علوي وسفلي)، والمحرّك موصول بنقطتهما الوسطى.\n\n- أوامر **متكاملة**: حين ينفتح العلوي يُغلق السفلي ويحلّ محلّ الدايود. هذا هو **التقويم المتزامن**: ينتقل الضياع من $V_F \\cdot I$ إلى $I^2 \\cdot R_{DS(on)}$.\n- إغلاق السفلي وحده **يقصّر المتحرّض**: تصبّ القوة المحرّكة العكسية في المحرّك فيكبح (ربعان: محرّك وكابح).\n- بين الأمرين **زمن ميت** (بضع مئات من ns) يمنع توصيل الترانزستورين معاً. وخلاله يؤمّن الدايود الداخلي للترانزستور السفلي العجلة الحرّة.\n\n[مثال : عند $2{,}2\\,\\text{A}$ في العجلة الحرّة يبدّد دايود شوتكي $0{,}45 \\times 2{,}2 \\approx 1\\,\\text{W}$؛ والترانزستور السفلي $2{,}2^2 \\times 0{,}02 \\approx 0{,}1\\,\\text{W}$. ويتوقّف المحرّك في $31\\,\\text{ms}$ مع الكبح، مقابل $48\\,\\text{ms}$ في الدوران الحرّ.]\n\n[للتذكّر : نصف الجسر = مردود وكبح، بشرط احترام الزمن الميت.]",
+        en: "### Half bridge\nTwo stacked N-MOSFETs (top and bottom), with the motor tied to their midpoint.\n\n- **Complementary** commands: when the top one opens, the bottom one closes and takes the diode’s place. This is **synchronous rectification**: the loss drops from $V_F \\cdot I$ to $I^2 \\cdot R_{DS(on)}$.\n- Closing only the bottom one **shorts the armature**: the back-EMF drives current through the motor, which brakes (2 quadrants: motoring and braking).\n- Between the two commands, a **dead time** (a few hundred ns) stops both transistors conducting together. During it, the bottom MOSFET’s body diode handles the freewheeling.\n\n[Example : at $2.2\\,\\text{A}$ freewheeling, a Schottky diode dissipates $0.45 \\times 2.2 \\approx 1\\,\\text{W}$; the bottom MOSFET, $2.2^2 \\times 0.02 \\approx 0.1\\,\\text{W}$. And the motor stops in $31\\,\\text{ms}$ when braked, versus $48\\,\\text{ms}$ coasting.]\n\n[Key point : half bridge = efficiency and braking, provided the dead time is respected.]",
+      },
+      {
+        fr: "### Pont en H (full bridge)\nDeux demi-ponts, le moteur **entre** leurs points milieux : Q1–Q2 en haut, Q3–Q4 en bas.\n\n- **Avant** : Q1 + Q4 fermés, le courant traverse le moteur de gauche à droite ;\n- **arrière** : Q2 + Q3 fermés, le courant est inversé ;\n- **frein** : Q3 + Q4 fermés, l’induit est court-circuité ;\n- **roue libre** : tout ouvert, le moteur ralentit seul.\n\n- C’est le seul étage **4 quadrants** : il tourne et freine dans les deux sens.\n- Le courant traverse toujours **deux** transistors : $2 \\cdot I^2 \\cdot R_{DS(on)}$.\n- Interdit : Q1 + Q3 ou Q2 + Q4 (un même côté) = court-circuit de l’alimentation.\n\n[Exemple : même moteur en marche arrière : $-1248\\,\\text{min}^{-1}$ avec des MOSFET de $20\\,\\text{m}\\Omega$. Un vieux pont bipolaire L298 perd jusqu’à $3{,}2\\,\\text{V}$ à $1\\,\\text{A}$ : un quart de l’alimentation de $12\\,\\text{V}$.]\n\n[À retenir : pont en H = deux sens et freinage ; jamais deux transistors du même côté.]",
+        ar: "### جسر H (full bridge)\nنصفا جسر والمحرّك **بين** نقطتيهما الوسطيين: Q1–Q2 في الأعلى وQ3–Q4 في الأسفل.\n\n- **أمامي**: Q1 + Q4 مغلقان، يعبر التيار المحرّك من اليسار إلى اليمين؛\n- **خلفي**: Q2 + Q3 مغلقان، التيار معكوس؛\n- **كبح**: Q3 + Q4 مغلقان، المتحرّض مقصور؛\n- **دوران حرّ**: الكل مفتوح، يتباطأ المحرّك وحده.\n\n- إنها المرحلة الوحيدة ذات **4 أرباع**: تدير وتكبح في الاتجاهين.\n- يعبر التيار دائماً **ترانزستورين**: $2 \\cdot I^2 \\cdot R_{DS(on)}$.\n- ممنوع: Q1 + Q3 أو Q2 + Q4 (الجهة نفسها) = قصر التغذية.\n\n[مثال : المحرّك نفسه في الدوران الخلفي: $-1248\\,\\text{min}^{-1}$ مع ترانزستورات $20\\,\\text{m}\\Omega$. وجسر L298 الثنائي القطب القديم يضيع حتى $3{,}2\\,\\text{V}$ عند $1\\,\\text{A}$: ربع تغذية $12\\,\\text{V}$.]\n\n[للتذكّر : جسر H = اتجاهان وكبح؛ ولا ترانزستورين من الجهة نفسها أبداً.]",
+        en: "### H-bridge (full bridge)\nTwo half bridges with the motor **between** their midpoints: Q1–Q2 on top, Q3–Q4 at the bottom.\n\n- **Forward**: Q1 + Q4 on, current flows through the motor left to right;\n- **reverse**: Q2 + Q3 on, the current is reversed;\n- **brake**: Q3 + Q4 on, the armature is shorted;\n- **coast**: everything off, the motor slows by itself.\n\n- It is the only **four-quadrant** stage: it drives and brakes in both directions.\n- The current always flows through **two** transistors: $2 \\cdot I^2 \\cdot R_{DS(on)}$.\n- Forbidden: Q1 + Q3 or Q2 + Q4 (same side) = a short across the supply.\n\n[Example : the same motor in reverse: $-1248\\,\\text{min}^{-1}$ with $20\\,\\text{m}\\Omega$ MOSFETs. An old bipolar L298 bridge loses up to $3.2\\,\\text{V}$ at $1\\,\\text{A}$: a quarter of the $12\\,\\text{V}$ supply.]\n\n[Key point : H-bridge = both directions and braking; never two transistors on the same side.]",
+      },
+    ],
+    formula: "$\\text{LS/HS : } \\langle u \\rangle = \\alpha (U - I R_{DS}) - (1-\\alpha) V_F \\quad \\cdot \\quad \\text{½H / H : } \\langle u \\rangle \\approx \\alpha U - n \\, I R_{DS}$",
+    formulaVars: [
+      {
+        symbol: "$\\alpha$",
+        meaning: {
+          fr: "Rapport cyclique",
+          ar: "النسبة الدورية",
+          en: "Duty cycle",
+        },
+        unit: "—",
+      },
+      {
+        symbol: "$R_{DS}$",
+        meaning: {
+          fr: "Résistance du MOSFET passant",
+          ar: "مقاومة MOSFET الموصل",
+          en: "On-state MOSFET resistance",
+        },
+        unit: "$\\Omega$",
+      },
+      {
+        symbol: "$V_F$",
+        meaning: {
+          fr: "Chute de la diode de roue libre",
+          ar: "هبوط دايود العجلة الحرّة",
+          en: "Freewheel diode drop",
+        },
+        unit: "$\\text{V}$",
+      },
+      {
+        symbol: "$n$",
+        meaning: {
+          fr: "Transistors en série (1 demi-pont, 2 pont en H)",
+          ar: "الترانزستورات على التوالي (1 نصف جسر، 2 جسر H)",
+          en: "Transistors in series (1 half bridge, 2 H-bridge)",
+        },
+        unit: "—",
+      },
+    ],
+    examples: [
+      {
+        id: "stage-low",
+        pageRef: "Ex. 11.1",
+        title: {
+          fr: "Côté bas + diode Schottky",
+          ar: "الجهة السفلى + دايود شوتكي",
+          en: "Low Side + Schottky Diode",
+        },
+        summary: {
+          fr: "Le MCC de $12\\,\\text{V}$ ($2{,}2\\,\\text{A}$) piloté à $\\alpha = 50\\,\\%$ par un IRLZ44N côté bas reçoit $5{,}75\\,\\text{V}$ et tourne à $1189\\,\\text{min}^{-1}$. L’étage perd $570\\,\\text{mW}$, dont $495\\,\\text{mW}$ dans la diode.",
+          ar: "محرّك $12\\,\\text{V}$ ($2{,}2\\,\\text{A}$) يقوده IRLZ44N في الجهة السفلى عند $\\alpha = 50\\,\\%$ يتلقّى $5{,}75\\,\\text{V}$ ويدور بـ $1189\\,\\text{min}^{-1}$. وتضيع المرحلة $570\\,\\text{mW}$، منها $495\\,\\text{mW}$ في الدايود.",
+          en: "The $12\\,\\text{V}$ DC motor ($2.2\\,\\text{A}$) driven at $\\alpha = 50\\,\\%$ by a low-side IRLZ44N receives $5.75\\,\\text{V}$ and turns at $1189\\,\\text{min}^{-1}$. The stage loses $570\\,\\text{mW}$, $495\\,\\text{mW}$ of it in the diode.",
+        },
+        howItWorks: {
+          fr: "1. $\\langle u \\rangle = 0{,}5 \\times (12 - 2{,}2 \\times 0{,}02) - 0{,}5 \\times 0{,}45 = 5{,}75\\,\\text{V}$.\n2. $\\Omega = (5{,}75 - 1{,}2 \\times 2{,}2)/0{,}025 = 124{,}5\\,\\text{rad/s}$, soit $1189\\,\\text{min}^{-1}$ (contre $1283$ avec des composants parfaits).\n3. Transistor : $0{,}5 \\times 2{,}2^2 \\times 0{,}02 = 48\\,\\text{mW}$ ; commutation : $12 \\times 2{,}2 \\times 50\\,\\text{ns} \\times 20\\,\\text{kHz} = 26\\,\\text{mW}$ ; diode : $0{,}5 \\times 0{,}45 \\times 2{,}2 = 495\\,\\text{mW}$.",
+          ar: "1. $\\langle u \\rangle = 0{,}5 \\times (12 - 2{,}2 \\times 0{,}02) - 0{,}5 \\times 0{,}45 = 5{,}75\\,\\text{V}$.\n2. $\\Omega = (5{,}75 - 1{,}2 \\times 2{,}2)/0{,}025 = 124{,}5\\,\\text{rad/s}$، أي $1189\\,\\text{min}^{-1}$ (مقابل $1283$ بمكوّنات مثالية).\n3. الترانزستور: $0{,}5 \\times 2{,}2^2 \\times 0{,}02 = 48\\,\\text{mW}$؛ التبديل: $12 \\times 2{,}2 \\times 50\\,\\text{ns} \\times 20\\,\\text{kHz} = 26\\,\\text{mW}$؛ الدايود: $0{,}5 \\times 0{,}45 \\times 2{,}2 = 495\\,\\text{mW}$.",
+          en: "1. $\\langle u \\rangle = 0.5 \\times (12 - 2.2 \\times 0.02) - 0.5 \\times 0.45 = 5.75\\,\\text{V}$.\n2. $\\Omega = (5.75 - 1.2 \\times 2.2)/0.025 = 124.5\\,\\text{rad/s}$, i.e. $1189\\,\\text{min}^{-1}$ (versus $1283$ with ideal parts).\n3. Transistor: $0.5 \\times 2.2^2 \\times 0.02 = 48\\,\\text{mW}$; switching: $12 \\times 2.2 \\times 50\\,\\text{ns} \\times 20\\,\\text{kHz} = 26\\,\\text{mW}$; diode: $0.5 \\times 0.45 \\times 2.2 = 495\\,\\text{mW}$.",
+        },
+        components: [
+          "Q1 IRLZ44N",
+          "D1 SS54",
+          "α = 50 %",
+          "f = 20 kHz",
+        ],
+      },
+      {
+        id: "stage-high",
+        pageRef: "Ex. 11.2",
+        title: {
+          fr: "Côté haut : la grille à 22 V",
+          ar: "الجهة العليا: البوابة عند 22 V",
+          en: "High Side: the Gate at 22 V",
+        },
+        summary: {
+          fr: "Mêmes pertes et même vitesse qu’en côté bas ($1189\\,\\text{min}^{-1}$), mais le moteur reste à la masse. Pour que le MOSFET N reste passant, sa grille doit monter à $22\\,\\text{V}$ alors que l’alimentation ne fait que $12\\,\\text{V}$.",
+          ar: "الضياع والسرعة نفسهما كما في الجهة السفلى ($1189\\,\\text{min}^{-1}$)، لكن المحرّك يبقى على الأرضي. ولكي يبقى MOSFET N موصلاً يجب أن ترتفع بوابته إلى $22\\,\\text{V}$ بينما التغذية $12\\,\\text{V}$ فقط.",
+          en: "Same losses and same speed as low side ($1189\\,\\text{min}^{-1}$), but the motor stays grounded. To keep the N-MOSFET on, its gate must rise to $22\\,\\text{V}$ although the supply is only $12\\,\\text{V}$.",
+        },
+        howItWorks: {
+          fr: "- Passant, la source du MOSFET est à $\\approx 12\\,\\text{V}$ : il faut $V_G = 12 + 10 = 22\\,\\text{V}$.\n- Le **bootstrap** : quand le nœud retombe à $0\\,\\text{V}$ (roue libre), un condensateur se charge à $\\approx 10\\,\\text{V}$ par une diode ; il « monte » ensuite avec la source et alimente la grille.\n- Il faut donc des périodes de roue libre : $\\alpha = 100\\,\\%$ en continu est impossible sans pompe de charge.",
+          ar: "- في التوصيل يكون منبع الترانزستور عند $\\approx 12\\,\\text{V}$: يلزم $V_G = 12 + 10 = 22\\,\\text{V}$.\n- **bootstrap**: حين تعود العقدة إلى $0\\,\\text{V}$ (العجلة الحرّة) يُشحن مكثّف إلى $\\approx 10\\,\\text{V}$ عبر دايود؛ ثم « يصعد » مع المنبع ويغذّي البوابة.\n- لذا تلزم فترات عجلة حرّة: $\\alpha = 100\\,\\%$ باستمرار مستحيلة دون مضخّة شحن.",
+          en: "- When on, the MOSFET source sits at $\\approx 12\\,\\text{V}$: the gate needs $V_G = 12 + 10 = 22\\,\\text{V}$.\n- **Bootstrap**: when the node drops back to $0\\,\\text{V}$ (freewheeling), a capacitor charges to $\\approx 10\\,\\text{V}$ through a diode; it then “rides up” with the source and feeds the gate.\n- So freewheeling periods are needed: a steady $\\alpha = 100\\,\\%$ is impossible without a charge pump.",
+        },
+        components: [
+          "Q1 IRFZ44N",
+          "D1 SS54",
+          "C_boot 100 nF",
+          "V_G = 22 V",
+        ],
+      },
+      {
+        id: "stage-half",
+        pageRef: "Ex. 11.3",
+        title: {
+          fr: "Demi-pont : rendement et freinage",
+          ar: "نصف الجسر: مردود وكبح",
+          en: "Half Bridge: Efficiency and Braking",
+        },
+        summary: {
+          fr: "Le MOSFET du bas remplace la diode : les pertes tombent de $570$ à $137\\,\\text{mW}$ et le moteur monte à $1264\\,\\text{min}^{-1}$. Commandé en **frein**, il s’arrête en $31\\,\\text{ms}$ au lieu de $48\\,\\text{ms}$ en roue libre.",
+          ar: "يحلّ الترانزستور السفلي محلّ الدايود: ينخفض الضياع من $570$ إلى $137\\,\\text{mW}$ ويرتفع المحرّك إلى $1264\\,\\text{min}^{-1}$. وبأمر **الكبح** يتوقّف في $31\\,\\text{ms}$ بدل $48\\,\\text{ms}$ في الدوران الحرّ.",
+          en: "The bottom MOSFET replaces the diode: losses fall from $570$ to $137\\,\\text{mW}$ and the motor rises to $1264\\,\\text{min}^{-1}$. Commanded to **brake**, it stops in $31\\,\\text{ms}$ instead of $48\\,\\text{ms}$ coasting.",
+        },
+        howItWorks: {
+          fr: "1. Roue libre par le MOSFET du bas : $2{,}2^2 \\times 0{,}02 \\approx 97\\,\\text{mW}$ au lieu de $\\approx 1\\,\\text{W}$ pour la diode (à pleine roue libre).\n2. Temps mort $200\\,\\text{ns}$ deux fois par période de $50\\,\\mu\\text{s}$ : $0{,}8\\,\\%$ du temps dans la diode interne, $14\\,\\text{mW}$.\n3. Frein : $I = -k\\Omega_0/(R + R_{DS}) = -0{,}025 \\times 132/1{,}22 \\approx -2{,}7\\,\\text{A}$. Ce couple s’ajoute à celui de la charge.",
+          ar: "1. العجلة الحرّة عبر الترانزستور السفلي: $2{,}2^2 \\times 0{,}02 \\approx 97\\,\\text{mW}$ بدل $\\approx 1\\,\\text{W}$ للدايود (في عجلة حرّة كاملة).\n2. زمن ميت $200\\,\\text{ns}$ مرّتين في كل دور $50\\,\\mu\\text{s}$: $0{,}8\\,\\%$ من الوقت في الدايود الداخلي، أي $14\\,\\text{mW}$.\n3. الكبح: $I = -k\\Omega_0/(R + R_{DS}) = -0{,}025 \\times 132/1{,}22 \\approx -2{,}7\\,\\text{A}$. ويُضاف هذا العزم إلى عزم الحمل.",
+          en: "1. Freewheeling through the bottom MOSFET: $2.2^2 \\times 0.02 \\approx 97\\,\\text{mW}$ instead of $\\approx 1\\,\\text{W}$ for the diode (at full freewheel).\n2. $200\\,\\text{ns}$ dead time twice per $50\\,\\mu\\text{s}$ period: $0.8\\,\\%$ of the time in the body diode, $14\\,\\text{mW}$.\n3. Brake: $I = -k\\Omega_0/(R + R_{DS}) = -0.025 \\times 132/1.22 \\approx -2.7\\,\\text{A}$. This torque adds to the load torque.",
+        },
+        components: [
+          "Q1, Q2 IRFZ44N",
+          "temps mort 200 ns",
+          "driver IR2104",
+        ],
+      },
+      {
+        id: "stage-full",
+        pageRef: "Ex. 11.4",
+        title: {
+          fr: "Pont en H : marche arrière",
+          ar: "جسر H: دوران خلفي",
+          en: "H-Bridge: Reverse",
+        },
+        summary: {
+          fr: "En fermant la diagonale Q2–Q3, la tension moyenne devient $-5{,}91\\,\\text{V}$ : le moteur tourne à $-1248\\,\\text{min}^{-1}$. Deux transistors toujours en série : $234\\,\\text{mW}$ de pertes, encore 2,4 fois moins qu’avec la diode.",
+          ar: "بإغلاق القطر Q2–Q3 يصبح الجهد المتوسّط $-5{,}91\\,\\text{V}$: يدور المحرّك بـ $-1248\\,\\text{min}^{-1}$. ترانزستوران دائماً على التوالي: $234\\,\\text{mW}$ من الضياع، أقلّ بـ 2.4 مرّة مما مع الدايود.",
+          en: "Closing diagonal Q2–Q3 makes the average voltage $-5.91\\,\\text{V}$: the motor turns at $-1248\\,\\text{min}^{-1}$. Two transistors always in series: $234\\,\\text{mW}$ of losses, still 2.4 times less than with the diode.",
+        },
+        howItWorks: {
+          fr: "1. MLI « unipolaire » : un bras découpe, l’autre garde son transistor du bas fermé.\n2. $\\langle u \\rangle = 0{,}5 \\times 12 - 2 \\times 2{,}2 \\times 0{,}02 - 0{,}008 \\times (0{,}8 - 0{,}044) \\approx 5{,}91\\,\\text{V}$, de signe inversé.\n3. Pertes : $2 \\times 2{,}2^2 \\times 0{,}02 = 194\\,\\text{mW}$ + temps mort $14\\,\\text{mW}$ + commutation $26\\,\\text{mW}$.",
+          ar: "1. PWM « أحادي القطب »: ذراع يقطّع والآخر يُبقي ترانزستوره السفلي مغلقاً.\n2. $\\langle u \\rangle = 0{,}5 \\times 12 - 2 \\times 2{,}2 \\times 0{,}02 - 0{,}008 \\times (0{,}8 - 0{,}044) \\approx 5{,}91\\,\\text{V}$، بإشارة معكوسة.\n3. الضياع: $2 \\times 2{,}2^2 \\times 0{,}02 = 194\\,\\text{mW}$ + الزمن الميت $14\\,\\text{mW}$ + التبديل $26\\,\\text{mW}$.",
+          en: "1. “Unipolar” PWM: one leg switches, the other keeps its bottom transistor on.\n2. $\\langle u \\rangle = 0.5 \\times 12 - 2 \\times 2.2 \\times 0.02 - 0.008 \\times (0.8 - 0.044) \\approx 5.91\\,\\text{V}$, with reversed sign.\n3. Losses: $2 \\times 2.2^2 \\times 0.02 = 194\\,\\text{mW}$ + dead time $14\\,\\text{mW}$ + switching $26\\,\\text{mW}$.",
+        },
+        components: [
+          "Q1–Q4 IRFZ44N",
+          "Q2 + Q3",
+          "DRV8871",
+        ],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "Même moteur, même charge, $\\alpha = 50\\,\\%$ : on remplace l’étage côté bas + diode par un demi-pont. Les pertes de l’étage…",
+        ar: "المحرّك والحمل نفسهما و$\\alpha = 50\\,\\%$: نستبدل مرحلة الجهة السفلى + الدايود بنصف جسر. ضياع المرحلة…",
+        en: "Same motor, same load, $\\alpha = 50\\,\\%$: the low-side + diode stage is replaced by a half bridge. The stage losses…",
+      },
+      options: [
+        {
+          fr: "sont divisées par environ 4",
+          ar: "تنقسم على 4 تقريباً",
+          en: "drop by about 4×",
+        },
+        {
+          fr: "ne changent pas",
+          ar: "لا تتغيّر",
+          en: "do not change",
+        },
+        {
+          fr: "doublent, car il y a deux transistors",
+          ar: "تتضاعف لأن هناك ترانزستورين",
+          en: "double, because there are two transistors",
+        },
+      ],
+      correctIndex: 0,
+      explanation: {
+        fr: "**Réponse : divisées par environ 4** ($570 \\to 137\\,\\text{mW}$). Il y a bien deux transistors, mais ils ne conduisent **jamais ensemble** : à chaque instant, un seul $R_{DS(on)}$ de $20\\,\\text{m}\\Omega$ remplace la diode et ses $0{,}45\\,\\text{V}$.",
+        ar: "**الجواب: تنقسم على 4 تقريباً** ($570 \\to 137\\,\\text{mW}$). هناك فعلاً ترانزستوران، لكنهما **لا يوصلان معاً أبداً**: في كل لحظة تحلّ $R_{DS(on)}$ واحدة قيمتها $20\\,\\text{m}\\Omega$ محلّ الدايود و$0{,}45\\,\\text{V}$.",
+        en: "**Answer: about 4× lower** ($570 \\to 137\\,\\text{mW}$). There are indeed two transistors, but they **never conduct together**: at any instant a single $20\\,\\text{m}\\Omega$ $R_{DS(on)}$ replaces the diode and its $0.45\\,\\text{V}$.",
+      },
+    },
+    teacherNote: {
+      fr: "**Conseil pédagogique.** Faites dessiner le chemin du courant pendant $\\alpha T$ et pendant $(1-\\alpha) T$ pour chaque étage, puis pour le frein et la roue libre. Un module DRV8871 ou BTS7960 et un petit MCC suffisent pour comparer à l’oscilloscope l’arrêt freiné et l’arrêt en roue libre.",
+      ar: "**نصيحة تربوية.** اطلب رسم مسار التيار خلال $\\alpha T$ وخلال $(1-\\alpha) T$ لكل مرحلة، ثم للكبح والدوران الحرّ. ويكفي وحدة DRV8871 أو BTS7960 ومحرّك صغير لمقارنة التوقّف المكبوح والتوقّف الحرّ على راسم الإشارة.",
+      en: "**Teaching tip.** Have students draw the current path during $\\alpha T$ and during $(1-\\alpha) T$ for each stage, then for brake and coast. A DRV8871 or BTS7960 module and a small DC motor are enough to compare braked and coasting stops on a scope.",
+    },
+  },
 ];

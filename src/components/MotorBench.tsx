@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Cpu, Info, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { BiText, Lang, tr } from '../types';
-import { computeMotorSimulation, KIND_INFO, MotorCard, MotorKind, MotorSimParams, MotorSimReadout } from '../utils/motorPhysics';
+import { CMD_INFO, computeMotorSimulation, KIND_INFO, MotorCard, MotorKind, MotorSimParams, MotorSimReadout, MotorStage, STAGE_INFO, stageCmd } from '../utils/motorPhysics';
 import { playRelayClick } from '../utils/sound';
 import { MotorSchematic } from './MotorSchematic';
 import { MotorPcbView } from './MotorPcbView';
@@ -118,6 +118,17 @@ function slidersFor(p: MotorSimParams): SliderSpec[] {
             { key: 'inductanceMH', label: b('Inductance d’induit L', 'محاثة المتحرّض L', 'Armature inductance L'), min: 0.1, max: 10, log: true, fmt: (v) => `${v} mH`, accent: 'accent-amber-600' },
             load(0.2),
           ];
+    case 'stage':
+      return [
+        { key: 'duty', label: b('Rapport cyclique α', 'النسبة الدورية α', 'Duty cycle α'), min: 0, max: 1, step: 0.01, fmt: fPct, accent: 'accent-orange-600' },
+        load(0.2),
+        { key: 'rdsOnMohm', label: b('R_DS(on) d’un MOSFET', 'R_DS(on) لترانزستور MOSFET', 'MOSFET R_DS(on)'), min: 2, max: 500, log: true, fmt: (v) => `${sig(v)} mΩ`, accent: 'accent-sky-600' },
+        ...(p.stage === 'half' || p.stage === 'full'
+          ? [{ key: 'deadTimeNs' as const, label: b('Temps mort', 'الزمن الميت', 'Dead time'), min: 0, max: 1000, step: 10, fmt: (v: number) => `${v} ns`, accent: 'accent-rose-600' }]
+          : []),
+        { key: 'pwmHz', label: b('Fréquence de découpage', 'تردّد التقطيع', 'Switching frequency'), min: 1000, max: 100000, log: true, fmt: fHz, accent: 'accent-amber-600' },
+        supply(6, 24),
+      ];
     case 'application':
     default:
       return p.app === 'hoist'
@@ -325,6 +336,29 @@ export const MotorBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
               {params.driveMode === 'pwm'
                 ? plotToggle(b('u(t) et i(t)', 'u(t) و i(t)', 'u(t) and i(t)'), b('n(α)', 'n(α)', 'n(α)'))
                 : plotToggle(b('Réseau T(n)', 'شبكة T(n)', 'T(n) family'), b('T_max(f) et n(f)', 'T_max(f) و n(f)', 'T_max(f) and n(f)'))}
+            </>
+          )}
+          {top === 'stage' && (
+            <>
+              <Segmented>
+                {(Object.keys(STAGE_INFO) as MotorStage[]).map((st) => (
+                  <Toggle
+                    key={st}
+                    active={params.stage === st}
+                    onClick={() => (click(true), setParams((q) => ({ ...q, stage: st, bridgeCmd: STAGE_INFO[st].cmds.includes(q.bridgeCmd) ? q.bridgeCmd : 'fwd' })))}
+                  >
+                    {STAGE_INFO[st].name[lang]}
+                  </Toggle>
+                ))}
+              </Segmented>
+              <Segmented>
+                {STAGE_INFO[params.stage].cmds.map((c) => (
+                  <Toggle key={c} active={stageCmd(params) === c} onClick={() => (click(c !== 'coast'), set('bridgeCmd', c))}>
+                    {CMD_INFO[c][lang]}
+                  </Toggle>
+                ))}
+              </Segmented>
+              {(stageCmd(params) === 'fwd' || stageCmd(params) === 'rev') && plotToggle(b('u(t) et i(t)', 'u(t) و i(t)', 'u(t) and i(t)'), b('Pertes selon α', 'الضياع بدلالة α', 'Losses vs α'))}
             </>
           )}
           {top === 'application' && (
