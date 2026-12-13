@@ -23,7 +23,6 @@ import {
 import { ChapterDef, Lang, tr } from '../types';
 import { readLastLesson, shortTitle, trackProgress } from './lesson/lessonSteps';
 import { HOME_TRACKS, HomeTrackId, KEY_FORMULAS, LEVELS, TRACK_HEX } from './home/homeData';
-import { TrackSignature } from './home/TrackSignature';
 import { TRACK_EMBLEMS } from './home/TrackEmblems';
 import { OhmMiniLab } from './home/OhmMiniLab';
 
@@ -467,7 +466,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
           )}
           lead={tr(
             lang,
-            'Chaque filière possède sa propre signature électrique, ses prérequis et son barregraphe à LED.',
+            'Chaque filière possède sa propre couleur, ses prérequis et son barregraphe à LED.',
             'لكل مسار لونه الكهربائي الخاص، متطلّباته المسبقة وشريط LED لمتابعة تقدّمك.',
             'Every track has its own signature color, prerequisites and glowing LED progress meter.'
           )}
@@ -532,17 +531,6 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
                             <div className="rounded-xl bg-slate-950/90 p-1 shadow-md ring-1 ring-white/10 group-hover:scale-105 transition-transform">
                               {TRACK_EMBLEMS[t.id]('w-12 h-12 shrink-0')}
                             </div>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <span className="rounded-lg bg-slate-950 px-2 py-1.5 ring-1 ring-white/10">
-                              <TrackSignature id={t.id} color={t.hex} className="block h-8 w-[144px] text-cyan-200" />
-                            </span>
-                            <span className={`text-[10px] leading-tight text-stone-500 dark:text-stone-400 ${lang === 'ar' ? '' : 'font-mono-num uppercase tracking-wider'}`}>
-                              {tr(lang, 'Signature', 'البصمة', 'Signature')}
-                              <br />
-                              <span className="normal-case tracking-normal text-stone-700 dark:text-stone-300">{L(t.sig)}</span>
-                            </span>
                           </div>
 
                           <p

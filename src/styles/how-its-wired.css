@@ -375,12 +375,6 @@ html:not(.dark) .pcb-stage {
   border-color: var(--hk);
   box-shadow: 0 16px 36px color-mix(in srgb, var(--hk) 28%, transparent);
 }
-.hk-sig-sweep {
-  stroke-dasharray: 18 82;
-  animation: hk-sweep 2.6s linear infinite;
-  filter: drop-shadow(0 0 3px currentColor);
-}
-@keyframes hk-sweep { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .hk-method {
   background:
     radial-gradient(ellipse at 0% 0%, rgba(249,115,22,.18), transparent 40%),
@@ -412,7 +406,7 @@ html:not(.dark) .pcb-stage {
 .hk-ticker:hover .hk-ticker-track { animation-play-state: paused; }
 @keyframes hk-marquee { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
-  .hk-grad-text, .hk-sig-sweep, .hk-ticker-track { animation: none; }
+  .hk-grad-text, .hk-ticker-track { animation: none; }
   .hk-card:hover, .hk-cta:hover { transform: none; }
 }
 
