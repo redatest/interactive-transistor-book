@@ -76,6 +76,8 @@ export interface MosfetSimReadout {
   bodyDiodeActive: boolean;
   shootThrough: boolean;
   region: 'cutoff' | 'ohmic' | 'saturation' | 'breakdown'; // ohmic = triode (canal ouvert), saturation = canal pincé (mode actif)
+  /** Junction above its rated maximum: thermal overload, not an electrical breakdown. */
+  overheated?: boolean;
   statusFr: string;
   statusAr: string;
   statusEn: string;
@@ -310,7 +312,8 @@ export function computeMosfetSimulation(p: MosfetSimParams): MosfetSimReadout {
       conducting,
       bodyDiodeActive: false,
       shootThrough: false,
-      region: tempC > 150 ? 'breakdown' : region,
+      region,
+      overheated: tempC > 150,
       statusFr: !conducting
         ? `Bloqué : V_GS (${p.vgs.toFixed(1)} V) < V_th (${spec.vth.toFixed(1)} V)`
         : region === 'saturation'
@@ -699,7 +702,8 @@ export function computeMosfetSimulation(p: MosfetSimParams): MosfetSimReadout {
         conducting: idA > 0,
         bodyDiodeActive: false,
         shootThrough: false,
-        region: tempC > 135 ? 'breakdown' : 'saturation',
+        region: 'saturation',
+        overheated: tempC > 135,
         statusFr: `Charge linéaire réglée à ${idA.toFixed(2)} A · P_MOSFET = V_DS × I_D = ${powerW.toFixed(1)} W`,
         statusAr: `تيار مسحوب ثابت = ${idA.toFixed(2)} A · الحرارة المبدّدة = ${powerW.toFixed(1)} W`,
         statusEn: `Linear sink locked at ${idA.toFixed(2)} A · Heat P = V_DS × I_D = ${powerW.toFixed(1)} W`,
@@ -1532,7 +1536,8 @@ export function parallelStage(p: MosfetSimParams): MosfetSimReadout & { stage: M
       powerW: pTot,
       tempC: Math.min(250, tjMax),
       efficiencyPct: 0,
-      region: over ? 'breakdown' : 'ohmic',
+      region: 'ohmic',
+      overheated: over,
       statusFr: `${n} × IRF540N pour ${itot} A : ${i.map((x) => x.toFixed(1)).join(' / ')} A, pertes totales ${pTot.toFixed(1)} W, T_j max ${tjMax.toFixed(0)} °C${n > 1 ? ` · écart sur Q1 : ${imbCold.toFixed(0)} % à froid → ${imb.toFixed(0)} % à chaud` : ''}`,
       statusAr: `${n} × IRF540N لـ ${itot} A: ${i.map((x) => x.toFixed(1)).join(' / ')} A، ضياع كلّي ${pTot.toFixed(1)} W، أقصى T_j ${tjMax.toFixed(0)} °C${n > 1 ? ` · فرق Q1: ${imbCold.toFixed(0)} % بارداً ← ${imb.toFixed(0)} % ساخناً` : ''}`,
       statusEn: `${n} × IRF540N for ${itot} A: ${i.map((x) => x.toFixed(1)).join(' / ')} A, total losses ${pTot.toFixed(1)} W, max T_j ${tjMax.toFixed(0)} °C${n > 1 ? ` · Q1 imbalance: ${imbCold.toFixed(0)} % cold → ${imb.toFixed(0)} % hot` : ''}`,
