@@ -125,7 +125,7 @@ export const SmpsBench: React.FC<Props> = ({ params, setParams, onReset, lang, m
 
   const tabs = [
     { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
-    { id: 'schematic', fr: 'Schéma interactif', ar: 'المخطط التفاعلي', en: 'Interactive Schematic' },
+    { id: 'schematic', fr: 'Schéma animé', ar: 'مخطط متحرّك', en: 'Animated schematic' },
     { id: 'scope', fr: 'Oscilloscope', ar: 'راسم الإشارة', en: 'Oscilloscope' },
     { id: 'parts', fr: 'Composants', ar: 'المكوّنات', en: 'Components' },
   ] as const;
