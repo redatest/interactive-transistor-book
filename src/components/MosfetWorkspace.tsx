@@ -1,19 +1,9 @@
-import { RichText } from './RichText';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Cpu,
   Droplets,
-  GraduationCap,
-  HelpCircle,
   RotateCcw,
-  Volume2,
-  VolumeX,
-  Columns2,
-  Maximize2,
 } from 'lucide-react';
 import { ChapterDef, Lang, tr } from '../types';
 import {
@@ -29,7 +19,7 @@ import { MosfetSchematicScope } from './MosfetSchematicScope';
 import { MosfetAnalogyView } from './MosfetAnalogyView';
 import { VoltageCalculationCard } from './VoltageCalculationCard';
 import { computeMosfetVoltageSteps } from '../utils/voltageCalculations';
-import { ExampleOperationBox } from './ExampleOperationBox';
+import { LessonLayout } from './lesson/LessonLayout';
 
 interface Props {
   chapters: ChapterDef[];
@@ -129,18 +119,13 @@ export const MosfetWorkspace: React.FC<Props> = ({
   );
 
   const [stageView, setStageView] = useState<StageView>('board3d');
-  const [wideReading, setWideReading] = useState<boolean>(false);
   const [params, setParams] = useState<MosfetSimParams>(() =>
     buildMosfetParamsForChapter(chapter.id, activeExampleId ?? chapter.examples[0]?.id)
   );
-  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
-  const [quizRevealed, setQuizRevealed] = useState(false);
 
   useEffect(() => {
     const firstEx = activeExampleId ?? chapter.examples[0]?.id;
     setParams(buildMosfetParamsForChapter(chapter.id, firstEx));
-    setSelectedChoice(null);
-    setQuizRevealed(false);
   }, [chapter.id, activeExampleId]);
 
   const sim = useMemo(() => computeMosfetSimulation(params), [params]);
@@ -567,357 +552,136 @@ export const MosfetWorkspace: React.FC<Props> = ({
     );
   };
 
-  return (
-    <div className="flex flex-col gap-6">
-      {/* Chapter Stepper */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-4">
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist">
-          {chapters.map((ch) => {
-            const active = ch.id === chapter.id;
-            return (
-              <button
-                key={ch.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  playPageFlip(muted);
-                  onSelectChapter(ch.id, ch.examples[0]?.id);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-stone-900 text-white dark:bg-sky-400 dark:text-stone-950'
-                    : 'text-stone-600 dark:text-stone-400 hover:bg-stone-200/70 dark:hover:bg-stone-800'
-                }`}
-              >
-                <span className="font-mono-num me-1">{ch.id}.</span>
-                <span className="hidden sm:inline">{ch.title[lang].replace(/^\d+\.\s*/, '')}</span>
-              </button>
-            );
-          })}
-        </div>
+  const benchEl = (
+    <div className="flex flex-col gap-4">
+                {/* 3-Tab Stage Switcher + Reset */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800/80 rounded-lg">
+                    {(
+                      [
+                        { id: 'board3d', icon: Cpu, fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D Board' },
+                        { id: 'pcb', icon: Cpu, fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
+                        { id: 'schematic', icon: AlertTriangle, fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
+                        { id: 'analogy', icon: Droplets, fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
+                      ] as const
+                    ).map((tab) => {
+                      const Icon = tab.icon;
+                      const active = stageView === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setStageView(tab.id)}
+                          className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                            active
+                              ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                              : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          <span>{tab[lang]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!teacherMode && (
-            <button
-              type="button"
-              onClick={() => setWideReading((w) => !w)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                wideReading
-                  ? 'bg-sky-600 text-white border-sky-600'
-                  : 'bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800'
-              }`}
-            >
-              {wideReading ? <Columns2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span>
-                {wideReading
-                  ? tr(lang, 'Côte à côte', 'عرض مزدوج', 'Side-by-side')
-                  : tr(lang, 'Lecture large', 'قراءة موسّعة', 'Wide Reading')}
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onToggleMute}
-            className="p-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 cursor-pointer shrink-0"
-            aria-label={muted ? tr(lang, 'Activer le son', 'تشغيل الصوت', 'Unmute') : tr(lang, 'Couper le son', 'كتم الصوت', 'Mute')}
-          >
-            {muted ? <VolumeX className="w-4 h-4 text-stone-400" /> : <Volume2 className="w-4 h-4 text-sky-600 dark:text-sky-400" />}
-          </button>
-          <button
-            type="button"
-            disabled={chapter.id <= 1}
-            onClick={() => {
-              const prevCh = chapters.find((c) => c.id === chapter.id - 1);
-              if (prevCh) {
-                playPageFlip(muted);
-                onSelectChapter(prevCh.id, prevCh.examples[0]?.id);
-              }
-            }}
-            className="p-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 disabled:opacity-40 cursor-pointer shrink-0"
-            aria-label={tr(lang, 'Précédent', 'السابق', 'Previous')}
-          >
-            {lang === 'ar' ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-          <button
-            type="button"
-            disabled={chapter.id >= chapters.length}
-            onClick={() => {
-              const nextCh = chapters.find((c) => c.id === chapter.id + 1);
-              if (nextCh) {
-                playPageFlip(muted);
-                onSelectChapter(nextCh.id, nextCh.examples[0]?.id);
-              }
-            }}
-            className="p-2 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 disabled:opacity-40 cursor-pointer shrink-0"
-            aria-label={tr(lang, 'Suivant', 'التالي', 'Next')}
-          >
-            {lang === 'ar' ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Main 2-Zone Pedagogical Sandbox */}
-      <div className={`grid grid-cols-1 ${teacherMode || wideReading ? '' : 'lg:grid-cols-12'} gap-8 items-start`}>
-        {/* LEFT COLUMN: Theory, Formula, Examples, Quiz */}
-        {!teacherMode && (
-          <section className={`${wideReading ? 'w-full max-w-5xl mx-auto' : 'lg:col-span-6'} flex flex-col gap-6`}>
-            <div>
-              <div className="text-xs font-mono-num text-sky-700 dark:text-sky-400">
-                {tr(lang, `MOSFET · Chapitre ${chapter.id} / ${chapters.length}`, `الموسفيت · الفصل ${chapter.id} / ${chapters.length}`, `MOSFET · Chapter ${chapter.id} / ${chapters.length}`)}
-                {' · '}
-                {chapter.pageRef}
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-stone-50 mt-1">
-                {chapter.title[lang]}
-              </h1>
-              <p className="text-[15px] text-stone-600 dark:text-stone-300 mt-1.5 leading-relaxed">
-                <RichText inline text={chapter.subtitle[lang]} />
-              </p>
-            </div>
-
-            {/* Key Law + Formula Vars */}
-            <div className="rounded-xl border border-sky-500/40 bg-sky-50/60 dark:bg-sky-950/20 p-4 flex flex-col gap-3">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                  {tr(lang, 'Loi fondamentale à retenir', 'القانون الأساسي', 'Key Law to Remember')}
-                </div>
-                <div className="font-mono-num text-base font-bold text-stone-900 dark:text-sky-200 mt-1" dir="ltr">
-                  <RichText inline text={chapter.formula} />
-                </div>
-              </div>
-
-              {chapter.formulaVars.length > 0 && (
-                <div className="grid grid-cols-1 gap-1.5 pt-2 border-t border-sky-500/20 text-xs">
-                  {chapter.formulaVars.map((v) => (
-                    <div key={v.symbol} className="flex items-baseline justify-between gap-2">
-                      <span className="font-mono-num font-bold text-sky-700 dark:text-sky-400 shrink-0" dir="ltr">
-                        <RichText inline text={v.symbol} />
-                      </span>
-                      <span className="text-stone-600 dark:text-stone-300"><RichText inline text={v.meaning[lang]} /></span>
+                  {teacherMode && (
+                    <div className="text-sm font-semibold text-stone-800 dark:text-stone-200">
+                      {chapter.title[lang]}
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                  )}
 
-            <div className="text-[15px] text-stone-700 dark:text-stone-200 leading-7 space-y-3">
-              {chapter.theory.map((para, idx) => (
-                <RichText key={idx} text={para[lang]} />
-              ))}
-            </div>
-
-            {/* Practical Examples */}
-            <div className="flex flex-col gap-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-                {tr(lang, 'Montages pratiques du chapitre', 'دارات هذا الفصل التطبيقية', 'Chapter Practical Circuits')}
-              </h2>
-              <div className="flex flex-col gap-2">
-                {chapter.examples.map((ex) => {
-                  const selected = params.exampleId === ex.id;
-                  return (
-                    <button
-                      key={ex.id}
-                      type="button"
-                      onClick={() => handleSelectExample(ex.id)}
-                      className={`text-start rounded-xl border p-3.5 transition-colors cursor-pointer ${
-                        selected
-                          ? 'border-sky-500 bg-sky-50/70 dark:bg-sky-950/30 dark:border-sky-500/70'
-                          : 'border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/50 hover:border-stone-300 dark:hover:border-stone-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                          {ex.title[lang]}
-                        </span>
-                        <span className="text-[11px] font-mono-num text-stone-500 shrink-0">
-                          {ex.pageRef}
-                        </span>
-                      </div>
-                      <div className="text-xs text-stone-600 dark:text-stone-300 mt-1">
-                        <RichText text={ex.summary[lang]} />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {(() => {
-              const ex = chapter.examples.find((e) => e.id === params.exampleId) || chapter.examples[0];
-              return ex ? <ExampleOperationBox example={ex} lang={lang} accent="sky" /> : null;
-            })()}
-
-            {/* Step-by-step Voltage Calculation Breakdown */}
-            <VoltageCalculationCard
-              report={computeMosfetVoltageSteps(params, sim, lang)}
-              lang={lang}
-              accent="sky"
-            />
-
-            {/* Predict - Observe - Explain Quiz */}
-            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4 flex flex-col gap-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                <HelpCircle className="w-4 h-4" />
-                <span>{tr(lang, 'Prédire · Observer · Expliquer', 'توقّع · لاحظ · فسّر', 'Predict · Observe · Explain')}</span>
-              </div>
-              <p className="text-sm font-medium text-stone-900 dark:text-stone-100">
-                <RichText inline text={chapter.prediction.question[lang]} />
-              </p>
-              <div className="flex flex-col gap-1.5">
-                {chapter.prediction.options.map((c, idx) => {
-                  const chosen = selectedChoice === idx;
-                  const isCorrect = idx === chapter.prediction.correctIndex;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => {
-                        setSelectedChoice(idx);
-                        setQuizRevealed(true);
-                      }}
-                      className={`text-start px-3 py-2 rounded-lg border text-xs transition-colors cursor-pointer ${
-                        !quizRevealed
-                          ? 'border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800'
-                          : isCorrect
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold'
-                          : chosen
-                          ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200'
-                          : 'border-stone-200 dark:border-stone-800 opacity-60'
-                      }`}
-                    >
-                      <RichText inline text={c[lang]} />
-                    </button>
-                  );
-                })}
-              </div>
-              {quizRevealed && (
-                <div className="text-xs text-stone-700 dark:text-stone-300 bg-stone-100 dark:bg-stone-950 rounded-lg p-3 border border-stone-200 dark:border-stone-800 flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <div><RichText text={chapter.prediction.explanation[lang]} /></div>
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-amber-400/50 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 text-xs text-stone-700 dark:text-amber-200 flex items-start gap-2">
-              <GraduationCap className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <div><RichText text={chapter.teacherNote[lang]} /></div>
-            </div>
-          </section>
-        )}
-
-        {/* RIGHT COLUMN: Interactive Workbench */}
-        <section className={`${teacherMode || wideReading ? 'w-full max-w-5xl mx-auto' : 'lg:col-span-6 lg:sticky lg:top-20'} flex flex-col gap-4`}>
-          {/* 3-Tab Stage Switcher + Reset */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800/80 rounded-lg">
-              {(
-                [
-                  { id: 'board3d', icon: Cpu, fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D Board' },
-                  { id: 'pcb', icon: Cpu, fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
-                  { id: 'schematic', icon: AlertTriangle, fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
-                  { id: 'analogy', icon: Droplets, fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
-                ] as const
-              ).map((tab) => {
-                const Icon = tab.icon;
-                const active = stageView === tab.id;
-                return (
                   <button
-                    key={tab.id}
                     type="button"
-                    onClick={() => setStageView(tab.id)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                      active
-                        ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                        : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-                    }`}
+                    onClick={() => setParams(buildMosfetParamsForChapter(chapter.id, params.exampleId))}
+                    className="px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    <span>{tab[lang]}</span>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{tr(lang, 'Réinitialiser', 'إعادة ضبط', 'Reset')}</span>
                   </button>
-                );
-              })}
-            </div>
+                </div>
 
-            {teacherMode && (
-              <div className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                {chapter.title[lang]}
-              </div>
-            )}
+                {stageView === 'pcb' && <MosfetPcbView params={params} sim={sim} lang={lang} />}
+      {stageView === 'board3d' && (
+                  <MosfetBoard3D params={params} sim={sim} lang={lang} onQuickAction={handleQuickAction} />
+                )}
+                {stageView === 'schematic' && <MosfetSchematicScope params={params} sim={sim} lang={lang} />}
+                {stageView === 'analogy' && <MosfetAnalogyView params={params} sim={sim} lang={lang} />}
 
-            <button
-              type="button"
-              onClick={() => setParams(buildMosfetParamsForChapter(chapter.id, params.exampleId))}
-              className="px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{tr(lang, 'Réinitialiser', 'إعادة ضبط', 'Reset')}</span>
-            </button>
-          </div>
+                {/* Controls */}
+                <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 p-4 flex flex-col gap-3">
+                  {renderControls()}
+                </div>
 
-          {stageView === 'pcb' && <MosfetPcbView params={params} sim={sim} lang={lang} />}
-{stageView === 'board3d' && (
-            <MosfetBoard3D params={params} sim={sim} lang={lang} onQuickAction={handleQuickAction} />
-          )}
-          {stageView === 'schematic' && <MosfetSchematicScope params={params} sim={sim} lang={lang} />}
-          {stageView === 'analogy' && <MosfetAnalogyView params={params} sim={sim} lang={lang} />}
+                {/* 4 Live Readout Cards */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400">V_GS / I_G</div>
+                    <div className="font-mono-num text-base font-bold text-sky-700 dark:text-sky-400 mt-0.5" dir="ltr">
+                      {sim.vgs.toFixed(1)} V · {sim.igNA.toFixed(1)} nA
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400">R_DS(on)</div>
+                    <div className="font-mono-num text-base font-bold text-stone-900 dark:text-stone-100 mt-0.5" dir="ltr">
+                      {sim.rdsOhms >= 100
+                        ? '∞ (OFF)'
+                        : sim.rdsOhms < 1
+                        ? `${(sim.rdsOhms * 1000).toFixed(0)} mΩ`
+                        : `${sim.rdsOhms.toFixed(2)} Ω`}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400">I_D / V_DS</div>
+                    <div className="font-mono-num text-base font-bold text-emerald-700 dark:text-emerald-400 mt-0.5" dir="ltr">
+                      {sim.idA.toFixed(2)} A · {sim.vds.toFixed(1)} V
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400">
+                      {tr(lang, 'Pertes / T°', 'الحرارة / القدرة', 'Loss / Temp')}
+                    </div>
+                    <div
+                      className={`font-mono-num text-base font-bold mt-0.5 ${
+                        sim.tempC > 95 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'
+                      }`}
+                      dir="ltr"
+                    >
+                      {sim.powerW.toFixed(2)} W · {Math.round(sim.tempC)} °C
+                    </div>
+                  </div>
+                </div>
 
-          {/* Controls */}
-          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 p-4 flex flex-col gap-3">
-            {renderControls()}
-          </div>
-
-          {/* 4 Live Readout Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">V_GS / I_G</div>
-              <div className="font-mono-num text-base font-bold text-sky-700 dark:text-sky-400 mt-0.5" dir="ltr">
-                {sim.vgs.toFixed(1)} V · {sim.igNA.toFixed(1)} nA
-              </div>
-            </div>
-            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">R_DS(on)</div>
-              <div className="font-mono-num text-base font-bold text-stone-900 dark:text-stone-100 mt-0.5" dir="ltr">
-                {sim.rdsOhms >= 100
-                  ? '∞ (OFF)'
-                  : sim.rdsOhms < 1
-                  ? `${(sim.rdsOhms * 1000).toFixed(0)} mΩ`
-                  : `${sim.rdsOhms.toFixed(2)} Ω`}
-              </div>
-            </div>
-            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">I_D / V_DS</div>
-              <div className="font-mono-num text-base font-bold text-emerald-700 dark:text-emerald-400 mt-0.5" dir="ltr">
-                {sim.idA.toFixed(2)} A · {sim.vds.toFixed(1)} V
-              </div>
-            </div>
-            <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
-              <div className="text-[11px] text-stone-500 dark:text-stone-400">
-                {tr(lang, 'Pertes / T°', 'الحرارة / القدرة', 'Loss / Temp')}
-              </div>
-              <div
-                className={`font-mono-num text-base font-bold mt-0.5 ${
-                  sim.tempC > 95 ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'
-                }`}
-                dir="ltr"
-              >
-                {sim.powerW.toFixed(2)} W · {Math.round(sim.tempC)} °C
-              </div>
-            </div>
-          </div>
-
-          {/* Live Status & Warning */}
-          <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-900/60 px-4 py-3 text-xs flex flex-col gap-1.5">
-            <div className="font-semibold text-stone-800 dark:text-stone-100">{statusText}</div>
-            {warningText && (
-              <div className="text-rose-700 dark:text-rose-400 font-medium flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                <span>{warningText}</span>
-              </div>
-            )}
-          </div>
-        </section>
-      </div>
+                {/* Live Status & Warning */}
+                <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-100/70 dark:bg-stone-900/60 px-4 py-3 text-xs flex flex-col gap-1.5">
+                  <div className="font-semibold text-stone-800 dark:text-stone-100">{statusText}</div>
+                  {warningText && (
+                    <div className="text-rose-700 dark:text-rose-400 font-medium flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{warningText}</span>
+                    </div>
+                  )}
+                </div>
     </div>
+  );
+
+  return (
+    <LessonLayout
+      chapters={chapters}
+      activeChapterId={chapter.id}
+      exampleId={activeExampleId ?? chapter.examples[0]?.id}
+      onSelectChapter={onSelectChapter}
+      onSelectExample={handleSelectExample}
+      lang={lang}
+      teacherMode={teacherMode}
+      muted={muted}
+      trackKey="mosfet"
+      trackName={{ fr: 'Transistors MOSFET', ar: 'ترانزستورات MOSFET', en: 'MOSFET Transistors' }}
+      accent="sky"
+      analogyIcon={Droplets}
+      onResetBench={() => setParams(buildMosfetParamsForChapter(chapter.id, activeExampleId ?? chapter.examples[0]?.id))}
+      report={<VoltageCalculationCard report={computeMosfetVoltageSteps(params, sim, lang)} lang={lang} accent="sky" />}
+      bench={benchEl}
+    />
   );
 };

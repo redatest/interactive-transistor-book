@@ -89,3 +89,29 @@ export function useLessonProgress(trackKey: string) {
 
   return { visited, markVisited, reset };
 }
+
+const GREEK: Record<string, string> = {
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', epsilon: 'ε', eta: 'η', theta: 'θ', lambda: 'λ',
+  mu: 'µ', pi: 'π', rho: 'ρ', sigma: 'σ', Sigma: 'Σ', tau: 'τ', phi: 'φ', varphi: 'φ', omega: 'ω', Omega: 'Ω',
+  cdot: '·', times: '×', approx: '≈', leq: '≤', geq: '≥', le: '≤', ge: '≥', to: '→', rightarrow: '→', infty: '∞', pm: '±',
+};
+
+/** Turns "La constante $\tau = R\cdot C$" into "La constante τ = R·C" for places that only take plain text. */
+export function plainText(s: string): string {
+  return s
+    .replace(/\$([^$]*)\$/g, (_, m: string) =>
+      m
+        .replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^}]*)\}/g, '$1')
+        .replace(/\\([A-Za-z]+)/g, (__, c: string) => GREEK[c] ?? '')
+        .replace(/[{}]/g, '')
+        .replace(/\\[,;! ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    )
+    .replace(/\*\*/g, '');
+}
+
+/** Chapter title for compact lists: text before the colon, without a leading "4." number. */
+export function shortTitle(title: string): string {
+  return title.split(/[:：]/)[0].replace(/^\s*\d+\s*[.)]\s*/, '').trim();
+}
