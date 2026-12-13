@@ -58,6 +58,8 @@ import {
 import { DIODE_CHAPTERS } from '../src/data/diodeChapters';
 import { DIODE_CATALOG, buildDiodeCatalogParams, buildDiodeParams } from '../src/data/diodeCatalog';
 import { ZENER_CHAPTERS } from '../src/data/zenerChapters';
+import { busRipple, computeSmpsSimulation, createDefaultSmpsParams, SMPS, vOutSet } from '../src/utils/smpsPhysics';
+import { buildSmpsParams, SMPS_CHAPTERS } from '../src/data/smpsChapters';
 import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
 import {
   bldcPoint,
@@ -778,6 +780,50 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   const ids = THYRISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
   check('Thyristors : 11 chapitres, 24 exemples uniques, 12 montages', THYRISTOR_CHAPTERS.length === 11 && ids.length === 24 && new Set(ids).size === 24 && THYRISTOR_CATALOG.length === 12);
   check('Thyristors : tous les montages du catalogue ont un préréglage', THYRISTOR_CATALOG.every((c) => buildThyristorCatalogParams(c.id).exampleId !== ''));
+}
+
+// Cas pratique SMPS (flyback RCC) : valeurs annoncées dans les chapitres et robustesse
+{
+  const sv = (ch: number, ex: string, o: Partial<ReturnType<typeof createDefaultSmpsParams>> = {}) => computeSmpsSimulation({ ...buildSmpsParams(ch, ex), ...o });
+  const n = sv(1, 'ov-nominal');
+  check('SMPS : nominal 230 V régulé, OUT_2 = 4,99 V, η ≈ 79 %', n.mode === 'regulated' && Math.abs(n.v.v2 - 4.99) < 0.01 && Math.abs(n.v.eta - 0.79) < 0.015, `η = ${(n.v.eta * 100).toFixed(1)} %`);
+  check('SMPS : f ≈ 61 kHz, D ≈ 20 %, I_p ≈ 0,255 A, V_CE ≈ 505 V', Math.abs(n.v.f - 61e3) < 1.5e3 && Math.abs(n.v.duty - 0.2) < 0.01 && Math.abs(n.v.ip - 0.255) < 0.005 && Math.abs(n.v.vcePk - 505) < 8);
+  check('SMPS : bilan BCM P_in = ½·L_p·I_p²·f', Math.abs(0.5 * SMPS.lp * n.v.ip ** 2 * n.v.f - n.v.pin) / n.v.pin < 1e-6);
+  check('SMPS : ripple C2 ≈ I/(2fC) ≈ 11 V', Math.abs(n.v.ripBus - busRipple(n.v.pin / n.v.vbus, 22e-6)) < 0.3 && Math.abs(n.v.ripBus - 11.4) < 0.5);
+  check('SMPS : consigne TL431 2,495·(1 + R9/R8)', Math.abs(vOutSet(10e3) - 4.99) < 1e-9 && Math.abs(vOutSet(6.8e3) - 6.164) < 0.01);
+  const u = sv(1, 'ov-universal');
+  check('SMPS : 110 V → D ≈ 36 %, f ≈ 40 kHz, OUT_2 tenue', u.mode === 'regulated' && Math.abs(u.v.duty - 0.356) < 0.01 && Math.abs(u.v.f - 40e3) < 1.5e3 && Math.abs(u.v.v2 - 4.99) < 0.01);
+  check('SMPS : 85 V + 2 A → surcharge, OUT_2 s’effondre', sv(1, 'ov-universal', { vac: 85, i2: 2, i1: 0 }).mode === 'overload');
+  const dry = sv(2, 'bus-c2-dry');
+  check('SMPS : C2 asséché → creux ≈ 126 V, ondulation ≈ 200 V', Math.abs(dry.v.vbusMin - 126) < 6 && Math.abs(dry.v.ripBus - 197) < 8);
+  check('SMPS : R3 ouverte → arrêt, rail à la crête', sv(3, 'rcc-no-start').mode === 'off' && sv(3, 'rcc-no-start').v.v2 === 0);
+  const ns = sv(3, 'rcc-no-snubber');
+  check('SMPS : sans snubber à 230 V → T2 claque (> 700 V), survit à 110 V', ns.mode === 'broken' && ns.v.vcePk > 700 && sv(3, 'rcc-no-snubber', { vac: 110 }).mode === 'regulated');
+  const x = sv(4, 'fly-cross');
+  check('SMPS : régulation croisée OUT_1 12,3 V / 12,95 V', Math.abs(x.v.v1 - 12.28) < 0.05 && Math.abs(sv(4, 'fly-cross', { i2: 2, i1: 0 }).v.v1 - 12.95) < 0.05);
+  check('SMPS : I_s,pk ≈ 2,6 A, ESR 1,5 Ω → ≈ 3,9 V', Math.abs(n.v.isPk2 - 2.62) < 0.05 && Math.abs(sv(4, 'fly-esr').v.ripOut - 3.94) < 0.1);
+  check('SMPS : D8 court-circuit → hoquet', sv(4, 'fly-d8').mode === 'hiccup');
+  const op = sv(5, 'fb-opto');
+  check('SMPS : optocoupleur coupé → OUT_2 ≈ 16 V, OUT_1 ≈ 40 V, V_CE > 700 V', op.mode === 'runaway' && Math.abs(op.v.v2 - 16) < 0.2 && Math.abs(op.v.v1 - 40) < 1 && op.v.vcePk > 700);
+  check('SMPS : R8 = 2,2 kΩ à 265 V → V_CE > 700 V, OUT_1 > 25 V', sv(5, 'fb-trim', { r8: 2.2e3, vac: 265 }).v.vcePk > 700 && sv(5, 'fb-trim', { r8: 2.2e3 }).v.v1 > 25);
+  const ids = SMPS_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('SMPS : 5 chapitres, 15 exemples uniques, préréglages cohérents', SMPS_CHAPTERS.length === 5 && ids.length === 15 && new Set(ids).size === 15 && SMPS_CHAPTERS.every((c) => c.examples.every((e) => buildSmpsParams(c.id, e.id).exampleId === e.id)));
+  let bad = 0;
+  const probes = ['ac', 'rect', 'dc', 'sw', 'pri', 'sec', 'out', 'fb'] as const;
+  const faults = ['none', 'r3-open', 'c2-dry', 'snubber-open', 'd8-short', 'c7-esr', 'opto-open', 'c5-open'] as const;
+  for (const vac of [85, 230, 265])
+    for (const i2 of [0.02, 1, 2.2])
+      for (const r8 of [2.2e3, 10e3, 22e3])
+        for (const fault of faults)
+          for (const probe of probes) {
+            const s = computeSmpsSimulation(createDefaultSmpsParams({ vac, i2, r8, fault, probe, i1: 0.2 }));
+            const finite = s.plot.traces.every((t) => t.points.length > 1 && t.points.every(([a, b]) => Number.isFinite(a) && Number.isFinite(b)));
+            if (!finite || s.cards.some((c) => /NaN|undefined|Infinity/.test(c.value)) || Object.values(s.v).some((q) => !Number.isFinite(q))) {
+              bad++;
+              if (bad < 5) console.log('   ', vac, i2, r8, fault, probe);
+            }
+          }
+  check('SMPS : 1 944 combinaisons secteur × charge × R8 × panne × sonde sans NaN', bad === 0, bad ? `${bad} échec(s)` : '');
 }
 
 void VS_9V;

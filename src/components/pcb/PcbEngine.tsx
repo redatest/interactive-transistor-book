@@ -508,6 +508,46 @@ export class Pcb {
     return pins;
   }
 
+  /** Boîtier DIP-4 (optocoupleur PC817) posé à cheval sur une barrière verticale :
+   *  1-2 (LED) à droite, 3-4 (phototransistor : 3 = émetteur, 4 = collecteur) à gauche. */
+  dip4(ref: string, x: number, y: number, label: string, glow?: { color: string; amount: number }) {
+    const pins: Record<number, Pt> = {
+      1: [x + 3.81, y - 1.27],
+      2: [x + 3.81, y + 1.27],
+      3: [x - 3.81, y + 1.27],
+      4: [x - 3.81, y - 1.27],
+    };
+    Object.values(pins).forEach((q) => this.padTht(q[0], q[1], 0.85));
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 6.4,
+          l: 4.6,
+          h: 3.3,
+          z: 0.5,
+          side: '#18181b',
+          top: '#27272a',
+          glow,
+          detail: (
+            <g>
+              <circle cx={2.2} cy={-1.4} r={0.4} fill="#52525b" />
+              <text x={0} y={0.5} fontSize={1.3} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace">
+                {label}
+              </text>
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 3.6, ref);
+    return pins;
+  }
+
   /** Dissipateur à ailettes en aluminium, posé derrière un TO-220 centré en (x, y). */
   heatsink(x: number, y: number, w = 16, fins = 6, heat = 0) {
     const g = heat > 0.03 ? { color: '#f97316', amount: 0.1 + 0.4 * Math.min(1, heat) } : undefined;
