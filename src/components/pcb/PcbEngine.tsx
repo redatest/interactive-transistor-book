@@ -1459,7 +1459,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const dPath = (a: Pt[]) => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
   return (
-    <div className="rounded-xl border border-slate-800 overflow-hidden" style={{ background: 'radial-gradient(ellipse at 50% 35%, #1e293b 0%, #0b1120 55%, #020617 100%)' }}>
+    <div className="pcb-stage rounded-xl border border-slate-800 overflow-hidden">
       <svg
         viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
         className="w-full cursor-grab active:cursor-grabbing select-none"
