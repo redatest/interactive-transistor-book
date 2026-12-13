@@ -112,32 +112,32 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
     {
       icon: <Lightbulb className="w-5 h-5" />,
       title: tr(lang, 'Principe', 'المبدأ', 'Principle'),
-      text: tr(lang, 'L’idée du chapitre et son analogie, en une minute.', 'فكرة الفصل وتشبيهها في دقيقة.', 'The chapter’s idea and its analogy, in a minute.'),
+      text: tr(lang, 'On part d’une image du quotidien (l’eau dans un tuyau, une vanne qui s’ouvre) pour saisir l’idée avant toute formule. Une fois l’image claire, le reste suit.', 'ننطلق من صورة يومية (الماء في أنبوب، صنبور يُفتح) لفهم الفكرة قبل أي معادلة. إذا وضحت الصورة، سهل الباقي.', 'We start from an everyday picture (water in a pipe, a valve opening) to grasp the idea before any formula. Once the picture is clear, the rest follows.'),
     },
     {
       icon: <BookOpenCheck className="w-5 h-5" />,
       title: tr(lang, 'Théorie', 'النظرية', 'Theory'),
-      text: tr(lang, 'Une notion par étape, à lire à côté du banc.', 'مفهوم واحد في كل خطوة، يُقرأ بجانب المنصّة.', 'One idea per step, read next to the bench.'),
+      text: tr(lang, 'Une seule notion par étape, en quelques lignes, avec le banc juste à côté. Vous lisez, bougez un curseur et voyez l’effet aussitôt.', 'مفهوم واحد في كل خطوة، في بضعة أسطر، والمنصّة بجانبه. تقرأ، تحرّك مؤشراً، وترى الأثر فوراً.', 'A single idea per step, in a few lines, with the bench right beside it. Read, move a slider, see the effect at once.'),
     },
     {
       icon: <Sigma className="w-5 h-5" />,
       title: tr(lang, 'Formule', 'الصيغة', 'Formula'),
-      text: tr(lang, 'La relation à retenir et ses unités.', 'العلاقة الواجب حفظها ووحداتها.', 'The relation to remember and its units.'),
+      text: tr(lang, 'La relation à retenir, avec le sens de chaque lettre et son unité. Elle résume ce que vous venez de voir : rien de nouveau à apprendre par cœur.', 'العلاقة الواجب تذكّرها، مع معنى كل رمز ووحدته. إنها تلخّص ما رأيته للتوّ: لا شيء جديد للحفظ.', 'The relation to remember, with what each letter means and its unit. It sums up what you just saw: nothing new to memorise.'),
     },
     {
       icon: <CircuitBoard className="w-5 h-5" />,
       title: tr(lang, 'Montage', 'التركيب', 'Circuit'),
-      text: tr(lang, 'Un circuit réel : PCB animé, schéma, oscilloscope.', 'دارة حقيقية: PCB متحرّكة، مخطط، راسم إشارة.', 'A real circuit: animated PCB, schematic, scope.'),
+      text: tr(lang, 'Un vrai circuit, vu en carte PCB animée, en schéma et à l’oscilloscope. Changez une valeur et regardez où passe le courant.', 'دارة حقيقية تُعرض كلوحة PCB متحرّكة ومخطط وراسم إشارة. غيّر قيمة وشاهد أين يمرّ التيار.', 'A real circuit, shown as an animated PCB, a schematic and on the scope. Change a value and watch where the current flows.'),
     },
     {
       icon: <Calculator className="w-5 h-5" />,
       title: tr(lang, 'Calcul', 'الحساب', 'Calculation'),
-      text: tr(lang, 'Le calcul détaillé avec les valeurs du banc.', 'الحساب المفصّل بقيم المنصّة.', 'The worked calculation with the bench values.'),
+      text: tr(lang, 'Le calcul refait pas à pas avec les valeurs exactes du banc. Chaque résultat se compare à ce qu’affichent les instruments.', 'الحساب خطوة بخطوة بقيم المنصّة نفسها. كل نتيجة تُقارن بما تعرضه أجهزة القياس.', 'The calculation redone step by step with the bench’s exact values. Each result can be checked against the meters.'),
     },
     {
       icon: <Trophy className="w-5 h-5" />,
       title: tr(lang, 'Défi', 'التحدّي', 'Challenge'),
-      text: tr(lang, 'Une question pour vérifier que c’est acquis.', 'سؤال للتأكّد من الفهم.', 'One question to check you’ve got it.'),
+      text: tr(lang, 'Une question courte pour vérifier que c’est acquis. L’explication s’affiche dès que vous répondez, juste ou faux.', 'سؤال قصير للتأكّد من الفهم. يظهر الشرح بمجرّد أن تجيب، صواباً أو خطأ.', 'A short question to check it has stuck. The explanation appears as soon as you answer, right or wrong.'),
     },
   ];
 
