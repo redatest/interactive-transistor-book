@@ -63,6 +63,47 @@ function readProgress(key: string): ProgressMap {
   }
 }
 
+/** Share of lesson steps already visited in a track, for the home page. */
+export function trackProgress(trackKey: string, chapters: ChapterDef[]): { done: number; total: number; chaptersDone: number } {
+  const map = readProgress(`itb:progress:${trackKey}`);
+  let done = 0;
+  let total = 0;
+  let chaptersDone = 0;
+  for (const ch of chapters) {
+    const n = buildLessonSteps(ch).length;
+    const seen = (map[ch.id] ?? []).filter((i) => i >= 0 && i < n).length;
+    total += n;
+    done += seen;
+    if (seen === n) chaptersDone += 1;
+  }
+  return { done, total, chaptersDone };
+}
+
+/** Last chapter opened, whatever the track. */
+export interface LastLesson {
+  track: string;
+  chapterId: number;
+}
+const LAST_KEY = 'itb:last';
+
+export function readLastLesson(): LastLesson | null {
+  try {
+    const raw = localStorage.getItem(LAST_KEY);
+    const v = raw ? (JSON.parse(raw) as LastLesson) : null;
+    return v && typeof v.track === 'string' && typeof v.chapterId === 'number' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastLesson(v: LastLesson) {
+  try {
+    localStorage.setItem(LAST_KEY, JSON.stringify(v));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 export function useLessonProgress(trackKey: string) {
   const storageKey = `itb:progress:${trackKey}`;
   const [progress, setProgress] = useState<ProgressMap>(() => readProgress(storageKey));
