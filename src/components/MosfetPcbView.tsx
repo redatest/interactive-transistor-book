@@ -325,9 +325,10 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
   b.co(qx + 2.5, bot, 0.2, `V_DS = ${sim.vds.toFixed(2)} V · P = ${sim.powerW.toFixed(2)} W`, PINK, 90, 40);
   if (sim.spikeV > vdd * 1.5) b.co(qx, 33, 2, `${tr(lang, 'pic', 'ذروة', 'spike')} ${sim.spikeV.toFixed(0)} V`, RED, -110, -70);
   const region = { cutoff: tr(lang, 'bloqué', 'مسدود', 'cut-off'), ohmic: tr(lang, 'ohmique (canal ouvert)', 'أومي (قناة مفتوحة)', 'ohmic (channel open)'), saturation: tr(lang, 'saturation (canal pincé)', 'إشباع (قناة مختنقة)', 'saturation (pinched)'), breakdown: tr(lang, 'claquage', 'انهيار', 'breakdown') }[sim.region];
+  const regionTxt = sim.overheated ? `${region} · ${tr(lang, 'surchauffe', 'سخونة زائدة', 'overheating')} (${tC})` : region;
   return pmos
-    ? tr(lang, `Interrupteur côté haut P-MOS ${part} · ${region}`, `مفتاح جانب علوي P-MOS ${part} · ${region}`, `High-side P-MOS switch ${part} · ${region}`)
-    : tr(lang, `Interrupteur côté bas ${part} : J2 → R_G → grille · ${region}`, `مفتاح جانب سفلي ${part}: J2 ← R_G ← البوابة · ${region}`, `Low-side switch ${part}: J2 → R_G → gate · ${region}`);
+    ? tr(lang, `Interrupteur côté haut P-MOS ${part} · ${regionTxt}`, `مفتاح جانب علوي P-MOS ${part} · ${regionTxt}`, `High-side P-MOS switch ${part} · ${regionTxt}`)
+    : tr(lang, `Interrupteur côté bas ${part} : J2 → R_G → grille · ${regionTxt}`, `مفتاح جانب سفلي ${part}: J2 ← R_G ← البوابة · ${regionTxt}`, `Low-side switch ${part}: J2 → R_G → gate · ${regionTxt}`);
 }
 
 export const MosfetPcbView: React.FC<Props> = ({ params, sim, lang }) => (
