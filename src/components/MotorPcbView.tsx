@@ -69,6 +69,7 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
       void u;
     } else {
       src = b.header('J1', 14, 32, ['U', 'V', 'W']);
+      b.markSource([14, 32, 6], src.map(([px, py], i) => [px, py, 6, 'UVW'[i]] as [number, number, number, string]), 'ac', tr(lang, 'triphasé', 'ثلاثي الطور', 'three-phase'), { small: true, below: true });
     }
     const m = b.motor('M1', 66, 26, rpm, kind ? kind.toUpperCase() : topo === 'synchronous' ? 'SYNC' : '3~ ASYNC', { r: 11, pins: 3, heat, blades: topo === 'application' });
     phases(b, src, m.pins, flow, vfd ? 38 : 20, 41.5);

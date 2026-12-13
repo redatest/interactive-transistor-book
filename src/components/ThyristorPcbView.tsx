@@ -72,7 +72,7 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
 
   // ------------------------------------------------------------ traceur de caractéristique (ch. 2)
   if (top === 'iv') {
-    const j = b.terminal('J1', 6, 33, 90, tr(lang, 'Traceur ±V', 'راسم ±V', 'Tracer ±V'), ['A', 'B']);
+    const j = b.terminal('J1', 6, 33, 90, tr(lang, 'Traceur ±V', 'راسم ±V', 'Tracer ±V'), ['A', 'B'], 'ac');
     const rl = b.powerRes('R1', 40, 22, '10k 5W', 0.1);
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, TOP], [rl.p1[0], TOP], rl.p1]], v: 1, ac: true, flow: 0.3 });
     let a: Pt;
@@ -219,7 +219,6 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
       caption = tr(lang, `${d.name} : ${fmtW(v.pT)} de pertes, T_j ≈ ${v.tj.toFixed(0)} °C`, `${d.name}: ضياعات ${fmtW(v.pT)}، T_j ≈ ${v.tj.toFixed(0)} °C`, `${d.name}: ${fmtW(v.pT)} losses, T_j ≈ ${v.tj.toFixed(0)} °C`);
     }
   }
-  b.co(16, TOP, 0.2, `${p.mainsV.toFixed(0)} V~`, AMBER, -20, -55);
   return caption;
 }
 
