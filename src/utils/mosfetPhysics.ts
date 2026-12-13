@@ -41,6 +41,11 @@ export interface MosfetSimParams {
   redPin: 1 | 2 | 3;
   bodyCheck: boolean;
   oscPhase: number;
+  // Étages de puissance (ch. 3, 4, 8)
+  hsDrive: 'direct' | 'bootstrap';
+  deadTimeNs: number; // 0..1000 ns
+  syncRect: boolean;
+  bridgeTech: 'PN' | 'NN';
 }
 
 export interface MosfetSimReadout {
@@ -67,6 +72,8 @@ export interface MosfetSimReadout {
   warningFr?: string;
   warningAr?: string;
   warningEn?: string;
+  /** Détail des étages de puissance (bootstrap, demi-pont, pont en H). */
+  stage?: MosStageDetail;
 }
 
 export const FET_SPECS: Record<
@@ -113,6 +120,10 @@ export function createDefaultMosfetParams(
     redPin: 3,
     bodyCheck: false,
     oscPhase: 0,
+    hsDrive: 'direct',
+    deadTimeNs: 200,
+    syncRect: true,
+    bridgeTech: 'NN',
     ...overrides,
   };
 }
@@ -313,6 +324,10 @@ export function computeMosfetSimulation(p: MosfetSimParams): MosfetSimReadout {
   }
 
   // CHAPTER 3: N-MOS Low-Side vs P-MOS High-Side & Reverse Polarity Guard
+  if (p.chapterId === 3 && p.exampleId === 'nmos-highside-bootstrap') return bootstrapStage(p);
+  if (p.chapterId === 4 && p.exampleId === 'sync-half-bridge') return halfBridgeStage(p);
+  if (p.chapterId === 8 && p.exampleId === 'nmos-hbridge-driver') return bridgeStage(p);
+
   if (p.chapterId === 3) {
     if (p.exampleId === 'pmos-reverse-polarity' || p.exampleId === 'reverse-polarity-pmos') {
       const safe = !p.batteryReversed;
@@ -709,27 +724,27 @@ export function computeMosfetSimulation(p: MosfetSimParams): MosfetSimReadout {
       region: active || brake ? 'ohmic' : 'cutoff',
       statusFr:
         p.hbridgeState === 'FWD'
-          ? 'Pont en H AVANT : Q1 (P-MOS) + Q4 (N-MOS) ouverts → +12 V → Moteur → GND'
+          ? 'Pont en H AVANT : Q1 (P-MOS) + Q4 (N-MOS) conduisent → +12 V → Moteur → GND'
           : p.hbridgeState === 'REV'
-          ? 'Pont en H ARRIÈRE : Q3 (P-MOS) + Q2 (N-MOS) ouverts → inversion de sens !'
+          ? 'Pont en H ARRIÈRE : Q2 (P-MOS) + Q3 (N-MOS) conduisent → inversion de sens !'
           : p.hbridgeState === 'BRAKE'
-          ? 'Freinage dynamique : Q2 + Q4 (Low-Side) court-circuitent la FCEM du moteur'
+          ? 'Freinage dynamique : Q3 + Q4 (côté bas) court-circuitent la FCEM du moteur'
           : 'Roue libre : les 4 MOSFETs coupés (0 A)',
       statusAr:
         p.hbridgeState === 'FWD'
-          ? 'جسر H للأمام: Q1 و Q4 مفتوحان ← يدور المحرك للأمام'
+          ? 'جسر H للأمام: Q1 و Q4 يوصلان ← يدور المحرك للأمام'
           : p.hbridgeState === 'REV'
-          ? 'جسر H للخلف: Q3 و Q2 مفتوحان ← ينعكس اتجاه المحرك!'
+          ? 'جسر H للخلف: Q2 و Q3 يوصلان ← ينعكس اتجاه المحرك!'
           : p.hbridgeState === 'BRAKE'
-          ? 'كبح ديناميكي: Q2 و Q4 يفرغان حركة المحرك لإيقافه بسرعة'
+          ? 'كبح ديناميكي: Q3 و Q4 يقصران المحرك لإيقافه بسرعة'
           : 'دوران حر: جميع الترانزستورات الأربعة مفصولة',
       statusEn:
         p.hbridgeState === 'FWD'
           ? 'H-Bridge FORWARD: Q1 (P-MOS) + Q4 (N-MOS) ON → clockwise drive'
           : p.hbridgeState === 'REV'
-          ? 'H-Bridge REVERSE: Q3 (P-MOS) + Q2 (N-MOS) ON → reversed polarity'
+          ? 'H-Bridge REVERSE: Q2 (P-MOS) + Q3 (N-MOS) ON → reversed polarity'
           : p.hbridgeState === 'BRAKE'
-          ? 'Dynamic BRAKE: both low-side N-MOSFETs Q2 + Q4 clamp motor terminals'
+          ? 'Dynamic BRAKE: both low-side N-MOSFETs Q3 + Q4 clamp motor terminals'
           : 'COAST: all 4 MOSFETs OFF',
     };
   }
@@ -880,4 +895,341 @@ function computeMosfetCatalog(p: MosfetSimParams): MosfetSimReadout {
     default:
       return computeMosfetSimulation({ ...p, catalogId: undefined, chapterId: 1 });
   }
+}
+
+// ---------------------------------------------------------------------------
+// Étages de puissance : N-MOS côté haut + bootstrap (ch. 3), demi-pont synchrone
+// et temps mort (ch. 4), pont en H tout N-MOS contre P/N (ch. 8).
+// ---------------------------------------------------------------------------
+/** Durée d'un front de commutation (montée ou descente), ordre de grandeur pour un TO-220 piloté par un driver. */
+export const T_EDGE = 50e-9;
+/** Chute de la diode interne (body diode) d'un MOSFET de puissance. */
+export const VF_BODY = 0.8;
+/** Chute d'une diode Schottky de roue libre (SS34/SS54) à quelques ampères. */
+export const VF_SCHOTTKY = 0.45;
+/** Condensateur de bootstrap. */
+export const C_BOOT = 100e-9;
+/** Courant de repos de la partie flottante d'un driver (I_QBS), ordre de grandeur. */
+export const I_QBS = 100e-6;
+/** Charge de grille totale de l'IRLZ44N (datasheet : 48 nC max). */
+export const QG_IRLZ44N = 48e-9;
+/** Chute de la diode de bootstrap. */
+export const VF_BOOT = 0.7;
+
+export interface StageLoss {
+  fr: string;
+  ar: string;
+  en: string;
+  w: number;
+}
+
+export interface MosStageDetail {
+  kind: 'bootstrap' | 'half' | 'bridge';
+  /** Potentiels de grille et de source du transistor du haut (par rapport à la masse). */
+  vg: number;
+  vs: number;
+  /** Ondulation de la tension du condensateur de bootstrap sur une période (V). */
+  droopV?: number;
+  /** Puissance utile fournie à la charge (W). */
+  pout: number;
+  losses: StageLoss[];
+  /** Résistance totale du chemin du courant (pont en H). */
+  rPath?: number;
+}
+
+const fmtMw = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+
+/** N-MOS côté haut : source suiveur (grille à +U) ou driver bootstrap (grille à U + ≈ 11 V). */
+export function bootstrapStage(p: MosfetSimParams): MosfetSimReadout & { stage: MosStageDetail } {
+  const spec = FET_SPECS.irlz44n;
+  const v = p.vdd;
+  const rl = v / Math.max(0.1, p.loadCurrentA);
+  const d = Math.min(1, Math.max(0, p.pwmDuty / 100));
+  const f = p.pwmFreqKHz * 1e3;
+  const k = fetK(spec, T_AMB);
+  const off = (why: { fr: string; ar: string; en: string }, vgs: number, warn?: { fr: string; ar: string; en: string }) => ({
+    vgs,
+    vth: spec.vth,
+    vds: v,
+    vout: 0,
+    igNA: 0.1,
+    igPeakMA: 0,
+    idA: 0,
+    rdsOhms: 1e7,
+    powerW: 0,
+    tempC: T_AMB,
+    efficiencyPct: 0,
+    spikeV: 0,
+    meterDeflection: 0,
+    conducting: false,
+    bodyDiodeActive: false,
+    shootThrough: false,
+    region: 'cutoff' as const,
+    statusFr: why.fr,
+    statusAr: why.ar,
+    statusEn: why.en,
+    warningFr: warn?.fr,
+    warningAr: warn?.ar,
+    warningEn: warn?.en,
+    stage: { kind: 'bootstrap' as const, vg: vgs, vs: 0, pout: 0, losses: [] },
+  });
+  if (!p.highSideSwitchOn) {
+    return off({ fr: 'Commande à 0 : Q1 bloqué, la charge est à 0 V', ar: 'الأمر 0: Q1 مقطوع، والحمل عند 0 V', en: 'Drive at 0: Q1 off, the load sits at 0 V' }, 0);
+  }
+
+  if (p.hsDrive === 'direct') {
+    // Source suiveur : V_S = V_G − V_GS avec I_D = (V_G − V_GS)/R_L = K/2·(V_GS − V_th)²
+    const vgate = v;
+    let lo = spec.vth;
+    let hi = vgate;
+    for (let i = 0; i < 80; i++) {
+      const mid = 0.5 * (lo + hi);
+      const iSat = 0.5 * k * (mid - spec.vth) ** 2;
+      const iLoad = (vgate - mid) / rl;
+      if (iSat > iLoad) hi = mid;
+      else lo = mid;
+    }
+    const vgs = 0.5 * (lo + hi);
+    const id = (vgate - vgs) / rl;
+    const vs = vgate - vgs;
+    const pOn = vgs * id;
+    const powerW = d * pOn;
+    const pout = d * vs * id;
+    const tempC = Math.min(250, T_AMB + powerW * spec.rthJA);
+    return {
+      vgs,
+      vth: spec.vth,
+      vds: vgs,
+      vout: vs,
+      igNA: 0.1,
+      igPeakMA: 0,
+      idA: id,
+      rdsOhms: vgs / id,
+      powerW,
+      tempC,
+      efficiencyPct: (100 * pout) / (pout + powerW),
+      spikeV: 0,
+      meterDeflection: 0,
+      conducting: true,
+      bodyDiodeActive: false,
+      shootThrough: false,
+      region: 'saturation',
+      statusFr: `Grille à +${v.toFixed(0)} V : la source « suit » la grille. V_S = ${vs.toFixed(2)} V, V_GS = ${vgs.toFixed(2)} V à peine au-dessus de V_th : canal pincé, ${fmtMw(powerW)} dans Q1`,
+      statusAr: `البوابة عند +${v.toFixed(0)} V: المصدر «يتبع» البوابة. V_S = ${vs.toFixed(2)} V وV_GS = ${vgs.toFixed(2)} V بالكاد فوق V_th: قناة مختنقة، و${fmtMw(powerW)} في Q1`,
+      statusEn: `Gate at +${v.toFixed(0)} V: the source “follows” the gate. V_S = ${vs.toFixed(2)} V, V_GS = ${vgs.toFixed(2)} V barely above V_th: pinched channel, ${fmtMw(powerW)} in Q1`,
+      warningFr: `Piège du N-MOS côté haut : la charge perd ${vgs.toFixed(1)} V et Q1 chauffe (≈ ${tempC.toFixed(0)} °C sans radiateur). Il faut une grille AU-DESSUS de +U : driver bootstrap.`,
+      warningAr: `فخّ N-MOS في الجهة العليا: يفقد الحمل ${vgs.toFixed(1)} V ويسخن Q1 (≈ ${tempC.toFixed(0)} °C دون مشتّت). يلزم جهد بوابة أعلى من +U: مشغّل bootstrap.`,
+      warningEn: `High-side N-MOS trap: the load loses ${vgs.toFixed(1)} V and Q1 heats up (≈ ${tempC.toFixed(0)} °C without heatsink). The gate must go ABOVE +U: bootstrap driver.`,
+      stage: { kind: 'bootstrap', vg: vgate, vs, pout, losses: [{ fr: 'Q1 en régime linéaire', ar: 'Q1 في النظام الخطي', en: 'Q1 in linear mode', w: powerW }] },
+    };
+  }
+
+  const vBoot = v - VF_BOOT; // tension initiale de C_boot (driver alimenté sous V_CC = U)
+  if (d >= 1) {
+    const tMs = 10;
+    const vgsLeft = vBoot - (I_QBS / C_BOOT) * tMs * 1e-3;
+    return off(
+      {
+        fr: `Rapport cyclique 100 % : C_boot n’est jamais rechargé. Après ${tMs} ms, V_GS = ${vgsLeft.toFixed(1)} V < V_th : Q1 se bloque`,
+        ar: `نسبة 100 %: لا يُعاد شحن C_boot أبداً. بعد ${tMs} ms يصبح V_GS = ${vgsLeft.toFixed(1)} V < V_th: ينقطع Q1`,
+        en: `100 % duty: C_boot is never recharged. After ${tMs} ms, V_GS = ${vgsLeft.toFixed(1)} V < V_th: Q1 turns off`,
+      },
+      Math.max(0, vgsLeft),
+      {
+        fr: `Le bootstrap a besoin d’un temps bas à chaque période pour recharger C_boot (I_QBS ≈ 100 µA vide 100 nF à 1 V/ms). Pour un 100 % permanent : pompe de charge ou P-MOS.`,
+        ar: `يحتاج bootstrap إلى زمن منخفض في كل دورة لإعادة شحن C_boot (I_QBS ≈ 100 µA يفرّغ 100 nF بمعدّل 1 V/ms). للتشغيل الدائم 100 %: مضخّة شحن أو P-MOS.`,
+        en: `Bootstrap needs a low time every period to recharge C_boot (I_QBS ≈ 100 µA drains 100 nF at 1 V/ms). For a permanent 100 %: charge pump or P-MOS.`,
+      },
+    );
+  }
+  const droop = (QG_IRLZ44N + (I_QBS * d) / f) / C_BOOT;
+  const vgs = vBoot - droop / 2;
+  const rds = Math.max(spec.rdsMin, 1 / (k * (vgs - spec.vth)));
+  const id = v / (rl + rds);
+  const vds = id * rds;
+  const vs = v - vds;
+  const pCond = d * id * id * rds;
+  const pSw = v * id * T_EDGE * f;
+  const powerW = pCond + pSw;
+  const pout = d * vs * id;
+  return {
+    vgs,
+    vth: spec.vth,
+    vds,
+    vout: vs,
+    igNA: 0.1,
+    igPeakMA: 0,
+    idA: id,
+    rdsOhms: rds,
+    powerW,
+    tempC: T_AMB + powerW * spec.rthJA,
+    efficiencyPct: (100 * pout) / (pout + powerW),
+    spikeV: 0,
+    meterDeflection: 0,
+    conducting: true,
+    bodyDiodeActive: false,
+    shootThrough: false,
+    region: 'ohmic',
+    statusFr: `Bootstrap : C_boot (chargé à ${vBoot.toFixed(1)} V) monte avec la source. V_G = ${(vs + vgs).toFixed(1)} V, V_GS = ${vgs.toFixed(1)} V : canal grand ouvert, ${fmtMw(powerW)} dans Q1`,
+    statusAr: `Bootstrap: يرتفع C_boot (مشحون إلى ${vBoot.toFixed(1)} V) مع المصدر. V_G = ${(vs + vgs).toFixed(1)} V وV_GS = ${vgs.toFixed(1)} V: قناة مفتوحة تماماً، و${fmtMw(powerW)} في Q1`,
+    statusEn: `Bootstrap: C_boot (charged to ${vBoot.toFixed(1)} V) rides up with the source. V_G = ${(vs + vgs).toFixed(1)} V, V_GS = ${vgs.toFixed(1)} V: channel wide open, ${fmtMw(powerW)} in Q1`,
+    stage: {
+      kind: 'bootstrap',
+      vg: vs + vgs,
+      vs,
+      droopV: droop,
+      pout,
+      losses: [
+        { fr: 'Conduction α·I²·R_DS', ar: 'التوصيل α·I²·R_DS', en: 'Conduction α·I²·R_DS', w: pCond },
+        { fr: 'Commutation', ar: 'التبديل', en: 'Switching', w: pSw },
+      ],
+    },
+  };
+}
+
+/** Demi-pont (buck) : Q1 en haut, Q2 en bas (synchrone) ou diode Schottky, courant de charge I constant. */
+export function halfBridgeStage(p: MosfetSimParams): MosfetSimReadout & { stage: MosStageDetail } {
+  const spec = FET_SPECS.irlz44n;
+  const v = p.vdd;
+  const i = p.loadCurrentA;
+  const r = spec.rdsMin;
+  const d = Math.min(0.95, Math.max(0.05, p.pwmDuty / 100));
+  const f = p.pwmFreqKHz * 1e3;
+  const td = p.deadTimeNs * 1e-9;
+  const sync = p.syncRect;
+  const fdt = Math.min(1 - d, 2 * td * f);
+  const pCondH = d * i * i * r;
+  const pSwH = v * i * T_EDGE * f;
+  const losses: StageLoss[] = [
+    { fr: 'Q1 conduction', ar: 'توصيل Q1', en: 'Q1 conduction', w: pCondH },
+    { fr: 'Q1 commutation', ar: 'تبديل Q1', en: 'Q1 switching', w: pSwH },
+  ];
+  let vout: number;
+  let shoot = false;
+  let pShoot = 0;
+  const iShort = v / (2 * r);
+  if (sync) {
+    const pCondL = Math.max(0, 1 - d - fdt) * i * i * r;
+    const pDt = fdt * VF_BODY * i;
+    losses.push({ fr: 'Q2 conduction', ar: 'توصيل Q2', en: 'Q2 conduction', w: pCondL }, { fr: 'Diode interne (temps mort)', ar: 'الثنائي الداخلي (الزمن الميت)', en: 'Body diode (dead time)', w: pDt });
+    shoot = p.deadTimeNs < T_EDGE * 1e9;
+    if (shoot) {
+      const tOv = T_EDGE - td;
+      pShoot = v * iShort * tOv * f;
+      losses.push({ fr: 'Conduction croisée', ar: 'التوصيل المتقاطع', en: 'Shoot-through', w: pShoot });
+    }
+    vout = d * v - i * r - fdt * VF_BODY;
+  } else {
+    const pD = (1 - d) * VF_SCHOTTKY * i;
+    losses.push({ fr: 'Diode Schottky D2', ar: 'ثنائي شوتكي D2', en: 'Schottky diode D2', w: pD });
+    vout = d * (v - i * r) - (1 - d) * VF_SCHOTTKY;
+  }
+  const powerW = losses.reduce((a, l) => a + l.w, 0);
+  const pout = Math.max(0, vout * i);
+  const hottest = Math.max(pCondH + pSwH + pShoot / 2, powerW - pCondH - pSwH - pShoot / 2);
+  const tempC = Math.min(250, T_AMB + hottest * spec.rthJA);
+  const tdTxt = `${p.deadTimeNs} ns`;
+  return {
+    vgs: 10,
+    vth: spec.vth,
+    vds: i * r,
+    vout,
+    igNA: 0.2,
+    igPeakMA: 0,
+    idA: i,
+    rdsOhms: r,
+    powerW,
+    tempC,
+    efficiencyPct: (100 * pout) / (pout + powerW),
+    spikeV: shoot ? v : 0,
+    meterDeflection: 0,
+    conducting: true,
+    bodyDiodeActive: sync ? fdt > 0 : false,
+    shootThrough: shoot,
+    region: shoot ? 'breakdown' : 'ohmic',
+    statusFr: sync
+      ? shoot
+        ? `Temps mort ${tdTxt} < front de 50 ns : Q1 et Q2 conduisent ensemble à chaque commutation (≈ ${iShort.toFixed(0)} A crête), ${fmtMw(pShoot)} perdus`
+        : `Demi-pont synchrone : Q2 remplace la diode. Temps mort ${tdTxt} → la diode interne ne conduit que ${(fdt * 100).toFixed(2)} % du temps. Pertes ${fmtMw(powerW)}`
+      : `Demi-pont non synchrone : la Schottky D2 conduit ${((1 - d) * 100).toFixed(0)} % du temps sous ${VF_SCHOTTKY} V. Pertes ${fmtMw(powerW)}`,
+    statusAr: sync
+      ? shoot
+        ? `الزمن الميت ${tdTxt} < جبهة 50 ns: يوصل Q1 وQ2 معاً عند كل تبديل (≈ ${iShort.toFixed(0)} A ذروة)، ضياع ${fmtMw(pShoot)}`
+        : `نصف جسر متزامن: يحلّ Q2 محلّ الثنائي. الزمن الميت ${tdTxt} ← لا يوصل الثنائي الداخلي إلا ${(fdt * 100).toFixed(2)} % من الوقت. الضياع ${fmtMw(powerW)}`
+      : `نصف جسر غير متزامن: يوصل شوتكي D2 خلال ${((1 - d) * 100).toFixed(0)} % من الوقت تحت ${VF_SCHOTTKY} V. الضياع ${fmtMw(powerW)}`,
+    statusEn: sync
+      ? shoot
+        ? `Dead time ${tdTxt} < 50 ns edge: Q1 and Q2 conduct together at every edge (≈ ${iShort.toFixed(0)} A peak), ${fmtMw(pShoot)} lost`
+        : `Synchronous half bridge: Q2 replaces the diode. Dead time ${tdTxt} → the body diode only conducts ${(fdt * 100).toFixed(2)} % of the time. Losses ${fmtMw(powerW)}`
+      : `Non-synchronous half bridge: Schottky D2 conducts ${((1 - d) * 100).toFixed(0)} % of the time at ${VF_SCHOTTKY} V. Losses ${fmtMw(powerW)}`,
+    warningFr: shoot ? `Conduction croisée (shoot-through) : allongez le temps mort au-delà de la durée d’un front (≈ 50 ns).` : fdt > 0.05 ? `Temps mort trop long : la diode interne (0,8 V) conduit ${(fdt * 100).toFixed(1)} % du temps et ⟨u⟩ chute.` : undefined,
+    warningAr: shoot ? `توصيل متقاطع (shoot-through): أطِل الزمن الميت ليتجاوز مدّة الجبهة (≈ 50 ns).` : fdt > 0.05 ? `الزمن الميت طويل جداً: يوصل الثنائي الداخلي (0.8 V) ${(fdt * 100).toFixed(1)} % من الوقت وينخفض ⟨u⟩.` : undefined,
+    warningEn: shoot ? `Shoot-through: lengthen the dead time beyond one switching edge (≈ 50 ns).` : fdt > 0.05 ? `Dead time too long: the body diode (0.8 V) conducts ${(fdt * 100).toFixed(1)} % of the time and ⟨u⟩ drops.` : undefined,
+    stage: { kind: 'half', vg: v + 10, vs: vout, pout, losses },
+  };
+}
+
+/** Pont en H : P-MOS en haut / N-MOS en bas (PN) ou 4 N-MOS avec drivers bootstrap (NN). */
+export function bridgeStage(p: MosfetSimParams): MosfetSimReadout & { stage: MosStageDetail } {
+  const nn = p.bridgeTech === 'NN';
+  const rHigh = nn ? FET_SPECS.irf540n.rdsMin : FET_SPECS.irf9540.rdsMin;
+  const rLow = FET_SPECS.irf540n.rdsMin;
+  const st = p.hbridgeState;
+  const drive = st === 'FWD' || st === 'REV';
+  const i = drive ? 2.4 : 0;
+  const rPath = rHigh + rLow;
+  const pHigh = i * i * rHigh;
+  const pLow = i * i * rLow;
+  const powerW = pHigh + pLow;
+  const um = drive ? (p.vdd - i * rPath) * (st === 'REV' ? -1 : 1) : 0;
+  const pout = Math.abs(um) * i;
+  const vgsHigh = nn ? 10 : -p.vdd;
+  const pair = st === 'FWD' ? 'Q1 + Q4' : st === 'REV' ? 'Q2 + Q3' : st === 'BRAKE' ? 'Q3 + Q4' : '—';
+  const tech = nn ? { fr: '4 N-MOS IRF540N + 2 drivers IR2104', ar: '4 N-MOS IRF540N + مشغّلان IR2104', en: '4 N-MOS IRF540N + 2 IR2104 drivers' } : { fr: 'P-MOS IRF9540 en haut, N-MOS IRF540N en bas', ar: 'P-MOS IRF9540 في الأعلى وN-MOS IRF540N في الأسفل', en: 'P-MOS IRF9540 on top, N-MOS IRF540N below' };
+  const gateTxt = nn ? `V_G(haut) = ${(p.vdd + 10).toFixed(0)} V` : `V_G(haut) = 0 V → V_GS = −${p.vdd.toFixed(0)} V`;
+  return {
+    vgs: drive ? vgsHigh : 0,
+    vth: nn ? FET_SPECS.irf540n.vth : -FET_SPECS.irf9540.vth,
+    vds: i * rHigh,
+    vout: um,
+    igNA: 0.2,
+    igPeakMA: 0,
+    idA: i,
+    rdsOhms: rHigh,
+    powerW,
+    tempC: T_AMB + pHigh * FET_SPECS.irf540n.rthJA,
+    efficiencyPct: drive ? (100 * pout) / (pout + powerW) : 0,
+    spikeV: 0,
+    meterDeflection: 0,
+    conducting: drive || st === 'BRAKE',
+    bodyDiodeActive: false,
+    shootThrough: false,
+    region: drive || st === 'BRAKE' ? 'ohmic' : 'cutoff',
+    statusFr: drive
+      ? `${tech.fr} · ${pair} conduisent · R du chemin = ${(rPath * 1000).toFixed(0)} mΩ → ${fmtMw(powerW)} perdus, U_M = ${um.toFixed(2)} V · ${gateTxt}`
+      : st === 'BRAKE'
+        ? `${tech.fr} · Freinage : ${pair} (bas) court-circuitent le moteur`
+        : `${tech.fr} · Roue libre : les 4 transistors bloqués`,
+    statusAr: drive
+      ? `${tech.ar} · يوصل ${pair} · مقاومة المسار = ${(rPath * 1000).toFixed(0)} mΩ ← ضياع ${fmtMw(powerW)} وU_M = ${um.toFixed(2)} V`
+      : st === 'BRAKE'
+        ? `${tech.ar} · كبح: ${pair} (السفليان) يقصران المحرك`
+        : `${tech.ar} · دوران حرّ: الترانزستورات الأربعة مقطوعة`,
+    statusEn: drive
+      ? `${tech.en} · ${pair} conduct · path R = ${(rPath * 1000).toFixed(0)} mΩ → ${fmtMw(powerW)} lost, U_M = ${um.toFixed(2)} V · ${gateTxt}`
+      : st === 'BRAKE'
+        ? `${tech.en} · Brake: ${pair} (low side) short the motor`
+        : `${tech.en} · Coast: all 4 transistors off`,
+    stage: {
+      kind: 'bridge',
+      vg: nn ? p.vdd + 10 : 0,
+      vs: p.vdd,
+      pout,
+      rPath,
+      losses: [
+        { fr: nn ? 'Transistor haut (N)' : 'Transistor haut (P)', ar: nn ? 'الترانزستور العلوي (N)' : 'الترانزستور العلوي (P)', en: nn ? 'High-side (N)' : 'High-side (P)', w: pHigh },
+        { fr: 'Transistor bas (N)', ar: 'الترانزستور السفلي (N)', en: 'Low-side (N)', w: pLow },
+      ],
+    },
+  };
 }

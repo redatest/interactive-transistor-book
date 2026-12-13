@@ -445,7 +445,7 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
               ) : isHBridge ? (
                 /* 4-MOSFET H-Bridge PCB — every MOSFET drawn with S, D, G pins, live node potentials & color pulse */
                 <g>
-                  {/* Supply links into Q1.S & Q3.S */}
+                  {/* Supply links into Q1.S & Q2.S */}
                   <path d="M 124 36 V 52" stroke="#b87333" strokeWidth="3.5" opacity="0.4" />
                   {params.hbridgeState === 'FWD' && (
                     <path d="M 124 36 V 52" stroke="#fbbf24" strokeWidth="4" className="flow-pulse-high" />
@@ -455,7 +455,7 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
                     <path d="M 396 36 V 52" stroke="#fbbf24" strokeWidth="4" className="flow-pulse-high" />
                   )}
 
-                  {/* Ground links out of Q2.S & Q4.S */}
+                  {/* Ground links out of Q3.S & Q4.S */}
                   <path d="M 124 214 V 230" stroke="#6fd7a6" strokeWidth="3.5" opacity="0.55" />
                   {(params.hbridgeState === 'REV' || params.hbridgeState === 'BRAKE') && (
                     <path
@@ -475,7 +475,7 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
                     />
                   )}
 
-                  {/* Left Drain bus: Q1.D <-> Motor Left <-> Q2.D */}
+                  {/* Left Drain bus: Q1.D <-> Motor Left <-> Q3.D */}
                   <path d="M 124 118 V 148" stroke="#6fd7a6" strokeWidth="3.5" opacity="0.55" />
                   {params.hbridgeState !== 'COAST' && (
                     <path
@@ -492,7 +492,7 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
                     />
                   )}
 
-                  {/* Right Drain bus: Q3.D <-> Motor Right <-> Q4.D */}
+                  {/* Right Drain bus: Q2.D <-> Motor Right <-> Q4.D */}
                   <path d="M 396 118 V 148" stroke="#6fd7a6" strokeWidth="3.5" opacity="0.55" />
                   {params.hbridgeState !== 'COAST' && (
                     <path
@@ -556,7 +556,7 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
                     bottomPin: 'D',
                   })}
                   {renderPinMosfet({
-                    id: 'Q3',
+                    id: 'Q2',
                     x: 362,
                     y: 64,
                     polarity: 'P-MOS',
@@ -568,7 +568,7 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
                     bottomPin: 'D',
                   })}
                   {renderPinMosfet({
-                    id: 'Q2',
+                    id: 'Q3',
                     x: 90,
                     y: 160,
                     polarity: 'N-MOS',
@@ -672,9 +672,9 @@ export const MosfetBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickActio
                     {params.hbridgeState === 'FWD'
                       ? '↻ FWD (Q1.S→D → M → Q4.D→S)'
                       : params.hbridgeState === 'REV'
-                      ? '↺ REV (Q3.S→D → M → Q2.D→S)'
+                      ? '↺ REV (Q2.S→D → M → Q3.D→S)'
                       : params.hbridgeState === 'BRAKE'
-                      ? '■ BRAKE (Q2 + Q4 → GND)'
+                      ? '■ BRAKE (Q3 + Q4 → GND)'
                       : '○ COAST (ALL OFF)'}
                   </text>
                 </g>

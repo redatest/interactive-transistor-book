@@ -146,6 +146,36 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check('IRLZ44N @5 V sain', b.tempC < 80 && b.region === 'ohmic', `${b.region}, ${Math.round(b.tempC)} °C`);
 }
 
+// 4b. MOSFET : étages de puissance (bootstrap, demi-pont synchrone, pont tout N-MOS)
+{
+  const m = (o: Record<string, unknown>) => computeMosfetSimulation(createDefaultMosfetParams(o));
+  const hs = { chapterId: 3, exampleId: 'nmos-highside-bootstrap', loadCurrentA: 2, pwmDuty: 80, pwmFreqKHz: 20 };
+  const dir = m({ ...hs, hsDrive: 'direct' });
+  const bst = m({ ...hs, hsDrive: 'bootstrap' });
+  const rl = 12 / 2;
+  check('Source suiveur : V_S = V_G − V_GS et I = V_S/R_L', Math.abs(dir.vout + dir.vgs - 12) < 1e-9 && Math.abs(dir.idA - dir.vout / rl) < 1e-9, `V_GS = ${dir.vgs.toFixed(2)} V, V_S = ${dir.vout.toFixed(2)} V`);
+  check('Source suiveur : V_GS à peine au-dessus de V_th, Q1 chauffe', dir.vgs > dir.vth && dir.vgs < dir.vth + 1.5 && dir.powerW > 1, `${dir.powerW.toFixed(2)} W`);
+  check('Bootstrap : V_G > U et pertes ÷ 20', (bst.stage?.vg ?? 0) > 12 + 9 && bst.powerW < dir.powerW / 20, `V_G = ${bst.stage?.vg.toFixed(1)} V, ${(bst.powerW * 1000).toFixed(0)} mW`);
+  check('Bootstrap : ΔV_boot = (Q_G + I_QBS·α·T)/C_boot ≈ 0,52 V', Math.abs((bst.stage?.droopV ?? 0) - (48e-9 + 100e-6 * 0.8 / 20000) / 100e-9) < 1e-9);
+  check('Bootstrap à α = 100 % : Q1 finit bloqué', !m({ ...hs, hsDrive: 'bootstrap', pwmDuty: 100 }).conducting);
+
+  const hb = { chapterId: 4, exampleId: 'sync-half-bridge', loadCurrentA: 3, pwmDuty: 50, pwmFreqKHz: 20 };
+  const s200 = m({ ...hb, deadTimeNs: 200 });
+  const s0 = m({ ...hb, deadTimeNs: 0 });
+  const s1000 = m({ ...hb, deadTimeNs: 1000 });
+  const nd = m({ ...hb, syncRect: false });
+  check('Demi-pont : synchrone < Schottky', s200.powerW < nd.powerW, `${(s200.powerW * 1000).toFixed(0)} vs ${(nd.powerW * 1000).toFixed(0)} mW`);
+  check('Demi-pont : t_m = 0 → conduction croisée et pertes × 10', s0.shootThrough && s0.powerW > 10 * s200.powerW, `${s0.powerW.toFixed(2)} W`);
+  check('Demi-pont : t_m trop long → plus de pertes qu’à 200 ns', !s1000.shootThrough && s1000.powerW > s200.powerW);
+  check('Demi-pont : somme des pertes cohérente', Math.abs((s200.stage?.losses.reduce((a, l) => a + l.w, 0) ?? 0) - s200.powerW) < 1e-12);
+
+  const br = (t: string, st = 'FWD') => m({ chapterId: 8, exampleId: 'nmos-hbridge-driver', bridgeTech: t, hbridgeState: st });
+  const nn = br('NN');
+  const pn = br('PN');
+  check('Pont en H : N/N perd moins que P/N', nn.powerW < pn.powerW && Math.abs(nn.powerW - 2.4 ** 2 * 0.088) < 1e-9, `${(nn.powerW * 1000).toFixed(0)} vs ${(pn.powerW * 1000).toFixed(0)} mW`);
+  check('Pont en H : marche arrière = −U_M', Math.abs(br('NN', 'REV').vout + nn.vout) < 1e-12);
+}
+
 // 5. Chapitre 10 : gain en tension
 {
   const run = (o: Record<string, unknown>) =>
