@@ -1403,7 +1403,7 @@ export const MOTOR_CHAPTERS: ChapterDef[] = [
         components: [
           "Q1, Q2 IRFZ44N",
           "temps mort 200 ns",
-          "driver IR2104",
+          "driver IR2181",
         ],
       },
       {

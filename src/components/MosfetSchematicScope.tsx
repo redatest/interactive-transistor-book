@@ -166,7 +166,7 @@ export const MosfetSchematicScope: React.FC<Props> = ({ params, sim, lang }) => 
               <line x1="184" y1="18" x2="184" y2="30" stroke="#f59e0b" strokeWidth="2" />
 
               {renderMiniSymbol(68, 52, true, params.hbridgeState === 'FWD', 'Q1')}
-              {renderMiniSymbol(192, 52, true, params.hbridgeState === 'REV', 'Q3', true)}
+              {renderMiniSymbol(192, 52, true, params.hbridgeState === 'REV', 'Q2', true)}
 
               {/* Middle Motor Crossbar */}
               <line x1="76" y1="74" x2="76" y2="112" stroke="#64748b" strokeWidth="2" />
@@ -177,7 +177,7 @@ export const MosfetSchematicScope: React.FC<Props> = ({ params, sim, lang }) => 
                 M
               </text>
 
-              {renderMiniSymbol(68, 134, false, params.hbridgeState === 'REV' || params.hbridgeState === 'BRAKE', 'Q2')}
+              {renderMiniSymbol(68, 134, false, params.hbridgeState === 'REV' || params.hbridgeState === 'BRAKE', 'Q3')}
               {renderMiniSymbol(192, 134, false, params.hbridgeState === 'FWD' || params.hbridgeState === 'BRAKE', 'Q4', true)}
 
               {/* Ground bus */}

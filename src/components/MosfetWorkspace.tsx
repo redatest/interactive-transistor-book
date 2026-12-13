@@ -16,6 +16,7 @@ import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
 import { MosfetBoard3D } from './MosfetBoard3D';
 import { MosfetPcbView } from './MosfetPcbView';
 import { MosfetSchematicScope } from './MosfetSchematicScope';
+import { MosfetStageView } from './MosfetStageView';
 import { MosfetAnalogyView } from './MosfetAnalogyView';
 import { VoltageCalculationCard } from './VoltageCalculationCard';
 import { computeMosfetVoltageSteps } from '../utils/voltageCalculations';
@@ -33,6 +34,41 @@ interface Props {
 }
 
 type StageView = 'board3d' | 'pcb' | 'schematic' | 'analogy';
+
+
+/** Exemples « étages de puissance » : ils ont leur propre schéma animé et pas de platine 3D. */
+export const MOS_STAGE_EXAMPLES = new Set(['nmos-highside-bootstrap', 'sync-half-bridge', 'nmos-hbridge-driver']);
+
+const Slider: React.FC<{ label: string; value: number; unit: string; min: number; max: number; step: number; onChange: (v: number) => void; accent?: string }> = ({ label, value, unit, min, max, step, onChange, accent = 'accent-sky-600' }) => (
+  <label className="flex flex-col gap-1 text-xs">
+    <div className="flex justify-between font-semibold">
+      <span>{label}</span>
+      <span className="font-mono-num text-sky-700 dark:text-sky-400" dir="ltr">
+        {value} {unit}
+      </span>
+    </div>
+    <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className={`w-full cursor-pointer ${accent}`} />
+  </label>
+);
+
+function Seg<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+            value === o.id ? 'bg-sky-600 text-white border-sky-600' : 'bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 border-stone-300 dark:border-stone-700'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function buildMosfetParamsForChapter(chapterId: number, exampleId?: string): MosfetSimParams {
   const ex = exampleId ?? '';
@@ -55,6 +91,8 @@ function buildMosfetParamsForChapter(chapterId: number, exampleId?: string): Mos
         loadCurrentA: 6.0,
       });
     case 3:
+      if (ex === 'nmos-highside-bootstrap')
+        return createDefaultMosfetParams({ chapterId: 3, exampleId: ex, fetPolarity: 'NMOS', fetModel: 'irlz44n', hsDrive: 'direct', loadCurrentA: 2, pwmDuty: 80, pwmFreqKHz: 20, highSideSwitchOn: true });
       return createDefaultMosfetParams({
         chapterId: 3,
         exampleId: ex || 'nmos-lowside',
@@ -63,6 +101,8 @@ function buildMosfetParamsForChapter(chapterId: number, exampleId?: string): Mos
         highSideSwitchOn: true,
       });
     case 4:
+      if (ex === 'sync-half-bridge')
+        return createDefaultMosfetParams({ chapterId: 4, exampleId: ex, fetModel: 'irlz44n', loadCurrentA: 3, pwmDuty: 50, pwmFreqKHz: 20, deadTimeNs: 200, syncRect: true });
       return createDefaultMosfetParams({
         chapterId: 4,
         exampleId: ex || 'cmos-inverter',
@@ -92,6 +132,8 @@ function buildMosfetParamsForChapter(chapterId: number, exampleId?: string): Mos
         boostDuty: 58,
       });
     case 8:
+      if (ex === 'nmos-hbridge-driver')
+        return createDefaultMosfetParams({ chapterId: 8, exampleId: ex, fetModel: 'irf540n', hbridgeState: 'FWD', bridgeTech: 'NN' });
       return createDefaultMosfetParams({
         chapterId: 8,
         exampleId: ex || 'h-bridge-motor',
@@ -129,6 +171,8 @@ export const MosfetWorkspace: React.FC<Props> = ({
   }, [chapter.id, activeExampleId]);
 
   const sim = useMemo(() => computeMosfetSimulation(params), [params]);
+  const isStage = MOS_STAGE_EXAMPLES.has(params.exampleId);
+  const view: StageView = isStage && stageView === 'board3d' ? 'schematic' : stageView;
 
   const handleSelectExample = (exId: string) => {
     playPageFlip(muted);
@@ -153,6 +197,71 @@ export const MosfetWorkspace: React.FC<Props> = ({
   const warningText = lang === 'fr' ? sim.warningFr : lang === 'en' ? sim.warningEn : sim.warningAr;
 
   const renderControls = () => {
+    if (params.exampleId === 'nmos-highside-bootstrap') {
+      return (
+        <div className="flex flex-col gap-3">
+          <Seg
+            value={params.hsDrive}
+            onChange={(v) => setParams((p) => ({ ...p, hsDrive: v }))}
+            options={[
+              { id: 'direct', label: tr(lang, 'Grille pilotée en 0 / +12 V', 'بوابة تُقاد بـ 0 / +12 V', 'Gate driven 0 / +12 V') },
+              { id: 'bootstrap', label: tr(lang, 'Driver bootstrap (IR2117)', 'مشغّل bootstrap (IR2117)', 'Bootstrap driver (IR2117)') },
+            ]}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Slider label={tr(lang, 'Rapport cyclique α', 'نسبة الدورة α', 'Duty cycle α')} value={params.pwmDuty} unit="%" min={10} max={100} step={5} onChange={(v) => setParams((p) => ({ ...p, pwmDuty: v }))} />
+            <Slider label="f_PWM" value={params.pwmFreqKHz} unit="kHz" min={1} max={100} step={1} onChange={(v) => setParams((p) => ({ ...p, pwmFreqKHz: v }))} accent="accent-amber-600" />
+            <Slider label={tr(lang, 'Courant de charge', 'تيار الحمل', 'Load current')} value={params.loadCurrentA} unit="A" min={0.5} max={6} step={0.5} onChange={(v) => setParams((p) => ({ ...p, loadCurrentA: v }))} accent="accent-emerald-600" />
+          </div>
+        </div>
+      );
+    }
+    if (params.exampleId === 'sync-half-bridge') {
+      return (
+        <div className="flex flex-col gap-3">
+          <Seg
+            value={params.syncRect ? 'sync' : 'diode'}
+            onChange={(v) => setParams((p) => ({ ...p, syncRect: v === 'sync' }))}
+            options={[
+              { id: 'sync', label: tr(lang, 'Synchrone : Q2 en bas', 'متزامن: Q2 في الأسفل', 'Synchronous: Q2 low side') },
+              { id: 'diode', label: tr(lang, 'Non synchrone : Schottky D2', 'غير متزامن: شوتكي D2', 'Non-synchronous: Schottky D2') },
+            ]}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {params.syncRect && (
+              <Slider label={tr(lang, 'Temps mort', 'الزمن الميت', 'Dead time')} value={params.deadTimeNs} unit="ns" min={0} max={1000} step={10} onChange={(v) => setParams((p) => ({ ...p, deadTimeNs: v }))} accent="accent-rose-600" />
+            )}
+            <Slider label={tr(lang, 'Rapport cyclique α', 'نسبة الدورة α', 'Duty cycle α')} value={params.pwmDuty} unit="%" min={10} max={90} step={5} onChange={(v) => setParams((p) => ({ ...p, pwmDuty: v }))} />
+            <Slider label="f_PWM" value={params.pwmFreqKHz} unit="kHz" min={5} max={200} step={5} onChange={(v) => setParams((p) => ({ ...p, pwmFreqKHz: v }))} accent="accent-amber-600" />
+            <Slider label={tr(lang, 'Courant de charge', 'تيار الحمل', 'Load current')} value={params.loadCurrentA} unit="A" min={0.5} max={10} step={0.5} onChange={(v) => setParams((p) => ({ ...p, loadCurrentA: v }))} accent="accent-emerald-600" />
+          </div>
+        </div>
+      );
+    }
+    if (params.exampleId === 'nmos-hbridge-driver') {
+      return (
+        <div className="flex flex-col gap-3">
+          <Seg
+            value={params.bridgeTech}
+            onChange={(v) => setParams((p) => ({ ...p, bridgeTech: v }))}
+            options={[
+              { id: 'NN', label: tr(lang, '4 × N-MOS + drivers bootstrap', '4 × N-MOS + مشغّلات bootstrap', '4 × N-MOS + bootstrap drivers') },
+              { id: 'PN', label: tr(lang, 'P-MOS en haut, N-MOS en bas', 'P-MOS في الأعلى وN-MOS في الأسفل', 'P-MOS top, N-MOS bottom') },
+            ]}
+          />
+          <Seg
+            value={params.hbridgeState}
+            onChange={(v) => setParams((p) => ({ ...p, hbridgeState: v }))}
+            options={[
+              { id: 'FWD', label: tr(lang, 'Avant (Q1+Q4)', 'أمام (Q1+Q4)', 'Forward (Q1+Q4)') },
+              { id: 'REV', label: tr(lang, 'Arrière (Q2+Q3)', 'خلف (Q2+Q3)', 'Reverse (Q2+Q3)') },
+              { id: 'BRAKE', label: tr(lang, 'Freinage (Q3+Q4)', 'كبح (Q3+Q4)', 'Brake (Q3+Q4)') },
+              { id: 'COAST', label: tr(lang, 'Roue libre', 'دوران حرّ', 'Coast') },
+            ]}
+          />
+        </div>
+      );
+    }
     if (chapter.id === 1) {
       if (params.exampleId === 'gate-cap-memory') {
         return (
@@ -527,8 +636,8 @@ export const MosfetWorkspace: React.FC<Props> = ({
         {(
           [
             { id: 'FWD', fr: 'Avant (Q1+Q4)', ar: 'أمام (Q1+Q4)', en: 'Forward (Q1+Q4)' },
-            { id: 'REV', fr: 'Arrière (Q3+Q2)', ar: 'خلف (Q3+Q2)', en: 'Reverse (Q3+Q2)' },
-            { id: 'BRAKE', fr: 'Freinage (Q2+Q4)', ar: 'كبح (Q2+Q4)', en: 'Brake (Q2+Q4)' },
+            { id: 'REV', fr: 'Arrière (Q2+Q3)', ar: 'خلف (Q2+Q3)', en: 'Reverse (Q2+Q3)' },
+            { id: 'BRAKE', fr: 'Freinage (Q3+Q4)', ar: 'كبح (Q3+Q4)', en: 'Brake (Q3+Q4)' },
             { id: 'COAST', fr: 'Roue libre (OFF)', ar: 'توقف حر', en: 'Coast (OFF)' },
           ] as const
         ).map((st) => (
@@ -564,9 +673,9 @@ export const MosfetWorkspace: React.FC<Props> = ({
                         { id: 'schematic', icon: AlertTriangle, fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
                         { id: 'analogy', icon: Droplets, fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
                       ] as const
-                    ).map((tab) => {
+                    ).filter((tab) => !(isStage && tab.id === 'board3d')).map((tab) => {
                       const Icon = tab.icon;
-                      const active = stageView === tab.id;
+                      const active = view === tab.id;
                       return (
                         <button
                           key={tab.id}
@@ -601,12 +710,12 @@ export const MosfetWorkspace: React.FC<Props> = ({
                   </button>
                 </div>
 
-                {stageView === 'pcb' && <MosfetPcbView params={params} sim={sim} lang={lang} />}
-      {stageView === 'board3d' && (
+                {view === 'pcb' && <MosfetPcbView params={params} sim={sim} lang={lang} />}
+      {view === 'board3d' && (
                   <MosfetBoard3D params={params} sim={sim} lang={lang} onQuickAction={handleQuickAction} />
                 )}
-                {stageView === 'schematic' && <MosfetSchematicScope params={params} sim={sim} lang={lang} />}
-                {stageView === 'analogy' && <MosfetAnalogyView params={params} sim={sim} lang={lang} />}
+                {view === 'schematic' && (isStage ? <MosfetStageView params={params} sim={sim} lang={lang} /> : <MosfetSchematicScope params={params} sim={sim} lang={lang} />)}
+                {view === 'analogy' && <MosfetAnalogyView params={params} sim={sim} lang={lang} />}
 
                 {/* Controls */}
                 <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 p-4 flex flex-col gap-3">

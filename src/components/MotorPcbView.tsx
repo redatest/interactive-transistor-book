@@ -158,7 +158,7 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
     } else {
       // jambe gauche : Q1 (haut) + Q2 (bas) ou D1 pour le côté haut
       const q1 = b.to220('Q1', 26, 42, 'IRFZ44N', hq);
-      const u1 = b.soic8('U1', 30, 26, st === 'high' ? 'IR2117' : 'IR2104');
+      const u1 = b.soic8('U1', 30, 26, st === 'high' ? 'IR2117' : 'IR2181');
       b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [st === 'full' ? 86 : 20, top]], [[20, top], [20, 47], [26, 47], q1[1]]], v: 1, flow });
       gate(u1[1], q1[0], 33, false);
       const swA: Pt[][] = [[q1[2], [28.54, 38], [53, 38], m.p1]];
@@ -176,7 +176,7 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
           // jambe droite : Q4 (bas) + Q2 (haut)
           const q4 = b.to220('Q4', 66, 42, 'IRFZ44N', hq * 0.6);
           const q3 = b.to220('Q2', 78, 42, 'IRFZ44N', hq * 0.6);
-          const u2 = b.soic8('U2', 74, 26, 'IR2104');
+          const u2 = b.soic8('U2', 74, 26, 'IR2181');
           b.net({ paths: [[[86, top], [86, 47], [78, 47], q3[1]]], v: 1, flow });
           gate(u2[1], q4[0], 33, true);
           gate(u2[3], q3[0], 34, true);

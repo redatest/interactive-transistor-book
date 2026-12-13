@@ -36,6 +36,90 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
   const tC = `${sim.tempC.toFixed(0)} °C`;
   const fet = (ref: string, x: number, y: number, h = heat) => (spec === FET_SPECS['2n7000'] ? b.to92(ref, x, y, part, h > 0.05 ? { color: '#f97316', amount: 0.2 + 0.6 * h } : undefined) : b.to220(ref, x, y, part, h));
 
+  const fW = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+  const gateNet = (from: Pt, to: Pt, yy: number, bridge?: [number, number]) => {
+    if (!bridge) {
+      b.net({ paths: [[from, [from[0], yy], [to[0], yy], to]], v: 0.5, ac: true, flow: 0.25, w: 0.7 });
+      return;
+    }
+    const [x1, x2] = bridge;
+    b.net({ paths: [[from, [from[0], yy], [x1, yy]], [[x2, yy], [to[0], yy], to]], bottom: [b.bottomBridge([[x1, yy], [x2, yy]])], v: 0.5, ac: true, flow: 0.25, w: 0.7 });
+  };
+
+  // ---------------------------------------------- ch. 3 : N-MOS côté haut, source suiveur ou bootstrap
+  if (p.exampleId === 'nmos-highside-bootstrap' && sim.stage) {
+    const boot = p.hsDrive === 'bootstrap';
+    const on = sim.conducting;
+    const j = b.terminal('J1', 8, 32, 90, `${p.vdd} V`);
+    const q = b.to220('Q1', 44, 30, 'IRLZ44N', heat);
+    const load = b.lamp('LA1', 80, 44, on ? clamp(sim.vout / vdd, 0, 1) : 0);
+    const vS = vn(sim.stage.vs);
+    // +U → drain (par la gauche, sous le boîtier)
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [boot ? 57 : 36, top]], [[36, top], [36, 35], [44, 35], q[1]]], v: 1, flow: fd });
+    // source → charge → masse
+    b.net({ paths: [[q[2], [46.54, 38], [load.p1[0], 38], load.p1], ...(boot ? [[[66, 38], [66, 16], [61.905, 16], [61.905, 21]] as Pt[], [[54, 38], [54, 23.6]] as Pt[]] : [])], v: vS, ac: p.pwmDuty < 100, flow: fd });
+    b.net({ paths: [[load.p2, [load.p2[0], bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow: fd });
+    if (boot) {
+      const u = b.soic8('U1', 60, 24, 'IR2117');
+      const c = b.cap('C1', 54, 22, 90, 100e-9, 50, { charge: 0.8 });
+      const dB = b.diode('D2', 57, 16.5, -90, { label: 'UF4007', size: 0.8 });
+      // HO → grille, pont sous le rail +U
+      b.net({ paths: [[q[0], [41.46, 16]], [[41.46, 11.5], [60.635, 11.5], u[6]]], bottom: [b.bottomBridge([[41.46, 16], [41.46, 11.5]])], v: vn(sim.stage.vg, vdd + 12), ac: true, flow: 0.25, w: 0.7 });
+      // VB ← C_boot ← D_boot
+      b.net({ paths: [[c.p1, [54, 19.6], [59.365, 19.6], u[7]], [dB.p1, [57, 19.6]]], v: vn(sim.stage.vg, vdd + 12), ac: true, flow: 0.15, w: 0.7 });
+      b.net({ paths: [[[57, top], dB.p2]], v: 1, w: 0.7 });
+      b.net({ paths: [[u[3], [60.635, bot]]], v: 0, w: 0.7 });
+      b.co(60, 24, 1.2, `V_G = ${sim.stage.vg.toFixed(1)} V · V_GS = ${sim.vgs.toFixed(1)} V`, AMBER, 110, -45);
+      if (sim.stage.droopV !== undefined) b.co(54, 22, 2, `ΔV_boot = ${sim.stage.droopV.toFixed(2)} V`, SKY, 20, -100);
+    } else {
+      const hdr = b.header('J2', 26, 24, ['IN', 'GND']);
+      const rg = b.res('R1', 41.46, 22, 90, '101');
+      b.net({ paths: [[hdr[0], [30, hdr[0][1]], [30, 18], [34, 18]], [[38, 18], [41.46, 18], rg.p1], [rg.p2, q[0]]], bottom: [b.bottomBridge([[34, 18], [38, 18]])], v: 1, ac: true, flow: 0.2, w: 0.7 });
+      b.net({ paths: [[hdr[1], [28, hdr[1][1]], [28, bot]]], v: 0, w: 0.7 });
+      b.co(41.46, 22, 1, `V_G = ${p.vdd} V · V_GS = ${sim.vgs.toFixed(2)} V`, RED, -30, -95);
+    }
+    b.co(44, 30, 15, `IRLZ44N · ${tC} · ${fW(sim.powerW)}`, heat > 0.4 ? RED : AMBER, -70, -60);
+    b.co(66, 38, 0.2, `V_S = ${sim.stage.vs.toFixed(2)} V · I = ${fA(sim.idA)}`, PINK, 40, 70);
+    return boot
+      ? tr(lang, 'N-MOS côté haut : U1 (IR2117) et C1/D2 portent la grille de Q1 au-dessus de +U', 'N-MOS في الجهة العليا: يرفع U1 (IR2117) وC1/D2 بوابة Q1 فوق +U', 'High-side N-MOS: U1 (IR2117) with C1/D2 lifts Q1’s gate above +U')
+      : tr(lang, 'N-MOS côté haut, grille pilotée en 0/12 V par J2 et R1 : Q1 travaille en source suiveur', 'N-MOS في الجهة العليا، بوابة تُقاد بـ 0/12 V عبر J2 وR1: يعمل Q1 تابعاً للمصدر', 'High-side N-MOS, gate driven 0/12 V through J2 and R1: Q1 works as a source follower');
+  }
+
+  // ---------------------------------------------- ch. 4 : demi-pont synchrone
+  if (p.exampleId === 'sync-half-bridge' && sim.stage) {
+    const sync = p.syncRect;
+    const j = b.terminal('J1', 8, 32, 90, `${p.vdd} V`);
+    const hq = sim.shootThrough ? 0.9 : clamp(sim.powerW / 2, 0, 0.6);
+    const q1 = b.to220('Q1', 26, 42, 'IRLZ44N', hq);
+    const u = b.soic8('U1', 30, 26, 'IR2181');
+    const l = b.inductor('L1', 58, 38, 0, 'drum', '47µ');
+    const r = b.res('R_L', 76, 44, 90, `${(sim.vout / Math.max(0.1, p.loadCurrentA)).toFixed(1)}`.replace('.', 'R'));
+    const swV = clamp(p.pwmDuty / 100, 0.05, 1);
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [20, top], [20, 47], [26, 47], q1[1]]], v: 1, flow: fd });
+    gateNet(u[1], q1[0], 33);
+    const sw: Pt[][] = [[q1[2], [28.54, 38], [l.p1[0], 38], l.p1]];
+    if (sync) {
+      const q2 = b.to220('Q2', 38, 42, 'IRLZ44N', hq * 0.8);
+      b.net({ paths: [[u[4], [31.905, 33], [35.46, 33], [35.46, 36]], [[35.46, 40.5], q2[0]]], bottom: [b.bottomBridge([[35.46, 36], [35.46, 40.5]])], v: 0.5, ac: true, flow: 0.25, w: 0.7 });
+      b.net({ paths: [...sw, [q2[1], [38, 38]]], v: swV, ac: true, flow: fd });
+      b.net({ paths: [[q2[2], [40.54, bot]]], v: 0, flow: fd });
+    } else {
+      const d = b.diode('D2', 38, 44, 90, { label: 'SS54' });
+      b.net({ paths: [...sw, [d.p1, [38, 38]]], v: swV, ac: true, flow: fd });
+      b.net({ paths: [[d.p2, [38, bot]]], v: 0, flow: fd });
+    }
+    b.net({ paths: [[l.p2, [76, 38], r.p1]], v: vn(sim.vout), flow: fd });
+    b.net({ paths: [[r.p2, [76, bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow: fd });
+    b.co(30, 26, 1.2, sync ? `t_m = ${p.deadTimeNs} ns · f = ${p.pwmFreqKHz} kHz` : `f = ${p.pwmFreqKHz} kHz`, AMBER, 30, -95);
+    b.co(26, 42, 15, `α = ${p.pwmDuty} % · ${tC}`, sim.shootThrough ? RED : AMBER, -40, 100);
+    b.co(76, 40, 0.2, `⟨u⟩ = ${sim.vout.toFixed(2)} V · I = ${fA(p.loadCurrentA)}`, PINK, 40, -70);
+    b.co(40, bot, 0.2, `P = ${fW(sim.powerW)} · η = ${sim.efficiencyPct.toFixed(1)} %`, sim.shootThrough ? RED : SKY, 90, 50);
+    if (sim.shootThrough) b.co(32, 38, 0.5, tr(lang, 'conduction croisée !', 'توصيل متقاطع!', 'shoot-through!'), RED, -60, 110);
+    return sync
+      ? tr(lang, 'Demi-pont synchrone : U1 (IR2181) commande Q1 et Q2 en complémentaire, séparés par le temps mort', 'نصف جسر متزامن: يقود U1 (IR2181) Q1 وQ2 بالتكامل، مفصولين بالزمن الميت', 'Synchronous half bridge: U1 (IR2181) drives Q1 and Q2 complementarily, separated by the dead time')
+      : tr(lang, 'Demi-pont non synchrone : Q1 découpe, la Schottky D2 assure la roue libre', 'نصف جسر غير متزامن: يقطّع Q1 ويتولّى شوتكي D2 الدوران الحرّ', 'Non-synchronous half bridge: Q1 switches, Schottky D2 freewheels');
+  }
+
   // ---------------------------------------------- ch. 4 : inverseur CMOS
   if (p.chapterId === 4) {
     const j = b.terminal('J1', 8, 32, 90, '5 V');
@@ -95,7 +179,21 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
       [34, 44],
       [80, 44],
     ];
-    const qs = pos.map(([x, y], i) => fet(`Q${i + 1}`, x, y, onSet[i] ? heat + 0.15 : 0));
+    const nnEx = p.exampleId === 'nmos-hbridge-driver';
+    const hiPart = nnEx ? (p.bridgeTech === 'NN' ? 'IRF540N' : 'IRF9540N') : undefined;
+    const qs = pos.map(([x, y], i) => (nnEx ? b.to220(`Q${i + 1}`, x, y, i < 2 ? hiPart! : 'IRF540N', onSet[i] ? heat + 0.15 : 0) : fet(`Q${i + 1}`, x, y, onSet[i] ? heat + 0.15 : 0)));
+    if (nnEx && p.bridgeTech === 'NN') {
+      const u1 = b.soic8('U1', 24, 34, 'IR2104');
+      const u2 = b.soic8('U2', 92, 34, 'IR2104');
+      gateNet(u1[5], qs[0][0], 27);
+      gateNet(u1[4], qs[2][0], 41);
+      b.net({ paths: [[u2[8], [90.095, 27], [84, 27]], [[78.8, 27], [77.46, 27], qs[1][0]]], bottom: [b.bottomBridge([[84, 27], [78.8, 27]])], v: 0.5, ac: true, flow: 0.25, w: 0.7 });
+      b.net({ paths: [[u2[1], [90.095, 41], [84, 41]], [[78.8, 41], [77.46, 41], qs[3][0]]], bottom: [b.bottomBridge([[84, 41], [78.8, 41]])], v: 0.5, ac: true, flow: 0.25, w: 0.7 });
+      b.co(24, 34, 1.2, `V_G(Q1, Q2) = ${(p.vdd + 10).toFixed(0)} V`, AMBER, -20, 110);
+    } else if (nnEx) {
+      b.co(34, 22, 15, `V_G = 0 V → V_GS = −${p.vdd} V`, AMBER, -40, -60);
+    }
+    if (nnEx && sim.stage) b.co(57, bot, 0.2, `P = ${fW(sim.powerW)} · R = ${(sim.stage.rPath! * 1000).toFixed(0)} mΩ`, SKY, 100, 50);
     const m = b.motor('M1', 57, 22, st === 'FWD' || st === 'REV' ? 2400 : 0, 'DC', { r: 7 });
     const fl = st === 'FWD' || st === 'REV' ? fd : 0;
     const vA = st === 'FWD' ? 1 : 0;

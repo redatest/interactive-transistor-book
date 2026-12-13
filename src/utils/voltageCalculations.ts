@@ -636,6 +636,176 @@ export function computeMosfetVoltageSteps(
   lang: Lang
 ): VoltageCalcReport {
   const ex = p.exampleId;
+  const st = sim.stage;
+  const mw = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+
+  if (ex === 'nmos-highside-bootstrap' && st) {
+    const boot = p.hsDrive === 'bootstrap';
+    const rl = p.vdd / p.loadCurrentA;
+    if (!sim.conducting) {
+      return {
+        headerTitle: tr(lang, 'Détail des tensions · N-MOS côté haut', 'تفصيل الجهود · N-MOS في الجهة العليا', 'Voltage Breakdown · High-side N-MOS'),
+        summaryEquation: `V_GS = ${sim.vgs.toFixed(2)} V < V_th = ${sim.vth.toFixed(1)} V → Q1 ${tr(lang, 'bloqué', 'مقطوع', 'off')}`,
+        steps: boot
+          ? [
+              {
+                label: tr(lang, '1. Décharge de C_boot sans temps bas', '1. تفريغ C_boot دون زمن منخفض', '1. C_boot discharge without a low time'),
+                formula: 'V_GS(t) = (U − V_F) − I_QBS · t / C_boot',
+                substitution: `${(p.vdd - 0.7).toFixed(1)} V − 100 µA × 10 ms / 100 nF`,
+                result: `${sim.vgs.toFixed(2)} V`,
+                tone: 'rose',
+              },
+            ]
+          : [],
+      };
+    }
+    return {
+      headerTitle: tr(lang, `Détail des tensions · N-MOS côté haut (${boot ? 'bootstrap' : 'grille à +U'})`, `تفصيل الجهود · N-MOS في الجهة العليا (${boot ? 'bootstrap' : 'بوابة عند +U'})`, `Voltage Breakdown · High-side N-MOS (${boot ? 'bootstrap' : 'gate at +U'})`),
+      summaryEquation: `U (${p.vdd.toFixed(1)} V) = V_DS (${sim.vds.toFixed(2)} V) + V_S (${st.vs.toFixed(2)} V)`,
+      steps: boot
+        ? [
+            {
+              label: tr(lang, '1. Charge de C_boot pendant le temps bas', '1. شحن C_boot خلال الزمن المنخفض', '1. C_boot charge during the low time'),
+              formula: 'V_boot = U − V_F(D_boot)',
+              substitution: `${p.vdd.toFixed(1)} V − 0.7 V`,
+              result: `${(p.vdd - 0.7).toFixed(1)} V`,
+              tone: 'sky',
+            },
+            {
+              label: tr(lang, '2. Chute de C_boot sur une période', '2. هبوط C_boot خلال دورة', '2. C_boot droop over one period'),
+              formula: 'ΔV = (Q_G + I_QBS · α · T) / C_boot',
+              substitution: `(48 nC + 100 µA × ${(p.pwmDuty / 100).toFixed(2)} × ${(1000 / p.pwmFreqKHz).toFixed(0)} µs) / 100 nF`,
+              result: `${(st.droopV ?? 0).toFixed(2)} V`,
+              tone: 'amber',
+            },
+            {
+              label: tr(lang, '3. Grille au-dessus du rail', '3. البوابة فوق الخط', '3. Gate above the rail'),
+              formula: 'V_G = V_S + V_GS ≈ V_S + V_boot − ΔV/2',
+              substitution: `${st.vs.toFixed(2)} V + ${sim.vgs.toFixed(2)} V`,
+              result: `${st.vg.toFixed(1)} V`,
+              tone: 'emerald',
+            },
+            {
+              label: tr(lang, '4. Pertes dans Q1', '4. الضياع في Q1', '4. Losses in Q1'),
+              formula: 'P = α·I²·R_DS + U·I·t_f·f',
+              substitution: `${(p.pwmDuty / 100).toFixed(2)} × ${sim.idA.toFixed(2)}² × ${(sim.rdsOhms * 1000).toFixed(0)} mΩ + ${p.vdd} × ${sim.idA.toFixed(2)} × 50 ns × ${p.pwmFreqKHz} kHz`,
+              result: mw(sim.powerW),
+              tone: 'amber',
+            },
+          ]
+        : [
+            {
+              label: tr(lang, '1. Équilibre du source suiveur', '1. توازن التابع للمصدر', '1. Source-follower balance'),
+              formula: '(V_G − V_GS) / R_L = K/2 · (V_GS − V_th)²',
+              substitution: `(${p.vdd.toFixed(1)} − V_GS) / ${rl.toFixed(1)} Ω = K/2 · (V_GS − ${sim.vth.toFixed(1)})²`,
+              result: `V_GS = ${sim.vgs.toFixed(2)} V`,
+              tone: 'sky',
+            },
+            {
+              label: tr(lang, '2. Tension de la charge', '2. جهد الحمل', '2. Load voltage'),
+              formula: 'V_S = V_G − V_GS',
+              substitution: `${p.vdd.toFixed(1)} V − ${sim.vgs.toFixed(2)} V`,
+              result: `${st.vs.toFixed(2)} V`,
+              tone: 'emerald',
+            },
+            {
+              label: tr(lang, '3. Puissance perdue dans Q1', '3. القدرة الضائعة في Q1', '3. Power lost in Q1'),
+              formula: 'P = α · V_DS · I_D',
+              substitution: `${(p.pwmDuty / 100).toFixed(2)} × ${sim.vds.toFixed(2)} V × ${sim.idA.toFixed(2)} A`,
+              result: mw(sim.powerW),
+              tone: 'rose',
+            },
+          ],
+    };
+  }
+
+  if (ex === 'sync-half-bridge' && st) {
+    const d = p.pwmDuty / 100;
+    const fdt = Math.min(1 - d, 2 * p.deadTimeNs * 1e-9 * p.pwmFreqKHz * 1e3);
+    const last = st.losses[st.losses.length - 1];
+    return {
+      headerTitle: tr(lang, `Détail des pertes · Demi-pont ${p.syncRect ? 'synchrone' : 'non synchrone'}`, `تفصيل الضياع · نصف جسر ${p.syncRect ? 'متزامن' : 'غير متزامن'}`, `Loss Breakdown · ${p.syncRect ? 'Synchronous' : 'Non-synchronous'} half bridge`),
+      summaryEquation: `P = ${st.losses.map((l) => mw(l.w)).join(' + ')} = ${mw(sim.powerW)} · η = ${sim.efficiencyPct.toFixed(1)} %`,
+      steps: [
+        {
+          label: tr(lang, '1. Conduction de Q1 (haut)', '1. توصيل Q1 (العلوي)', '1. Q1 (high) conduction'),
+          formula: 'P = α · I² · R_DS(on)',
+          substitution: `${d.toFixed(2)} × ${p.loadCurrentA}² × ${(sim.rdsOhms * 1000).toFixed(0)} mΩ`,
+          result: mw(st.losses[0].w),
+          tone: 'amber',
+        },
+        p.syncRect
+          ? {
+              label: tr(lang, '2. Temps mort : la diode interne de Q2 conduit', '2. الزمن الميت: يوصل الثنائي الداخلي لـ Q2', '2. Dead time: Q2’s body diode conducts'),
+              formula: 'P = 2 · t_m · f · V_F · I',
+              substitution: `2 × ${p.deadTimeNs} ns × ${p.pwmFreqKHz} kHz × 0.8 V × ${p.loadCurrentA} A`,
+              result: mw(fdt * 0.8 * p.loadCurrentA),
+              tone: 'sky',
+            }
+          : {
+              label: tr(lang, '2. Roue libre par la Schottky D2', '2. الدوران الحرّ عبر شوتكي D2', '2. Freewheel through Schottky D2'),
+              formula: 'P = (1 − α) · V_F · I',
+              substitution: `${(1 - d).toFixed(2)} × 0.45 V × ${p.loadCurrentA} A`,
+              result: mw((1 - d) * 0.45 * p.loadCurrentA),
+              tone: 'sky',
+            },
+        sim.shootThrough
+          ? {
+              label: tr(lang, '3. Conduction croisée (Q1 et Q2 ensemble)', '3. التوصيل المتقاطع (Q1 وQ2 معاً)', '3. Shoot-through (Q1 and Q2 together)'),
+              formula: 'P ≈ U · U/(2R_DS) · (t_f − t_m) · f',
+              substitution: `${p.vdd} V × ${(p.vdd / (2 * sim.rdsOhms)).toFixed(0)} A × ${50 - p.deadTimeNs} ns × ${p.pwmFreqKHz} kHz`,
+              result: mw(last.w),
+              tone: 'rose',
+            }
+          : {
+              label: tr(lang, '3. Tension moyenne en sortie', '3. متوسّط جهد الخرج', '3. Average output voltage'),
+              formula: p.syncRect ? '⟨u⟩ = α·U − I·R_DS − 2·t_m·f·V_F' : '⟨u⟩ = α·(U − I·R_DS) − (1 − α)·V_F',
+              substitution: p.syncRect
+                ? `${d.toFixed(2)} × ${p.vdd} − ${p.loadCurrentA} × ${sim.rdsOhms.toFixed(3)} − ${fdt.toFixed(4)} × 0.8`
+                : `${d.toFixed(2)} × (${p.vdd} − ${(p.loadCurrentA * sim.rdsOhms).toFixed(3)}) − ${(1 - d).toFixed(2)} × 0.45`,
+              result: `${sim.vout.toFixed(2)} V`,
+              tone: 'emerald',
+            },
+      ],
+    };
+  }
+
+  if (ex === 'nmos-hbridge-driver' && st) {
+    const nn = p.bridgeTech === 'NN';
+    const rPath = st.rPath ?? 0;
+    const rh = rPath - 0.044;
+    return {
+      headerTitle: tr(lang, `Détail des pertes · Pont en H ${nn ? 'tout N-MOS' : 'P/N'}`, `تفصيل الضياع · جسر H ${nn ? 'من N-MOS' : 'P/N'}`, `Loss Breakdown · ${nn ? 'All-N-MOS' : 'P/N'} H-bridge`),
+      summaryEquation:
+        sim.idA > 0
+          ? `U_M = U − I·(R_haut + R_bas) = ${p.vdd} − ${sim.idA.toFixed(1)} × ${(rPath * 1000).toFixed(0)} mΩ = ${Math.abs(sim.vout).toFixed(2)} V`
+          : tr(lang, 'Moteur non alimenté : aucune perte de conduction', 'المحرّك غير مغذّى: لا ضياع توصيل', 'Motor not driven: no conduction loss'),
+      steps: [
+        {
+          label: tr(lang, '1. Résistance du chemin (un transistor haut + un bas)', '1. مقاومة المسار (ترانزستور علوي + سفلي)', '1. Path resistance (one high + one low transistor)'),
+          formula: 'R = R_DS(haut) + R_DS(bas)',
+          substitution: `${(rh * 1000).toFixed(0)} mΩ (${nn ? 'IRF540N' : 'IRF9540N'}) + 44 mΩ (IRF540N)`,
+          result: `${(rPath * 1000).toFixed(0)} mΩ`,
+          tone: 'sky',
+        },
+        {
+          label: tr(lang, '2. Pertes de conduction', '2. ضياع التوصيل', '2. Conduction losses'),
+          formula: 'P = I² · R',
+          substitution: `${sim.idA.toFixed(1)}² × ${(rPath * 1000).toFixed(0)} mΩ`,
+          result: mw(sim.powerW),
+          tone: 'amber',
+        },
+        {
+          label: tr(lang, '3. Grille du transistor du haut', '3. بوابة الترانزستور العلوي', '3. High-side gate'),
+          formula: nn ? 'V_G = U + V_boot' : 'V_GS = 0 V − U',
+          substitution: nn ? `${p.vdd} V + ≈ 10 V` : `0 V − ${p.vdd} V (|V_GS| ≤ 20 V)`,
+          result: nn ? `${(p.vdd + 10).toFixed(0)} V` : `−${p.vdd} V`,
+          tone: 'emerald',
+        },
+      ],
+    };
+  }
+
 
   // CH 1
   if (p.chapterId === 1) {
