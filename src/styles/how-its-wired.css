@@ -326,3 +326,92 @@ html:not(.dark) .pcb-stage {
   background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px;
   border-color: rgba(43, 92, 115, .5);
 }
+
+/* ===== Home · kinetic high-colour layer ===== */
+.hk-hero {
+  background:
+    radial-gradient(ellipse at 92% 8%, rgba(236,72,153,.22), transparent 34%),
+    radial-gradient(ellipse at 70% 100%, rgba(34,211,238,.20), transparent 40%),
+    radial-gradient(ellipse at 0% 100%, rgba(249,115,22,.20), transparent 38%),
+    linear-gradient(118deg, #0b1d2c 0%, #10293b 52%, #0c2234 100%);
+}
+.hk-grad-text {
+  background: linear-gradient(90deg, #fb923c, #facc15, #4ade80, #22d3ee, #a78bfa, #fb923c);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hk-shift 9s linear infinite;
+}
+@keyframes hk-shift { to { background-position: 250% 0; } }
+.hk-cta {
+  background: linear-gradient(100deg, #fb923c, #facc15);
+  box-shadow: 0 10px 28px rgba(249,115,22,.35), inset 0 1px 0 rgba(255,255,255,.5);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.hk-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(249,115,22,.5), inset 0 1px 0 rgba(255,255,255,.5); }
+.hk-bench {
+  position: relative;
+  padding: 20px;
+  border: 1px solid rgba(148,210,225,.24);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(5,20,32,.78), rgba(10,28,44,.62));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 22px 50px rgba(0,0,0,.28), 0 0 0 1px rgba(250,204,21,.06);
+  backdrop-filter: blur(10px);
+}
+.hk-screw {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fde68a, #ca8a04);
+  box-shadow: 0 0 6px rgba(250,204,21,.55);
+}
+.hk-card {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.hk-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--hk);
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--hk) 28%, transparent);
+}
+.hk-sig-sweep {
+  stroke-dasharray: 18 82;
+  animation: hk-sweep 2.6s linear infinite;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+@keyframes hk-sweep { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+.hk-method {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(249,115,22,.18), transparent 40%),
+    radial-gradient(ellipse at 100% 100%, rgba(6,182,212,.18), transparent 42%),
+    linear-gradient(120deg, #0c1a2a, #13233a 55%, #0e1d30);
+  box-shadow: 0 20px 48px rgba(12,26,42,.22), inset 0 1px 0 rgba(255,255,255,.06);
+}
+@media (min-width: 1024px) {
+  .hk-method.hw-trace > li:not(:last-child)::after {
+    background: linear-gradient(90deg, #f97316, #3b82f6, #d946ef, #22c55e, #06b6d4, #ef4444);
+    background-size: 600% 100%;
+    opacity: .7;
+  }
+  .hk-method.hw-trace > li:nth-child(1)::after { background-position: 0% 0; }
+  .hk-method.hw-trace > li:nth-child(2)::after { background-position: 20% 0; }
+  .hk-method.hw-trace > li:nth-child(3)::after { background-position: 40% 0; }
+  .hk-method.hw-trace > li:nth-child(4)::after { background-position: 60% 0; }
+  .hk-method.hw-trace > li:nth-child(5)::after { background-position: 80% 0; }
+}
+.hk-ticker {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+}
+.hk-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: hk-marquee 60s linear infinite;
+}
+.hk-ticker:hover .hk-ticker-track { animation-play-state: paused; }
+@keyframes hk-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .hk-grad-text, .hk-sig-sweep, .hk-ticker-track { animation: none; }
+  .hk-card:hover, .hk-cta:hover { transform: none; }
+}
