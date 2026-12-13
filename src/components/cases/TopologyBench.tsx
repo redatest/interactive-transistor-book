@@ -5,8 +5,9 @@ import { computeTopoSimulation, createDefaultTopoParams, fmtF, TOPO, TOPO_ORDER,
 import { playRelayClick } from '../../utils/sound';
 import { InductorScope } from '../InductorScope';
 import { TopologySchematic } from './TopologySchematic';
+import { TopologyPcbView } from './TopologyPcbView';
 
-type StageView = 'schematic' | 'scope' | 'compare';
+type StageView = 'pcb' | 'schematic' | 'scope' | 'compare';
 
 interface Props {
   params: TopoSimParams;
@@ -152,7 +153,7 @@ const CompareTable: React.FC<{ current: TopoSimParams['topo']; lang: Lang }> = (
 };
 
 export const TopologyBench: React.FC<Props> = ({ params, setParams, sim, onReset, lang, muted, onToggleMute }) => {
-  const [stage, setStage] = useState<StageView>('schematic');
+  const [stage, setStage] = useState<StageView>('pcb');
   const s = TOPO[params.topo];
   const click = (on: boolean) => playRelayClick(muted, on);
   const set = <K extends keyof TopoSimParams>(k: K, v: TopoSimParams[K]) => setParams((p) => ({ ...p, [k]: v }));
@@ -168,6 +169,7 @@ export const TopologyBench: React.FC<Props> = ({ params, setParams, sim, onReset
   const faults: { id: TopoFault; label: BiText }[] = [{ id: 'none', label: bi('Aucune panne', 'لا عطل', 'No fault') }, { id: s.fault, label: s.faultLabel }];
 
   const tabs: { id: StageView; t: BiText }[] = [
+    { id: 'pcb', t: bi('Carte PCB', 'البطاقة الإلكترونية', 'PCB board') },
     { id: 'schematic', t: bi('Schéma animé', 'مخطط متحرّك', 'Animated schematic') },
     { id: 'scope', t: bi('Oscilloscope', 'راسم الإشارة', 'Oscilloscope') },
     { id: 'compare', t: bi('Comparatif', 'المقارنة', 'Comparison') },
@@ -227,6 +229,12 @@ export const TopologyBench: React.FC<Props> = ({ params, setParams, sim, onReset
         <p className="mt-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">{probe.text[lang]}</p>
       </div>
 
+      {stage === 'pcb' && (
+        <div className="space-y-3">
+          <TopologyPcbView params={params} sim={sim} lang={lang} />
+          <InductorScope plot={sim.plot} lang={lang} height={200} />
+        </div>
+      )}
       {stage === 'schematic' && (
         <div className="flex flex-col gap-3">
           <TopologySchematic params={params} sim={sim} lang={lang} />
