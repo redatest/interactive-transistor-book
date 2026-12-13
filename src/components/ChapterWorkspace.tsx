@@ -92,6 +92,16 @@ export const ChapterWorkspace: React.FC<Props> = ({
     ppVinPk: 2,
     hbTech: 'discrete',
     hbDir: 'fwd',
+    regDevice: 'single',
+    regVin: 12,
+    regLimit: 'constant',
+    regRl: 10,
+    btIa: 3,
+    btVbeMv: 20,
+    btRe: 0,
+    btRsa: 1.5,
+    btVce: 40,
+    btHeatsink: true,
   });
 
   // Sync chapter / example selection during render (not in an effect) so the
@@ -125,6 +135,10 @@ export const ChapterWorkspace: React.FC<Props> = ({
       chapterId: chapter.id,
       exampleId: selectedExampleId,
       ...(chapter.id === 10 && d ? { ampIcUA: d.icUA, ampVinMV: d.vinMV, ampRe: d.re, ampRf: d.rf } : {}),
+      ...(selectedExampleId === 'series-regulator' ? { regDevice: 'single' as const, regVin: 12, stageLoadA: 1 } : {}),
+      ...(selectedExampleId === 'current-limit' ? { regLimit: 'constant' as const, regVin: 12, regRl: 10 } : {}),
+      ...(selectedExampleId === 'bjt-parallel' ? { btIa: 3, btVbeMv: 20, btRe: 0, btRsa: 1.5 } : {}),
+      ...(selectedExampleId === 'bjt-soa' ? { btVce: 40, btIa: 0.8, btHeatsink: true, btRsa: 1 } : {}),
     }));
   }
 
@@ -184,8 +198,8 @@ export const ChapterWorkspace: React.FC<Props> = ({
     rbOhms >= 1e6 ? `${(rbOhms / 1e6).toFixed(2)} MΩ` : `${(rbOhms / 1e3).toFixed(0)} kΩ`;
 
 
-  // Chapitre 11 : une seule vue schéma (plus la carte PCB) — pas de platine 3D ni d'analogie animée.
-  const isStage = chapter.id === 11;
+  // Chapitres 11 à 13 : une seule vue schéma (plus la carte PCB) — pas de platine 3D ni d'analogie animée.
+  const isStage = chapter.id >= 11;
   const view: StageView = isStage && stageView !== 'pcb' ? 'schematic' : stageView;
 
   const benchEl = (
@@ -1012,6 +1026,58 @@ export const ChapterWorkspace: React.FC<Props> = ({
                     { v: 'AB', l: tr(lang, 'Classe AB (2 diodes)', 'الصنف AB (ثنائيان)', 'Class AB (2 diodes)') },
                   ], 'ppBias')}
                   {slider(tr(lang, 'Amplitude d’entrée V_in (crête)', 'سعة الدخل V_in (قمة)', 'Input amplitude V_in (peak)'), `${(params.ppVinPk ?? 2).toFixed(1)} V`, params.ppVinPk ?? 2, 0.2, 11.5, 0.1, 'ppVinPk')}
+                </>
+              )}
+              {ex === 'series-regulator' && (
+                <>
+                  {seg(tr(lang, 'Ballast :', 'الموازن:', 'Pass transistor:'), params.regDevice ?? 'single', [
+                    { v: 'single', l: 'TIP31C + Zener 5,6 V' },
+                    { v: 'darlington', l: 'TIP120 + Zener 6,2 V' },
+                  ], 'regDevice')}
+                  {slider(tr(lang, 'Courant de charge visé (sous 5 V)', 'تيار الحمل المستهدف (تحت 5 V)', 'Target load current (at 5 V)'), `${iL.toFixed(2)} A · R_L = ${(5 / iL).toFixed(1)} Ω`, iL, 0.1, 2, 0.05, 'stageLoadA')}
+                </>
+              )}
+              {ex === 'current-limit' && (
+                <>
+                  {seg(tr(lang, 'Protection :', 'الحماية:', 'Protection:'), params.regLimit ?? 'constant', [
+                    { v: 'none', l: tr(lang, 'Aucune', 'بدون', 'None') },
+                    { v: 'constant', l: tr(lang, 'Constante (R_S 0,47 Ω)', 'ثابتة (R_S 0.47 Ω)', 'Constant (R_S 0.47 Ω)') },
+                    { v: 'foldback', l: tr(lang, 'Repliement (foldback)', 'بالانطواء (foldback)', 'Foldback') },
+                  ], 'regLimit')}
+                  {slider(tr(lang, 'Résistance de charge R_L', 'مقاومة الحمل R_L', 'Load resistance R_L'), (params.regRl ?? 10) === 0 ? tr(lang, '0 Ω (court-circuit)', '0 Ω (قصر)', '0 Ω (short)') : `${(params.regRl ?? 10).toFixed(1)} Ω`, params.regRl ?? 10, 0, 20, 0.5, 'regRl')}
+                </>
+              )}
+              {(ex === 'series-regulator' || ex === 'current-limit') &&
+                slider(tr(lang, 'Tension d’entrée V_in', 'جهد الدخل V_in', 'Input voltage V_in'), `${(params.regVin ?? 12).toFixed(1)} V`, params.regVin ?? 12, 6, 20, 0.5, 'regVin')}
+              {ex === 'bjt-parallel' && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{tr(lang, 'Ballast R_E :', 'موازنة R_E:', 'Ballast R_E:')}</span>
+                    {[0, 0.1, 0.22, 0.47].map((v) => (
+                      <button key={v} type="button" onClick={() => set({ btRe: v })} className={chip((params.btRe ?? 0) === v)}>
+                        {`${v.toString().replace('.', lang === 'fr' ? ',' : '.')} Ω`}
+                      </button>
+                    ))}
+                  </div>
+                  {slider(tr(lang, 'Courant total', 'التيار الكلي', 'Total current'), `${(params.btIa ?? 3).toFixed(1)} A`, params.btIa ?? 3, 0.5, 5, 0.1, 'btIa')}
+                  {slider(tr(lang, 'Écart de V_BE (Q1 plus bas)', 'فرق V_BE (Q1 أدنى)', 'V_BE mismatch (Q1 lower)'), `${params.btVbeMv ?? 20} mV`, params.btVbeMv ?? 20, 0, 40, 1, 'btVbeMv')}
+                  {slider(tr(lang, 'Dissipateur commun R_θSA', 'المبدّد المشترك R_θSA', 'Shared heatsink R_θSA'), `${(params.btRsa ?? 1.5).toFixed(1)} K/W`, params.btRsa ?? 1.5, 0.3, 5, 0.1, 'btRsa')}
+                </>
+              )}
+              {ex === 'bjt-soa' && (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">{tr(lang, 'Montage :', 'التركيب:', 'Mounting:')}</span>
+                    <button type="button" onClick={() => set({ btHeatsink: true })} className={chip(params.btHeatsink !== false)}>
+                      {tr(lang, 'Sur dissipateur', 'على مبدّد', 'On heatsink')}
+                    </button>
+                    <button type="button" onClick={() => set({ btHeatsink: false })} className={chip(params.btHeatsink === false)}>
+                      {tr(lang, 'Boîtier nu (62,5 K/W)', 'علبة عارية (62.5 K/W)', 'Bare package (62.5 K/W)')}
+                    </button>
+                  </div>
+                  {slider('V_CE', `${params.btVce ?? 40} V`, params.btVce ?? 40, 1, 100, 1, 'btVce')}
+                  {slider('I_C', `${(params.btIa ?? 0.8).toFixed(2)} A`, params.btIa ?? 0.8, 0.05, 6.5, 0.05, 'btIa')}
+                  {params.btHeatsink !== false && slider(tr(lang, 'Dissipateur R_θSA', 'المبدّد R_θSA', 'Heatsink R_θSA'), `${(params.btRsa ?? 1).toFixed(1)} K/W`, params.btRsa ?? 1, 0.3, 10, 0.1, 'btRsa')}
                 </>
               )}
               {ex === 'bjt-hbridge' && (

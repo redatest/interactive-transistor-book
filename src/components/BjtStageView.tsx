@@ -1,7 +1,7 @@
 import React from 'react';
 import { Lang, tr } from '../types';
 import { SimParams, SimReadout } from '../utils/physics';
-import { BjtStageDetail, MCU_IMAX_MA, PP_RL, STAGE_U, bridgeStageBjt } from '../utils/bjtStages';
+import { BjtStageDetail, MCU_IMAX_MA, PP_RL, PAR_VCE, REG_R1, REG_RSA, RTH_CS, SOA41, STAGE_U, TIP41_RJC, bjtParallelStage, bridgeStageBjt, soaSbLimit } from '../utils/bjtStages';
 import { Dot, Losses, Tag, Wire } from './MosfetStageView';
 
 /**
@@ -25,6 +25,7 @@ const HOT = '#fb7185';
 const OK = '#4ade80';
 const TXT = '#e2e8f0';
 const DIM = '#475569';
+const SKY = '#7dd3fc';
 
 const fW = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
 const fV = (v: number) => `${v.toFixed(2)} V`;
@@ -466,10 +467,234 @@ const BridgeScene: React.FC<Props> = ({ params: p, sim, lang }) => {
   );
 };
 
+
+// --------------------------------------------------------------------------- ch. 12 : régulateur série
+const RegScene: React.FC<Props> = ({ params: p, sim, lang }) => {
+  const st = sim.bjtStage!;
+  const r = st.reg!;
+  const on = r.i > 0.001;
+  const qx = 210;
+  const qy = 110;
+  const lim = r.mode !== 'none';
+  const hot = st.tj > 150;
+  const zx = 120;
+  const ox = lim ? 320 : 300;
+  // caractéristique V_out(I)
+  const X0 = 430;
+  const X1 = 620;
+  const Y0 = 300;
+  const Y1 = 200;
+  const iMax = Math.max(2.2, ...r.curve.map((c) => c.i)) * 1.05;
+  const vMax = 7;
+  const gx = (i: number) => X0 + (i / iMax) * (X1 - X0);
+  const gy = (v: number) => Y0 - (Math.min(vMax, v) / vMax) * (Y0 - Y1);
+  const pts = r.curve.map((c) => `${gx(c.i).toFixed(1)},${gy(c.v).toFixed(1)}`).join(' ');
+  const rlTxt = r.rl === 0 ? tr(lang, 'court-circuit', 'قصر', 'short') : `R_L = ${r.rl.toFixed(1)} Ω`;
+  return (
+    <Frame>
+      <Tag x={20} y={26} t={`V_in = ${r.vin.toFixed(1)} V`} c={RAIL} />
+      <line x1={20} y1={36} x2={qx + 20} y2={36} stroke={RAIL} strokeWidth={2.5} />
+      <line x1={20} y1={300} x2={410} y2={300} stroke={GND} strokeWidth={2.5} />
+      <Tag x={20} y={316} t="0 V" c={GND} />
+      {/* R1 + Zener */}
+      <Wire d={`M ${zx} 36 V 52`} c={BASE} flow />
+      <Res x={zx} y={52} h={40} on label={`R1 ${REG_R1} Ω`} left />
+      <Wire d={`M ${zx} 92 V ${qy}`} c={BASE} flow />
+      <Dot x={zx} y={qy} c={BASE} />
+      <Wire d={`M ${zx} ${qy} V 200`} c={r.zenerOff ? DIM : BASE} flow={!r.zenerOff} />
+      <path d={`M ${zx - 11} 216 L ${zx + 11} 216 L ${zx} 200 z`} fill="none" stroke={r.zenerOff ? DIM : OK} strokeWidth={2} transform={`rotate(180 ${zx} 208)`} />
+      <path d={`M ${zx - 13} 198 H ${zx + 11} l 4 -5`} fill="none" stroke={r.zenerOff ? DIM : OK} strokeWidth={2} />
+      <Tag x={zx - 16} y={212} t={r.zener} c={r.zenerOff ? HOT : OK} anchor="end" />
+      <Tag x={zx - 16} y={227} t={`I_Z = ${(r.iz * 1000).toFixed(1)} mA`} c={r.iz < 0.003 ? HOT : DIM} anchor="end" />
+      <Wire d={`M ${zx} 216 V 300`} c={WIRE} />
+      <Tag x={zx + 6} y={qy - 6} t={`V_B = ${r.vb.toFixed(2)} V`} c={BASE} />
+      <Wire d={`M ${zx} ${qy} H ${qx - 26}`} c={BASE} flow />
+      {/* ballast */}
+      <Wire d={`M ${qx} 36 V ${qy - 26}`} c={on ? ON : WIRE} flow={on} />
+      <Bjt x={qx} y={qy} name="Q1" type="N" on={on} hot={hot} sub={st.part} />
+      <Tag x={qx + 14} y={qy + 34} t={`V_CE = ${fV(r.vceQ)}`} c={hot ? HOT : TXT} />
+      <Wire d={`M ${qx} ${qy + 26} V 170`} c={on ? ON : WIRE} flow={on} />
+      {lim ? (
+        <>
+          <Wire d={`M ${qx} 170 H 236`} c={ON} flow={on} />
+          <rect x={236} y={163} width={40} height={14} rx={3} fill="none" stroke={ON} strokeWidth={2} />
+          <Tag x={256} y={158} t={`R_S ${r.rs} Ω`} c={ON} anchor="middle" />
+          <Wire d={`M 276 170 H ${ox}`} c={ON} flow={on} />
+          <rect x={232} y={186} width={52} height={30} rx={4} fill="#1e1b4b" stroke={r.limited ? HOT : BASE} strokeWidth={1.5} />
+          <Tag x={258} y={199} t="Q2" c={r.limited ? HOT : TXT} anchor="middle" />
+          <Tag x={258} y={211} t="BC547" c={DIM} anchor="middle" />
+          <Wire d={`M 232 201 H ${zx + 30} V ${qy}`} c={r.limited ? HOT : DIM} dash />
+          <Tag x={238} y={232} t={r.limited ? tr(lang, 'Q2 vole le courant de base', 'Q2 يسرق تيار القاعدة', 'Q2 steals base current') : tr(lang, 'Q2 bloqué', 'Q2 محجوب', 'Q2 off')} c={r.limited ? HOT : DIM} />
+        </>
+      ) : (
+        <Wire d={`M ${qx} 170 H ${ox}`} c={on ? ON : WIRE} flow={on} />
+      )}
+      <Dot x={ox} y={170} c={OK} />
+      <Tag x={ox + 8} y={190} t={`V_out = ${fV(r.vout)}`} c={OK} />
+      <Wire d={`M ${ox} 170 V 200`} c={on ? ON : WIRE} flow={on} />
+      <Res x={ox} y={200} h={50} on={on} label={rlTxt} />
+      <Wire d={`M ${ox} 250 V 300`} c={on ? ON : WIRE} flow={on} />
+      <Tag x={ox + 14} y={276} t={`I = ${r.i.toFixed(2)} A`} c={ON} />
+      {/* panneau droit */}
+      <Split
+        x={430}
+        y={34}
+        w={190}
+        title={tr(lang, `Répartition de V_in`, `توزيع V_in`, `Where V_in goes`)}
+        total={r.vin}
+        parts={[
+          { label: tr(lang, 'charge', 'الحمل', 'load'), v: r.vout, c: OK },
+          { label: 'Q1 V_CE', v: r.vceQ, c: HOT },
+          ...(lim ? [{ label: 'R_S', v: r.i * r.rs, c: ON }] : []),
+        ]}
+      />
+      <Tag x={430} y={lim ? 128 : 114} t={`P_Q1 = ${fW(r.pQ)} · T_j ≈ ${st.tj.toFixed(0)} °C`} c={hot ? HOT : ON} />
+      <Tag x={430} y={lim ? 143 : 129} t={tr(lang, `η = ${r.eff.toFixed(0)} % · radiateur ${REG_RSA} K/W`, `η = ${r.eff.toFixed(0)} % · مبدّد ${REG_RSA} K/W`, `η = ${r.eff.toFixed(0)} % · ${REG_RSA} K/W heatsink`)} c={DIM} />
+      <Tag x={430} y={192} t={tr(lang, 'V_out selon I (R_L de 200 Ω à 0)', 'V_out بدلالة I (R_L من 200 Ω إلى 0)', 'V_out vs I (R_L from 200 Ω to 0)')} c="#cbd5e1" />
+      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#1e293b" />
+      {[1, 2].map((i) => (i < iMax ? <Tag key={i} x={gx(i)} y={Y0 + 12} t={`${i} A`} c={DIM} anchor="middle" /> : null))}
+      <Tag x={X0 + 4} y={gy(5) - 4} t="5 V" c={DIM} />
+      <line x1={X0} y1={gy(5)} x2={X1} y2={gy(5)} stroke="#1e293b" />
+      <polyline points={pts} fill="none" stroke={SKY} strokeWidth={2} />
+      <circle cx={gx(r.i)} cy={gy(r.vout)} r={5} fill={r.limited ? HOT : OK} stroke="#0b1220" strokeWidth={2} />
+    </Frame>
+  );
+};
+
+// --------------------------------------------------------------------------- ch. 13 : mise en parallèle
+const ParScene: React.FC<Props> = ({ params: p, sim, lang }) => {
+  const st = sim.bjtStage!;
+  const q = st.par!;
+  const xs = [150, 270];
+  const col = (t: number) => (t > 150 ? HOT : t > 125 ? '#fb923c' : ON);
+  const sweep = [0, 0.1, 0.22, 0.47].map((re) => bjtParallelStage({ ...p, btRe: re }).par!);
+  const itot = st.iLoad;
+  return (
+    <Frame>
+      <Tag x={20} y={26} t={`V_CE ≈ ${PAR_VCE} V · I = ${itot.toFixed(1)} A`} c={RAIL} />
+      <Tag x={400} y={26} t={tr(lang, '2 × TIP41C en régime linéaire', '2 × TIP41C في النظام الخطي', '2 × TIP41C in linear mode')} c={TXT} anchor="end" />
+      <line x1={90} y1={46} x2={330} y2={46} stroke={RAIL} strokeWidth={2.5} />
+      <line x1={90} y1={236} x2={330} y2={236} stroke={GND} strokeWidth={2.5} />
+      <Wire d={`M 40 120 H ${xs[1] - 26}`} c={BASE} />
+      <Tag x={40} y={112} t={tr(lang, 'base commune', 'قاعدة مشتركة', 'common base')} c={BASE} />
+      {xs.map((x, k) => (
+        <g key={k}>
+          <Wire d={`M ${x} 46 V 94`} c={ON} flow />
+          <Bjt x={x} y={120} name={`Q${k + 1}`} type="N" on hot={q.tj[k] > 125} sub={k === 0 && (p.btVbeMv ?? 0) > 0 ? `V_BE −${p.btVbeMv} mV` : 'TIP41C'} />
+          <Wire d={`M ${x} 146 V 160`} c={ON} flow />
+          {q.re > 0 ? <Res x={x} y={160} h={36} on label={`${q.re} Ω`} /> : <Wire d={`M ${x} 160 V 196`} c={ON} flow />}
+          <Wire d={`M ${x} 196 V 236`} c={ON} flow />
+          <Tag x={x - 12} y={212} t={`${q.i[k].toFixed(2)} A`} c={ON} anchor="end" />
+          <Tag x={x - 12} y={226} t={`${q.tj[k].toFixed(0)} °C`} c={col(q.tj[k])} anchor="end" />
+        </g>
+      ))}
+      <rect x={110} y={258} width={200} height={16} rx={3} fill="#334155" />
+      {Array.from({ length: 20 }, (_, k) => (
+        <line key={k} x1={114 + k * 10} y1={274} x2={114 + k * 10} y2={288} stroke="#475569" strokeWidth={3} />
+      ))}
+      <Tag x={110} y={306} t={tr(lang, `Dissipateur ${p.btRsa ?? 1.5} K/W · T_s = ${q.ts.toFixed(0)} °C`, `مبدّد ${p.btRsa ?? 1.5} K/W · T_s = ${q.ts.toFixed(0)} °C`, `Heatsink ${p.btRsa ?? 1.5} K/W · T_s = ${q.ts.toFixed(0)} °C`)} c={DIM} />
+      {q.runaway && <Tag x={20} y={60} t={tr(lang, 'EMBALLEMENT THERMIQUE', 'انفلات حراري', 'THERMAL RUNAWAY')} c={HOT} />}
+      <Tag x={410} y={56} t={tr(lang, 'Part de Q1 selon R_E', 'حصّة Q1 بدلالة R_E', 'Q1 share vs R_E')} c="#cbd5e1" />
+      {sweep.map((s, k) => {
+        const f = s.i[0] / (s.i[0] + s.i[1]);
+        const sel = Math.abs(s.re - q.re) < 1e-9;
+        return (
+          <g key={k}>
+            <Tag x={410} y={84 + k * 30} t={`${s.re} Ω`} c={sel ? ON : DIM} />
+            <rect x={460} y={74 + k * 30} width={160} height={14} fill="#1e293b" />
+            <rect x={460} y={74 + k * 30} width={160 * f} height={14} fill={s.runaway ? HOT : sel ? ON : '#64748b'} />
+            <line x1={540} y1={74 + k * 30} x2={540} y2={88 + k * 30} stroke={TXT} strokeDasharray="2 2" />
+            <Tag x={616} y={101 + k * 30} t={`${(f * 100).toFixed(0)} % · ${Math.max(...s.tj).toFixed(0)} °C`} c={s.runaway ? HOT : DIM} anchor="end" />
+          </g>
+        );
+      })}
+      <Tag x={410} y={212} t={tr(lang, `Q1 à froid : ${q.iCold[0].toFixed(2)} A`, `Q1 بارداً: ${q.iCold[0].toFixed(2)} A`, `Q1 cold: ${q.iCold[0].toFixed(2)} A`)} c={TXT} />
+      <Tag x={410} y={228} t={tr(lang, `Q1 à chaud : ${q.i[0].toFixed(2)} A`, `Q1 ساخناً: ${q.i[0].toFixed(2)} A`, `Q1 hot: ${q.i[0].toFixed(2)} A`)} c={ON} />
+      <Tag x={410} y={256} t={tr(lang, 'V_BE baisse de 2,2 mV/°C : le plus', 'V_BE ينخفض 2.2 mV/°C: الأسخن', 'V_BE drops 2.2 mV/°C: the hottest')} c={DIM} />
+      <Tag x={410} y={270} t={tr(lang, 'chaud prend encore plus de courant.', 'يأخذ تياراً أكبر بعد.', 'takes even more current.')} c={DIM} />
+      <Tag x={410} y={290} t={tr(lang, 'R_E·I contre-réagit (ballast).', 'R_E·I يعاكس ذلك (موازنة).', 'R_E·I pushes back (ballast).')} c={SKY} />
+    </Frame>
+  );
+};
+
+// --------------------------------------------------------------------------- ch. 13 : SOA bipolaire
+const BjtSoaScene: React.FC<Props> = ({ params: p, sim, lang }) => {
+  const o = sim.bjtStage!.soa!;
+  const X0 = 60;
+  const X1 = 380;
+  const Y0 = 290;
+  const Y1 = 50;
+  const lx = (v: number) => X0 + (Math.log10(v) / 2) * (X1 - X0); // 1 V .. 100 V
+  const ly = (i: number) => Y0 - ((Math.log10(i) + 2) / 3) * (Y0 - Y1); // 0,01 A .. 10 A
+  const cy = (i: number) => Math.min(Y0, Math.max(Y1, ly(i)));
+  const v2 = SOA41.pd / SOA41.ic;
+  const outline: string[] = [`${lx(1)},${ly(SOA41.ic)}`, `${lx(v2)},${ly(SOA41.ic)}`];
+  for (let k = 1; k <= 40; k++) {
+    const v = v2 * (SOA41.vceo / v2) ** (k / 40);
+    outline.push(`${lx(v).toFixed(1)},${cy(soaSbLimit(v)).toFixed(1)}`);
+  }
+  outline.push(`${lx(SOA41.vceo)},${Y0}`);
+  const pdOnly: string[] = [];
+  for (let k = 0; k <= 20; k++) {
+    const v = SOA41.vsb * (SOA41.vceo / SOA41.vsb) ** (k / 20);
+    pdOnly.push(`${lx(v).toFixed(1)},${cy(SOA41.pd / v).toFixed(1)}`);
+  }
+  const hyper: string[] = [];
+  for (let k = 0; k <= 40; k++) {
+    const v = 10 ** ((2 * k) / 40);
+    const i = o.pMaxHere / v;
+    if (i <= 10 && i >= 0.01) hyper.push(`${lx(v).toFixed(1)},${ly(i).toFixed(1)}`);
+  }
+  const ok = o.inSoa && o.tj <= 125;
+  const hs = p.btHeatsink !== false;
+  return (
+    <Frame>
+      <Tag x={20} y={26} t={tr(lang, 'Aire de sécurité TIP41C en continu (log-log)', 'منطقة الأمان TIP41C المستمرة (لوغاريتمي)', 'TIP41C DC safe operating area (log-log)')} c={TXT} />
+      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#1e293b" />
+      {[1, 10, 100].map((v) => (
+        <g key={v}>
+          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y0} stroke="#1e293b" />
+          <Tag x={lx(v)} y={Y0 + 14} t={`${v} V`} c={DIM} anchor="middle" />
+        </g>
+      ))}
+      {[0.01, 0.1, 1, 10].map((i) => (
+        <g key={i}>
+          <line x1={X0} y1={ly(i)} x2={X1} y2={ly(i)} stroke="#1e293b" />
+          <Tag x={X0 - 6} y={ly(i) + 4} t={`${i} A`} c={DIM} anchor="end" />
+        </g>
+      ))}
+      <polygon points={`${X0},${Y0} ${outline.join(' ')}`} fill="#22d3ee" fillOpacity={0.08} stroke="#22d3ee" strokeWidth={1.8} />
+      <polyline points={pdOnly.join(' ')} fill="none" stroke="#22d3ee" strokeOpacity={0.45} strokeWidth={1.2} strokeDasharray="3 3" />
+      <line x1={lx(SOA41.vsb)} y1={Y1} x2={lx(SOA41.vsb)} y2={Y0} stroke={HOT} strokeOpacity={0.35} strokeDasharray="2 4" />
+      <Tag x={lx(SOA41.vsb) + 4} y={Y0 - 8} t={tr(lang, 'second claquage', 'الانهيار الثانوي', 'second breakdown')} c={HOT} />
+      <polyline points={hyper.join(' ')} fill="none" stroke="#fb923c" strokeWidth={1.8} strokeDasharray="5 4" />
+      <Tag x={X0 + 6} y={Y0 - 40} t={`I_C 6 A · P_D 65 W (T_C = 25 °C)`} c="#22d3ee" />
+      <Tag x={X0 + 6} y={Y0 - 26} t={tr(lang, `ce refroidissement : ${o.pMaxHere.toFixed(1)} W`, `هذا التبريد: ${o.pMaxHere.toFixed(1)} W`, `this cooling: ${o.pMaxHere.toFixed(1)} W`)} c="#fb923c" />
+      <circle cx={lx(Math.min(100, Math.max(1, o.vce)))} cy={cy(Math.max(0.01, o.ic))} r={6} fill={ok ? '#34d399' : o.inSoa ? '#fbbf24' : HOT} stroke="#0b1220" strokeWidth={2} />
+      <Tag x={lx(Math.min(100, Math.max(1, o.vce))) + 9} y={cy(Math.max(0.01, o.ic)) - 8} t={`${o.vce} V · ${o.ic.toFixed(2)} A`} c={TXT} />
+      <Tag x={410} y={60} t={tr(lang, 'Chaîne thermique', 'السلسلة الحرارية', 'Thermal chain')} c="#cbd5e1" />
+      {[
+        { l: 'T_j', v: `${o.tj.toFixed(0)} °C`, c: o.tj > 150 ? HOT : o.tj > 125 ? '#fb923c' : ON },
+        ...(hs ? [{ l: 'R_θJC', v: `${TIP41_RJC} K/W`, c: DIM }, { l: 'R_θCS', v: `${RTH_CS} K/W`, c: DIM }, { l: 'R_θSA', v: `${p.btRsa ?? 1} K/W`, c: DIM }] : [{ l: 'R_θJA', v: '62.5 K/W', c: DIM }]),
+        { l: 'T_a', v: '25 °C', c: SKY },
+      ].map((r, k) => (
+        <g key={r.l}>
+          <rect x={410} y={70 + k * 32} width={210} height={24} rx={4} fill="#111827" stroke="#1e293b" />
+          <Tag x={418} y={86 + k * 32} t={r.l} c={TXT} />
+          <Tag x={612} y={86 + k * 32} t={r.v} c={r.c} anchor="end" />
+        </g>
+      ))}
+      <Tag x={410} y={250} t={`P = ${o.p.toFixed(1)} W · I_C max(${o.vce} V) = ${o.iSb.toFixed(2)} A`} c={ON} />
+      <Tag x={410} y={266} t={`T_j = 25 + ${o.p.toFixed(1)} × ${o.rth.toFixed(2)}`} c={DIM} />
+      <Tag x={410} y={290} t={o.rsaMax > 0 ? `T_j ≤ 125 °C ⇒ R_θSA ≤ ${o.rsaMax.toFixed(2)} K/W` : tr(lang, 'Aucun dissipateur ne suffit', 'لا يكفي أيّ مبدّد', 'No heatsink is enough')} c={o.rsaMax > 0 ? SKY : HOT} />
+    </Frame>
+  );
+};
+
 export const BjtStageView: React.FC<Props> = (props) => {
   const st = props.sim.bjtStage;
   if (!st) return null;
-  const Scene = st.kind === 'low' ? LowScene : st.kind === 'high' ? HighScene : st.kind === 'push' ? PushScene : BridgeScene;
+  const Scene = st.kind === 'low' ? LowScene : st.kind === 'high' ? HighScene : st.kind === 'push' ? PushScene : st.kind === 'reg' ? RegScene : st.kind === 'par' ? ParScene : st.kind === 'soa' ? BjtSoaScene : BridgeScene;
   const warn = props.lang === 'fr' ? props.sim.warningFr : props.lang === 'ar' ? props.sim.warningAr : props.sim.warningEn;
   const status = props.lang === 'fr' ? props.sim.statusFr : props.lang === 'ar' ? props.sim.statusAr : props.sim.statusEn;
   return (

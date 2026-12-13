@@ -62,6 +62,13 @@ export function bjtSupplyV(p: SimParams): number {
       return 12;
     case 'solar-charger':
       return 18;
+    case 'series-regulator':
+    case 'current-limit':
+      return p.regVin ?? 12;
+    case 'bjt-parallel':
+      return 12;
+    case 'bjt-soa':
+      return p.btVce ?? 40;
     case 'constant-current':
       return p.supplyV;
     case 'half-rail-challenge':
@@ -847,6 +854,104 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
     }
     b.co(57, 22, 16, `${tr(lang, 'pertes', 'الضياع', 'losses')} ${fW(st.pQ)}`, AMBER, 80, -80);
     return tr(lang, `Pont en H ${hiP}/${loP} : ${drive ? (fwd ? 'Q1 + Q4' : 'Q2 + Q3') : p.hbDir === 'brake' ? 'Q3 + Q4' : tr(lang, 'tout bloqué', 'الكل مقطوع', 'all off')}`, `جسر H ${hiP}/${loP}: ${drive ? (fwd ? 'Q1 + Q4' : 'Q2 + Q3') : p.hbDir === 'brake' ? 'Q3 + Q4' : 'الكل مقطوع'}`, `H-bridge ${hiP}/${loP}: ${drive ? (fwd ? 'Q1 + Q4' : 'Q2 + Q3') : p.hbDir === 'brake' ? 'Q3 + Q4' : 'all off'}`);
+  }
+
+  // =============================================================== CHAPITRES 12-13 — régulateur, parallèle, SOA
+  if ((p.chapterId === 12 || p.chapterId === 13) && sim.bjtStage) {
+    const st = sim.bjtStage;
+    const heatOf = (tj: number) => clamp((tj - 40) / 120, 0, 1);
+    const fW = (w: number) => (w < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+    const fl = st.iLoad > 0.001 ? clamp(st.iLoad / 2, 0.15, 1) : 0;
+    const tjC = (tj: number) => (tj > 150 ? RED : tj > 100 ? ORANGE : GREEN);
+
+    if (st.reg) {
+      const r = st.reg;
+      const lim = r.mode !== 'none';
+      const j = J1(`${r.vin.toFixed(1)} V`);
+      const r1 = b.res('R1', 30, 20, 90, '221');
+      const dz = b.diode('D1', 30, 40, -90, { label: r.zener.split(' ')[1], body: '#fb923c', size: 1.5 });
+      b.heatsink(52, 24, 18, 7, heatOf(st.tj));
+      const q = b.to220('Q1', 52, 24, st.part, heatOf(st.tj));
+      const vo = vn(r.vout);
+      plus(j, q[1][0], [[[q[1][0], TOP], q[1]], [[30, TOP], r1.p1]], fl);
+      b.net({ paths: [[r1.p2, [30, 30], dz.p2], [[30, 30], [q[0][0], 30], q[0]]], v: vn(r.vb), flow: 0.25, w: 0.8 });
+      const rl = b.powerRes('R_L', 80, 46, r.rl === 0 ? '0 Ω' : `${r.rl.toFixed(1)} Ω`, clamp(r.vout * r.i / 10, 0, 1));
+      if (lim) {
+        const rs = b.res('R_S', 64, 34, 0, r.rs === 1 ? '1R0' : 'R47');
+        const q2 = q92('Q2', 64, 42, 'BC547', r.limited);
+        b.net({ paths: [[q[2], [q[2][0], 34], rs.p1]], v: vn(r.vout + r.i * r.rs), flow: fl });
+        b.net({ paths: [[rs.p2, [70, 34], [70, 46], rl.p1], [q2.e, [q2.e[0], 46], [70, 46]]], v: vo, flow: fl });
+        b.net({ paths: [[q2.c, [q2.c[0], 37], [40, 37], [40, 30]]], v: vn(r.vb), flow: r.limited ? 0.3 : 0, w: 0.7 });
+        if (r.mode === 'foldback') {
+          const r4 = b.res('R4', 58, 46, 90, '331');
+          const r5 = b.res('R5', 58, 52, 90, '222');
+          b.net({ paths: [[[q[2][0], 34], [56, 34], [56, r4.p1[1]], r4.p1]], v: vn(r.vout + r.i * r.rs), flow: 0.05, w: 0.6 });
+          b.net({ paths: [[r4.p2, [q2.b[0], r4.p2[1]], q2.b], [r4.p2, r5.p1]], v: vn(r.vout * 0.9), flow: 0.05, w: 0.6 });
+          b.net({ paths: [[r5.p2, [58, BOT]]], v: 0, w: 0.6 });
+        } else {
+          b.net({ paths: [[q2.b, [q2.b[0], 38.5], [60.5, 38.5], [60.5, 34]]], v: vn(r.vout + r.i * r.rs), flow: 0.05, w: 0.6 });
+        }
+        b.co(64, 42, 4, r.limited ? tr(lang, `Q2 limite : I = ${r.i.toFixed(2)} A`, `Q2 يحدّ: I = ${r.i.toFixed(2)} A`, `Q2 limiting: I = ${r.i.toFixed(2)} A`) : tr(lang, `I_lim ≈ ${r.ilim.toFixed(2)} A`, `I_lim ≈ ${r.ilim.toFixed(2)} A`, `I_lim ≈ ${r.ilim.toFixed(2)} A`), r.limited ? RED : SKY, 40, 90);
+      } else {
+        b.net({ paths: [[q[2], [q[2][0], 34], [70, 34], [70, 46], rl.p1]], v: vo, flow: fl });
+      }
+      gnd(j, rl.p2[0], [[dz.p1, [30, BOT]], [rl.p2, [rl.p2[0], BOT]]], fl);
+      b.co(30, 40, 3, `V_Z = ${r.vb.toFixed(2)} V · I_Z = ${(r.iz * 1000).toFixed(1)} mA`, r.iz < 0.003 ? RED : SKY, -40, 100);
+      b.co(52, 24, 12, `P_Q1 = ${fW(r.pQ)} · T_j ≈ ${st.tj.toFixed(0)} °C`, tjC(st.tj), -30, -110);
+      b.co(80, 46, 4, `V_out = ${r.vout.toFixed(2)} V · I = ${r.i.toFixed(2)} A`, AMBER, 20, -120);
+      return lim
+        ? tr(lang, `Régulateur série ${st.part} avec limitation ${r.mode === 'foldback' ? 'à repliement' : 'constante'} (Q2 + R_S)`, `منظّم تسلسلي ${st.part} مع تحديد ${r.mode === 'foldback' ? 'بالانطواء' : 'ثابت'} (Q2 + R_S)`, `${st.part} series regulator with ${r.mode === 'foldback' ? 'foldback' : 'constant'} current limit (Q2 + R_S)`)
+        : tr(lang, `Régulateur série : Zener ${r.zener} + ballast ${st.part} sur dissipateur`, `منظّم تسلسلي: زينر ${r.zener} + موازن ${st.part} على مبدّد`, `Series regulator: ${r.zener} Zener + ${st.part} pass transistor on heatsink`);
+    }
+
+    if (st.par) {
+      const q = st.par;
+      const j = J1('12 V');
+      b.heatsink(50, 24, 34, 10, heatOf(Math.max(...q.tj)));
+      const xs = [41, 59];
+      const qs = xs.map((x, k) => b.to220(`Q${k + 1}`, x, 24, 'TIP41C', heatOf(q.tj[k])));
+      const jb = b.header('J2', 88, 34, ['B', 'GND']);
+      qs.forEach((qq, k) => {
+        const fk = clamp(q.i[k] / 2, 0.1, 1);
+        b.net({ paths: [[qq[1], [qq[1][0], TOP]]], v: 1, flow: fk });
+        if (q.re > 0) {
+          const re = b.res(`R_E${k + 1}`, qq[2][0], 40, 90, q.re === 0.1 ? 'R10' : q.re === 0.22 ? 'R22' : 'R47');
+          b.net({ paths: [[qq[2], re.p1]], v: vn(q.i[k] * q.re + 0.5), flow: fk });
+          b.net({ paths: [[re.p2, [re.p2[0], BOT]]], v: 0, flow: fk });
+        } else {
+          b.net({ paths: [[qq[2], [qq[2][0], BOT]]], v: 0, flow: fk });
+        }
+        b.co(xs[k], 24, 12, `${q.i[k].toFixed(2)} A · ${q.tj[k].toFixed(0)} °C`, tjC(q.tj[k]), k === 0 ? -60 : 60, -100);
+      });
+      plus(j, xs[1], [], fl);
+      b.net({ paths: [], bottom: [b.bottomBridge([qs[0][0], [qs[0][0][0], 32], [qs[1][0][0], 32], qs[1][0]]), b.bottomBridge([[qs[1][0][0], 32], [80, 32], [80, jb[0][1]], jb[0]])], v: 0.06, flow: 0.1, w: 0.7 });
+      gnd(j, 84, [[jb[1], [84, jb[1][1]], [84, BOT]]], fl);
+      b.co(50, 24, 16, `P = ${fW(q.pTot)} · T_s = ${q.ts.toFixed(0)} °C`, AMBER, 0, 110);
+      return q.re > 0
+        ? tr(lang, `2 × TIP41C en parallèle, ballast R_E = ${q.re} Ω, dissipateur commun`, `2 × TIP41C على التوازي، موازنة R_E = ${q.re} Ω، مبدّد مشترك`, `2 × TIP41C in parallel, R_E = ${q.re} Ω ballast, shared heatsink`)
+        : tr(lang, '2 × TIP41C en parallèle sans ballast : émetteurs directement à la masse', '2 × TIP41C على التوازي دون موازنة: الباعثان مباشرة إلى الأرضي', '2 × TIP41C in parallel without ballast: emitters straight to ground');
+    }
+
+    if (st.soa) {
+      const o = st.soa;
+      const hs = p.btHeatsink !== false;
+      const j = J1(`${o.vce} V`);
+      const hq = heatOf(o.tj);
+      if (hs) b.heatsink(50, 24, 20, 8, hq);
+      const q = b.to220('Q1', 50, 24, 'TIP41C', hq);
+      const rs = b.res('R1', 64, 40, 90, 'R10');
+      const jb = b.header('J2', 88, 34, ['I_B', 'GND']);
+      plus(j, q[1][0], [[[q[1][0], TOP], q[1]]], fl);
+      b.net({ paths: [[q[2], [q[2][0], 30], [64, 30], rs.p1]], v: 0.03, flow: fl });
+      b.net({ paths: [[rs.p2, [64, BOT]]], v: 0, flow: fl });
+      b.net({ paths: [], bottom: [b.bottomBridge([q[0], [q[0][0], 36], [80, 36], [80, jb[0][1]], jb[0]])], v: 0.02, flow: 0.05, w: 0.7 });
+      gnd(j, 84, [[jb[1], [84, jb[1][1]], [84, BOT]]], fl);
+      b.co(50, 24, 14, `P = ${fW(o.p)} · T_j ≈ ${o.tj.toFixed(0)} °C`, tjC(o.tj), -40, -110);
+      b.co(64, 40, 2, `I_C = ${o.ic.toFixed(2)} A`, SKY, 40, 70);
+      return hs
+        ? tr(lang, `TIP41C en régime linéaire sur dissipateur ${p.btRsa ?? 1} K/W`, `TIP41C في النظام الخطي على مبدّد ${p.btRsa ?? 1} K/W`, `TIP41C in linear mode on a ${p.btRsa ?? 1} K/W heatsink`)
+        : tr(lang, 'TIP41C en régime linéaire, boîtier nu (62,5 K/W)', 'TIP41C في النظام الخطي، علبة عارية (62.5 K/W)', 'TIP41C in linear mode, bare package (62.5 K/W)');
+    }
   }
 
   // =============================================================== repli (montages du catalogue)

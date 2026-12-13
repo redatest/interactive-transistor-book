@@ -1,4 +1,4 @@
-import { STAGE_U } from './bjtStages';
+import { PAR_VCE, REG_R1, RTH_CS, STAGE_U, TIP41_RJC } from './bjtStages';
 import { Lang, tr } from '../types';
 import {
   BETA_200,
@@ -47,6 +47,60 @@ export function computeBjtVoltageSteps(
   lang: Lang
 ): VoltageCalcReport {
   const ex = p.exampleId;
+
+  // CHAPITRES 12-13 — régulateur série, parallèle, SOA
+  if ((p.chapterId === 12 || p.chapterId === 13) && sim.bjtStage) {
+    const st = sim.bjtStage;
+    const fw = (w: number) => (w < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+    if (st.reg) {
+      const r = st.reg;
+      const iR1 = (r.vin - r.vb) / REG_R1;
+      return {
+        headerTitle: tr(lang, `Calcul · Régulateur série ${st.part}`, `الحساب · منظّم تسلسلي ${st.part}`, `Calculation · ${st.part} series regulator`),
+        summaryEquation: `V_out = V_Z − V_BE${r.rs > 0 ? ' − R_S·I' : ''} = ${r.vout.toFixed(2)} V`,
+        steps: [
+          { label: tr(lang, '1. Courant dans R1', '1. التيار في R1', '1. Current through R1'), formula: 'I_R1 = (V_in − V_B) / R1', substitution: `(${r.vin.toFixed(1)} − ${r.vb.toFixed(2)}) / ${REG_R1} Ω`, result: `${(iR1 * 1000).toFixed(1)} mA`, tone: 'sky' },
+          { label: tr(lang, '2. Courant de base du ballast', '2. تيار قاعدة الموازن', '2. Pass-transistor base current'), formula: 'I_B = I / β', substitution: `${r.i.toFixed(2)} A / ${st.beta}`, result: `${st.ibMA.toFixed(2)} mA`, tone: 'sky' },
+          { label: tr(lang, '3. Courant restant dans la Zener', '3. التيار المتبقّي في الزينر', '3. Current left for the Zener'), formula: 'I_Z = I_R1 − I_B', substitution: `${(iR1 * 1000).toFixed(1)} − ${st.ibMA.toFixed(2)} mA`, result: `${(r.iz * 1000).toFixed(1)} mA`, tone: r.iz < 0.003 ? 'rose' : 'emerald' },
+          { label: tr(lang, '4. Tension de sortie', '4. جهد الخرج', '4. Output voltage'), formula: r.limited ? 'V_out = I_lim × R_L' : 'V_out = V_B − V_BE − R_S·I', substitution: r.limited ? `${r.i.toFixed(2)} A × ${r.rl.toFixed(1)} Ω` : `${r.vb.toFixed(2)} − ${st.vbe.toFixed(2)} − ${(r.rs * r.i).toFixed(2)}`, result: `${r.vout.toFixed(2)} V`, tone: 'amber' },
+          { label: tr(lang, '5. Puissance dans le ballast', '5. القدرة في الموازن', '5. Pass-transistor power'), formula: 'P_Q = V_CE × I', substitution: `${r.vceQ.toFixed(2)} V × ${r.i.toFixed(2)} A`, result: fw(r.pQ), tone: 'rose' },
+          { label: tr(lang, '6. Température de jonction', '6. حرارة الوصلة', '6. Junction temperature'), formula: 'T_j = 25 + P_Q × (R_θJC + R_θCS + R_θSA)', substitution: `25 + ${fw(r.pQ)} × ${r.rth.toFixed(2)} K/W`, result: `${st.tj.toFixed(0)} °C`, tone: st.tj > 150 ? 'rose' : 'emerald' },
+          { label: tr(lang, '7. Rendement', '7. المردود', '7. Efficiency'), formula: 'η = V_out·I / (V_in·(I + I_R1))', substitution: `${(r.vout * r.i).toFixed(2)} / ${(r.vin * (r.i + iR1)).toFixed(2)} W`, result: `${r.eff.toFixed(0)} %`, tone: 'amber' },
+          ...(r.mode !== 'none'
+            ? [{ label: tr(lang, '8. Seuil de limitation', '8. عتبة التحديد', '8. Limit threshold'), formula: r.mode === 'foldback' ? 'I_lim = (0,65 + V_out(1 − k)) / (k·R_S)' : 'I_lim = 0,65 V / R_S', substitution: r.mode === 'foldback' ? `k = ${r.k.toFixed(3)}, R_S = ${r.rs} Ω` : `0,65 / ${r.rs} Ω`, result: r.mode === 'foldback' ? `I_cc = ${r.isc.toFixed(2)} A` : `${r.isc.toFixed(2)} A`, tone: 'sky' as const }]
+            : []),
+        ],
+      };
+    }
+    if (st.par) {
+      const q = st.par;
+      return {
+        headerTitle: tr(lang, 'Calcul · 2 × TIP41C en parallèle', 'الحساب · 2 × TIP41C على التوازي', 'Calculation · 2 × TIP41C in parallel'),
+        summaryEquation: `I_1 + I_2 = ${q.i[0].toFixed(2)} + ${q.i[1].toFixed(2)} = ${st.iLoad.toFixed(2)} A`,
+        steps: [
+          { label: tr(lang, '1. Partage à froid (25 °C)', '1. التقاسم بارداً (25 °C)', '1. Cold split (25 °C)'), formula: 'I_k ∝ exp((V_B − I_k·R_E + ΔV_BE,k) / V_T)', substitution: `ΔV_BE = ${p.btVbeMv ?? 20} mV, R_E = ${q.re} Ω`, result: `${q.iCold[0].toFixed(2)} / ${q.iCold[1].toFixed(2)} A`, tone: 'sky' },
+          { label: tr(lang, '2. Puissance totale', '2. القدرة الكلية', '2. Total power'), formula: 'P = Σ V_CE·I_k', substitution: `≈ ${PAR_VCE} V × ${st.iLoad.toFixed(1)} A`, result: fw(q.pTot), tone: 'rose' },
+          { label: tr(lang, '3. Température du dissipateur', '3. حرارة المبدّد', '3. Heatsink temperature'), formula: 'T_s = 25 + P × R_θSA', substitution: `25 + ${fw(q.pTot)} × ${p.btRsa ?? 1.5} K/W`, result: `${q.ts.toFixed(0)} °C`, tone: 'amber' },
+          { label: tr(lang, '4. Jonctions (R_θJC + R_θCS)', '4. الوصلات (R_θJC + R_θCS)', '4. Junctions (R_θJC + R_θCS)'), formula: 'T_j,k = T_s + P_k × 2,42 K/W ; V_BE −2,2 mV/°C', substitution: `P = ${fw(q.p[0])} / ${fw(q.p[1])}`, result: `${q.tj[0].toFixed(0)} / ${q.tj[1].toFixed(0)} °C`, tone: q.runaway ? 'rose' : 'emerald' },
+          { label: tr(lang, '5. Partage à chaud', '5. التقاسم ساخناً', '5. Hot split'), formula: tr(lang, 'itération électrothermique', 'تكرار كهروحراري', 'electro-thermal iteration'), substitution: q.runaway ? tr(lang, 'pas d’équilibre', 'لا توازن', 'no equilibrium') : tr(lang, 'équilibre atteint', 'بلوغ التوازن', 'equilibrium reached'), result: `${q.i[0].toFixed(2)} / ${q.i[1].toFixed(2)} A`, tone: q.runaway ? 'rose' : 'amber' },
+        ],
+      };
+    }
+    if (st.soa) {
+      const o = st.soa;
+      return {
+        headerTitle: tr(lang, 'Calcul · SOA du TIP41C', 'الحساب · منطقة أمان TIP41C', 'Calculation · TIP41C SOA'),
+        summaryEquation: `P = V_CE × I_C = ${o.vce} × ${o.ic.toFixed(2)} = ${fw(o.p)}`,
+        steps: [
+          { label: tr(lang, '1. Limite de second claquage à cette tension', '1. حدّ الانهيار الثانوي عند هذا الجهد', '1. Second-breakdown limit at this voltage'), formula: o.vce > 30 ? 'I_C,max = 2,17 A × (30 / V_CE)²' : 'I_C,max = min(6 A, 65 W / V_CE)', substitution: `V_CE = ${o.vce} V`, result: `${o.iSb.toFixed(2)} A`, tone: o.ic > o.iSb ? 'rose' : 'sky' },
+          { label: tr(lang, '2. Résistance thermique totale', '2. المقاومة الحرارية الكلية', '2. Total thermal resistance'), formula: p.btHeatsink === false ? 'R_θJA' : 'R_θJC + R_θCS + R_θSA', substitution: p.btHeatsink === false ? '62,5 K/W' : `${TIP41_RJC} + ${RTH_CS} + ${p.btRsa ?? 1}`, result: `${o.rth.toFixed(2)} K/W`, tone: 'amber' },
+          { label: tr(lang, '3. Température de jonction', '3. حرارة الوصلة', '3. Junction temperature'), formula: 'T_j = 25 + P × R_θ', substitution: `25 + ${o.p.toFixed(1)} × ${o.rth.toFixed(2)}`, result: `${o.tj.toFixed(0)} °C`, tone: o.tj > 150 ? 'rose' : 'emerald' },
+          { label: tr(lang, '4. Puissance admissible avec ce refroidissement', '4. القدرة المسموحة بهذا التبريد', '4. Allowed power with this cooling'), formula: 'P_max = (150 − 25) / R_θ', substitution: `125 / ${o.rth.toFixed(2)}`, result: fw(o.pMaxHere), tone: 'amber' },
+          { label: tr(lang, '5. Dissipateur pour T_j ≤ 125 °C', '5. المبدّد لـ T_j ≤ 125 °C', '5. Heatsink for T_j ≤ 125 °C'), formula: 'R_θSA ≤ 100 / P − 2,42', substitution: `100 / ${o.p.toFixed(1)} − 2,42`, result: o.rsaMax > 0 ? `${o.rsaMax.toFixed(2)} K/W` : tr(lang, 'impossible', 'مستحيل', 'impossible'), tone: o.rsaMax > 0 ? 'sky' : 'rose' },
+        ],
+      };
+    }
+  }
 
   // CHAPITRE 11 — étages de puissance
   if (p.chapterId === 11 && sim.bjtStage) {

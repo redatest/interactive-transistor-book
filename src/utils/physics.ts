@@ -88,6 +88,17 @@ export interface SimParams {
   ppVinPk?: number; // amplitude crête d'entrée du push-pull (V)
   hbTech?: 'discrete' | 'darlington' | 'l298';
   hbDir?: 'fwd' | 'rev' | 'brake' | 'coast';
+  // Chapitres 12-13 — régulateur série, thermique, parallèle et SOA
+  regDevice?: 'single' | 'darlington';
+  regVin?: number; // tension d'entrée non régulée (V)
+  regLimit?: 'none' | 'constant' | 'foldback';
+  regRl?: number; // résistance de charge (Ω), 0 = court-circuit
+  btIa?: number; // courant total des transistors en parallèle (A)
+  btVbeMv?: number; // écart de V_BE entre Q1 et Q2 (mV)
+  btRe?: number; // résistance de ballast d'émetteur (Ω)
+  btRsa?: number; // dissipateur (K/W)
+  btVce?: number; // V_CE du point SOA (V)
+  btHeatsink?: boolean;
   // #24 Analog Multimeter Transistor Tester
   mysteryType?: 'npn_ebc' | 'pnp_bce' | 'faulty';
   meterRange?: 'x10' | 'x10k';
@@ -1733,6 +1744,8 @@ function computeChapterSimulation(p: SimParams): SimReadout {
     }
 
     case 11:
+    case 12:
+    case 13:
       return computeBjtStageSim(p);
 
     case 9:
