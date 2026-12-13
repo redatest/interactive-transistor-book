@@ -136,10 +136,10 @@ function buildBoard(b: Pcb, p: SmpsSimParams, sim: SmpsSimReadout, lang: Lang, l
   // ------------------------------------------------------------ repères
   if (sim.mode === 'off') b.co(46, 19, 6, tr(lang, 'R3 ouverte : pas de démarrage', 'R3 مفتوحة: لا إقلاع', 'R3 open: no start-up'), '#f87171', -70, -40);
   b.co(37, 34, 16, `${tr(lang, 'Rail', 'الخط', 'Rail')} ${v.vbus.toFixed(0)} V`, ROSE, -80, -55);
-  if (run) b.co(53, 44, 14, `V_CE ${v.vcePk.toFixed(0)} V · ${fmtKHz(v.f)}`, v.vcePk > SMPS.vceMax ? '#f87171' : ORANGE, -40, 60);
-  else if (sim.mode === 'broken') b.co(53, 44, 14, tr(lang, 'T2 claqué', 'T2 منهار', 'T2 failed'), '#f87171', -40, 60);
-  b.co(66, 24, 14, run ? `I_p ${fmtA(v.ip)}` : tr(lang, 'Arrêt', 'متوقّف', 'Stopped'), AMBER, 30, -75);
-  b.co(97, 30, 4, `OUT_2 ${v.v2.toFixed(2)} V · OUT_1 ${v.v1.toFixed(1)} V`, SKY, -30, 70);
+  if (run) b.co(53, 44, 14, `V_CE ${v.vcePk.toFixed(0)} V · ${fmtKHz(v.f)}`, v.vcePk > SMPS.vceMax ? '#f87171' : ORANGE, -50, 135);
+  else if (sim.mode === 'broken') b.co(53, 44, 14, tr(lang, 'T2 claqué', 'T2 منهار', 'T2 failed'), '#f87171', -50, 135);
+  b.co(66, 24, 14, run ? `I_p ${fmtA(v.ip)}` : tr(lang, 'Arrêt', 'متوقّف', 'Stopped'), AMBER, -15, -75);
+  b.co(97, 30, 4, `OUT_2 ${v.v2.toFixed(2)} V · OUT_1 ${v.v1.toFixed(1)} V`, SKY, -25, -110);
   if (v.iLed > 0) b.co(66, 48, 4, `I_LED ${(v.iLed * 1e3).toFixed(2)} mA`, VIOLET, 20, 70);
   if (f === 'd8-short') b.co(80, 19, 3, tr(lang, 'D8 en court-circuit', 'D8 في قصر', 'D8 shorted'), '#f87171', 30, -60);
   if (f === 'c7-esr') b.co(88, 31, 18, `ESR ${SMPS.esrBad} Ω`, '#f87171', 30, -50);
