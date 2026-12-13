@@ -60,6 +60,8 @@ import { DIODE_CATALOG, buildDiodeCatalogParams, buildDiodeParams } from '../src
 import { ZENER_CHAPTERS } from '../src/data/zenerChapters';
 import { busRipple, computeSmpsSimulation, createDefaultSmpsParams, SMPS, vOutSet } from '../src/utils/smpsPhysics';
 import { buildSmpsParams, SMPS_CHAPTERS } from '../src/data/smpsChapters';
+import { buildTopoParams, TOPO_CHAPTERS } from '../src/data/smpsTopoChapters';
+import { computeTopoSimulation, createDefaultTopoParams, TOPO as topoSpecs, TOPO_ORDER, vinMinReg } from '../src/utils/topologyPhysics';
 import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
 import {
   bldcPoint,
@@ -824,6 +826,59 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
             }
           }
   check('SMPS : 1 944 combinaisons secteur × charge × R8 × panne × sonde sans NaN', bad === 0, bad ? `${bad} échec(s)` : '');
+}
+
+// Cas pratique SMPS, chapitres 6-10 : topologies isolées à fréquence fixe
+{
+  const tv = (ch: number, ex: string, o = {}) => computeTopoSimulation({ ...buildTopoParams(ch, ex), ...o });
+  const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+  const fly = tv(6, 'fly6-nominal');
+  check('Topo flyback : DCM, D ≈ 21 %, I_pk ≈ 1,16 A, V_DS = 525 V, η ≈ 89 %', fly.mode === 'dcm' && near(fly.v.d, 0.214, 0.003) && near(fly.v.ipk, 1.16, 0.01) && near(fly.v.vds, 525, 1) && near(fly.v.eta, 0.894, 0.01));
+  check('Topo flyback : bilan DCM P_in = V_in²·D²/(2·L_m·f)', Math.abs((325 ** 2 * fly.v.d ** 2) / (2 * 600e-6 * 100e3) - fly.v.pin) / fly.v.pin < 1e-3);
+  const flyL = tv(6, 'fly6-lowline');
+  check('Topo flyback : 120 V → CCM D ≈ 45,5 %, 90 V → décrochage 10,75 V', flyL.mode === 'ccm' && near(flyL.v.d, 0.455, 0.003) && tv(6, 'fly6-lowline', { vin: 90 }).mode === 'dropout' && near(tv(6, 'fly6-lowline', { vin: 90 }).v.vout, 10.75, 0.02) && near(vinMinReg('flyback', 8), 100, 0.1));
+  check('Topo flyback : sans clamp → 770 V claque à 3 A, survit à 1 A (628 V)', tv(6, 'fly6-clamp').mode === 'broken' && near(tv(6, 'fly6-clamp').v.vds, 770, 3) && tv(6, 'fly6-clamp', { iout: 1 }).mode === 'dcm' && near(tv(6, 'fly6-clamp', { iout: 1 }).v.vds, 628, 2));
+  const fwd = tv(7, 'fwd-nominal');
+  check('Topo forward : D = 34,6 %, V_DS = 702 V, I_pk ≈ 1,62 A, ΔI_L ≈ 2,5 A, η ≈ 92 %', fwd.mode === 'ccm' && near(fwd.v.d, 0.346, 0.002) && near(fwd.v.vds, 702, 1) && near(fwd.v.ipk, 1.624, 0.01) && near(fwd.v.dil, 2.48, 0.02) && near(fwd.v.eta, 0.919, 0.01));
+  check('Topo forward : 200 V → décrochage 10,6 V (V_in,min 225 V), reset ouvert → claquage', tv(7, 'fwd-lowline').mode === 'dropout' && near(tv(7, 'fwd-lowline').v.vout, 10.61, 0.02) && near(vinMinReg('forward', 9), 225, 0.1) && tv(7, 'fwd-reset').mode === 'broken');
+  const pp = tv(8, 'pp-nominal');
+  check('Topo push-pull : D = 32,6 %, V_DS = 110 V, I_pk ≈ 4,8 A, I_m ≈ 0,39 A', pp.mode === 'ccm' && near(pp.v.d, 0.326, 0.002) && near(pp.v.vds, 110.4, 0.5) && near(pp.v.ipk, 4.83, 0.03) && near(pp.v.im, 0.391, 0.003));
+  check('Topo push-pull : 36 V → D 43 %, 30 V → 10,3 V, 72 V → claquage, déséquilibre → I_pk ×3', near(tv(8, 'pp-range').v.d, 0.434, 0.003) && near(tv(8, 'pp-range', { vin: 30 }).v.vout, 10.3, 0.02) && tv(8, 'pp-range', { vin: 72 }).mode === 'broken' && tv(8, 'pp-imbalance').mode === 'saturation' && near(tv(8, 'pp-imbalance').v.ipk, 14.48, 0.05));
+  const hb = tv(9, 'hb-nominal');
+  check('Topo demi-pont : D = 34,6 %, V_DS = 341 V, ΔI_L ≈ 1,28 A, U ≈ 14,7 %', hb.mode === 'ccm' && near(hb.v.d, 0.346, 0.002) && near(hb.v.vds, 341, 1) && near(hb.v.dil, 1.28, 0.02) && near(hb.v.util, 0.147, 0.003));
+  check('Topo demi-pont : 0,5 A → DCM D ≈ 30,6 %, η ≈ 77 % ; temps mort nul → claquage', tv(9, 'hb-light').mode === 'dcm' && near(tv(9, 'hb-light').v.d, 0.306, 0.003) && near(tv(9, 'hb-light').v.eta, 0.767, 0.01) && tv(9, 'hb-shoot').mode === 'broken');
+  const fb = tv(10, 'fbr-nominal');
+  check('Topo pont complet : 480 W, même I_pk que le demi-pont à 240 W', fb.mode === 'ccm' && near(fb.v.pout, 480, 0.1) && near(fb.v.ipk, hb.v.ipk, 0.01) && near(fb.v.eta, 0.922, 0.01));
+  const f250 = tv(10, 'fbr-freq');
+  check('Topo pont complet : 250 kHz → ondulation 14 mV, P_sw 22 W, η 89,9 % ; 50 kHz → 72 mV, 93 %', near(f250.v.ripple * 1e3, 14.4, 1) && near(f250.v.losses.sw, 22.4, 0.3) && near(f250.v.eta, 0.899, 0.005) && near(tv(10, 'fbr-freq', { f: 50e3 }).v.ripple * 1e3, 72, 2) && near(tv(10, 'fbr-freq', { f: 50e3 }).v.eta, 0.93, 0.005) && near(fb.v.losses.sw, 9.06, 0.1));
+  check('Topo pont complet : diode ouverte → besoin 69 %, V_OUT 7,63 V', tv(10, 'fbr-diode').mode === 'dropout' && near(tv(10, 'fbr-diode').v.dNeed, 0.692, 0.003) && near(tv(10, 'fbr-diode').v.vout, 7.63, 0.02));
+  check('Topo : utilisation flyback < forward < push-pull < demi-pont ≈ pont complet', TOPO_ORDER.map((t) => computeTopoSimulation(createDefaultTopoParams(t)).v.util).every((u, i, a) => i === 0 || u >= a[i - 1] - 0.002));
+  const tids = TOPO_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Topo : 5 chapitres (6-10), 15 exemples uniques, préréglages cohérents', TOPO_CHAPTERS.length === 5 && TOPO_CHAPTERS.every((c, i) => c.id === 6 + i) && tids.length === 15 && new Set([...tids, ...SMPS_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id))]).size === 30 && TOPO_CHAPTERS.every((c) => c.examples.every((e) => buildTopoParams(c.id, e.id).exampleId === e.id)));
+  let badT = 0;
+  let nT = 0;
+  for (const topo of TOPO_ORDER)
+    for (const k of [0, 0.5, 1])
+      for (const ki of [0, 0.3, 1])
+        for (const f of [20e3, 100e3, 500e3])
+          for (const kn of [0, 1])
+            for (const fault of ['none', 'clamp-open', 'reset-open', 'imbalance', 'no-deadtime', 'diode-open'] as const)
+              for (const probe of ['sw', 'pri', 'sec', 'out'] as const) {
+                const d0 = createDefaultTopoParams(topo);
+                nT++;
+                const p = { ...d0, f, fault, probe };
+                const sp = topoSpecs[topo];
+                p.vin = sp.vinMin + k * (sp.vinMax - sp.vinMin);
+                p.iout = sp.ioutMax * (ki === 0 ? 0.025 : ki);
+                p.n = kn === 0 ? sp.nMin : sp.nMax;
+                const r = computeTopoSimulation(p);
+                const finite = r.plot.traces.every((t) => t.points.length > 1 && t.points.every(([a, b]) => Number.isFinite(a) && Number.isFinite(b)));
+                if (!finite || r.cards.some((c) => /NaN|undefined|Infinity/.test(c.value)) || Object.values(r.v).some((q) => typeof q === 'number' && !Number.isFinite(q)) || r.v.vout < 0 || r.v.vout > 12.01) {
+                  badT++;
+                  if (badT < 5) console.log('   ', topo, p.vin, p.iout, f, p.n, fault, probe, r.mode, r.v.vout);
+                }
+              }
+  check(`Topo : ${nT} combinaisons topologie × V_in × charge × f × n × panne × sonde sans NaN, V_OUT ≤ 12 V`, badT === 0, badT ? `${badT} échec(s)` : '');
 }
 
 void VS_9V;
