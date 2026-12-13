@@ -1158,4 +1158,212 @@ export const CHAPTERS: ChapterDef[] = [
       en: '**Sources and simulation assumptions.** The book presents the principle of the stage (Diagram E, pp. 3, 5–6) and the preamp on p. 60, **without giving the gain formula**. The simulated values rely on standard physics:\n\n- $V_T = 25.85\\,\\text{mV}$;\n- $\\alpha = \\dfrac{\\beta}{\\beta + 1}$ with $\\beta = 200$;\n- exact calculation of the distortion harmonics;\n- $V_{out}$ = AC component taken after the output capacitor;\n- open-loop gain $A_{ol} = 5000$ modelled for the preamp.\n\nChapter 9 set the quiescent headroom; here we measure the **true small-signal gain** (in millivolts).',
     },
   },
+  {
+    id: 11,
+    slug: "power-stages",
+    pageRef: "Complément",
+    title: {
+      fr: "11. Étages de puissance bipolaires",
+      ar: "١١. مراحل القدرة بالترانزستور ثنائي القطب",
+      en: "11. Bipolar Power Stages",
+    },
+    subtitle: {
+      fr: "Côté bas, côté haut, push-pull et pont en H : où passe le courant et combien de volts y restent",
+      ar: "الجهة السفلية والجهة العلوية والدفع والسحب وجسر H: من أين يمرّ التيار وكم فولتاً يضيع",
+      en: "Low side, high side, push-pull and H-bridge: where the current flows and how many volts are lost",
+    },
+    analogyTitle: {
+      fr: "Les vannes d’un réseau d’eau",
+      ar: "صمّامات شبكة الماء",
+      en: "The Valves of a Water Network",
+    },
+    analogyText: {
+      fr: "Pensez à une **conduite** qui va du château d’eau (+U) à l’égout (0 V), avec la machine à alimenter au milieu.\n\n- **Côté bas** : la vanne est placée **après** la machine, côté égout.\n- **Côté haut** : la vanne est placée **avant** la machine, côté château d’eau.\n- **Push-pull** : deux vannes, l’une remplit et l’autre vide ; elles ne doivent jamais être ouvertes ensemble.\n- **Pont en H** : quatre vannes qui permettent de faire passer l’eau dans un sens ou dans l’autre.\n\nUne vanne bipolaire n’est jamais tout à fait ouverte : il reste toujours **quelques dixièmes de volt** à ses bornes, et cette chute chauffe le transistor.",
+      ar: "تخيّل **أنبوباً** يمتدّ من خزّان الماء (+U) إلى المجرى (0 V)، والآلة المراد تغذيتها في الوسط.\n\n- **الجهة السفلية**: الصمّام **بعد** الآلة، من جهة المجرى.\n- **الجهة العلوية**: الصمّام **قبل** الآلة، من جهة الخزّان.\n- **الدفع والسحب**: صمّامان، أحدهما يملأ والآخر يفرغ؛ ولا يجوز فتحهما معاً أبداً.\n- **جسر H**: أربعة صمّامات تسمح بتمرير الماء في اتجاه أو في الاتجاه المعاكس.\n\nالصمّام ثنائي القطب لا يُفتح كلياً أبداً: يبقى دائماً **بضعة أعشار الفولت** بين طرفيه، وهذا الهبوط يسخّن الترانزستور.",
+      en: "Picture a **pipe** running from the water tower (+U) to the drain (0 V), with the machine to supply in the middle.\n\n- **Low side**: the valve sits **after** the machine, on the drain side.\n- **High side**: the valve sits **before** the machine, on the tower side.\n- **Push-pull**: two valves, one fills and the other empties; they must never be open together.\n- **H-bridge**: four valves that let the water flow one way or the other.\n\nA bipolar valve never opens completely: a **few tenths of a volt** always remain across it, and that drop heats the transistor.",
+    },
+    theory: [
+      {
+        fr: "## Le transistor en interrupteur : saturer franchement\nDans un étage de puissance, le transistor ne doit pas amplifier : il doit être **bloqué** ($I_C = 0$) ou **saturé** ($V_{CE}$ minimal).\n\nPour saturer, il faut fournir **plus** de courant de base que le strict nécessaire :\n$$I_B \\ge \\dfrac{I_C}{\\beta_{forcé}} \\quad \\text{avec } \\beta_{forcé} \\approx 10 \\text{ à } 20$$\n\n- Si $\\beta \\times I_B < I_{charge}$, le transistor reste en **régime linéaire** : $V_{CE}$ grimpe à plusieurs volts.\n- La puissance perdue vaut $P = V_{CE} \\times I_C$ : c’est elle qui chauffe.\n\n[Exemple : TIP31C, charge $1\\,\\text{A}$ sous $12\\,\\text{V}$ ($R_L = 12\\,\\Omega$). Avec $I_B = 20\\,\\text{mA}$ et $\\beta \\approx 40$ : $I_C = 0{,}8\\,\\text{A}$, $V_{CE} = 12 - 0{,}8 \\times 12 = 2{,}4\\,\\text{V}$, soit $P \\approx 1{,}9\\,\\text{W}$. Avec $I_B = 100\\,\\text{mA}$ : $V_{CE} \\approx 0{,}21\\,\\text{V}$ et $P \\approx 0{,}28\\,\\text{W}$.]\n\n[À retenir : un transistor de puissance seul a un $\\beta$ faible ($25$ garanti à $0{,}3\\,\\text{A}$, $10$ à $3\\,\\text{A}$ pour le TIP31C). Une broche de microcontrôleur ($\\approx 20\\,\\text{mA}$) ne suffit pas à le saturer au-delà de quelques centaines de mA.]",
+        ar: "## الترانزستور كمفتاح: الإشباع الكامل\nفي مرحلة القدرة، لا يجب أن يضخّم الترانزستور: إمّا أن يكون **مقطوعاً** ($I_C = 0$) أو **مشبعاً** ($V_{CE}$ في حدّه الأدنى).\n\nللإشباع، يجب تقديم تيار قاعدة **أكبر** من الحدّ الأدنى اللازم:\n$$I_B \\ge \\dfrac{I_C}{\\beta_{forcé}} \\quad \\text{مع } \\beta_{forcé} \\approx 10 \\text{ إلى } 20$$\n\n- إذا كان $\\beta \\times I_B < I_{charge}$، يبقى الترانزستور في **المنطقة الخطية**: يرتفع $V_{CE}$ إلى عدة فولتات.\n- القدرة الضائعة هي $P = V_{CE} \\times I_C$: وهي التي تسبّب السخونة.\n\n[مثال : TIP31C، حمل $1\\,\\text{A}$ تحت $12\\,\\text{V}$ ($R_L = 12\\,\\Omega$). مع $I_B = 20\\,\\text{mA}$ و$\\beta \\approx 40$: $I_C = 0.8\\,\\text{A}$ و$V_{CE} = 12 - 0.8 \\times 12 = 2.4\\,\\text{V}$، أي $P \\approx 1.9\\,\\text{W}$. ومع $I_B = 100\\,\\text{mA}$: $V_{CE} \\approx 0.21\\,\\text{V}$ و$P \\approx 0.28\\,\\text{W}$.]\n\n[للتذكّر : ترانزستور القدرة المنفرد ذو $\\beta$ ضعيف ($25$ مضمون عند $0.3\\,\\text{A}$ و$10$ عند $3\\,\\text{A}$ للـ TIP31C). منفذ المتحكّم الدقيق ($\\approx 20\\,\\text{mA}$) لا يكفي لإشباعه فوق بضع مئات من mA.]",
+        en: "## The transistor as a switch: saturate it fully\nIn a power stage the transistor must not amplify: it must be **off** ($I_C = 0$) or **saturated** ($V_{CE}$ at its minimum).\n\nTo saturate it, supply **more** base current than strictly needed:\n$$I_B \\ge \\dfrac{I_C}{\\beta_{forced}} \\quad \\text{with } \\beta_{forced} \\approx 10 \\text{ to } 20$$\n\n- If $\\beta \\times I_B < I_{load}$, the transistor stays in the **linear region**: $V_{CE}$ climbs to several volts.\n- The lost power is $P = V_{CE} \\times I_C$: that is what heats it.\n\n[Example : TIP31C, $1\\,\\text{A}$ load on $12\\,\\text{V}$ ($R_L = 12\\,\\Omega$). With $I_B = 20\\,\\text{mA}$ and $\\beta \\approx 40$: $I_C = 0.8\\,\\text{A}$, $V_{CE} = 12 - 0.8 \\times 12 = 2.4\\,\\text{V}$, so $P \\approx 1.9\\,\\text{W}$. With $I_B = 100\\,\\text{mA}$: $V_{CE} \\approx 0.21\\,\\text{V}$ and $P \\approx 0.28\\,\\text{W}$.]\n\n[Key point : a lone power transistor has a low $\\beta$ ($25$ guaranteed at $0.3\\,\\text{A}$, $10$ at $3\\,\\text{A}$ for the TIP31C). A microcontroller pin ($\\approx 20\\,\\text{mA}$) cannot saturate it beyond a few hundred mA.]",
+      },
+      {
+        fr: "## Le Darlington : facile à commander, mais il chauffe plus\nDeux transistors en cascade (TIP120) multiplient les gains : $\\beta \\ge 1000$. Quelques mA suffisent pour commuter plusieurs ampères.\n\nLe prix à payer : le transistor de sortie ne peut pas descendre sous le $V_{BE}$ du second étage.\n$$V_{CE(sat)} \\approx V_{BE} + V_{CE(sat),1} \\approx 0{,}7 + 0{,}1 \\approx 0{,}8\\,\\text{V}$$\n\n[Exemple : à $1\\,\\text{A}$, le TIP120 dissipe $\\approx 0{,}8\\,\\text{W}$ contre $\\approx 0{,}3\\,\\text{W}$ pour un TIP31C bien saturé — mais il ne demande que $5\\,\\text{mA}$ de base au lieu de $100\\,\\text{mA}$.]\n\nSon $V_{BE}$ est lui aussi doublé : $\\approx 1{,}3$ à $1{,}5\\,\\text{V}$, à prendre en compte pour calculer $R_B$.",
+        ar: "## الدارلينغتون: سهل القيادة لكنه يسخن أكثر\nترانزستوران متتاليان (TIP120) يضربان الكسبين: $\\beta \\ge 1000$. بضعة mA تكفي لتبديل عدة أمبيرات.\n\nالثمن: ترانزستور الخرج لا يستطيع النزول تحت $V_{BE}$ للطابق الثاني.\n$$V_{CE(sat)} \\approx V_{BE} + V_{CE(sat),1} \\approx 0.7 + 0.1 \\approx 0.8\\,\\text{V}$$\n\n[مثال : عند $1\\,\\text{A}$، يبدّد TIP120 حوالي $0.8\\,\\text{W}$ مقابل $\\approx 0.3\\,\\text{W}$ لـ TIP31C مشبع جيداً — لكنه لا يحتاج إلا $5\\,\\text{mA}$ في القاعدة بدل $100\\,\\text{mA}$.]\n\nكما أن $V_{BE}$ مضاعف أيضاً: $\\approx 1.3$ إلى $1.5\\,\\text{V}$، ويجب أخذه في الحسبان عند حساب $R_B$.",
+        en: "## The Darlington: easy to drive, but it runs hotter\nTwo cascaded transistors (TIP120) multiply their gains: $\\beta \\ge 1000$. A few mA are enough to switch several amps.\n\nThe price: the output transistor cannot go below the $V_{BE}$ of the second stage.\n$$V_{CE(sat)} \\approx V_{BE} + V_{CE(sat),1} \\approx 0.7 + 0.1 \\approx 0.8\\,\\text{V}$$\n\n[Example : at $1\\,\\text{A}$, the TIP120 dissipates $\\approx 0.8\\,\\text{W}$ against $\\approx 0.3\\,\\text{W}$ for a well-saturated TIP31C — but it only needs $5\\,\\text{mA}$ of base current instead of $100\\,\\text{mA}$.]\n\nIts $V_{BE}$ is doubled too: $\\approx 1.3$ to $1.5\\,\\text{V}$, to be taken into account when calculating $R_B$.",
+      },
+      {
+        fr: "## Côté haut : le piège de l’émetteur suiveur\nPour commuter le **+** d’une charge, on est tenté de mettre un NPN avec la charge dans l’émetteur. Mais l’émetteur **suit** la base, moins $V_{BE}$ :\n$$V_{charge} = V_B - V_{BE}$$\n\n- Base commandée en $5\\,\\text{V}$ par un microcontrôleur : la charge ne reçoit que $\\approx 4{,}1\\,\\text{V}$ sur $12\\,\\text{V}$.\n- Le reste ($\\approx 7{,}9\\,\\text{V}$) tombe dans le transistor : à $0{,}34\\,\\text{A}$, cela fait $\\approx 2{,}7\\,\\text{W}$ !\n\nLa bonne solution est un **PNP** : émetteur au $+12\\,\\text{V}$, collecteur vers la charge. Pour le saturer, on **tire sa base vers la masse** à travers $R_B$, au moyen d’un petit NPN (BC547) commandé par le microcontrôleur.\n\n[À retenir : une broche $5\\,\\text{V}$ ne peut pas bloquer un PNP dont l’émetteur est à $12\\,\\text{V}$ : il faut toujours ce transistor décaleur de niveau, et une résistance de $1\\,\\text{k}\\Omega$ entre base et émetteur pour le bloquer.]",
+        ar: "## الجهة العلوية: فخّ الباعث التابع\nلتبديل **الموجب** لحمل ما، يُغري وضع NPN مع الحمل في الباعث. لكن الباعث **يتبع** القاعدة ناقص $V_{BE}$:\n$$V_{charge} = V_B - V_{BE}$$\n\n- قاعدة مقادة بـ $5\\,\\text{V}$ من متحكّم دقيق: لا يتلقّى الحمل إلا $\\approx 4.1\\,\\text{V}$ من $12\\,\\text{V}$.\n- الباقي ($\\approx 7.9\\,\\text{V}$) يسقط في الترانزستور: عند $0.34\\,\\text{A}$ يعطي ذلك $\\approx 2.7\\,\\text{W}$!\n\nالحلّ الصحيح هو **PNP**: الباعث على $+12\\,\\text{V}$ والمجمّع نحو الحمل. ولإشباعه، **تُسحب قاعدته نحو الأرضي** عبر $R_B$ بواسطة NPN صغير (BC547) يقوده المتحكّم.\n\n[للتذكّر : منفذ $5\\,\\text{V}$ لا يستطيع قطع PNP باعثه على $12\\,\\text{V}$: يلزم دائماً ترانزستور إزاحة المستوى هذا، ومقاومة $1\\,\\text{k}\\Omega$ بين القاعدة والباعث لقطعه.]",
+        en: "## High side: the emitter-follower trap\nTo switch the **+** of a load, it is tempting to use an NPN with the load in its emitter. But the emitter **follows** the base, minus $V_{BE}$:\n$$V_{load} = V_B - V_{BE}$$\n\n- Base driven at $5\\,\\text{V}$ by a microcontroller: the load only gets $\\approx 4.1\\,\\text{V}$ out of $12\\,\\text{V}$.\n- The rest ($\\approx 7.9\\,\\text{V}$) drops across the transistor: at $0.34\\,\\text{A}$ that is $\\approx 2.7\\,\\text{W}$!\n\nThe right answer is a **PNP**: emitter on $+12\\,\\text{V}$, collector to the load. To saturate it, **pull its base toward ground** through $R_B$ with a small NPN (BC547) driven by the microcontroller.\n\n[Key point : a $5\\,\\text{V}$ pin cannot turn off a PNP whose emitter sits at $12\\,\\text{V}$: you always need this level-shifting transistor, plus a $1\\,\\text{k}\\Omega$ resistor between base and emitter to turn it off.]",
+      },
+      {
+        fr: "## Le push-pull complémentaire (demi-pont)\nUn NPN (TIP41C) pousse le courant vers la charge pendant l’alternance positive, un PNP (TIP42C) le tire pendant l’alternance négative. Les deux sont montés en **émetteur suiveur** : le gain en tension est $\\approx 1$, mais le gain en courant est élevé.\n\n**Classe B** (bases reliées ensemble) : aucun transistor ne conduit tant que $|V_{in}| < V_{BE} \\approx 0{,}6\\,\\text{V}$. La sinusoïde est **coupée près de zéro** : c’est la **distorsion de croisement**, très audible à faible volume.\n\n**Classe AB** : deux diodes (1N4148) écartent les bases de $2 \\times 0{,}67\\,\\text{V}$. Un petit courant de repos ($\\approx 15$ à $20\\,\\text{mA}$) circule en permanence et la zone morte disparaît.\n\n[Exemple : signal de $2\\,\\text{V}$ crête sur $8\\,\\Omega$. Classe B : sortie $\\pm 1{,}2\\,\\text{V}$ et THD $\\approx 22\\,\\%$. Classe AB : sortie $\\pm 1{,}8\\,\\text{V}$ et THD $< 0{,}5\\,\\%$.]\n\n[À retenir : les résistances d’émetteur ($0{,}47\\,\\Omega$) et des diodes collées au dissipateur évitent l’**emballement thermique** : quand le transistor chauffe, son $V_{BE}$ baisse d’environ $2\\,\\text{mV/°C}$ et le courant de repos augmenterait sinon sans limite.]",
+        ar: "## الدفع والسحب المتكامل (نصف الجسر)\nيدفع NPN (TIP41C) التيار نحو الحمل خلال النصف الموجب، ويسحبه PNP (TIP42C) خلال النصف السالب. كلاهما في تركيب **الباعث التابع**: كسب الجهد $\\approx 1$، لكن كسب التيار كبير.\n\n**الصنف B** (القاعدتان موصولتان معاً): لا يوصل أيّ ترانزستور ما دام $|V_{in}| < V_{BE} \\approx 0.6\\,\\text{V}$. فتُقطع الموجة الجيبية **قرب الصفر**: هذا هو **تشوّه التقاطع**، وهو مسموع جداً عند الصوت المنخفض.\n\n**الصنف AB**: صمّامان ثنائيان (1N4148) يباعدان بين القاعدتين بـ $2 \\times 0.67\\,\\text{V}$. يمرّ تيار راحة صغير ($\\approx 15$ إلى $20\\,\\text{mA}$) باستمرار وتختفي المنطقة الميتة.\n\n[مثال : إشارة $2\\,\\text{V}$ قمة على $8\\,\\Omega$. الصنف B: خرج $\\pm 1.2\\,\\text{V}$ وTHD $\\approx 22\\,\\%$. الصنف AB: خرج $\\pm 1.8\\,\\text{V}$ وTHD $< 0.5\\,\\%$.]\n\n[للتذكّر : مقاومات الباعث ($0.47\\,\\Omega$) والثنائيات الملصقة بالمبدّد تمنع **الانفلات الحراري**: عندما يسخن الترانزستور ينخفض $V_{BE}$ بنحو $2\\,\\text{mV/°C}$، وإلا لارتفع تيار الراحة دون حدّ.]",
+        en: "## The complementary push-pull (half bridge)\nAn NPN (TIP41C) pushes current into the load during the positive half-cycle, a PNP (TIP42C) pulls it during the negative half-cycle. Both are wired as **emitter followers**: the voltage gain is $\\approx 1$, but the current gain is high.\n\n**Class B** (bases tied together): neither transistor conducts while $|V_{in}| < V_{BE} \\approx 0.6\\,\\text{V}$. The sine wave is **cut near zero**: this is **crossover distortion**, very audible at low volume.\n\n**Class AB**: two diodes (1N4148) spread the bases apart by $2 \\times 0.67\\,\\text{V}$. A small idle current ($\\approx 15$ to $20\\,\\text{mA}$) flows permanently and the dead zone disappears.\n\n[Example : $2\\,\\text{V}$ peak signal into $8\\,\\Omega$. Class B: output $\\pm 1.2\\,\\text{V}$ and THD $\\approx 22\\,\\%$. Class AB: output $\\pm 1.8\\,\\text{V}$ and THD $< 0.5\\,\\%$.]\n\n[Key point : the emitter resistors ($0.47\\,\\Omega$) and diodes glued to the heatsink prevent **thermal runaway**: as the transistor heats up, its $V_{BE}$ drops by about $2\\,\\text{mV/°C}$, and the idle current would otherwise rise without limit.]",
+      },
+      {
+        fr: "## Le pont en H bipolaire et le L298\nQuatre transistors : Q1 et Q2 en haut (PNP), Q3 et Q4 en bas (NPN), le moteur au milieu.\n\n- **Avant** : Q1 + Q4. **Arrière** : Q2 + Q3.\n- **Freinage** : Q3 + Q4 court-circuitent le moteur. **Roue libre** : tout est bloqué.\n- Jamais Q1 + Q3 (ou Q2 + Q4) ensemble : c’est un court-circuit de l’alimentation.\n\nLe courant traverse **deux** transistors en série, donc deux chutes :\n$$U_M = U - V_{sat,haut} - V_{sat,bas}$$\n\n[Exemple : à $1\\,\\text{A}$ sous $12\\,\\text{V}$ — TIP42C/TIP41C saturés : $\\approx 0{,}46\\,\\text{V}$ perdus ; Darlington TIP125/TIP120 : $\\approx 1{,}6\\,\\text{V}$ ; L298 : $2{,}55\\,\\text{V}$ typique ($3{,}2\\,\\text{V}$ maximum selon la fiche ST).]\n\n[À retenir : le L298 est un pont **bipolaire** intégré, simple à câbler (entrées logiques, quelques µA), mais il gaspille plusieurs volts. Il lui faut aussi **4 diodes rapides externes** (ou 8 pour les deux ponts) et un dissipateur dès $1\\,\\text{A}$.]",
+        ar: "## جسر H ثنائي القطب والـ L298\nأربعة ترانزستورات: Q1 وQ2 في الأعلى (PNP)، وQ3 وQ4 في الأسفل (NPN)، والمحرك في الوسط.\n\n- **أمام**: Q1 + Q4. **خلف**: Q2 + Q3.\n- **فرملة**: Q3 + Q4 يقصران المحرك. **دوران حر**: الكل مقطوع.\n- لا يجوز أبداً Q1 + Q3 (أو Q2 + Q4) معاً: فذلك قصر في التغذية.\n\nيمرّ التيار عبر ترانزستورين **متسلسلين**، أي هبوطين:\n$$U_M = U - V_{sat,haut} - V_{sat,bas}$$\n\n[مثال : عند $1\\,\\text{A}$ تحت $12\\,\\text{V}$ — TIP42C/TIP41C مشبعان: $\\approx 0.46\\,\\text{V}$ ضائعة؛ دارلينغتون TIP125/TIP120: $\\approx 1.6\\,\\text{V}$؛ L298: $2.55\\,\\text{V}$ نموذجياً ($3.2\\,\\text{V}$ كحدّ أقصى حسب وثيقة ST).]\n\n[للتذكّر : الـ L298 جسر **ثنائي القطب** مدمج، سهل التوصيل (مداخل منطقية ببضع µA)، لكنه يهدر عدة فولتات. ويحتاج أيضاً **4 ثنائيات سريعة خارجية** (أو 8 للجسرين) ومبدّداً حرارياً ابتداءً من $1\\,\\text{A}$.]",
+        en: "## The bipolar H-bridge and the L298\nFour transistors: Q1 and Q2 on top (PNP), Q3 and Q4 at the bottom (NPN), the motor in the middle.\n\n- **Forward**: Q1 + Q4. **Reverse**: Q2 + Q3.\n- **Brake**: Q3 + Q4 short the motor. **Coast**: everything is off.\n- Never Q1 + Q3 (or Q2 + Q4) together: that shorts the supply.\n\nThe current flows through **two** transistors in series, hence two drops:\n$$U_M = U - V_{sat,high} - V_{sat,low}$$\n\n[Example : at $1\\,\\text{A}$ on $12\\,\\text{V}$ — saturated TIP42C/TIP41C: $\\approx 0.46\\,\\text{V}$ lost; TIP125/TIP120 Darlingtons: $\\approx 1.6\\,\\text{V}$; L298: $2.55\\,\\text{V}$ typical ($3.2\\,\\text{V}$ maximum per the ST datasheet).]\n\n[Key point : the L298 is an integrated **bipolar** bridge, easy to wire (logic inputs, a few µA), but it wastes several volts. It also needs **4 external fast diodes** (or 8 for both bridges) and a heatsink from $1\\,\\text{A}$ upward.]",
+      },
+    ],
+    formula: "$P_Q = V_{CE} \\times I_C \\qquad I_B \\ge \\dfrac{I_C}{\\beta_{forcé}} \\qquad U_M = U - V_{sat,haut} - V_{sat,bas}$",
+    formulaVars: [
+      {
+        symbol: "$P_Q$",
+        meaning: {
+          fr: "Puissance dissipée dans le transistor",
+          ar: "القدرة المبدّدة في الترانزستور",
+          en: "Power dissipated in the transistor",
+        },
+        unit: "$\\text{W}$",
+      },
+      {
+        symbol: "$V_{CE}$",
+        meaning: {
+          fr: "Tension collecteur-émetteur (saturé : $0{,}2$ à $0{,}8\\,\\text{V}$)",
+          ar: "جهد المجمّع-الباعث (مشبع: $0.2$ إلى $0.8\\,\\text{V}$)",
+          en: "Collector-emitter voltage (saturated: $0.2$ to $0.8\\,\\text{V}$)",
+        },
+        unit: "$\\text{V}$",
+      },
+      {
+        symbol: "$\\beta_{forcé}$",
+        meaning: {
+          fr: "Rapport $I_C / I_B$ imposé ($10$ à $20$ pour saturer)",
+          ar: "النسبة $I_C / I_B$ المفروضة ($10$ إلى $20$ للإشباع)",
+          en: "Imposed $I_C / I_B$ ratio ($10$ to $20$ to saturate)",
+        },
+        unit: "—",
+      },
+      {
+        symbol: "$U_M$",
+        meaning: {
+          fr: "Tension reçue par la charge ou le moteur",
+          ar: "الجهد الذي يتلقّاه الحمل أو المحرك",
+          en: "Voltage seen by the load or motor",
+        },
+        unit: "$\\text{V}$",
+      },
+    ],
+    examples: [
+      {
+        id: "bjt-lowside",
+        pageRef: "Complément",
+        title: {
+          fr: "Côté bas : TIP31C saturé ou Darlington TIP120",
+          ar: "الجهة السفلية: TIP31C مشبع أو دارلينغتون TIP120",
+          en: "Low Side: Saturated TIP31C or TIP120 Darlington",
+        },
+        summary: {
+          fr: "Une charge de $12\\,\\text{V}$ commutée côté masse par un NPN : réglez le courant de base et comparez la chute et l’échauffement.",
+          ar: "حمل $12\\,\\text{V}$ يُبدَّل من جهة الأرضي بـ NPN: اضبط تيار القاعدة وقارن الهبوط والسخونة.",
+          en: "A $12\\,\\text{V}$ load switched on the ground side by an NPN: set the base current and compare the drop and heating.",
+        },
+        howItWorks: {
+          fr: "### Le montage\nLa charge ($R_L$) va du $+12\\,\\text{V}$ au collecteur ; l’émetteur est à la masse. La base reçoit le courant $I_B$ d’une broche $5\\,\\text{V}$ à travers $R_B = \\dfrac{5 - V_{BE}}{I_B}$.\n\n### Ce que vous observez\n- **TIP31C, $I_B = 20\\,\\text{mA}$** : $\\beta \\times I_B = 0{,}8\\,\\text{A} < 1\\,\\text{A}$. Le transistor n’est pas saturé : $V_{CE} = 2{,}4\\,\\text{V}$, $1{,}9\\,\\text{W}$ dissipés, $\\approx 145\\,\\text{°C}$ sans dissipateur.\n- **TIP31C, $I_B = 100\\,\\text{mA}$** : saturé, $V_{CE} \\approx 0{,}21\\,\\text{V}$, $\\approx 0{,}28\\,\\text{W}$. Mais aucune broche de microcontrôleur ne fournit $100\\,\\text{mA}$.\n- **TIP120, $I_B = 5\\,\\text{mA}$** : saturé sans effort, mais $V_{CE} \\approx 0{,}8\\,\\text{V}$ et $\\approx 0{,}75\\,\\text{W}$.\n\n[À retenir : pour une charge inductive (relais, moteur), ajoutez une diode de roue libre en parallèle sur la charge.]",
+          ar: "### التركيب\nيمتدّ الحمل ($R_L$) من $+12\\,\\text{V}$ إلى المجمّع، والباعث على الأرضي. تتلقّى القاعدة التيار $I_B$ من منفذ $5\\,\\text{V}$ عبر $R_B = \\dfrac{5 - V_{BE}}{I_B}$.\n\n### ما تلاحظه\n- **TIP31C، $I_B = 20\\,\\text{mA}$**: $\\beta \\times I_B = 0.8\\,\\text{A} < 1\\,\\text{A}$. الترانزستور غير مشبع: $V_{CE} = 2.4\\,\\text{V}$ و$1.9\\,\\text{W}$ مبدّدة، و$\\approx 145\\,\\text{°C}$ دون مبدّد.\n- **TIP31C، $I_B = 100\\,\\text{mA}$**: مشبع، $V_{CE} \\approx 0.21\\,\\text{V}$ و$\\approx 0.28\\,\\text{W}$. لكن لا يوجد منفذ متحكّم يعطي $100\\,\\text{mA}$.\n- **TIP120، $I_B = 5\\,\\text{mA}$**: مشبع بسهولة، لكن $V_{CE} \\approx 0.8\\,\\text{V}$ و$\\approx 0.75\\,\\text{W}$.\n\n[للتذكّر : مع حمل حثّي (مرحّل، محرك)، أضف ثنائي دوران حر على التوازي مع الحمل.]",
+          en: "### The circuit\nThe load ($R_L$) runs from $+12\\,\\text{V}$ to the collector; the emitter is grounded. The base receives $I_B$ from a $5\\,\\text{V}$ pin through $R_B = \\dfrac{5 - V_{BE}}{I_B}$.\n\n### What you observe\n- **TIP31C, $I_B = 20\\,\\text{mA}$**: $\\beta \\times I_B = 0.8\\,\\text{A} < 1\\,\\text{A}$. The transistor is not saturated: $V_{CE} = 2.4\\,\\text{V}$, $1.9\\,\\text{W}$ dissipated, $\\approx 145\\,\\text{°C}$ without heatsink.\n- **TIP31C, $I_B = 100\\,\\text{mA}$**: saturated, $V_{CE} \\approx 0.21\\,\\text{V}$, $\\approx 0.28\\,\\text{W}$. But no microcontroller pin supplies $100\\,\\text{mA}$.\n- **TIP120, $I_B = 5\\,\\text{mA}$**: saturated effortlessly, but $V_{CE} \\approx 0.8\\,\\text{V}$ and $\\approx 0.75\\,\\text{W}$.\n\n[Key point : for an inductive load (relay, motor), add a freewheeling diode across the load.]",
+        },
+        components: ["TIP31C", "TIP120", "R_B", "R_L 12Ω", "12V"],
+      },
+      {
+        id: "bjt-highside",
+        pageRef: "Complément",
+        title: {
+          fr: "Côté haut : NPN suiveur (piège) ou PNP saturé",
+          ar: "الجهة العلوية: NPN تابع (فخ) أو PNP مشبع",
+          en: "High Side: NPN Follower (Trap) or Saturated PNP",
+        },
+        summary: {
+          fr: "Alimenter le + d’une charge depuis une broche $5\\,\\text{V}$ : le NPN perd presque $8\\,\\text{V}$, le PNP piloté par un BC547 n’en perd que $0{,}23$.",
+          ar: "تغذية موجب الحمل من منفذ $5\\,\\text{V}$: يضيّع NPN قرابة $8\\,\\text{V}$، بينما لا يضيّع PNP المقاد بـ BC547 إلا $0.23$.",
+          en: "Feeding the + of a load from a $5\\,\\text{V}$ pin: the NPN loses almost $8\\,\\text{V}$, the PNP driven by a BC547 only $0.23$.",
+        },
+        howItWorks: {
+          fr: "### NPN suiveur\nCollecteur au $+12\\,\\text{V}$, charge dans l’émetteur, base sur la broche $5\\,\\text{V}$. L’émetteur s’arrête à $5 - V_{BE} \\approx 4{,}1\\,\\text{V}$ : la charge reçoit le tiers de la tension prévue et Q1 dissipe $\\approx 2{,}7\\,\\text{W}$.\n\n### PNP saturé (TIP32C)\nÉmetteur au $+12\\,\\text{V}$, collecteur vers la charge. Un BC547 tire la base vers la masse à travers $R_B$, dimensionnée pour $\\beta_{forcé} = 15$ :\n$$R_B = \\dfrac{12 - V_{EB} - 0{,}1}{I_C / 15} \\approx 167\\,\\Omega \\text{ à } 1\\,\\text{A}$$\n\nRésultat : $V_{EC} \\approx 0{,}23\\,\\text{V}$, la charge reçoit $11{,}77\\,\\text{V}$.\n\n[À retenir : $R_B$ dissipe alors $\\approx 0{,}74\\,\\text{W}$ (plus que le transistor !) : prenez une résistance de $1\\,\\text{W}$, ou un Darlington PNP (TIP125) pour réduire $I_B$.]",
+          ar: "### NPN التابع\nالمجمّع على $+12\\,\\text{V}$، والحمل في الباعث، والقاعدة على منفذ $5\\,\\text{V}$. يتوقّف الباعث عند $5 - V_{BE} \\approx 4.1\\,\\text{V}$: يتلقّى الحمل ثلث الجهد المطلوب ويبدّد Q1 حوالي $2.7\\,\\text{W}$.\n\n### PNP المشبع (TIP32C)\nالباعث على $+12\\,\\text{V}$ والمجمّع نحو الحمل. يسحب BC547 القاعدة نحو الأرضي عبر $R_B$، المحسوبة لـ $\\beta_{forcé} = 15$:\n$$R_B = \\dfrac{12 - V_{EB} - 0.1}{I_C / 15} \\approx 167\\,\\Omega \\text{ عند } 1\\,\\text{A}$$\n\nالنتيجة: $V_{EC} \\approx 0.23\\,\\text{V}$، ويتلقّى الحمل $11.77\\,\\text{V}$.\n\n[للتذكّر : تبدّد $R_B$ حينها $\\approx 0.74\\,\\text{W}$ (أكثر من الترانزستور!): استعمل مقاومة $1\\,\\text{W}$، أو دارلينغتون PNP (TIP125) لتقليل $I_B$.]",
+          en: "### NPN follower\nCollector on $+12\\,\\text{V}$, load in the emitter, base on the $5\\,\\text{V}$ pin. The emitter stops at $5 - V_{BE} \\approx 4.1\\,\\text{V}$: the load gets a third of the intended voltage and Q1 dissipates $\\approx 2.7\\,\\text{W}$.\n\n### Saturated PNP (TIP32C)\nEmitter on $+12\\,\\text{V}$, collector to the load. A BC547 pulls the base toward ground through $R_B$, sized for $\\beta_{forced} = 15$:\n$$R_B = \\dfrac{12 - V_{EB} - 0.1}{I_C / 15} \\approx 167\\,\\Omega \\text{ at } 1\\,\\text{A}$$\n\nResult: $V_{EC} \\approx 0.23\\,\\text{V}$, the load gets $11.77\\,\\text{V}$.\n\n[Key point : $R_B$ then dissipates $\\approx 0.74\\,\\text{W}$ (more than the transistor!): use a $1\\,\\text{W}$ resistor, or a PNP Darlington (TIP125) to cut $I_B$.]",
+        },
+        components: ["TIP31C", "TIP32C", "BC547", "R_B", "R_BE 1k", "12V"],
+      },
+      {
+        id: "push-pull",
+        pageRef: "Complément",
+        title: {
+          fr: "Push-pull TIP41C / TIP42C : classe B ou AB",
+          ar: "الدفع والسحب TIP41C / TIP42C: الصنف B أو AB",
+          en: "TIP41C / TIP42C Push-Pull: Class B or AB",
+        },
+        summary: {
+          fr: "Un haut-parleur de $8\\,\\Omega$ sous $\\pm 12\\,\\text{V}$ : observez la distorsion de croisement, puis supprimez-la avec deux diodes.",
+          ar: "مكبّر صوت $8\\,\\Omega$ تحت $\\pm 12\\,\\text{V}$: لاحظ تشوّه التقاطع، ثم أزله بثنائيين.",
+          en: "An $8\\,\\Omega$ speaker on $\\pm 12\\,\\text{V}$: watch the crossover distortion, then remove it with two diodes.",
+        },
+        howItWorks: {
+          fr: "### Le montage\nNPN en haut (collecteur au $+12\\,\\text{V}$), PNP en bas (collecteur au $-12\\,\\text{V}$), émetteurs reliés au haut-parleur à travers deux résistances de $0{,}47\\,\\Omega$.\n\n### Ce que vous observez\n- **Classe B, $2\\,\\text{V}$ crête** : la sortie est plate autour de zéro, $\\pm 1{,}2\\,\\text{V}$ seulement, THD $\\approx 22\\,\\%$.\n- **Classe AB** : $I_{repos} \\approx 17\\,\\text{mA}$, la sortie suit l’entrée ($\\pm 1{,}8\\,\\text{V}$), THD $< 0{,}5\\,\\%$.\n- **Pleine puissance ($11{,}5\\,\\text{V}$ crête)** : $\\approx 7\\,\\text{W}$ dans $8\\,\\Omega$, rendement $\\approx 70\\,\\%$ (théorie : $78{,}5\\,\\%$ au maximum).\n\n[Exemple : la puissance dissipée par transistor est maximale vers $2/\\pi$ de la pleine excursion, pas à pleine puissance : c’est elle qui dimensionne le dissipateur.]",
+          ar: "### التركيب\nNPN في الأعلى (المجمّع على $+12\\,\\text{V}$)، وPNP في الأسفل (المجمّع على $-12\\,\\text{V}$)، والباعثان موصولان بمكبّر الصوت عبر مقاومتين $0.47\\,\\Omega$.\n\n### ما تلاحظه\n- **الصنف B، $2\\,\\text{V}$ قمة**: الخرج مسطّح حول الصفر، $\\pm 1.2\\,\\text{V}$ فقط، وTHD $\\approx 22\\,\\%$.\n- **الصنف AB**: $I_{repos} \\approx 17\\,\\text{mA}$، الخرج يتبع الدخل ($\\pm 1.8\\,\\text{V}$)، وTHD $< 0.5\\,\\%$.\n- **القدرة القصوى ($11.5\\,\\text{V}$ قمة)**: $\\approx 7\\,\\text{W}$ في $8\\,\\Omega$، ومردود $\\approx 70\\,\\%$ (نظرياً: $78.5\\,\\%$ كحدّ أقصى).\n\n[مثال : القدرة المبدّدة في كل ترانزستور تبلغ أقصاها قرب $2/\\pi$ من المدى الكامل، لا عند القدرة القصوى: وهي التي تحدّد حجم المبدّد.]",
+          en: "### The circuit\nNPN on top (collector on $+12\\,\\text{V}$), PNP below (collector on $-12\\,\\text{V}$), emitters tied to the speaker through two $0.47\\,\\Omega$ resistors.\n\n### What you observe\n- **Class B, $2\\,\\text{V}$ peak**: the output is flat around zero, only $\\pm 1.2\\,\\text{V}$, THD $\\approx 22\\,\\%$.\n- **Class AB**: $I_{idle} \\approx 17\\,\\text{mA}$, the output follows the input ($\\pm 1.8\\,\\text{V}$), THD $< 0.5\\,\\%$.\n- **Full power ($11.5\\,\\text{V}$ peak)**: $\\approx 7\\,\\text{W}$ into $8\\,\\Omega$, efficiency $\\approx 70\\,\\%$ (theory: $78.5\\,\\%$ at most).\n\n[Example : the power dissipated per transistor peaks near $2/\\pi$ of full swing, not at full power: that is what sizes the heatsink.]",
+        },
+        components: ["TIP41C", "TIP42C", "2× 1N4148", "2× 0.47Ω", "HP 8Ω", "±12V"],
+      },
+      {
+        id: "bjt-hbridge",
+        pageRef: "Complément",
+        title: {
+          fr: "Pont en H : transistors discrets, Darlington ou L298",
+          ar: "جسر H: ترانزستورات منفصلة أو دارلينغتون أو L298",
+          en: "H-Bridge: Discrete, Darlington or L298",
+        },
+        summary: {
+          fr: "Le même moteur $12\\,\\text{V}$ avec trois ponts bipolaires : combien de volts restent dans le pont ?",
+          ar: "المحرك نفسه $12\\,\\text{V}$ مع ثلاثة جسور ثنائية القطب: كم فولتاً يبقى في الجسر؟",
+          en: "The same $12\\,\\text{V}$ motor with three bipolar bridges: how many volts stay in the bridge?",
+        },
+        howItWorks: {
+          fr: "### Le montage\nQ1/Q2 (PNP) en haut, Q3/Q4 (NPN) en bas. Choisissez le sens, puis la technologie.\n\n### Ce que vous observez (à $1\\,\\text{A}$)\n- **TIP42C / TIP41C** saturés ($\\beta_{forcé} = 15$) : $0{,}46\\,\\text{V}$ perdus, $U_M = 11{,}54\\,\\text{V}$. Mais chaque base demande $67\\,\\text{mA}$ : il faut des transistors de commande.\n- **Darlington TIP125 / TIP120** : $1{,}6\\,\\text{V}$ perdus, $4\\,\\text{mA}$ de base seulement.\n- **L298** : $2{,}55\\,\\text{V}$ perdus ($U_M = 9{,}45\\,\\text{V}$) et $2{,}5\\,\\text{W}$ à évacuer ; à $2\\,\\text{A}$, $3{,}7\\,\\text{V}$ et $7{,}4\\,\\text{W}$.\n\n[À retenir : à basse tension ($5$ à $6\\,\\text{V}$), les $2$ à $3\\,\\text{V}$ du L298 sont rédhibitoires : un pont MOSFET (chapitre 8 de la filière MOSFET) ne perd que quelques dixièmes de volt.]",
+          ar: "### التركيب\nQ1/Q2 (PNP) في الأعلى، وQ3/Q4 (NPN) في الأسفل. اختر الاتجاه ثم التقنية.\n\n### ما تلاحظه (عند $1\\,\\text{A}$)\n- **TIP42C / TIP41C** مشبعان ($\\beta_{forcé} = 15$): $0.46\\,\\text{V}$ ضائعة، $U_M = 11.54\\,\\text{V}$. لكن كل قاعدة تطلب $67\\,\\text{mA}$: تلزم ترانزستورات قيادة.\n- **دارلينغتون TIP125 / TIP120**: $1.6\\,\\text{V}$ ضائعة، و$4\\,\\text{mA}$ فقط في القاعدة.\n- **L298**: $2.55\\,\\text{V}$ ضائعة ($U_M = 9.45\\,\\text{V}$) و$2.5\\,\\text{W}$ يجب تصريفها؛ وعند $2\\,\\text{A}$: $3.7\\,\\text{V}$ و$7.4\\,\\text{W}$.\n\n[للتذكّر : عند جهد منخفض ($5$ إلى $6\\,\\text{V}$)، تصبح الـ $2$ إلى $3\\,\\text{V}$ الضائعة في L298 غير مقبولة: جسر MOSFET (الفصل 8 من مسار MOSFET) لا يضيّع إلا بضعة أعشار الفولت.]",
+          en: "### The circuit\nQ1/Q2 (PNP) on top, Q3/Q4 (NPN) at the bottom. Pick the direction, then the technology.\n\n### What you observe (at $1\\,\\text{A}$)\n- **TIP42C / TIP41C** saturated ($\\beta_{forced} = 15$): $0.46\\,\\text{V}$ lost, $U_M = 11.54\\,\\text{V}$. But each base needs $67\\,\\text{mA}$: driver transistors are required.\n- **TIP125 / TIP120 Darlingtons**: $1.6\\,\\text{V}$ lost, only $4\\,\\text{mA}$ of base current.\n- **L298**: $2.55\\,\\text{V}$ lost ($U_M = 9.45\\,\\text{V}$) and $2.5\\,\\text{W}$ to remove; at $2\\,\\text{A}$, $3.7\\,\\text{V}$ and $7.4\\,\\text{W}$.\n\n[Key point : at low voltage ($5$ to $6\\,\\text{V}$), the L298’s $2$ to $3\\,\\text{V}$ are a deal-breaker: a MOSFET bridge (chapter 8 of the MOSFET track) loses only a few tenths of a volt.]",
+        },
+        components: ["TIP41C", "TIP42C", "TIP120", "TIP125", "L298N", "Moteur 12V"],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "Une charge de $1\\,\\text{A}$ sous $12\\,\\text{V}$ est commutée côté bas. On remplace un TIP31C bien saturé ($V_{CE} \\approx 0{,}2\\,\\text{V}$) par un Darlington TIP120. Que devient la puissance dissipée dans le transistor ?",
+        ar: "حمل $1\\,\\text{A}$ تحت $12\\,\\text{V}$ يُبدَّل من الجهة السفلية. نستبدل TIP31C مشبعاً جيداً ($V_{CE} \\approx 0.2\\,\\text{V}$) بدارلينغتون TIP120. ماذا يحدث للقدرة المبدّدة في الترانزستور؟",
+        en: "A $1\\,\\text{A}$ load on $12\\,\\text{V}$ is switched on the low side. A well-saturated TIP31C ($V_{CE} \\approx 0.2\\,\\text{V}$) is replaced by a TIP120 Darlington. What happens to the power dissipated in the transistor?",
+      },
+      options: [
+        {
+          fr: "Elle baisse : le gain $\\beta \\ge 1000$ sature mieux",
+          ar: "تنخفض: الكسب $\\beta \\ge 1000$ يُشبع أفضل",
+          en: "It drops: the $\\beta \\ge 1000$ gain saturates better",
+        },
+        {
+          fr: "Elle reste la même : le courant de charge ne change pas",
+          ar: "تبقى نفسها: تيار الحمل لا يتغيّر",
+          en: "It stays the same: the load current does not change",
+        },
+        {
+          fr: "Elle est multipliée par $3$ à $4$ : $V_{CE(sat)} \\approx 0{,}8\\,\\text{V}$",
+          ar: "تتضاعف $3$ إلى $4$ مرات: $V_{CE(sat)} \\approx 0.8\\,\\text{V}$",
+          en: "It is multiplied by $3$ to $4$: $V_{CE(sat)} \\approx 0.8\\,\\text{V}$",
+        },
+      ],
+      correctIndex: 2,
+      explanation: {
+        fr: "**Réponse : elle est multipliée par 3 à 4.**\n\n- Dans un Darlington, le transistor de sortie reste polarisé par le $V_{BE}$ du second étage : $V_{CE(sat)} \\approx 0{,}7 + 0{,}1 = 0{,}8\\,\\text{V}$.\n- $P = 0{,}8 \\times 0{,}93 \\approx 0{,}75\\,\\text{W}$ contre $0{,}21 \\times 0{,}98 \\approx 0{,}2\\,\\text{W}$ (plus $\\approx 0{,}08\\,\\text{W}$ dans la jonction B-E du TIP31C).\n\nLe Darlington gagne sur la **commande** ($5\\,\\text{mA}$ au lieu de $100\\,\\text{mA}$), pas sur les **pertes**.",
+        ar: "**الجواب: تتضاعف 3 إلى 4 مرات.**\n\n- في الدارلينغتون، يبقى ترانزستور الخرج مستقطباً بـ $V_{BE}$ للطابق الثاني: $V_{CE(sat)} \\approx 0.7 + 0.1 = 0.8\\,\\text{V}$.\n- $P = 0.8 \\times 0.93 \\approx 0.75\\,\\text{W}$ مقابل $0.21 \\times 0.98 \\approx 0.2\\,\\text{W}$ (يُضاف $\\approx 0.08\\,\\text{W}$ في وصلة B-E للـ TIP31C).\n\nيربح الدارلينغتون في **القيادة** ($5\\,\\text{mA}$ بدل $100\\,\\text{mA}$)، لا في **الضياع**.",
+        en: "**Answer: it is multiplied by 3 to 4.**\n\n- In a Darlington, the output transistor stays biased by the second stage’s $V_{BE}$: $V_{CE(sat)} \\approx 0.7 + 0.1 = 0.8\\,\\text{V}$.\n- $P = 0.8 \\times 0.93 \\approx 0.75\\,\\text{W}$ against $0.21 \\times 0.98 \\approx 0.2\\,\\text{W}$ (plus $\\approx 0.08\\,\\text{W}$ in the TIP31C’s B-E junction).\n\nThe Darlington wins on **drive** ($5\\,\\text{mA}$ instead of $100\\,\\text{mA}$), not on **losses**.",
+      },
+    },
+    teacherNote: {
+      fr: "**Hors livre : chapitre de complément.** Le livre ne traite pas les étages de puissance ; les valeurs viennent des fiches techniques ON Semiconductor (TIP31C/32C, TIP41C/42C, TIP120/125) et ST (L298) :\n\n- $\\beta \\approx 40$ pour le TIP31C vers $1\\,\\text{A}$, $\\beta = 1000$ (minimum garanti) pour le TIP120 ;\n- $V_{CE(sat)}$ modélisé en fonction de $I_C$ et du $\\beta$ forcé ; Darlington : $0{,}72\\,\\text{V} + 0{,}08\\,\\text{V/A}$ ;\n- L298 : $1{,}35 + 1{,}2\\,\\text{V}$ à $1\\,\\text{A}$, $2{,}0 + 1{,}7\\,\\text{V}$ à $2\\,\\text{A}$ (valeurs typiques) ;\n- push-pull résolu par la loi exponentielle de la jonction ($V_T = 25{,}85\\,\\text{mV}$) avec $R_E = 0{,}47\\,\\Omega$, THD calculée sur les harmoniques $2$ à $15$ ;\n- $T_j$ estimée sans dissipateur, à $25\\,\\text{°C}$ ambiants, $R_{\\theta JA} = 62{,}5\\,\\text{°C/W}$ (TO-220) et $35\\,\\text{°C/W}$ (L298 Multiwatt).\n\nÀ comparer avec les mêmes montages en MOSFET (filière MOSFET, chapitres 3, 4 et 8).",
+      ar: "**خارج الكتاب: فصل تكميلي.** لا يتناول الكتاب مراحل القدرة؛ والقيم مأخوذة من وثائق ON Semiconductor (TIP31C/32C وTIP41C/42C وTIP120/125) وST (L298):\n\n- $\\beta \\approx 40$ للـ TIP31C قرب $1\\,\\text{A}$، و$\\beta = 1000$ (الحدّ الأدنى المضمون) للـ TIP120؛\n- $V_{CE(sat)}$ منمذج بدلالة $I_C$ و$\\beta$ المفروض؛ الدارلينغتون: $0.72\\,\\text{V} + 0.08\\,\\text{V/A}$؛\n- L298: $1.35 + 1.2\\,\\text{V}$ عند $1\\,\\text{A}$، و$2.0 + 1.7\\,\\text{V}$ عند $2\\,\\text{A}$ (قيم نموذجية)؛\n- الدفع والسحب محلول بالقانون الأسّي للوصلة ($V_T = 25.85\\,\\text{mV}$) مع $R_E = 0.47\\,\\Omega$، وTHD محسوب على التوافقيات $2$ إلى $15$؛\n- $T_j$ مقدّرة دون مبدّد، عند $25\\,\\text{°C}$ محيطة، $R_{\\theta JA} = 62.5\\,\\text{°C/W}$ (TO-220) و$35\\,\\text{°C/W}$ (L298 Multiwatt).\n\nللمقارنة مع التراكيب نفسها بالـ MOSFET (مسار MOSFET، الفصول 3 و4 و8).",
+      en: "**Beyond the book: a supplementary chapter.** The book does not cover power stages; the values come from the ON Semiconductor (TIP31C/32C, TIP41C/42C, TIP120/125) and ST (L298) datasheets:\n\n- $\\beta \\approx 40$ for the TIP31C around $1\\,\\text{A}$, $\\beta = 1000$ (guaranteed minimum) for the TIP120;\n- $V_{CE(sat)}$ modelled as a function of $I_C$ and forced $\\beta$; Darlington: $0.72\\,\\text{V} + 0.08\\,\\text{V/A}$;\n- L298: $1.35 + 1.2\\,\\text{V}$ at $1\\,\\text{A}$, $2.0 + 1.7\\,\\text{V}$ at $2\\,\\text{A}$ (typical values);\n- push-pull solved with the junction’s exponential law ($V_T = 25.85\\,\\text{mV}$) with $R_E = 0.47\\,\\Omega$, THD computed over harmonics $2$ to $15$;\n- $T_j$ estimated without heatsink, at $25\\,\\text{°C}$ ambient, $R_{\\theta JA} = 62.5\\,\\text{°C/W}$ (TO-220) and $35\\,\\text{°C/W}$ (L298 Multiwatt).\n\nCompare with the same circuits in MOSFET form (MOSFET track, chapters 3, 4 and 8).",
+    },
+  },
 ];

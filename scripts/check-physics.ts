@@ -1,6 +1,8 @@
 // Contrôles de cohérence des modèles. Lancer : npm run check:physics
 import { computeAmplifier, ampParamsFromSim } from '../src/utils/amplifier';
-import { computeCatalogSimulation, createDefaultSimParams, R_220, VLED, VS_9V } from '../src/utils/physics';
+import { computeCatalogSimulation, computeSimulation, createDefaultSimParams, R_220, VLED, VS_9V } from '../src/utils/physics';
+import { PP_RL, pushPullPoint } from '../src/utils/bjtStages';
+import { CHAPTERS } from '../src/data/chapters';
 import { computeMosfetSimulation, createDefaultMosfetParams, FET_SPECS, MosfetModelId, solveFetDc } from '../src/utils/mosfetPhysics';
 import { computeKirchhoffSimulation, createDefaultKirchhoffParams } from '../src/utils/kirchhoffPhysics';
 import {
@@ -174,6 +176,64 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   const pn = br('PN');
   check('Pont en H : N/N perd moins que P/N', nn.powerW < pn.powerW && Math.abs(nn.powerW - 2.4 ** 2 * 0.088) < 1e-9, `${(nn.powerW * 1000).toFixed(0)} vs ${(pn.powerW * 1000).toFixed(0)} mW`);
   check('Pont en H : marche arrière = −U_M', Math.abs(br('NN', 'REV').vout + nn.vout) < 1e-12);
+}
+
+// 4c. BJT chapitre 11 : étages de puissance bipolaires
+{
+  const sim = (o: Record<string, unknown>) => computeSimulation(createDefaultSimParams({ chapterId: 11, ...o }));
+  const ids = CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('BJT : 11 chapitres, exemples uniques, ch. 11 = 4 étages', CHAPTERS.length === 11 && new Set(ids).size === ids.length && CHAPTERS[10].examples.length === 4, `${ids.length} exemples`);
+  let kvl = 0;
+  let bad = 0;
+  for (const dev of ['single', 'darlington'])
+    for (const ib of [1, 5, 20, 50, 120])
+      for (const iL of [0.25, 1, 3]) {
+        const st = sim({ exampleId: 'bjt-lowside', lsDevice: dev, lsBaseMA: ib, stageLoadA: iL }).bjtStage!;
+        kvl = Math.max(kvl, Math.abs(st.vLoad + st.vce - 12));
+        if (!Number.isFinite(st.pQ) || !Number.isFinite(st.tj)) bad++;
+      }
+  check('Côté bas : U = V_charge + V_CE (60 cas)', kvl < 1e-9 && bad === 0, `résidu ${kvl.toExponential(1)} V`);
+  const s20 = sim({ exampleId: 'bjt-lowside', lsDevice: 'single', lsBaseMA: 20, stageLoadA: 1 }).bjtStage!;
+  check('TIP31C, I_B = 20 mA, 1 A : linéaire, I_C = β·I_B = 0,8 A, V_CE = 2,4 V', !s20.saturated && Math.abs(s20.iLoad - 0.8) < 1e-9 && Math.abs(s20.vce - 2.4) < 1e-9, `${s20.pQ.toFixed(2)} W`);
+  const s100 = sim({ exampleId: 'bjt-lowside', lsDevice: 'single', lsBaseMA: 100, stageLoadA: 1 }).bjtStage!;
+  const d5 = sim({ exampleId: 'bjt-lowside', lsDevice: 'darlington', lsBaseMA: 5, stageLoadA: 1 }).bjtStage!;
+  check('TIP31C saturé (V_CE < 0,3 V) ; TIP120 saturé à 5 mA, V_CE ∈ [0,7 ; 1] V', s100.saturated && s100.vce < 0.3 && d5.saturated && d5.vce > 0.7 && d5.vce < 1, `${s100.vce.toFixed(2)} V / ${d5.vce.toFixed(2)} V`);
+  check('Darlington : pertes V_CE·I_C ≥ 3× celles du TIP31C saturé', d5.losses[0].w > 3 * s100.losses[0].w, `${(d5.losses[0].w * 1000).toFixed(0)} / ${(s100.losses[0].w * 1000).toFixed(0)} mW`);
+  const fol = sim({ exampleId: 'bjt-highside', hsMode: 'follower', stageLoadA: 1 }).bjtStage!;
+  check('NPN suiveur : V_E = 5 − V_BE − I_B·25 Ω < 5 V, Q1 dissipe > 2 W', Math.abs(fol.vLoad - (5 - fol.vbe - (fol.ibMA / 1000) * 25)) < 1e-3 && fol.vLoad < 4.5 && fol.pQ > 2, `${fol.vLoad.toFixed(2)} V, ${fol.pQ.toFixed(2)} W`);
+  const pnp = sim({ exampleId: 'bjt-highside', hsMode: 'pnp', stageLoadA: 1 }).bjtStage!;
+  check('PNP saturé : U_charge > 11,5 V, R_B ≈ 167 Ω, P_RB ≈ 0,74 W', pnp.vLoad > 11.5 && Math.abs((pnp.rb ?? 0) - 167.25) < 1 && Math.abs(pnp.losses[2].w - 0.743) < 0.01, `${pnp.vLoad.toFixed(2)} V, R_B = ${pnp.rb?.toFixed(0)} Ω`);
+  let kcl = 0;
+  for (const bias of ['B', 'AB'] as const)
+    for (let v = -11.5; v <= 11.5; v += 0.5) {
+      const pt = pushPullPoint(v, bias);
+      kcl = Math.max(kcl, Math.abs(pt.inA - pt.ipA - pt.vout / PP_RL));
+    }
+  check('Push-pull : loi des nœuds I_N − I_P = V_out / 8 Ω', kcl < 1e-6, `résidu ${kcl.toExponential(1)} A`);
+  const b05 = sim({ exampleId: 'push-pull', ppBias: 'B', ppVinPk: 0.5 }).bjtStage!;
+  const b2 = sim({ exampleId: 'push-pull', ppBias: 'B', ppVinPk: 2 }).bjtStage!;
+  const ab2 = sim({ exampleId: 'push-pull', ppBias: 'AB', ppVinPk: 2 }).bjtStage!;
+  check('Classe B : 0,5 V crête reste dans la zone morte (< 10 mV)', (b05.voutPk ?? 1) < 0.01);
+  check('Classe B 2 V : THD > 10 % ; classe AB : THD < 1 %, I_Q ∈ [10 ; 30] mA', (b2.thdPct ?? 0) > 10 && (ab2.thdPct ?? 99) < 1 && (ab2.iqMA ?? 0) > 10 && (ab2.iqMA ?? 0) < 30, `${b2.thdPct?.toFixed(1)} % / ${ab2.thdPct?.toFixed(2)} %, I_Q = ${ab2.iqMA?.toFixed(1)} mA`);
+  let effOk = true;
+  for (const bias of ['B', 'AB'])
+    for (const a of [1, 4, 8, 11.5]) {
+      const st = sim({ exampleId: 'push-pull', ppBias: bias, ppVinPk: a }).bjtStage!;
+      if (!((st.effPct ?? 0) <= 78.6 && (st.pSupply ?? 0) >= st.pLoad && Number.isFinite(st.thdPct ?? NaN))) effOk = false;
+    }
+  check('Push-pull : η ≤ π/4 et P_alim ≥ P_out', effOk);
+  let bkvl = 0;
+  for (const t of ['discrete', 'darlington', 'l298'])
+    for (const i of [0.2, 1, 2]) {
+      const st = sim({ exampleId: 'bjt-hbridge', hbTech: t, hbDir: 'rev', stageLoadA: i }).bjtStage!;
+      bkvl = Math.max(bkvl, Math.abs(st.vLoad + (st.dropHi ?? 0) + (st.dropLo ?? 0) - 12), Math.abs(st.pQ - st.vce * st.iLoad));
+    }
+  check('Pont en H : U_M = U − V_haut − V_bas et P = chute × I', bkvl < 1e-9);
+  const br = (t: string, i: number) => sim({ exampleId: 'bjt-hbridge', hbTech: t, hbDir: 'fwd', stageLoadA: i }).bjtStage!;
+  check('L298 : 2,55 V à 1 A, 3,7 V à 2 A (typ. ST)', Math.abs(br('l298', 1).vce - 2.55) < 1e-9 && Math.abs(br('l298', 2).vce - 3.7) < 1e-9);
+  check('Pont 1 A : discret < Darlington < L298', br('discrete', 1).vce < br('darlington', 1).vce && br('darlington', 1).vce < br('l298', 1).vce, `${br('discrete', 1).vce.toFixed(2)} / ${br('darlington', 1).vce.toFixed(2)} / ${br('l298', 1).vce.toFixed(2)} V`);
+  const brk = sim({ exampleId: 'bjt-hbridge', hbTech: 'discrete', hbDir: 'brake', stageLoadA: 1 });
+  check('Freinage Q3+Q4 : pas de courant fourni, onSet = [0,0,1,1]', brk.bjtStage!.iLoad === 0 && JSON.stringify(brk.bjtStage!.onSet) === '[false,false,true,true]');
 }
 
 // 5. Chapitre 10 : gain en tension
