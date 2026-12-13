@@ -69,6 +69,9 @@ import {
   inductionOperating,
   kvToK,
   pwmSteady,
+  stageLoss,
+  stageMotor,
+  stageStop,
   rpmOf,
   stepAngle,
   stepperPullout,
@@ -348,6 +351,24 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check('Treuil : P_m = 1,154 kW → 1,5 kW normalisé', Math.abs(h.pMotor - 1154.1) < 1 && h.kw === 1.5, `${h.pMotor.toFixed(1)} W`);
   check('Ventilateur : T(1450) = 10 N·m, T(725) = 2,5 N·m', fanTorque(1450) === 10 && Math.abs(fanTorque(725) - 2.5) < 1e-12);
 
+  const stp = (o: Partial<ReturnType<typeof createDefaultMotorParams>>) => createDefaultMotorParams({ topology: 'stage', duty: 0.5, pwmHz: 20000, ...o });
+  const sl = stageMotor(stp({ stage: 'low' }));
+  const sh = stageMotor(stp({ stage: 'high' }));
+  const s2 = stageMotor(stp({ stage: 'half' }));
+  const s4 = stageMotor(stp({ stage: 'full' }));
+  check('Côté bas = côté haut (même maille, même diode)', Math.abs(sl.uAvg - sh.uAvg) < 1e-9 && Math.abs(sl.loss.total - sh.loss.total) < 1e-9);
+  check('Côté bas : ⟨u_M⟩ < αU (chute R_DS + diode de roue libre)', sl.uAvg < 6 && sl.uAvg > 5.5, `${sl.uAvg.toFixed(2)} V`);
+  check('Demi-pont synchrone : pertes < côté bas + Schottky', s2.loss.total < sl.loss.total, `${(s2.loss.total * 1000).toFixed(0)} mW vs ${(sl.loss.total * 1000).toFixed(0)} mW`);
+  check('Pont en H : 2 R_DS en série → pertes > demi-pont', s4.loss.total > s2.loss.total && s4.uAvg < s2.uAvg);
+  check('Pertes de conduction croissent avec R_DS', stageLoss(stp({ stage: 'half', rdsOnMohm: 40 }), 'half', 0.5) > stageLoss(stp({ stage: 'half' }), 'half', 0.5));
+  const rv = computeMotorSimulation(stp({ stage: 'full', bridgeCmd: 'rev' }));
+  const fw = computeMotorSimulation(stp({ stage: 'full', bridgeCmd: 'fwd' }));
+  check('Pont en H : marche arrière = −vitesse avant', rv.speedRpm < 0 && Math.abs(rv.speedRpm + fw.speedRpm) < 1e-6, `${rv.speedRpm.toFixed(0)} min⁻¹`);
+  const pb = stp({ stage: 'half' });
+  check('Freinage plus rapide que la roue libre', stageStop(pb, s2.w, true).tStop < stageStop(pb, s2.w, false).tStop);
+  check('Côté bas : la marche arrière est refusée', computeMotorSimulation(stp({ stage: 'low', bridgeCmd: 'rev' })).speedRpm > 0);
+  check('Temps mort 0 ns sur un pont → alerte shoot-through', !!computeMotorSimulation(stp({ stage: 'half', deadTimeNs: 0 })).warning && !computeMotorSimulation(stp({ stage: 'half' })).warning);
+
   let bad = 0;
   const all = [
     ...MOTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => buildMotorParams(c.id, e.id))),
@@ -360,7 +381,7 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   }
   check(`Moteurs : ${all.length} préréglages simulés sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = MOTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
-  check('Moteurs : 10 chapitres, 30 exemples uniques', MOTOR_CHAPTERS.length === 10 && new Set(ids).size === 30);
+  check('Moteurs : 11 chapitres, 34 exemples uniques', MOTOR_CHAPTERS.length === 11 && ids.length === 34 && new Set(ids).size === 34);
 }
 
 // ---------------------------------------------------------------- Condensateurs

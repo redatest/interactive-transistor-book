@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lang, tr } from '../types';
-import { BLDC_SECTORS, bldcSector, KIND_INFO, MotorKind, MotorSimParams, MotorSimReadout } from '../utils/motorPhysics';
+import { BLDC_SECTORS, bldcSector, CMD_INFO, KIND_INFO, MotorKind, MotorSimParams, MotorSimReadout, STAGE_INFO, stageCmd } from '../utils/motorPhysics';
 
 interface Props {
   params: MotorSimParams;
@@ -447,6 +447,217 @@ const HoistScene: React.FC<Props> = ({ params, sim, lang }) => {
   );
 };
 
+// ---------------------------------------------------------------- étages de puissance (ch. 11)
+type SwState = 'on' | 'pwm' | 'pwmN' | 'off';
+const SW_COL: Record<SwState, string> = { on: '#34d399', pwm: '#fbbf24', pwmN: '#38bdf8', off: '#475569' };
+
+/** MOSFET N stylisé (vertical) : drain en haut (y1), source en bas (y2). */
+const Fet: React.FC<{ x: number; y1: number; y2: number; name: string; state: SwState; lang: Lang; left?: boolean }> = ({ x, y1, y2, name, state, lang, left }) => {
+  const m = (y1 + y2) / 2;
+  const c = SW_COL[state];
+  const tag = state === 'on' ? tr(lang, 'fermé', 'مغلق', 'on') : state === 'off' ? tr(lang, 'ouvert', 'مفتوح', 'off') : state === 'pwm' ? 'MLI' : 'MLI̅';
+  const gx = left ? x + 22 : x - 22;
+  return (
+    <g>
+      <line x1={x} y1={y1} x2={x} y2={m - 16} stroke={WIRE} strokeWidth={2} />
+      <line x1={x} y1={m + 16} x2={x} y2={y2} stroke={WIRE} strokeWidth={2} />
+      <line x1={x} y1={m - 16} x2={x} y2={m + 16} stroke={c} strokeWidth={state === 'off' ? 2 : 4} strokeDasharray={state === 'off' ? '4 4' : undefined} />
+      <line x1={gx} y1={m - 14} x2={gx} y2={m + 14} stroke={c} strokeWidth={2.5} />
+      <line x1={gx} y1={m} x2={left ? gx + 14 : gx - 14} y2={m} stroke={c} strokeWidth={2} />
+      <rect x={left ? x + 30 : x - 76} y={m - 21} width={46} height={42} rx={6} fill="#0f172a" stroke={c} strokeWidth={1.5} />
+      <Txt x={left ? x + 53 : x - 53} y={m - 5} anchor="middle" color={c} size={12} bold>
+        {name}
+      </Txt>
+      <Txt x={left ? x + 53 : x - 53} y={m + 12} anchor="middle" color={c} size={10}>
+        {tag}
+      </Txt>
+    </g>
+  );
+};
+
+/** Diode verticale : anode en bas, cathode en haut. */
+const DiodeV: React.FC<{ x: number; y1: number; y2: number }> = ({ x, y1, y2 }) => {
+  const m = (y1 + y2) / 2;
+  return (
+    <g>
+      <line x1={x} y1={y1} x2={x} y2={m - 9} stroke={WIRE} strokeWidth={2} />
+      <line x1={x} y1={m + 7} x2={x} y2={y2} stroke={WIRE} strokeWidth={2} />
+      <polygon points={`${x - 9},${m + 7} ${x + 9},${m + 7} ${x},${m - 8}`} fill="#34d399" />
+      <line x1={x - 10} y1={m - 9} x2={x + 10} y2={m - 9} stroke="#34d399" strokeWidth={2.5} />
+      <Txt x={x + 14} y={m + 4} color="#34d399" size={11} bold>
+        D1
+      </Txt>
+    </g>
+  );
+};
+
+const MotorSym: React.FC<{ cx: number; cy: number; rpm: number; label: string }> = ({ cx, cy, rpm, label }) => (
+  <g>
+    <circle cx={cx} cy={cy} r={24} fill="#1f2937" stroke={ORANGE} strokeWidth={2.5} />
+    <Spin rpm={rpm} cx={cx} cy={cy}>
+      <line x1={cx - 16} y1={cy} x2={cx + 16} y2={cy} stroke={ORANGE} strokeWidth={3} />
+      <line x1={cx} y1={cy - 16} x2={cx} y2={cy + 16} stroke={ORANGE} strokeWidth={3} />
+    </Spin>
+    <Txt x={cx} y={cy + 5} anchor="middle" color="#fde68a" size={14} bold>
+      M
+    </Txt>
+    <Txt x={cx + 30} y={cy + 4} color={ORANGE} size={11} bold>
+      {label}
+    </Txt>
+  </g>
+);
+
+const StageScene: React.FC<Props> = ({ params, sim, lang }) => {
+  const top = 40;
+  const bot = 262;
+  const cmd = stageCmd(params);
+  const run = cmd === 'fwd' || cmd === 'rev';
+  const fl = Math.max(0.25, sim.flow);
+  const ON = '#fbbf24';
+  const FW = '#38bdf8';
+  const BR = '#fb923c';
+  const rails = (
+    <g>
+      <line x1={40} y1={top} x2={520} y2={top} stroke="#f87171" strokeWidth={2.5} />
+      <line x1={40} y1={bot} x2={520} y2={bot} stroke="#64748b" strokeWidth={2.5} />
+      <Txt x={44} y={top - 8} color="#f87171" size={12} bold>
+        +U = {sim.labels.U}
+      </Txt>
+      <Txt x={44} y={bot + 16} color="#94a3b8" size={11}>
+        0 V
+      </Txt>
+    </g>
+  );
+  const legend = (
+    <g>
+      {run && (
+        <>
+          <line x1={360} y1={bot + 22} x2={378} y2={bot + 22} stroke={ON} strokeWidth={3} />
+          <Txt x={382} y={bot + 26} size={10}>
+            αT
+          </Txt>
+          <line x1={410} y1={bot + 22} x2={428} y2={bot + 22} stroke={FW} strokeWidth={3} />
+          <Txt x={432} y={bot + 26} size={10}>
+            {tr(lang, 'roue libre', 'عجلة حرّة', 'freewheel')}
+          </Txt>
+        </>
+      )}
+      {cmd === 'brake' && (
+        <>
+          <line x1={410} y1={bot + 22} x2={428} y2={bot + 22} stroke={BR} strokeWidth={3} />
+          <Txt x={432} y={bot + 26} size={10}>
+            {tr(lang, 'freinage', 'كبح', 'braking')}
+          </Txt>
+        </>
+      )}
+    </g>
+  );
+  const st = params.stage;
+  let body: React.ReactNode;
+  if (st === 'low' || st === 'high') {
+    const x = 260;
+    const dx = 380;
+    const node = st === 'low' ? 185 : 115;
+    const mY = st === 'low' ? 112 : 188;
+    const qS: SwState = run ? 'pwm' : 'off';
+    body = (
+      <g>
+        {st === 'low' ? (
+          <>
+            <Wire d={`M${x},${top} L${x},${mY - 24}`} />
+            <Wire d={`M${x},${mY + 24} L${x},${node}`} />
+            <Fet x={x} y1={node} y2={bot} name="Q1" state={qS} lang={lang} />
+            <Wire d={`M${x},${node} L${dx},${node}`} />
+            <Wire d={`M${x},${top} L${dx},${top}`} />
+            <DiodeV x={dx} y1={top} y2={node} />
+            {run && <Flow d={`M${x},${top} L${x},${node} L${x},${bot}`} flow={fl} color={ON} />}
+            {run && <Flow d={`M${x},${top + 4} L${x},${node} L${dx},${node} L${dx},${top + 4} L${x},${top + 4}`} flow={fl * (1 - params.duty)} color={FW} />}
+          </>
+        ) : (
+          <>
+            <Fet x={x} y1={top} y2={node} name="Q1" state={qS} lang={lang} />
+            <Wire d={`M${x},${node} L${x},${mY - 24}`} />
+            <Wire d={`M${x},${mY + 24} L${x},${bot}`} />
+            <Wire d={`M${x},${node} L${dx},${node}`} />
+            <Wire d={`M${x},${bot} L${dx},${bot}`} />
+            <DiodeV x={dx} y1={node} y2={bot} />
+            {run && <Flow d={`M${x},${top} L${x},${node} L${x},${bot}`} flow={fl} color={ON} />}
+            {run && <Flow d={`M${dx},${bot - 4} L${dx},${node} L${x},${node} L${x},${bot - 4} L${dx},${bot - 4}`} flow={fl * (1 - params.duty)} color={FW} />}
+          </>
+        )}
+        <MotorSym cx={x} cy={mY} rpm={sim.speedRpm} label={sim.labels.n} />
+        <Txt x={dx + 30} y={st === 'low' ? 80 : 230} color="#94a3b8" size={11}>
+          {st === 'low' ? tr(lang, 'source à 0 V', 'المنبع عند 0 V', 'source at 0 V') : tr(lang, 'source → U', 'المنبع ← U', 'source → U')}
+        </Txt>
+        <Txt x={dx + 30} y={st === 'low' ? 96 : 246} color={st === 'low' ? '#34d399' : '#fbbf24'} size={11} bold>
+          {sim.labels.gate}
+        </Txt>
+      </g>
+    );
+  } else if (st === 'half') {
+    const x = 200;
+    const node = 150;
+    const mx = 380;
+    const q1: SwState = run ? 'pwm' : 'off';
+    const q2: SwState = run ? 'pwmN' : cmd === 'brake' ? 'on' : 'off';
+    body = (
+      <g>
+        <Fet x={x} y1={top} y2={node} name="Q1" state={q1} lang={lang} />
+        <Fet x={x} y1={node} y2={bot} name="Q2" state={q2} lang={lang} />
+        <Wire d={`M${x},${node} L${mx},${node} L${mx},${node + 26}`} />
+        <Wire d={`M${mx},${node + 74} L${mx},${bot}`} />
+        <MotorSym cx={mx} cy={node + 50} rpm={sim.speedRpm} label={sim.labels.n} />
+        {run && <Flow d={`M${x},${top} L${x},${node} L${mx},${node} L${mx},${bot}`} flow={fl} color={ON} />}
+        {run && <Flow d={`M${x + 4},${bot} L${x + 4},${node + 4} L${mx - 4},${node + 4} L${mx - 4},${bot - 4} L${x + 4},${bot - 4}`} flow={fl * (1 - params.duty)} color={FW} />}
+        {cmd === 'brake' && <Flow d={`M${mx},${bot - 4} L${mx},${node} L${x},${node} L${x},${bot - 4} L${mx},${bot - 4}`} flow={0.8} color={BR} />}
+        <Txt x={x + 20} y={node - 8} color="#94a3b8" size={10}>
+          {tr(lang, `temps mort ${params.deadTimeNs} ns`, `زمن ميت ${params.deadTimeNs} ns`, `dead time ${params.deadTimeNs} ns`)}
+        </Txt>
+      </g>
+    );
+  } else {
+    const xl = 150;
+    const xr = 410;
+    const node = 150;
+    const fwd = cmd === 'fwd';
+    const rev = cmd === 'rev';
+    const brake = cmd === 'brake';
+    const s1: SwState = fwd ? 'pwm' : 'off';
+    const s2: SwState = rev ? 'pwm' : 'off';
+    const s3: SwState = fwd ? 'pwmN' : rev || brake ? 'on' : 'off';
+    const s4: SwState = rev ? 'pwmN' : fwd || brake ? 'on' : 'off';
+    body = (
+      <g>
+        <Fet x={xl} y1={top} y2={node} name="Q1" state={s1} lang={lang} />
+        <Fet x={xl} y1={node} y2={bot} name="Q3" state={s3} lang={lang} />
+        <Fet x={xr} y1={top} y2={node} name="Q2" state={s2} lang={lang} left />
+        <Fet x={xr} y1={node} y2={bot} name="Q4" state={s4} lang={lang} left />
+        <Wire d={`M${xl},${node} L256,${node}`} />
+        <Wire d={`M304,${node} L${xr},${node}`} />
+        <MotorSym cx={280} cy={node} rpm={sim.speedRpm} label="" />
+        <Txt x={280} y={node + 44} anchor="middle" color={ORANGE} size={11} bold>
+          {sim.labels.n}
+        </Txt>
+        {fwd && <Flow d={`M${xl},${top} L${xl},${node} L${xr},${node} L${xr},${bot}`} flow={fl} color={ON} />}
+        {fwd && <Flow d={`M${xl + 4},${bot - 4} L${xl + 4},${node + 4} L${xr - 4},${node + 4} L${xr - 4},${bot - 4} L${xl + 4},${bot - 4}`} flow={fl * (1 - params.duty)} color={FW} />}
+        {rev && <Flow d={`M${xr},${top} L${xr},${node} L${xl},${node} L${xl},${bot}`} flow={fl} color={ON} />}
+        {rev && <Flow d={`M${xr - 4},${bot - 4} L${xr - 4},${node + 4} L${xl + 4},${node + 4} L${xl + 4},${bot - 4} L${xr - 4},${bot - 4}`} flow={fl * (1 - params.duty)} color={FW} />}
+        {brake && <Flow d={`M${xr},${bot - 4} L${xr},${node} L${xl},${node} L${xl},${bot - 4} L${xr},${bot - 4}`} flow={0.8} color={BR} />}
+      </g>
+    );
+  }
+  return (
+    <g>
+      {rails}
+      {body}
+      {legend}
+      <Txt x={516} y={top - 8} anchor="end" color="#e2e8f0" size={12} bold>
+        {STAGE_INFO[st].name[lang]} · {CMD_INFO[cmd][lang]}
+      </Txt>
+    </g>
+  );
+};
+
 const PrincipleScene: React.FC<Props> = ({ params, sim, lang }) => {
   const cx = 280;
   const cy = 150;
@@ -606,6 +817,15 @@ export const MotorSchematic: React.FC<Props> = (props) => {
     case 'drive':
       scene = params.driveMode === 'vf' ? <AcScene {...props} rotor="cage" drive={`U/f · ${params.freqHz} Hz`} /> : <DcScene {...props} pwm />;
       caption = params.driveMode === 'vf' ? tr(lang, 'Variateur de fréquence : V et f réglés ensemble', 'مغيّر التردّد: يُضبط V و f معاً', 'Frequency drive: V and f adjusted together') : tr(lang, 'Hacheur série avec diode de roue libre', 'مقطّع تسلسلي مع دايود عجلة حرّة', 'Series chopper with freewheel diode');
+      break;
+    case 'stage':
+      scene = <StageScene {...props} />;
+      caption = tr(
+        lang,
+        'Chemin du courant : jaune pendant αT, bleu en roue libre, orange au freinage',
+        'مسار التيار: أصفر خلال αT، أزرق في العجلة الحرّة، برتقالي عند الكبح',
+        'Current path: yellow during αT, blue while freewheeling, orange when braking'
+      );
       break;
     case 'application':
     default:

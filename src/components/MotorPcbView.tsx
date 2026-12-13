@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lang, tr } from '../types';
-import { MotorSimParams, MotorSimReadout } from '../utils/motorPhysics';
+import { MotorSimParams, MotorSimReadout, stageCmd } from '../utils/motorPhysics';
 import { Pcb, PcbFrame, Pt, clamp, parseSi } from './pcb/PcbEngine';
 
 /** Vue « carte électronique » réaliste de la filière moteurs électriques. */
@@ -124,6 +124,79 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
     b.co(30, 32, 1, `${L.sector ?? ''}`, AMBER, 20, 110);
     b.co(16, top, 0.2, `U = ${L.U ?? ''} · I = ${L.I ?? ''}`, ORANGE, -10, -60);
     return tr(lang, 'Contrôleur ESC U1 : commutation électronique des 3 phases du moteur sans balais', 'المتحكّم ESC U1: تبديل إلكتروني للأطوار الثلاثة للمحرك بدون فرش', 'ESC controller U1: electronic commutation of the brushless motor’s 3 phases');
+  }
+
+  // ------------------------------------------------ étages de puissance (côté bas / haut, demi-pont, pont en H)
+  if (topo === 'stage') {
+    const st = p.stage;
+    const cmd = stageCmd(p);
+    const run = cmd === 'fwd' || cmd === 'rev';
+    const hq = clamp(flow * 0.4, 0, 1);
+    const sw = clamp(p.duty, 0.05, 0.95);
+    const j = b.terminal('J1', 8, 32, 90, L.U ?? `${p.supplyV} V`);
+    const m = b.motor('M1', 56, 24, rpm, 'DC 775', { r: 8, heat });
+    /** Grille : piste du haut, pont par la face du dessous pour franchir le nœud de commutation (y = 38). */
+    const gate = (from: Pt, to: Pt, yy: number, bridge: boolean) => {
+      const x = to[0];
+      if (!bridge) {
+        b.net({ paths: [[from, [from[0], yy], [x, yy], to]], v: 0.4, ac: true, flow: 0.25, w: 0.7 });
+        return;
+      }
+      b.net({ paths: [[from, [from[0], yy], [x, yy], [x, 36]], [[x, 40.5], to]], bottom: [b.bottomBridge([[x, 36], [x, 40.5]])], v: 0.4, ac: true, flow: 0.25, w: 0.7 });
+    };
+    const gnd: Pt[][] = [[j.p2, [16, j.p2[1]], [16, bot], [st === 'full' ? 68.54 : 63, bot]]];
+    if (st === 'low') {
+      const q = b.to220('Q1', 70, 42, 'IRLZ44N', hq);
+      const d = b.diode('D1', 50, 42, -90, { label: 'SS54' });
+      const u = b.soic8('U1', 84, 26, 'TC4427');
+      b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [44, top], [44, m.p1[1]], m.p1], [d.p1, [50, 46], [44, 46], [44, top]]], v: 1, flow });
+      b.net({ paths: [[m.p2, [m.p2[0], 38], [70, 38], q[1]], [[m.p2[0], 38], [50, 38], d.p2]], v: 1 - sw, ac: true, flow });
+      gate(u[1], q[0], 35, true);
+      b.net({ paths: [[q[2], [q[2][0], bot], [16, bot]], ...gnd], v: 0, flow });
+      b.co(70, 42, 15, `${L.alpha ?? ''} · f = ${L.f ?? ''}`, AMBER, 70, -20);
+      b.co(50, 42, 2, tr(lang, 'D1 : roue libre', 'D1: دوران حرّ', 'D1: freewheel'), SKY, -60, 70);
+    } else {
+      // jambe gauche : Q1 (haut) + Q2 (bas) ou D1 pour le côté haut
+      const q1 = b.to220('Q1', 26, 42, 'IRFZ44N', hq);
+      const u1 = b.soic8('U1', 30, 26, st === 'high' ? 'IR2117' : 'IR2104');
+      b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [st === 'full' ? 86 : 20, top]], [[20, top], [20, 47], [26, 47], q1[1]]], v: 1, flow });
+      gate(u1[1], q1[0], 33, false);
+      const swA: Pt[][] = [[q1[2], [28.54, 38], [53, 38], m.p1]];
+      if (st === 'high') {
+        const d = b.diode('D1', 38, 44, 90, { label: 'SS54' });
+        b.net({ paths: [...swA, [d.p1, [38, 38]]], v: sw, ac: true, flow });
+        b.net({ paths: [[d.p2, [38, bot]], [m.p2, [63, m.p2[1]], [63, bot]], ...gnd], v: 0, flow });
+      } else {
+        const q2 = b.to220(st === 'full' ? 'Q3' : 'Q2', 38, 42, 'IRFZ44N', hq * 0.6);
+        gate(u1[4], q2[0], 33, true);
+        b.net({ paths: [...swA, [q2[1], [38, 38]]], v: cmd === 'brake' ? 0 : sw, ac: run, flow });
+        if (st === 'half') {
+          b.net({ paths: [[q2[2], [40.54, bot]], [m.p2, [63, m.p2[1]], [63, bot]], ...gnd], v: 0, flow });
+        } else {
+          // jambe droite : Q4 (bas) + Q2 (haut)
+          const q4 = b.to220('Q4', 66, 42, 'IRFZ44N', hq * 0.6);
+          const q3 = b.to220('Q2', 78, 42, 'IRFZ44N', hq * 0.6);
+          const u2 = b.soic8('U2', 74, 26, 'IR2104');
+          b.net({ paths: [[[86, top], [86, 47], [78, 47], q3[1]]], v: 1, flow });
+          gate(u2[1], q4[0], 33, true);
+          gate(u2[3], q3[0], 34, true);
+          b.net({ paths: [[q3[2], [80.54, 38], [59, 38], m.p2], [q4[1], [66, 38]]], v: cmd === 'rev' ? 1 - sw : 0, ac: run, flow });
+          b.net({ paths: [[q2[2], [40.54, bot]], [q4[2], [68.54, bot]], ...gnd], v: 0, flow });
+        }
+      }
+      b.co(26, 42, 15, `${L.alpha ?? ''} · f = ${L.f ?? ''}`, AMBER, 20, 100);
+      if (L.gate) b.co(30, 26, 1.5, L.gate, ORANGE, 30, -95);
+    }
+    b.co(56, 34.5, 0.2, `ū = ${L.u ?? ''} · ${L.cmd ?? ''}`, PINK, -120, 60);
+    b.co(56, 24, 15, run ? `n = ${L.n ?? ''} · I = ${L.I ?? ''}` : `${tr(lang, 'arrêt', 'توقّف', 'stop')} : ${L.stop ?? ''}`, SKY, 110, -40);
+    b.co(56, bot, 0.2, `P = ${L.P ?? ''}`, flow > 0.6 ? RED : SKY, 120, 50);
+    const cap: Record<typeof st, [string, string, string]> = {
+      low: ['Côté bas : Q1 entre M1 et la masse, D1 roue libre vers +U, driver U1', 'الجهة السفلى: Q1 بين M1 والأرضي، D1 دوران حرّ نحو +U، مشغّل U1', 'Low side: Q1 between M1 and ground, D1 freewheels to +U, driver U1'],
+      high: ['Côté haut : Q1 entre +U et M1, D1 roue libre vers la masse, driver bootstrap U1', 'الجهة العليا: Q1 بين +U وM1، D1 دوران حرّ نحو الأرضي، مشغّل bootstrap U1', 'High side: Q1 between +U and M1, D1 freewheels to ground, bootstrap driver U1'],
+      half: ['Demi-pont : Q1 (haut) et Q2 (bas) commandés en complémentaire par U1, temps mort inclus', 'نصف جسر: Q1 (علوي) وQ2 (سفلي) بتحكّم متكامل من U1 مع زمن ميت', 'Half bridge: Q1 (high) and Q2 (low) driven complementarily by U1, with dead time'],
+      full: ['Pont en H : deux demi-ponts (Q1/Q3 et Q2/Q4) pilotés par U1 et U2', 'جسر H: نصفا جسر (Q1/Q3 وQ2/Q4) يقودهما U1 وU2', 'H-bridge: two half bridges (Q1/Q3 and Q2/Q4) driven by U1 and U2'],
+    };
+    return tr(lang, ...cap[st]);
   }
 
   // ------------------------------------------------ moteur à courant continu

@@ -16,7 +16,10 @@ export { fmtA, fmtOhm, fmtV, fmtW };
 export const G = 9.81;
 const TAU = 2 * Math.PI;
 
-export type MotorTopology = 'principle' | 'classification' | 'dc' | 'induction' | 'synchronous' | 'stepper' | 'bldc' | 'efficiency' | 'drive' | 'application';
+export type MotorTopology = 'principle' | 'classification' | 'dc' | 'induction' | 'synchronous' | 'stepper' | 'bldc' | 'efficiency' | 'drive' | 'application' | 'stage';
+/** Étage de puissance d’un MCC : un interrupteur côté bas / côté haut, demi-pont, pont en H. */
+export type MotorStage = 'low' | 'high' | 'half' | 'full';
+export type BridgeCmd = 'fwd' | 'rev' | 'brake' | 'coast';
 export type MotorKind = 'dc' | 'induction' | 'synchronous' | 'stepper' | 'bldc';
 
 export interface MotorSimParams {
@@ -75,6 +78,11 @@ export interface MotorSimParams {
   driveMode: 'pwm' | 'vf';
   duty: number;
   pwmHz: number;
+  // power stage (low side / high side / half bridge / H-bridge)
+  stage: MotorStage;
+  bridgeCmd: BridgeCmd;
+  rdsOnMohm: number;
+  deadTimeNs: number;
   // application
   app: 'fan' | 'hoist';
   massKg: number;
@@ -134,6 +142,10 @@ export function createDefaultMotorParams(overrides: Partial<MotorSimParams> = {}
     driveMode: 'pwm',
     duty: 0.5,
     pwmHz: 20000,
+    stage: 'low',
+    bridgeCmd: 'fwd',
+    rdsOnMohm: 20,
+    deadTimeNs: 200,
     app: 'fan',
     massKg: 200,
     liftMs: 0.5,
@@ -1135,13 +1147,13 @@ interface PwmWave {
 }
 
 /** Periodic steady state of a chopper (switch + freewheel diode) feeding R-L-E. */
-export function pwmSteady(u: number, r: number, lh: number, e: number, d: number, fHz: number): PwmWave {
+export function pwmSteady(u: number, r: number, lh: number, e: number, d: number, fHz: number, vf = 0): PwmWave {
   const T = 1 / fHz;
   const ton = d * T;
   const toff = T - ton;
   const tau = lh / r;
   const iOn = (u - e) / r;
-  const iOffInf = -e / r;
+  const iOffInf = (-vf - e) / r;
   const onEnd = (i0: number) => iOn + (i0 - iOn) * Math.exp(-ton / tau);
   const offEnd = (i1: number) => {
     const v = iOffInf + (i1 - iOffInf) * Math.exp(-toff / tau);
@@ -1163,12 +1175,12 @@ export function pwmSteady(u: number, r: number, lh: number, e: number, d: number
   const area = (iInf: number, i0_: number, dt: number) => iInf * dt + (i0_ - iInf) * tau * (1 - Math.exp(-dt / tau));
   const q = area(iOn, i0, ton) + area(iOffInf, i1, tz);
   const iAvg = q / T;
-  const vAvg = (u * ton + e * (toff - tz)) / T;
+  const vAvg = (u * ton - vf * tz + e * (toff - tz)) / T;
   const sample = (t: number) => {
     const tt = ((t % T) + T) % T;
     if (tt < ton) return { v: u, i: Math.max(0, iOn + (i0 - iOn) * Math.exp(-tt / tau)) };
     const to = tt - ton;
-    if (to < tz) return { v: 0, i: Math.max(0, iOffInf + (i1 - iOffInf) * Math.exp(-to / tau)) };
+    if (to < tz) return { v: -vf, i: Math.max(0, iOffInf + (i1 - iOffInf) * Math.exp(-to / tau)) };
     return { v: e, i: 0 };
   };
   return { iMin: disc ? 0 : i0, iMax: i1, iAvg, vAvg, discontinuous: disc, sample };
@@ -1453,6 +1465,299 @@ function simApplication(p: MotorSimParams): MotorSimReadout {
 }
 
 // ---------------------------------------------------------------------------
+// 11. Étages de puissance : côté bas, côté haut, demi-pont, pont en H
+// ---------------------------------------------------------------------------
+/** Chute d’une diode Schottky de roue libre (SS54 vers 2 A). */
+export const VF_SCHOTTKY = 0.45;
+/** Chute de la diode interne (body diode) d’un MOSFET pendant le temps mort. */
+export const VF_BODY = 0.8;
+/** Durée d’un front de commutation (montée ou descente). */
+export const T_SW = 50e-9;
+/** Tension de commande grille-source visée. */
+export const GATE_DRV = 10;
+
+export const STAGE_INFO: Record<MotorStage, { name: BiText; short: string; switches: number; quadrants: number; cmds: BridgeCmd[] }> = {
+  low: { name: bi('Côté bas (low side)', 'الجهة السفلى (low side)', 'Low side'), short: 'LS', switches: 1, quadrants: 1, cmds: ['fwd', 'coast'] },
+  high: { name: bi('Côté haut (high side)', 'الجهة العليا (high side)', 'High side'), short: 'HS', switches: 1, quadrants: 1, cmds: ['fwd', 'coast'] },
+  half: { name: bi('Demi-pont', 'نصف جسر', 'Half bridge'), short: '½H', switches: 2, quadrants: 2, cmds: ['fwd', 'brake', 'coast'] },
+  full: { name: bi('Pont en H', 'جسر H', 'H-bridge'), short: 'H', switches: 4, quadrants: 4, cmds: ['fwd', 'rev', 'brake', 'coast'] },
+};
+
+export const CMD_INFO: Record<BridgeCmd, BiText> = {
+  fwd: bi('Marche avant', 'دوران أمامي', 'Forward'),
+  rev: bi('Marche arrière', 'دوران خلفي', 'Reverse'),
+  brake: bi('Freinage', 'كبح', 'Brake'),
+  coast: bi('Roue libre', 'دوران حرّ', 'Coast'),
+};
+
+/** Commande effectivement possible avec l’étage choisi. */
+export function stageCmd(p: MotorSimParams): BridgeCmd {
+  return STAGE_INFO[p.stage].cmds.includes(p.bridgeCmd) ? p.bridgeCmd : 'fwd';
+}
+
+/** Fraction de période passée en temps mort (deux fronts par période). */
+export const deadFrac = (p: MotorSimParams) => Math.min(0.2, 2 * p.deadTimeNs * 1e-9 * p.pwmHz);
+
+export interface StagePoint {
+  /** f.c.é.m. (V) */
+  e: number;
+  w: number;
+  iAvg: number;
+  uAvg: number;
+  sync: boolean;
+  discontinuous: boolean;
+  iMin: number;
+  iMax: number;
+  sample: (t: number) => { v: number; i: number };
+  loss: { cond: number; fw: number; sw: number; total: number };
+  stalled: boolean;
+}
+
+/** Régime établi du MCC alimenté en MLI par l’étage `stage` (marche avant). */
+export function stageMotor(p: MotorSimParams, stage: MotorStage = p.stage, d = p.duty): StagePoint {
+  const { supplyV: u, armatureOhm: r, kVs: k, pwmHz: f } = p;
+  const lh = Math.max(1e-6, p.inductanceMH / 1000);
+  const rds = p.rdsOnMohm / 1000;
+  const need = (p.loadNm + p.frictionNm) / k;
+  const T = 1 / f;
+  if (stage === 'low' || stage === 'high') {
+    // un interrupteur + diode de roue libre : le courant ne peut pas s’inverser
+    const uOn = u - need * rds;
+    const at = (e: number) => pwmSteady(uOn, r, lh, e, d, f, VF_SCHOTTKY);
+    const stalled = d <= 0 || at(0).iAvg < need;
+    const e = stalled ? 0 : bisect((x) => at(x).iAvg - need, 0, u, 60);
+    const w = at(e);
+    const i = w.iAvg;
+    const cond = d * i * i * rds;
+    const fw = VF_SCHOTTKY * i * (1 - d);
+    const sw = u * i * T_SW * f;
+    return { e, w: e / k, iAvg: i, uAvg: w.vAvg, sync: false, discontinuous: w.discontinuous, iMin: w.iMin, iMax: w.iMax, sample: w.sample, loss: { cond, fw, sw, total: cond + fw + sw }, stalled };
+  }
+  // demi-pont / pont en H : redressement synchrone, le courant peut s’inverser
+  const n = stage === 'full' ? 2 : 1;
+  const dt = deadFrac(p);
+  const uAvg = d * u - n * need * rds - dt * (VF_BODY - need * rds);
+  const stalled = uAvg - r * need <= 0;
+  const e = stalled ? 0 : uAvg - r * need;
+  const iAvg = stalled ? Math.max(0, uAvg) / r : need;
+  const uOn = u - n * iAvg * rds;
+  const uOff = -n * iAvg * rds;
+  const tau = lh / r;
+  const ton = d * T;
+  const a1 = (uOn - e) / r;
+  const a2 = (uOff - e) / r;
+  const x1 = Math.exp(-ton / tau);
+  const x2 = Math.exp(-(T - ton) / tau);
+  const i0 = (a2 * (1 - x2) + x2 * a1 * (1 - x1)) / (1 - x1 * x2);
+  const i1 = a1 + (i0 - a1) * x1;
+  const sample = (t: number) => {
+    const tt = ((t % T) + T) % T;
+    return tt < ton ? { v: uOn, i: a1 + (i0 - a1) * Math.exp(-tt / tau) } : { v: uOff, i: a2 + (i1 - a2) * Math.exp(-(tt - ton) / tau) };
+  };
+  const cond = n * iAvg * iAvg * rds;
+  const fw = dt * VF_BODY * iAvg;
+  const sw = u * iAvg * T_SW * f;
+  return { e, w: e / k, iAvg, uAvg, sync: true, discontinuous: false, iMin: Math.min(i0, i1), iMax: Math.max(i0, i1), sample, loss: { cond, fw, sw, total: cond + fw + sw }, stalled };
+}
+
+/** Pertes de l’étage (W) en fonction de α, à courant de charge fixé. */
+export function stageLoss(p: MotorSimParams, stage: MotorStage, d: number): number {
+  const i = (p.loadNm + p.frictionNm) / p.kVs;
+  const rds = p.rdsOnMohm / 1000;
+  const sw = p.supplyV * i * T_SW * p.pwmHz;
+  if (stage === 'low' || stage === 'high') return d * i * i * rds + (1 - d) * VF_SCHOTTKY * i + sw;
+  const n = stage === 'full' ? 2 : 1;
+  return n * i * i * rds + deadFrac(p) * VF_BODY * i + sw;
+}
+
+/** Arrêt depuis la vitesse w0 : freinage (induit court-circuité) ou roue libre (induit ouvert). */
+export function stageStop(p: MotorSimParams, w0: number, brake: boolean) {
+  const rt = p.armatureOhm + (p.stage === 'full' ? 2 : 1) * (p.rdsOnMohm / 1000);
+  const a = brake ? (p.kVs * p.kVs) / (p.inertia * rt) : 0;
+  const b = (p.loadNm + p.frictionNm) / p.inertia;
+  const tStop = w0 <= 0 ? 0 : a > 0 ? (b > 0 ? Math.log(1 + (a * w0) / b) / a : 5 / a) : b > 0 ? w0 / b : Infinity;
+  const at = (t: number) => {
+    if (t >= tStop) return 0;
+    if (a > 0) return Math.max(0, (w0 + b / a) * Math.exp(-a * t) - b / a);
+    return Math.max(0, w0 - b * t);
+  };
+  return { tStop, at, iPeak: brake ? (p.kVs * w0) / rt : 0, rt };
+}
+
+function simStage(p: MotorSimParams): MotorSimReadout {
+  const info = STAGE_INFO[p.stage];
+  const cmd = stageCmd(p);
+  const s = stageMotor(p);
+  const sign = cmd === 'rev' ? -1 : 1;
+  const running = cmd === 'fwd' || cmd === 'rev';
+  const bridge = p.stage === 'half' || p.stage === 'full';
+  const nSeries = p.stage === 'full' ? 2 : 1;
+  const rds = p.rdsOnMohm / 1000;
+  const n = running ? sign * rpmOf(s.w) : 0;
+  const coast = stageStop(p, s.w, false);
+  const brk = stageStop(p, s.w, true);
+  const stop = cmd === 'brake' ? brk : coast;
+  const pm = Math.max(0, s.uAvg * s.iAvg);
+  const eta = running && pm > 0 ? pm / (pm + s.loss.total) : NaN;
+  const shoot = bridge && p.deadTimeNs < T_SW * 1e9;
+  const iShort = p.supplyV / (2 * rds);
+  const gate = p.stage === 'low' ? `V_GS = ${GATE_DRV} V` : `V_G = ${fmtV(p.supplyV + GATE_DRV)}`;
+  const T = 1 / p.pwmHz;
+  const ms = (t: number) => (Number.isFinite(t) ? `${(t * 1000).toFixed(1)} ms` : '∞');
+
+  let plot: ScopePlot;
+  if (!running) {
+    const tEnd = Math.max(1e-3, 1.15 * Math.max(coast.tStop, cmd === 'brake' || bridge ? brk.tStop : 0));
+    const ts = linspace(0, tEnd, 161);
+    const traces: ScopeTrace[] = [{ label: 'coast', color: '#38bdf8', unit: 'min⁻¹', points: ts.map((t) => [t * 1000, rpmOf(coast.at(t))]) }];
+    if (bridge) traces.unshift({ label: 'brake', color: '#fb923c', unit: 'min⁻¹', points: ts.map((t) => [t * 1000, rpmOf(brk.at(t))]) });
+    plot = {
+      title: bi('Arrêt du moteur : freinage contre roue libre', 'توقّف المحرّك: الكبح مقابل الدوران الحرّ', 'Stopping the motor: brake versus coast'),
+      xLabel: bi('Temps t (ms)', 'الزمن t (ms)', 'Time t (ms)'),
+      xUnit: 'ms',
+      traces,
+      markerX: stop.tStop * 1000,
+      markerY: 0,
+    };
+  } else if (p.plotMode === 'alt') {
+    const ds = linspace(0.02, 1, 50);
+    plot = {
+      title: bi('Pertes de l’étage selon α (même moteur, même charge)', 'ضياعات المرحلة بدلالة α (المحرّك والحمل نفسهما)', 'Stage losses versus α (same motor, same load)'),
+      xLabel: bi('Rapport cyclique α', 'النسبة الدورية α', 'Duty cycle α'),
+      xUnit: '%',
+      traces: [
+        { label: 'low/high side + diode', color: '#fbbf24', unit: 'W', points: ds.map((d) => [d * 100, stageLoss(p, 'low', d)]) },
+        { label: 'half bridge', color: '#34d399', unit: 'W', points: ds.map((d) => [d * 100, stageLoss(p, 'half', d)]) },
+        { label: 'H-bridge', color: '#a78bfa', unit: 'W', points: ds.map((d) => [d * 100, stageLoss(p, 'full', d)]) },
+      ],
+      markerX: p.duty * 100,
+      markerY: s.loss.total,
+    };
+  } else {
+    const ts = linspace(0, 3 * T, 241);
+    plot = {
+      title: bi('Tension et courant moteur sur 3 périodes', 'جهد المحرّك وتياره خلال 3 أدوار', 'Motor voltage and current over 3 periods'),
+      xLabel: bi('Temps t (µs)', 'الزمن t (µs)', 'Time t (µs)'),
+      xUnit: 'µs',
+      traces: [
+        { label: 'u_M(t)', color: '#fbbf24', unit: 'V', points: ts.map((t) => [t * 1e6, sign * s.sample(t).v]) },
+        { label: 'i(t)', color: '#38bdf8', unit: 'A', points: ts.map((t) => [t * 1e6, sign * s.sample(t).i]) },
+      ],
+    };
+  }
+
+  const cards: MotorCard[] = running
+    ? [
+        card(bi('Tension moyenne ⟨u_M⟩', 'الجهد المتوسّط ⟨u_M⟩', 'Average voltage ⟨u_M⟩'), fmtV(sign * s.uAvg), 'amber'),
+        card(L.speed, fmtRpm(n), 'orange'),
+        card(bi('Courant moyen', 'التيار المتوسّط', 'Average current'), fmtA(sign * s.iAvg), 'sky'),
+        card(bi('Pertes de l’étage', 'ضياعات المرحلة', 'Stage losses'), fmtW(s.loss.total), s.loss.total > 1 ? 'rose' : 'emerald'),
+        card(bi('Rendement de l’étage', 'مردود المرحلة', 'Stage efficiency'), fmtPct(eta), 'emerald'),
+      ]
+    : [
+        card(bi('Vitesse de départ', 'سرعة البداية', 'Initial speed'), fmtRpm(rpmOf(s.w)), 'orange'),
+        card(bi('Temps d’arrêt', 'زمن التوقّف', 'Stopping time'), ms(stop.tStop), cmd === 'brake' ? 'emerald' : 'sky'),
+        card(cmd === 'brake' ? bi('Pic de courant de freinage', 'ذروة تيار الكبح', 'Peak braking current') : bi('Courant moteur', 'تيار المحرّك', 'Motor current'), fmtA(cmd === 'brake' ? -brk.iPeak : 0), cmd === 'brake' ? 'rose' : 'stone'),
+        card(cmd === 'brake' ? bi('Roue libre (comparaison)', 'دوران حرّ (للمقارنة)', 'Coast (for comparison)') : bi('Freinage (comparaison)', 'الكبح (للمقارنة)', 'Brake (for comparison)'), cmd === 'brake' ? ms(coast.tStop) : bridge ? ms(brk.tStop) : '—', 'stone'),
+        card(bi('F.c.é.m. au départ', 'ق.ض.ك.ع عند البداية', 'Back-EMF at start'), fmtV(s.e), 'amber'),
+      ];
+  cards.push(
+    card(bi('Commande de grille', 'أمر البوابة', 'Gate drive'), gate, p.stage === 'low' ? 'emerald' : 'amber'),
+    card(bi('Quadrants', 'الأرباع', 'Quadrants'), `${info.quadrants}`, 'stone', bi(`${info.quadrants} · ${info.switches} transistor${info.switches > 1 ? 's' : ''}`, `${info.quadrants} · ${info.switches} ترانزستور`, `${info.quadrants} · ${info.switches} transistor${info.switches > 1 ? 's' : ''}`)),
+    card(bi('Commande', 'الأمر', 'Command'), '', shoot ? 'rose' : 'stone', CMD_INFO[cmd])
+  );
+
+  const steps: InductorStep[] = [];
+  if (running && !s.sync) {
+    steps.push(
+      step(bi('Tension moyenne (diode de roue libre)', 'الجهد المتوسّط (دايود عجلة حرّة)', 'Average voltage (freewheel diode)'), '⟨u⟩ = α·(U − I·R_DS) − (1 − α)·V_F', `${f2(p.duty)} × (${p.supplyV} − ${f2(s.iAvg)} × ${f3(rds)}) − ${f2(1 - p.duty)} × ${VF_SCHOTTKY}`, fmtV(s.uAvg), 'amber'),
+      step(L.speed, 'Ω = (⟨u⟩ − R·I)/k', `(${f2(s.uAvg)} − ${p.armatureOhm} × ${f2(s.iAvg)}) / ${p.kVs}`, fmtRpm(rpmOf(s.w)), 'emerald'),
+      step(bi('Conduction du transistor', 'توصيل الترانزستور', 'Transistor conduction'), 'P = α·I²·R_DS', `${f2(p.duty)} × ${f2(s.iAvg)}² × ${f3(rds)}`, fmtW(s.loss.cond), 'sky'),
+      step(bi('Diode de roue libre', 'دايود العجلة الحرّة', 'Freewheel diode'), 'P = (1 − α)·V_F·I', `${f2(1 - p.duty)} × ${VF_SCHOTTKY} × ${f2(s.iAvg)}`, fmtW(s.loss.fw), 'rose'),
+      step(bi('Commutation', 'التبديل', 'Switching'), 'P = U·I·t_c·f', `${p.supplyV} × ${f2(s.iAvg)} × 50 ns × ${p.pwmHz} Hz`, fmtW(s.loss.sw))
+    );
+  } else if (running) {
+    steps.push(
+      step(bi('Tension moyenne (redressement synchrone)', 'الجهد المتوسّط (تقويم متزامن)', 'Average voltage (synchronous rectification)'), `⟨u⟩ = α·U − ${nSeries}·I·R_DS − 2·t_m·f·(V_F − I·R_DS)`, `${f2(p.duty)} × ${p.supplyV} − ${nSeries} × ${f2(s.iAvg)} × ${f3(rds)} − ${f3(deadFrac(p))} × (${VF_BODY} − ${f3(s.iAvg * rds)})`, fmtV(s.uAvg), 'amber'),
+      step(L.speed, 'Ω = (⟨u⟩ − R·I)/k', `(${f2(s.uAvg)} − ${p.armatureOhm} × ${f2(s.iAvg)}) / ${p.kVs}`, fmtRpm(rpmOf(s.w)), 'emerald'),
+      step(bi('Conduction (toujours ' + nSeries + ' transistor' + (nSeries > 1 ? 's' : '') + ' en série)', 'التوصيل (دائماً ' + nSeries + ' ترانزستور على التوالي)', 'Conduction (always ' + nSeries + ' transistor' + (nSeries > 1 ? 's' : '') + ' in series)'), `P = ${nSeries}·I²·R_DS`, `${nSeries} × ${f2(s.iAvg)}² × ${f3(rds)}`, fmtW(s.loss.cond), 'sky'),
+      step(bi('Diode interne pendant le temps mort', 'الدايود الداخلي أثناء الزمن الميت', 'Body diode during dead time'), 'P = 2·t_m·f·V_F·I', `2 × ${p.deadTimeNs} ns × ${p.pwmHz} Hz × ${VF_BODY} × ${f2(s.iAvg)}`, fmtW(s.loss.fw), 'rose'),
+      step(bi('Commutation', 'التبديل', 'Switching'), 'P = U·I·t_c·f', `${p.supplyV} × ${f2(s.iAvg)} × 50 ns × ${p.pwmHz} Hz`, fmtW(s.loss.sw))
+    );
+  } else {
+    const a = (p.kVs * p.kVs) / (p.inertia * brk.rt);
+    const b2 = (p.loadNm + p.frictionNm) / p.inertia;
+    steps.push(
+      step(bi('Vitesse avant l’ordre', 'السرعة قبل الأمر', 'Speed before the command'), 'Ω₀ = (⟨u⟩ − R·I)/k', `(${f2(s.uAvg)} − ${p.armatureOhm} × ${f2(s.iAvg)}) / ${p.kVs}`, `${f1(s.w)} rad/s`, 'amber'),
+      step(bi('Roue libre : seule la charge freine', 'دوران حرّ: الحمل وحده يكبح', 'Coast: only the load slows it'), 't = J·Ω₀/(T_L + T₀)', `${p.inertia} × ${f1(s.w)} / ${f3(p.loadNm + p.frictionNm)}`, ms(coast.tStop), 'sky')
+    );
+    if (bridge)
+      steps.push(
+        step(bi('Freinage : courant de court-circuit', 'الكبح: تيار القصر', 'Brake: short-circuit current'), 'I = −k·Ω₀/(R + n·R_DS)', `${p.kVs} × ${f1(s.w)} / ${f3(brk.rt)}`, fmtA(-brk.iPeak), 'rose'),
+        step(bi('Freinage : temps d’arrêt', 'الكبح: زمن التوقّف', 'Brake: stopping time'), 't = ln(1 + a·Ω₀/b)/a, a = k²/(J·R_t), b = (T_L + T₀)/J', `a = ${f1(a)} s⁻¹, b = ${f1(b2)} rad/s²`, ms(brk.tStop), 'emerald')
+      );
+  }
+
+  const STATUS: Record<MotorStage, BiText> = {
+    low: bi(
+      'Le transistor N relie le moteur à la masse : sa source est à 0 V, donc 10 V sur la grille suffisent (commande directe par un driver ou un microcontrôleur « logic level »). À l’ouverture, le courant de la bobine continue dans la diode de roue libre. Un seul sens de rotation, pas de freinage actif. Moteur à l’arrêt : ses deux bornes restent à +U.',
+      'يصل ترانزستور N المحرّكَ بالأرضي: منبعه عند 0 V، فتكفي 10 V على البوابة (قيادة مباشرة من مشغّل أو متحكّم « logic level »). عند الفتح يستمرّ تيار الوشيعة في دايود العجلة الحرّة. اتجاه دوران واحد ولا كبح فعّال. والمحرّك متوقّف: يبقى طرفاه عند +U.',
+      'The N-MOSFET ties the motor to ground: its source sits at 0 V, so 10 V on the gate is enough (direct drive from a driver or a logic-level microcontroller). At turn-off, the coil current carries on through the freewheel diode. One direction only, no active braking. Motor off: both its terminals stay at +U.'
+    ),
+    high: bi(
+      `Le transistor relie le moteur au +U : la charge reste à la masse, ce qui est plus sûr (un fil du moteur qui touche le châssis ne le met pas en marche). Mais pour un N-MOS, la source monte jusqu’à U : il faut ${fmtV(p.supplyV + GATE_DRV)} sur la grille (bootstrap ou pompe de charge). Avec un P-MOS, il suffit de tirer la grille vers 0 V, au prix d’un R_DS(on) plus élevé.`,
+      `يصل الترانزستور المحرّكَ بـ +U: يبقى الحمل على الأرضي وهذا أكثر أماناً (سلك محرّك يلمس الهيكل لا يشغّله). لكن منبع N-MOS يرتفع حتى U: يلزم ${fmtV(p.supplyV + GATE_DRV)} على البوابة (bootstrap أو مضخّة شحن). ومع P-MOS يكفي سحب البوابة نحو 0 V، مقابل R_DS(on) أكبر.`,
+      `The switch ties the motor to +U: the load stays grounded, which is safer (a motor wire touching the chassis does not start it). But an N-MOSFET source rises to U: the gate needs ${fmtV(p.supplyV + GATE_DRV)} (bootstrap or charge pump). A P-MOSFET only needs its gate pulled to 0 V, at the cost of a higher R_DS(on).`
+    ),
+    half: bi(
+      'Deux transistors en totem : quand le haut s’ouvre, le bas se ferme et remplace la diode (redressement synchrone) : la perte passe de V_F·I à I²·R_DS. Fermer le bas seul court-circuite l’induit : freinage actif. Un temps mort sépare les deux commandes pour éviter de court-circuiter l’alimentation.',
+      'ترانزستوران في عمود: حين ينفتح العلوي يُغلق السفلي ويحلّ محلّ الدايود (تقويم متزامن): ينتقل الضياع من V_F·I إلى I²·R_DS. وإغلاق السفلي وحده يقصّر المتحرّض: كبح فعّال. ويفصل زمن ميت بين الأمرين لتجنّب قصر التغذية.',
+      'Two transistors in a totem pole: when the top one opens, the bottom one closes and replaces the diode (synchronous rectification): the loss drops from V_F·I to I²·R_DS. Closing only the bottom one shorts the armature: active braking. A dead time separates the two commands to avoid shorting the supply.'
+    ),
+    full: bi(
+      'Deux demi-ponts, le moteur au milieu : en fermant la diagonale Q1–Q4 ou Q2–Q3, on choisit le sens du courant, donc le sens de rotation. Les deux transistors du bas fermés = freinage ; tout ouvert = roue libre. C’est le seul étage 4 quadrants : avant, arrière, et freinage dans les deux sens.',
+      'نصفا جسر والمحرّك في الوسط: بإغلاق القطر Q1–Q4 أو Q2–Q3 نختار اتجاه التيار، أي اتجاه الدوران. إغلاق الترانزستورين السفليين = كبح؛ وفتح الكل = دوران حرّ. إنها المرحلة الوحيدة ذات 4 أرباع: أمامي وخلفي وكبح في الاتجاهين.',
+      'Two half bridges with the motor in between: closing diagonal Q1–Q4 or Q2–Q3 picks the current direction, hence the direction of rotation. Both bottom transistors on = brake; everything off = coast. It is the only four-quadrant stage: forward, reverse, and braking in both directions.'
+    ),
+  };
+
+  return {
+    cards,
+    steps,
+    summary: running ? `⟨u_M⟩ = ${fmtV(sign * s.uAvg)} → n = ${fmtRpm(n)} · P_étage = ${fmtW(s.loss.total)}` : `${CMD_INFO[cmd].fr} : t_arrêt = ${ms(stop.tStop)}`,
+    status: STATUS[p.stage],
+    warning: shoot
+      ? bi(
+          `Temps mort (${p.deadTimeNs} ns) plus court qu’un front de commutation (50 ns) : pendant un instant, les deux transistors d’un bras conduisent ensemble (shoot-through). Le courant de court-circuit atteint ≈ U/(2·R_DS) = ${fmtA(iShort)} : échauffement brutal, voire destruction.`,
+          `الزمن الميت (${p.deadTimeNs} ns) أقصر من جبهة التبديل (50 ns): للحظة يوصل ترانزستورا الذراع معاً (shoot-through). يبلغ تيار القصر ≈ U/(2·R_DS) = ${fmtA(iShort)}: تسخين عنيف بل وإتلاف.`,
+          `Dead time (${p.deadTimeNs} ns) shorter than a switching edge (50 ns): for an instant both transistors of a leg conduct together (shoot-through). The short-circuit current reaches ≈ U/(2·R_DS) = ${fmtA(iShort)}: violent heating, even destruction.`
+        )
+      : running && s.stalled
+        ? bi('Rapport cyclique trop faible : le couple ne suffit pas à vaincre la charge.', 'النسبة الدورية ضعيفة جداً: العزم لا يكفي لتجاوز الحمل.', 'Duty cycle too low: the torque cannot overcome the load.')
+        : undefined,
+    plot,
+    speedRpm: n,
+    flow: running ? clamp01(s.iAvg / 5) : 0,
+    load: clamp01(p.duty),
+    efficiency: eta,
+    rotorDeg: 0,
+    stalled: running && s.stalled,
+    labels: {
+      U: `${p.supplyV} V`,
+      alpha: `α = ${Math.round(p.duty * 100)} %`,
+      u: fmtV(sign * s.uAvg),
+      I: fmtA(running ? sign * s.iAvg : 0),
+      n: fmtRpm(n),
+      f: p.pwmHz >= 1000 ? `${+(p.pwmHz / 1000).toFixed(2)} kHz` : `${p.pwmHz} Hz`,
+      P: fmtW(s.loss.total),
+      cmd: CMD_INFO[cmd].fr,
+      gate,
+      stop: ms(stop.tStop),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Dispatcher & report
 // ---------------------------------------------------------------------------
 export function computeMotorSimulation(p: MotorSimParams): MotorSimReadout {
@@ -1475,6 +1780,8 @@ export function computeMotorSimulation(p: MotorSimParams): MotorSimReadout {
       return simEfficiency(p);
     case 'drive':
       return simDrive(p);
+    case 'stage':
+      return simStage(p);
     case 'application':
     default:
       return simApplication(p);

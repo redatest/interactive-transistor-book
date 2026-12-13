@@ -46,6 +46,13 @@ export function buildMotorParams(chapterId: number, exampleId?: string): MotorSi
       if (ex === 'app-hoist') return d({ topology: 'application', app: 'hoist', massKg: 200, liftMs: 0.5, drumCm: 10, gear: 20, gearEff: 0.85 });
       if (ex === 'app-printer') return d({ topology: 'stepper', microsteps: 16, stepRateHz: 8000, loadNm: 0.15 });
       return d({ exampleId: ex || 'app-fan', topology: 'application', app: 'fan', freqHz: 35 });
+    case 11: {
+      const st = { topology: 'stage' as const, duty: 0.5, pwmHz: 20000 };
+      if (ex === 'stage-high') return d({ ...st, stage: 'high' });
+      if (ex === 'stage-half') return d({ ...st, stage: 'half' });
+      if (ex === 'stage-full') return d({ ...st, stage: 'full', bridgeCmd: 'rev' });
+      return d({ ...st, exampleId: ex || 'stage-low', stage: 'low' });
+    }
     default:
       return d({});
   }
@@ -66,6 +73,7 @@ export const MOTOR_CATALOG_PRESETS: Record<string, { chapterId: number; exampleI
   'mot-drone': { chapterId: 7, exampleId: 'bldc-drone' },
   'mot-pwm-rc': { chapterId: 9, exampleId: 'pwm-20k' },
   'mot-hoist': { chapterId: 10, exampleId: 'app-hoist' },
+  'mot-robot-hbridge': { chapterId: 11, exampleId: 'stage-full', overrides: { bridgeCmd: 'fwd', duty: 0.7 } },
 };
 
 export function buildMotorCatalogParams(circuitId: string): MotorSimParams {
@@ -360,6 +368,27 @@ export const MOTOR_CATALOG: CatalogCircuit[] = [
       fr: 'Comme un petit braquet : on pédale vite et sans forcer, la roue avance lentement mais avec force.',
       ar: 'مثل ترس صغير: ندوّس بسرعة ودون جهد، فتتقدّم العجلة ببطء لكن بقوّة.',
       en: 'Like a low gear: you pedal fast and easily, the wheel moves slowly but with force.',
+    }
+  ),
+  c(
+    'mot-robot-hbridge',
+    11,
+    'Robot Wheel on an H-Bridge',
+    { fr: 'Roue de robot sur pont en H', ar: 'عجلة روبوت على جسر H', en: 'Robot Wheel on an H-Bridge' },
+    'power',
+    ['H-bridge', 'α = 70 %'],
+    '12 V',
+    ['Q1–Q4 IRFZ44N', 'α = 70 %', 'f = 20 kHz'],
+    {
+      fr: 'Un pont en H à MOSFET pilote la roue d’un robot à $\\alpha = 70\\,\\%$ : $8{,}31\\,\\text{V}$ moyens, $2164\\,\\text{min}^{-1}$ et seulement $234\\,\\text{mW}$ perdus. Pour s’arrêter net, le freinage (Q3 + Q4) stoppe la roue en $45\\,\\text{ms}$, contre $82\\,\\text{ms}$ en roue libre.',
+      ar: 'يقود جسر H بترانزستورات MOSFET عجلة روبوت عند $\\alpha = 70\\,\\%$: $8.31\\,\\text{V}$ في المتوسّط و$2164\\,\\text{min}^{-1}$ و$234\\,\\text{mW}$ فقط من الضياع. وللتوقّف الفوري يوقف الكبح (Q3 + Q4) العجلة في $45\\,\\text{ms}$، مقابل $82\\,\\text{ms}$ في الدوران الحرّ.',
+      en: 'A MOSFET H-bridge drives a robot wheel at $\\alpha = 70\\,\\%$: $8.31\\,\\text{V}$ average, $2164\\,\\text{min}^{-1}$ and only $234\\,\\text{mW}$ lost. To stop sharply, braking (Q3 + Q4) halts the wheel in $45\\,\\text{ms}$, versus $82\\,\\text{ms}$ coasting.',
+    },
+    { fr: 'Les quatre vannes en croix', ar: 'الصمّامات الأربعة المتقاطعة', en: 'The four crossed valves' },
+    {
+      fr: 'En ouvrant deux vannes en diagonale, l’eau traverse la roue dans un sens ou dans l’autre ; en ouvrant les deux du bas, la roue tourne sur elle-même et freine.',
+      ar: 'بفتح صمّامين قطرياً يعبر الماء العجلة في هذا الاتجاه أو ذاك؛ وبفتح الصمّامين السفليين تدور العجلة على نفسها فتكبح.',
+      en: 'Opening two valves on a diagonal sends the water through the wheel one way or the other; opening the two bottom ones loops the wheel on itself and brakes it.',
     }
   ),
 ];
