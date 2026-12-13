@@ -18,6 +18,8 @@ export interface HomeTrack {
   text: string;
   bar: string;
   hover: string;
+  softBg: string;
+  hex: string;
   // Quick-reference row
   focus: BiText;
   principle: BiText;
@@ -41,9 +43,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Compute U, I, R and P, read a colour code and pick the right wattage.'
     ),
     prereq: [],
-    text: 'text-rose-700 dark:text-rose-400',
+    text: 'text-rose-600 dark:text-rose-400',
     bar: 'bg-rose-500',
-    hover: 'hover:border-rose-400 dark:hover:border-rose-500/70',
+    hover: 'hover:border-rose-500 dark:hover:border-rose-400',
+    softBg: 'bg-rose-50/85 dark:bg-rose-950/30',
+    hex: '#f43f5e',
     focus: bi('R · G = 1/R · P · tolérance · α', 'R · G = 1/R · P · التفاوت · α', 'R · G = 1/R · P · tolerance · α'),
     principle: bi('Proportionnalité U = R·I, dissipation en chaleur P = R·I²', 'التناسب U = R·I وتبديد حراري P = R·I²', 'Proportionality U = R·I, heat dissipation P = R·I²'),
     tools: bi('Code couleur · Combinaisons E · Puissance · Diviseur', 'رمز الألوان · تركيبات E · القدرة · المقسّم', 'Color code · E combos · Wattage · Divider'),
@@ -63,9 +67,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Solve any network: loops, nodes, dividers, Thévenin.'
     ),
     prereq: ['01'],
-    text: 'text-emerald-700 dark:text-emerald-400',
+    text: 'text-emerald-600 dark:text-emerald-400',
     bar: 'bg-emerald-500',
-    hover: 'hover:border-emerald-400 dark:hover:border-emerald-500/70',
+    hover: 'hover:border-emerald-500 dark:hover:border-emerald-400',
+    softBg: 'bg-emerald-50/85 dark:bg-emerald-950/30',
+    hex: '#10b981',
     focus: bi('Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL loops · KCL nodes · Thévenin'),
     principle: bi('Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction'),
     tools: bi('Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman solver · Thévenin reducer'),
@@ -85,9 +91,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Predict an RC charge, smooth a supply, choose a real capacitor.'
     ),
     prereq: ['01', '02'],
-    text: 'text-fuchsia-700 dark:text-fuchsia-400',
+    text: 'text-fuchsia-600 dark:text-fuchsia-400',
     bar: 'bg-fuchsia-500',
-    hover: 'hover:border-fuchsia-400 dark:hover:border-fuchsia-500/70',
+    hover: 'hover:border-fuchsia-500 dark:hover:border-fuchsia-400',
+    softBg: 'bg-fuchsia-50/85 dark:bg-fuchsia-950/30',
+    hex: '#d946ef',
     focus: bi('Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ'),
     principle: bi('S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)'),
     tools: bi('Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K code · RC · Smoothing · Series'),
@@ -107,9 +115,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Understand self-induction, transformers and switch-mode converters.'
     ),
     prereq: ['01', '02'],
-    text: 'text-violet-700 dark:text-violet-400',
+    text: 'text-violet-600 dark:text-violet-400',
     bar: 'bg-violet-500',
-    hover: 'hover:border-violet-400 dark:hover:border-violet-500/70',
+    hover: 'hover:border-violet-500 dark:hover:border-violet-400',
+    softBg: 'bg-violet-50/85 dark:bg-violet-950/30',
+    hex: '#8b5cf6',
     focus: bi('Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L'),
     principle: bi('S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)'),
     tools: bi('Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD code · LC resonance'),
@@ -129,9 +139,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Rectify, filter, clip and protect circuits with diodes and LEDs.'
     ),
     prereq: ['01', '02'],
-    text: 'text-indigo-700 dark:text-indigo-400',
+    text: 'text-indigo-600 dark:text-indigo-400',
     bar: 'bg-indigo-500',
-    hover: 'hover:border-indigo-400 dark:hover:border-indigo-500/70',
+    hover: 'hover:border-indigo-500 dark:hover:border-indigo-400',
+    softBg: 'bg-indigo-50/85 dark:bg-indigo-950/30',
+    hex: '#6366f1',
     focus: bi('Anode (A) · Cathode (K) · V_F · PIV', 'المصعد (A) · المهبط (K) · V_F · PIV', 'Anode (A) · Cathode (K) · V_F · PIV'),
     principle: bi('Conduit dans un seul sens au-delà de V_F (loi exponentielle)', 'يوصل في اتجاه واحد بعد V_F (قانون أُسّي)', 'Conducts one way only beyond V_F (exponential law)'),
     tools: bi('R de LED · Redresseur + C · Roue libre', 'R الـ LED · مقوّم + C · العجلة الحرّة', 'LED R · Rectifier + C · Freewheel'),
@@ -151,9 +163,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Design a shunt regulator and size its resistor and power.'
     ),
     prereq: ['05'],
-    text: 'text-teal-700 dark:text-teal-400',
+    text: 'text-teal-600 dark:text-teal-400',
     bar: 'bg-teal-500',
-    hover: 'hover:border-teal-400 dark:hover:border-teal-500/70',
+    hover: 'hover:border-teal-500 dark:hover:border-teal-400',
+    softBg: 'bg-teal-50/85 dark:bg-teal-950/30',
+    hex: '#14b8a6',
     focus: bi('V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max'),
     principle: bi('Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies'),
     tools: bi('Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R design · BZX code · Thermal'),
@@ -173,9 +187,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Choose a motor, read its nameplate and control its speed.'
     ),
     prereq: ['01', '04'],
-    text: 'text-orange-700 dark:text-orange-400',
+    text: 'text-orange-600 dark:text-orange-400',
     bar: 'bg-orange-500',
-    hover: 'hover:border-orange-400 dark:hover:border-orange-500/70',
+    hover: 'hover:border-orange-500 dark:hover:border-orange-400',
+    softBg: 'bg-orange-50/85 dark:bg-orange-950/30',
+    hex: '#f97316',
     focus: bi('Couple T · Vitesse n · Glissement g · η', 'العزم T · السرعة n · الانزلاق g · η', 'Torque T · Speed n · Slip s · η'),
     principle: bi('Force de Laplace F = B·I·L et champ tournant (n_s = 60f/p)', 'قوّة لابلاس F = B·I·L والحقل الدوّار (n_s = 60f/p)', 'Laplace force F = B·I·L and rotating field (n_s = 60f/p)'),
     tools: bi('Glissement · Modèle MCC · Treuil · Pas à pas', 'الانزلاق · نموذج المستمر · الرافعة · الخطوي', 'Slip · DC model · Hoist · Stepper'),
@@ -195,9 +211,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Bias a transistor and use it as a switch and an amplifier.'
     ),
     prereq: ['02', '05'],
-    text: 'text-amber-700 dark:text-amber-400',
+    text: 'text-amber-600 dark:text-amber-400',
     bar: 'bg-amber-500',
-    hover: 'hover:border-amber-400 dark:hover:border-amber-500/70',
+    hover: 'hover:border-amber-500 dark:hover:border-amber-400',
+    softBg: 'bg-amber-50/85 dark:bg-amber-950/30',
+    hex: '#f59e0b',
     focus: bi('Base (B) · Collecteur (C) · Émetteur (E)', 'القاعدة (B) · المجمّع (C) · الباعث (E)', 'Base (B) · Collector (C) · Emitter (E)'),
     principle: bi('Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر في القاعدة I_B (V_BE ≈ 0.7 V)', 'Steady base current I_B (V_BE ≈ 0.7 V)'),
     tools: bi('Multimètre ×10/×10k · Code couleurs', 'فاحص BJT · ألوان المقاومات', 'BJT tester · Color code'),
@@ -217,9 +235,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Switch high power by voltage and drive a motor with an H-bridge.'
     ),
     prereq: ['03', '08'],
-    text: 'text-sky-700 dark:text-sky-400',
+    text: 'text-sky-600 dark:text-sky-400',
     bar: 'bg-sky-500',
-    hover: 'hover:border-sky-400 dark:hover:border-sky-500/70',
+    hover: 'hover:border-sky-500 dark:hover:border-sky-400',
+    softBg: 'bg-sky-50/85 dark:bg-sky-950/30',
+    hex: '#0ea5e9',
     focus: bi('Grille (G) · Drain (D) · Source (S)', 'البوابة (G) · المصرف (D) · المنبع (S)', 'Gate (G) · Drain (D) · Source (S)'),
     principle: bi('Champ électrique sans courant de grille (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)'),
     tools: bi('Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate latch · Thermal calc'),
@@ -239,9 +259,11 @@ export const HOME_TRACKS: HomeTrack[] = [
       'Control a load on 230 V mains: lamp dimmer, phase control, optotriac thermostat.'
     ),
     prereq: ['03', '05', '08'],
-    text: 'text-cyan-700 dark:text-cyan-400',
+    text: 'text-cyan-600 dark:text-cyan-400',
     bar: 'bg-cyan-500',
-    hover: 'hover:border-cyan-400 dark:hover:border-cyan-500/70',
+    hover: 'hover:border-cyan-500 dark:hover:border-cyan-400',
+    softBg: 'bg-cyan-50/85 dark:bg-cyan-950/30',
+    hex: '#06b6d4',
     focus: bi('SCR · TRIAC · DIAC · SIDAC · optotriac', 'SCR · TRIAC · DIAC · SIDAC · مقرنة ضوئية', 'SCR · TRIAC · DIAC · SIDAC · optotriac'),
     principle: bi('Une impulsion amorce, le courant entretient (I_A > I_H)', 'نبضة تقدح والتيار يُبقي (I_A > I_H)', 'A pulse fires, the current sustains (I_A > I_H)'),
     tools: bi('Variateur α · Dissipateur · R de LED', 'المُخفِّت α · المبدّد · R الـ LED', 'Dimmer α · Heatsink · LED resistor'),
