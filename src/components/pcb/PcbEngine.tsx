@@ -651,7 +651,7 @@ export class Pcb {
     const chargeGlow = q > 0.02 ? { color: '#f472b6', amount: 0.1 + 0.25 * q } : undefined;
     const glow = alarm ?? heat ?? chargeGlow;
     const cuF = cF * 1e6;
-    if (cF >= 1e-6) {
+    if (cF >= 1e-6 && !opts.x2) {
       const r = Math.min(9.5, Math.max(2.5, 2.5 + 1.4 * Math.log10(Math.max(1, cuF))) + (u > 100 ? 2 : 0));
       const h = Math.min(22, Math.max(6, 2 * r + 3));
       const pitch = r >= 6 ? 5 : r >= 4 ? 3.5 : 2.5;

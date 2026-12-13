@@ -5,10 +5,11 @@ import { HB_CHAPTERS } from './hbridgeChapters';
 import { LI_CHAPTERS } from './liionChapters';
 import { AB_CHAPTERS } from './classAbChapters';
 import { DM_CHAPTERS } from './dimmerChapters';
+import { INV_CHAPTERS } from './inverterChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -86,5 +87,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Triac', 'DIAC', 'Découpage de phase', 'Snubber', 'Harmoniques'],
     prereq: t('Prérequis : Thyristors, Condensateurs, Bobines', 'المتطلّبات: الثايرستورات، المكثّفات، الوشائع', 'Prerequisites: Thyristors, Capacitors, Inductors'),
     chapters: DM_CHAPTERS,
+  },
+  {
+    id: 'inverter',
+    title: t('Onduleur 12 V → 230 V pur sinus', 'عاكس 12 V ← 230 V جيبي نقي', '12 V → 230 V pure-sine inverter'),
+    subtitle: t(
+      'Un onduleur 300 W : push-pull SG3525 avec IRF3205 en parallèle, transformateur vers un bus 360 V, pont en H de quatre IRF840 en SPWM et filtre LC. On partage le courant entre MOSFET, on dresse le bilan des pertes, puis on diagnostique trois pannes.',
+      'عاكس 300 W: ‏push-pull بـ SG3525 مع IRF3205 على التوازي، ومحوّل نحو خط 360 V، وجسر H من أربعة IRF840 بتعديل SPWM ومرشّح LC. نقسم التيار بين MOSFET ونضع حصيلة الضياعات ثم نشخّص ثلاثة أعطال.',
+      'A 300 W inverter: SG3525 push-pull with paralleled IRF3205s, a transformer to a 360 V bus, an H-bridge of four IRF840s driven by SPWM and an LC filter. Share current between MOSFETs, draw up the loss budget, then diagnose three faults.'
+    ),
+    level: t('Niveau avancé', 'مستوى متقدّم', 'Advanced level'),
+    tags: ['MOSFET en parallèle', 'Push-pull', 'SPWM', 'Pont en H', 'Pince RCD'],
+    prereq: t('Prérequis : MOSFET, Bobines, Diodes', 'المتطلّبات: MOSFET، الوشائع، الدايودات', 'Prerequisites: MOSFET, Inductors, Diodes'),
+    chapters: INV_CHAPTERS,
   },
 ];

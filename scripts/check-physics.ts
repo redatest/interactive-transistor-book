@@ -71,6 +71,8 @@ import { AB as abK, computeAbSimulation, createDefaultAbParams, iqOf, loopGain, 
 import { AB_CHAPTERS, buildAbParams } from '../src/data/classAbChapters';
 import { computeDmSimulation, createDefaultDmParams, DM as dmK, loadRL } from '../src/utils/dimmerPhysics';
 import { buildDmParams, DM_CHAPTERS } from '../src/data/dimmerChapters';
+import { computeInvSimulation, createDefaultInvParams, INV as invK } from '../src/utils/inverterPhysics';
+import { buildInvParams, INV_CHAPTERS } from '../src/data/inverterChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1052,6 +1054,53 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
               if (nums.some((x) => !Number.isFinite(x)) || v.p < 0 || v.p > v.pFull * (load === 'fan' ? 1.15 : 1.0001) || v.pf > 1.0001 || v.vLoadRms > vrms * 1.0001) badD++;
             }
   check(`Gradateur : ${nD} combinaisons sans NaN, 0 ≤ P ≤ P_max (lampe ; +15 % transitoire R-L), PF ≤ 1, V_charge ≤ V_secteur`, badD === 0, badD ? `${badD} échec(s)` : '');
+}
+
+{
+  const inv = (o: Parameters<typeof createDefaultInvParams>[0] = {}) => computeInvSimulation(createDefaultInvParams(o));
+  const base = inv();
+  const v0 = base.v;
+  check('Onduleur : bus régulé à 360 V, D = 360 / (0,97·2n·V_bornes)', base.mode === 'ok' && Math.abs(v0.vBus - 360) < 1e-6 && Math.abs(v0.d - 360 / (0.97 * 2 * invK.nTr * v0.vbatEff)) < 1e-9);
+  check('Onduleur : sortie 230 V efficaces, distorsion < 1 % à 20 kHz', Math.abs(v0.vOut - 230) < 0.5 && v0.thd < 0.01);
+  const pTr = (v0.pOut + v0.pHb + invK.rL * v0.iOut ** 2) * (1 / invK.etaTr - 1);
+  check('Onduleur : bilan V_bornes·I_bat = P_out + pertes (à 0,5 % près)', Math.abs(v0.vbatEff * v0.iIn - (v0.pOut + v0.pHb + invK.rL * v0.iOut ** 2 + pTr + invK.pAux + v0.pPp + v0.pClamp)) / (v0.vbatEff * v0.iIn) < 0.005);
+  check('Onduleur : point fixe convergé (P_in = V_bat·I_bat)', Math.abs(v0.pIn - 12.6 * v0.iIn) / v0.pIn < 1e-3);
+  check('Onduleur : rendement 86…92 % entre 100 et 400 W', [100, 200, 300, 400].every((w) => inv({ pload: w }).v.eta > 0.86 && inv({ pload: w }).v.eta < 0.92));
+  check('Onduleur : le résidu de découpage baisse quand f_sw monte', inv({ fsw: 10e3 }).v.ripple > 2 * v0.ripple && inv({ fsw: 10e3 }).v.thd > v0.thd);
+  const sA = (r: ReturnType<typeof inv>) => r.v.fets.filter((f) => f.side === 'A');
+  const two = inv({ pload: 300 });
+  const [fa, fb] = sA(two);
+  check('Onduleur : partage selon les conductances (I_1/I_2 = R_2/R_1, Σ = 100 %)', Math.abs(fa.iOn / fb.iOn - fb.rds / fa.rds) < 1e-9 && Math.abs(fa.share + fb.share - 1) < 1e-12 && fa.iOn > fb.iOn);
+  const one = inv({ pload: 300, npar: 1 });
+  const three = inv({ pload: 300, npar: 3 });
+  check('Onduleur : pertes push-pull 1 > 2 > 3 MOSFET, gain décroissant', one.v.pPp > two.v.pPp && two.v.pPp > three.v.pPp && one.v.pPp - two.v.pPp > 2 * (two.v.pPp - three.v.pPp));
+  check('Onduleur : R_DS(on) croît avec T_j (contre-réaction thermique)', sA(one)[0].rds > invK.rds25Pp[0] && sA(inv({ pload: 450, npar: 1 }))[0].rds > sA(one)[0].rds);
+  const go = inv({ pload: 300, fault: 'fet-open' });
+  check('Onduleur : grille coupée ⇒ Q1A porte tout I_on, pertes ×3 au moins, sortie intacte', go.mode === 'ok' && sA(go)[1].iOn === 0 && Math.abs(sA(go)[0].iOn - go.v.iOn) < 1e-9 && sA(go)[0].p > 3 * fa.p && Math.abs(go.v.vOut - 230) < 0.5);
+  check('Onduleur : grille coupée avec 1 seul MOSFET ⇒ arrêt', inv({ pload: 300, npar: 1, fault: 'fet-open' }).mode === 'overload');
+  const nc = inv({ pload: 300, fault: 'no-clamp' });
+  check('Onduleur : sans pince ⇒ V_DS = 69 V > 55 V, avalanche dans les MOSFET, P_clamp = 0', nc.v.vdsPk === invK.vBr && nc.v.vdsPk > 55 && nc.v.pClamp === 0 && nc.v.fets.every((f) => f.pAval > 0) && two.v.vdsPk === invK.vClamp);
+  const st0 = inv({ pload: 100, fault: 'shoot-through' });
+  check('Onduleur : temps mort nul ⇒ P_st = ½·V_bus·I_pk·t_st·4f_sw indépendant de la charge, coupure thermique', Math.abs(st0.v.pSt - 0.5 * 360 * invK.iSt * invK.tSt * 4 * 20e3) < 1e-9 && Math.abs(inv({ pload: 300, fault: 'shoot-through' }).v.pSt - st0.v.pSt) < 1e-9 && st0.mode === 'overheat');
+  check('Onduleur : LVC à 11,2 V / 300 W, surcharge au-delà de 45 A, 0,5 A à vide', inv({ vbat: 11.2, pload: 300 }).mode === 'lvc' && inv({ pload: 450 }).mode === 'overload' && inv({ pload: 440 }).mode === 'ok' && inv({ pload: 0 }).mode === 'idle' && inv({ pload: 0 }).v.iIn < 0.6);
+  const iids = INV_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Onduleur : 5 chapitres, 15 exemples uniques, préréglages cohérents', INV_CHAPTERS.length === 5 && new Set(iids).size === 15 && INV_CHAPTERS.every((c) => c.examples.every((e) => buildInvParams(c.id, e.id).exampleId === e.id)));
+  let nI = 0;
+  let badI = 0;
+  for (const vbat of [10, 11.5, 12.6, 15])
+    for (const pload of [0, 100, 300, 500])
+      for (const fsw of [10e3, 40e3])
+        for (const npar of [1, 2, 3])
+          for (const fault of ['none', 'fet-open', 'no-clamp', 'shoot-through'] as const) {
+            nI++;
+            const r = inv({ vbat, pload, fsw, npar, fault, probe: (['output', 'spwm', 'pushpull', 'share'] as const)[nI % 4] });
+            const v = r.v;
+            const nums = [v.vOut, v.pOut, v.iIn, v.pIn, v.eta, v.thd, v.tjHb, ...v.fets.flatMap((f) => [f.iOn, f.p, f.tj, f.share]), ...r.plot.traces.flatMap((t) => t.points.flat())];
+            const sh = (['A', 'B'] as const).map((s) => v.fets.filter((f) => f.side === s && f.on).reduce((a, f) => a + f.share, 0));
+            const okPhys = v.pOut <= v.vbatEff * v.iIn + 1e-9 && v.eta < 1 && v.fets.every((f) => f.tj >= invK.tAmb - 1e-9) && sh.every((x) => x === 0 || Math.abs(x - 1) < 1e-9);
+            if (!nums.every((x) => Number.isFinite(x)) || !okPhys) badI++;
+          }
+  check(`Onduleur : ${nI} combinaisons sans NaN, P_out ≤ P_in, partage = 100 %, T_j ≥ T_amb`, badI === 0, badI ? `${badI} échec(s)` : '');
 }
 
 void VS_9V;
