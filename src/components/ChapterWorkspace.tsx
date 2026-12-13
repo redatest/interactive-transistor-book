@@ -48,7 +48,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
     [chapters, activeChapterId]
   );
 
-  const [stageView, setStageView] = useState<StageView>('board3d');
+  const [stageView, setStageView] = useState<StageView>('pcb');
   const [selectedExampleId, setSelectedExampleId] = useState<string>(
     activeExampleId || chapter.examples[0].id
   );
@@ -207,18 +207,6 @@ export const ChapterWorkspace: React.FC<Props> = ({
       {/* Stage Visual Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800 rounded-lg">
-          {!isStage && <button
-            type="button"
-            onClick={() => setStageView('board3d')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-              stageView === 'board3d'
-                ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-            }`}
-          >
-            <Cpu className="w-3.5 h-3.5" />
-            <span>{tr(lang, 'Platine 3D', 'اللوحة 3D', '3D Board')}</span>
-          </button>}
           <button
             type="button"
             onClick={() => setStageView('pcb')}
@@ -231,6 +219,18 @@ export const ChapterWorkspace: React.FC<Props> = ({
             <Cpu className="w-3.5 h-3.5" />
             <span>{tr(lang, 'Carte PCB', 'البطاقة الإلكترونية', 'PCB Board')}</span>
           </button>
+          {!isStage && <button
+            type="button"
+            onClick={() => setStageView('board3d')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              stageView === 'board3d'
+                ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+            }`}
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            <span>{tr(lang, 'Platine 3D', 'اللوحة 3D', '3D Board')}</span>
+          </button>}
           <button
             type="button"
             onClick={() => setStageView('schematic')}
