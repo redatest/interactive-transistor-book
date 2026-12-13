@@ -195,6 +195,25 @@ const Source: React.FC<{ x: number; y1: number; y2: number; ac: boolean; label: 
   );
 };
 
+/** Thyristor ou diode vertical, anode en bas (y2), cathode en haut (y1) : sens des ponts redresseurs. */
+const UpDev: React.FC<{ x: number; y1: number; y2: number; on: number; label: string; scr: boolean }> = ({ x, y1, y2, on, label, scr }) => {
+  const m = (y1 + y2) / 2;
+  const color = on > 0.05 ? CYAN : '#94a3b8';
+  const fill = on > 0.05 ? 'rgba(34,211,238,0.25)' : '#0f172a';
+  return (
+    <g>
+      <line x1={x} y1={y1} x2={x} y2={m - 11} stroke={WIRE} strokeWidth={2} />
+      <line x1={x} y1={m + 11} x2={x} y2={y2} stroke={WIRE} strokeWidth={2} />
+      {on > 0.05 && <rect x={x - 20} y={m - 22} width={40} height={44} rx={8} fill={CYAN} opacity={0.08 + 0.25 * on} className="ind-glow" />}
+      <Tri x={x} y={m} up color={scr ? color : '#a3a3a3'} fill={scr ? fill : '#0f172a'} />
+      {scr && <path d={`M${x + 6},${m - 9} L${x + 24},${m - 22}`} stroke={color} strokeWidth={2} fill="none" />}
+      <Txt x={x - 18} y={m + 4} anchor="end" color={scr ? color : '#a3a3a3'} size={12} bold>
+        {label}
+      </Txt>
+    </g>
+  );
+};
+
 export const ThyristorSchematic: React.FC<Props> = ({ params: p, sim, lang }) => {
   const v = sim.v;
   const flow = Math.min(1, sim.flow);
@@ -207,7 +226,91 @@ export const ThyristorSchematic: React.FC<Props> = ({ params: p, sim, lang }) =>
   const ac = !(top === 'scr-dc' || top === 'quadrant' || top === 'relax' || top === 'iv');
   const srcLabel = ac ? `${p.mainsV.toFixed(0)} V~` : top === 'iv' ? '±V' : fmtV(p.supplyV);
 
-  if (top === 'relax') {
+  if (top === 'rectifier') {
+    const k = p.rectKind;
+    const xa = 220;
+    const xb = 340;
+    const xl = 490;
+    const ty = 40;
+    const by = 260;
+    const live = on > 0.05 && Math.abs(v.iAvg) > 0.01;
+    const cond = live ? on : 0;
+    const coil = Array.from({ length: 4 }, (_, i) => `a8,8 0 0 1 0,16`).join(' ');
+    body = (
+      <g>
+        {/* rail + et rail − */}
+        <Wire d={`M${xa},${ty} L${xl},${ty}`} />
+        <Wire d={`M${k === 'half' ? xb : xa},${by} L${xl},${by}`} />
+        {/* bras A */}
+        <UpDev x={xa} y1={ty} y2={150} on={cond} label="T1" scr />
+        {k !== 'half' && <UpDev x={xa} y1={150} y2={by} on={k === 'full' ? cond : cond * 0.5} label={k === 'full' ? 'T3' : 'D1'} scr={k === 'full'} />}
+        {/* bras B */}
+        {k !== 'half' && <UpDev x={xb} y1={ty} y2={150} on={cond} label="T2" scr />}
+        {k !== 'half' ? <UpDev x={xb} y1={150} y2={by} on={k === 'full' ? cond : cond * 0.5} label={k === 'full' ? 'T4' : 'D2'} scr={k === 'full'} /> : <Wire d={`M${xb},150 L${xb},${by}`} />}
+        <Dot x={xa} y={150} />
+        <Dot x={xb} y={150} />
+        {/* source alternative entre les deux bras */}
+        <Wire d={`M${xa},150 L${280 - 20},150`} />
+        <Wire d={`M${280 + 20},150 L${xb},150`} />
+        <circle cx={280} cy={150} r={20} fill="#0f172a" stroke={AMB} strokeWidth={2.5} />
+        <path d="M269,150 q5.5,-12 11,0 t11,0" fill="none" stroke={AMB} strokeWidth={2} />
+        <Txt x={280} y={192} anchor="middle" color={AMB} bold>
+          {p.mainsV.toFixed(0)} V~
+        </Txt>
+        {/* roue libre */}
+        {k === 'half' && p.freewheel && (
+          <>
+            <UpDev x={410} y1={ty} y2={by} on={v.cont ? 0.5 : 0} label="D_RL" scr={false} />
+            <Dot x={410} y={ty} />
+            <Dot x={410} y={by} />
+          </>
+        )}
+        {/* charge R-L-E */}
+        <Wire d={`M${xl},${ty} L${xl},60`} />
+        <path d={`M${xl},60 ${coil}`} fill="none" stroke="#c4b5fd" strokeWidth={2.5} />
+        <Wire d={`M${xl},124 L${xl},134`} />
+        <rect x={xl - 9} y={134} width={18} height={40} fill="#0f172a" stroke={ORANGE} strokeWidth={2.5} />
+        <Wire d={`M${xl},174 L${xl},196`} />
+        <circle cx={xl} cy={216} r={20} fill="#0f172a" stroke={v.E !== 0 ? '#86efac' : '#475569'} strokeWidth={2.5} />
+        <Txt x={xl} y={221} anchor="middle" size={14} bold color={v.E !== 0 ? '#86efac' : '#475569'}>
+          E
+        </Txt>
+        <Wire d={`M${xl},236 L${xl},${by}`} />
+        <Txt x={xl + 20} y={96} color="#c4b5fd" bold>
+          L = {p.loadL} H
+        </Txt>
+        <Txt x={xl + 20} y={158} color={ORANGE} bold>
+          R = {fmtOhm(p.loadOhm)}
+        </Txt>
+        <Txt x={xl + 26} y={220} color="#86efac" bold>
+          {fmtV(v.E)}
+        </Txt>
+        <Txt x={(xb + xl) / 2 + (k === 'half' && p.freewheel ? 30 : 0)} y={28} anchor="middle" color={AMB} bold>
+          + V_d = {fmtV(v.vd)}
+        </Txt>
+        <Txt x={(xb + xl) / 2 + (k === 'half' && p.freewheel ? 30 : 0)} y={by + 22} anchor="middle" color={CYAN} bold>
+          I_d = {fmtA(v.iAvg)}
+        </Txt>
+        <Flow d={`M${xa},${ty} L${xl},${ty} L${xl},${by} L${k === 'half' ? xb : xa},${by}`} flow={live ? flow : 0} />
+        <Txt x={60} y={60} color={CYAN} size={12} bold>
+          α = {p.alphaDeg}°
+        </Txt>
+        <Txt x={60} y={78} color={DIM}>
+          {k === 'full' ? 'T1+T4 / T2+T3' : k === 'mixed' ? 'T1 / T2' : 'T1'}
+        </Txt>
+      </g>
+    );
+    caption =
+      k === 'half'
+        ? p.freewheel
+          ? tr(lang, 'Simple alternance R-L-E avec diode de roue libre', 'أحادي النوبة R-L-E مع صمام العجلة الحرّة', 'Half-wave R-L-E with freewheeling diode')
+          : tr(lang, 'Simple alternance R-L-E sans roue libre', 'أحادي النوبة R-L-E دون عجلة حرّة', 'Half-wave R-L-E without freewheeling')
+        : k === 'mixed'
+        ? tr(lang, 'Pont mixte : 2 thyristors + 2 diodes (roue libre naturelle)', 'جسر مختلط: ثايرستوران + صمامان (عجلة حرّة طبيعية)', 'Half-controlled bridge: 2 thyristors + 2 diodes (natural freewheeling)')
+        : v.inverter
+        ? tr(lang, 'Pont complet en onduleur assisté : V_d < 0, I_d > 0', 'جسر كامل كمموّج مُساعَد: V_d < 0 و I_d > 0', 'Full bridge as line-commutated inverter: V_d < 0, I_d > 0')
+        : tr(lang, 'Pont complet à 4 thyristors (T1+T4 puis T2+T3)', 'جسر كامل بأربعة ثايرستورات (T1+T4 ثم T2+T3)', 'Four-thyristor full bridge (T1+T4 then T2+T3)');
+  } else if (top === 'relax') {
     const sidac = p.relaxDev === 'sidac';
     body = (
       <g>

@@ -600,7 +600,7 @@ export default function App() {
                 : track === 'resistor'
                 ? tr(lang, 'Filière Résistances · Loi d\'Ohm, série/parallèle, puissance, code couleur, technologies, potentiomètres & capteurs', 'مسار المقاومات · قانون أوم، التوالي والتوازي، القدرة، رمز الألوان، التقنيات، المقاومات المتغيرة والحساسات', 'Resistor Track · Ohm\'s Law, Series/Parallel, Power, Color Code, Technologies, Potentiometers & Sensors')
                 : track === 'thyristor'
-                ? tr(lang, 'Filière Thyristors · SCR, caractéristique, DIAC/SIDAC, TRIAC & quadrants, variateur, angle de phase, snubber, optotriac & dissipation', 'مسار الثايرستورات · SCR، المميّزة، DIAC/SIDAC، TRIAC والأرباع، المُخفِّت، زاوية الطور، snubber، المقرنة الضوئية والتبديد', 'Thyristor Track · SCR, Characteristic, DIAC/SIDAC, TRIAC & Quadrants, Dimmer, Phase Angle, Snubber, Optotriac & Heatsinking')
+                ? tr(lang, 'Filière Thyristors · SCR, caractéristique, DIAC/SIDAC, TRIAC & quadrants, variateur, angle de phase, snubber, optotriac, dissipation & redresseurs commandés', 'مسار الثايرستورات · SCR، المميّزة، DIAC/SIDAC، TRIAC والأرباع، المُخفِّت، زاوية الطور، snubber، المقرنة الضوئية والتبديد والمقوّمات المتحكَّم فيها', 'Thyristor Track · SCR, Characteristic, DIAC/SIDAC, TRIAC & Quadrants, Dimmer, Phase Angle, Snubber, Optotriac, Heatsinking & Controlled Rectifiers')
                 : track === 'capacitor'
                 ? tr(lang, 'Filière Condensateurs · Capacité, énergie, réactance, circuits RC, ESR & applications', 'مسار المكثّفات · السعة، الطاقة، الممانعة، دارات RC، ESR والتطبيقات', 'Capacitor Track · Capacitance, Energy, Reactance, RC Circuits, ESR & Applications')
                 : track === 'motor'
@@ -1169,9 +1169,9 @@ export default function App() {
               : track === 'thyristor'
               ? tr(
                   lang,
-                  'Cours interactif Thyristors : SCR, accrochage et maintien, DIAC & SIDAC, TRIAC et quadrants, variateur RC-DIAC, gradateur à angle de phase, charges inductives & snubber, optotriac & train d’ondes, dissipation thermique',
-                  'دورة الثايرستورات التفاعلية: SCR، التعلّق والإمساك، DIAC و SIDAC، TRIAC والأرباع، مُخفِّت RC-DIAC، التحكّم بزاوية الطور، الأحمال الحثّية و snubber، المقرنة الضوئية وقطار الموجات، التبديد الحراري',
-                  'Interactive Thyristor Course: SCR, latching & holding, DIAC & SIDAC, TRIAC & quadrants, RC-DIAC dimmer, phase-angle control, inductive loads & snubbers, optotriacs & burst firing, thermal design'
+                  'Cours interactif Thyristors : SCR, accrochage et maintien, DIAC & SIDAC, TRIAC et quadrants, variateur RC-DIAC, gradateur à angle de phase, charges inductives & snubber, optotriac & train d’ondes, dissipation thermique, redresseurs commandés & onduleur assisté',
+                  'دورة الثايرستورات التفاعلية: SCR، التعلّق والإمساك، DIAC و SIDAC، TRIAC والأرباع، مُخفِّت RC-DIAC، التحكّم بزاوية الطور، الأحمال الحثّية و snubber، المقرنة الضوئية وقطار الموجات، التبديد الحراري، المقوّمات المتحكَّم فيها والمموّج المُساعَد',
+                  'Interactive Thyristor Course: SCR, latching & holding, DIAC & SIDAC, TRIAC & quadrants, RC-DIAC dimmer, phase-angle control, inductive loads & snubbers, optotriacs & burst firing, thermal design, controlled rectifiers & line-commutated inverters'
                 )
               : track === 'capacitor'
               ? tr(

@@ -125,6 +125,22 @@ function slidersFor(p: ThyristorSimParams): SliderSpec[] {
           ? [{ key: 'rthSa', label: bi('Dissipateur R_th(s-a)', 'المبدّد R_th(s-a)', 'Heatsink R_th(s-a)'), min: 0.5, max: 20, step: 0.1, fmt: (v: number) => `${v} K/W`, accent: 'accent-orange-600' } as SliderSpec]
           : []),
       ];
+    case 'rectifier':
+      return [
+        S.alpha(),
+        S.load(2, 200),
+        { key: 'loadL', label: bi('Inductance L', 'الحثّ L', 'Inductance L'), min: 0.01, max: 1, log: true, fmt: fH, accent: 'accent-indigo-500' },
+        S.mains(),
+        {
+          key: 'emfV',
+          label: bi('F.é.m. E (moteur)', 'القوة المحرّكة E (محرّك)', 'Back-EMF E (motor)'),
+          min: p.rectKind === 'full' ? -300 : 0,
+          max: 250,
+          step: 5,
+          fmt: fV,
+          accent: 'accent-emerald-600',
+        },
+      ];
     default:
       return [];
   }
@@ -193,6 +209,7 @@ const PLOT_LABELS: Record<ThyristorSimParams['topology'], [BiText, BiText] | nul
   phase: [bi('Formes d’onde', 'أشكال الموجة', 'Waveforms'), bi('P et FP selon α', 'P و FP بدلالة α', 'P and PF vs α')],
   inductive: [bi('Formes d’onde', 'أشكال الموجة', 'Waveforms'), bi('Commutation (µs)', 'التبديل (µs)', 'Commutation (µs)')],
   burst: [bi('Train d’ondes', 'قطار الموجات', 'Burst'), bi('P selon N_on', 'P بدلالة N_on', 'P vs N_on')],
+  rectifier: [bi('Formes d’onde', 'أشكال الموجة', 'Waveforms'), bi('V_d selon α', 'V_d بدلالة α', 'V_d vs α')],
   thermal: [bi('T_j selon dissipateur', 'T_j بدلالة المبدّد', 'T_j vs heatsink'), bi('Pertes selon I', 'الضياعات بدلالة I', 'Losses vs I')],
 };
 
@@ -406,6 +423,32 @@ export const ThyristorBench: React.FC<Props> = ({ params, setParams, onReset, la
               >
                 {params.heatsink ? tr(lang, 'Dissipateur monté', 'المبدّد مركَّب', 'Heatsink fitted') : tr(lang, 'Monter un dissipateur', 'ركّب مبدّداً', 'Fit a heatsink')}
               </button>
+            </>
+          )}
+          {top === 'rectifier' && (
+            <>
+              <Segmented label={tr(lang, 'Montage', 'التركيب', 'Circuit')}>
+                {(
+                  [
+                    { id: 'half', fr: 'Simple alternance', ar: 'أحادي النوبة', en: 'Half-wave' },
+                    { id: 'mixed', fr: 'Pont mixte', ar: 'جسر مختلط', en: 'Half-controlled' },
+                    { id: 'full', fr: 'Pont complet', ar: 'جسر كامل', en: 'Full bridge' },
+                  ] as const
+                ).map((k) => (
+                  <Toggle key={k.id} active={params.rectKind === k.id} onClick={() => (click(true), setParams((p) => ({ ...p, rectKind: k.id, emfV: k.id === 'full' ? p.emfV : Math.max(0, p.emfV) })))}>
+                    {k[lang]}
+                  </Toggle>
+                ))}
+              </Segmented>
+              {params.rectKind === 'half' && (
+                <button
+                  type="button"
+                  onClick={() => (click(!params.freewheel), set('freewheel', !params.freewheel))}
+                  className={`${btn} ${params.freewheel ? 'bg-cyan-600 text-white border-cyan-600' : 'border-cyan-500 text-cyan-700 dark:text-cyan-300'}`}
+                >
+                  {params.freewheel ? tr(lang, 'Diode de roue libre montée', 'صمام العجلة الحرّة مركَّب', 'Freewheeling diode fitted') : tr(lang, 'Monter la diode de roue libre', 'ركّب صمام العجلة الحرّة', 'Fit the freewheeling diode')}
+                </button>
+              )}
             </>
           )}
           {plotToggle}

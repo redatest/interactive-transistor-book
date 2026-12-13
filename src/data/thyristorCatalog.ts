@@ -50,6 +50,13 @@ export function buildThyristorParams(chapterId: number, exampleId?: string): Thy
       return ex === 'therm-heater'
         ? d({ topology: 'thermal', loadOhm: HEATER_2KW, part: 'bta16', heatsink: true, rthSa: 5, ambientC: 40 })
         : d({ exampleId: ex || 'therm-lamp', topology: 'thermal', loadOhm: LAMP_60W, part: 'bt136', heatsink: false, ambientC: 25 });
+    case 11: {
+      const r = (o: Partial<ThyristorSimParams>) => d({ topology: 'rectifier', ...o });
+      if (ex === 'rect-mixed') return r({ rectKind: 'mixed', loadOhm: 10, loadL: 0.5, alphaDeg: 60, emfV: 0 });
+      if (ex === 'rect-full') return r({ rectKind: 'full', loadOhm: 10, loadL: 0.5, alphaDeg: 45, emfV: 0 });
+      if (ex === 'rect-inverter') return r({ rectKind: 'full', loadOhm: 10, loadL: 0.5, alphaDeg: 120, emfV: -150 });
+      return r({ exampleId: ex || 'rect-half-rl', rectKind: 'half', loadOhm: 20, loadL: 0.2, alphaDeg: 60, freewheel: false, emfV: 0 });
+    }
     default:
       return d({});
   }

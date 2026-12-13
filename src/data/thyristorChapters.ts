@@ -988,4 +988,216 @@ export const THYRISTOR_CHAPTERS: ChapterDef[] = [
       '**Teaching tip.** Stress what the number means: a $2\\,\\text{K/W}$ heatsink is **bigger** than a $10\\,\\text{K/W}$ one. Also remind students that BTB ≠ BTA: the tab is live.'
     ),
   },
+  {
+    id: 11,
+    slug: "power-rectifiers",
+    pageRef: "Ch. 11 · Puissance",
+    title: {
+      fr: "Étages de puissance : redresseurs commandés",
+      ar: "مراحل القدرة: المقوّمات المتحكَّم فيها",
+      en: "Power Stages: Controlled Rectifiers",
+    },
+    subtitle: {
+      fr: "Avec des thyristors, on transforme le secteur en **tension continue réglable** pour un moteur à courant continu — et, avec un pont complet, on peut même **renvoyer l’énergie au réseau**.",
+      ar: "بالثايرستورات نحوّل الشبكة إلى **جهد مستمرّ قابل للضبط** لمحرّك تيار مستمرّ — وبالجسر الكامل يمكن حتى **إعادة الطاقة إلى الشبكة**.",
+      en: "With thyristors, the mains becomes an **adjustable DC voltage** for a DC motor — and with a full bridge, energy can even be **sent back to the grid**.",
+    },
+    analogyTitle: {
+      fr: "La marée et la roue à aubes",
+      ar: "المدّ والعجلة ذات الريش",
+      en: "The Tide and the Water Wheel",
+    },
+    analogyText: {
+      fr: "La **marée** (le secteur) monte et descend sans cesse. Des **vannes** (les thyristors) laissent entrer l’eau dans un canal qui fait tourner une **roue à aubes** (le moteur).\n\n- On ouvre les vannes **en retard** (angle $\\alpha$) : plus le retard est grand, moins le canal reçoit d’eau.\n- La roue est **lourde** (l’inductance $L$) : elle continue de tourner entre deux marées et entretient le courant.\n- Si la roue est **entraînée** par la charge (ascenseur qui descend), elle peut pousser l’eau vers la mer : l’énergie retourne au réseau.",
+      ar: "**المدّ** (الشبكة) يرتفع وينخفض باستمرار. **صمّامات** (الثايرستورات) تُدخل الماء إلى قناة تدير **عجلة ذات ريش** (المحرّك).\n\n- نفتح الصمّامات **متأخّرين** (الزاوية $\\alpha$): كلّما كبر التأخير قلّ الماء الذي تتلقّاه القناة.\n- العجلة **ثقيلة** (الحثّ $L$): تواصل الدوران بين مدّين وتحافظ على التيار.\n- وإذا كانت العجلة **مدفوعة** بالحمل (مصعد نازل) أمكنها دفع الماء نحو البحر: تعود الطاقة إلى الشبكة.",
+      en: "The **tide** (the mains) rises and falls endlessly. **Gates** (the thyristors) let water into a channel that turns a **water wheel** (the motor).\n\n- The gates open **late** (angle $\\alpha$): the larger the delay, the less water reaches the channel.\n- The wheel is **heavy** (the inductance $L$): it keeps turning between two tides and sustains the current.\n- If the wheel is **driven** by the load (a lift going down), it can push water back to the sea: energy returns to the grid.",
+    },
+    theory: [
+      {
+        fr: "## Simple alternance sur charge R-L\nUn seul thyristor, amorcé à l’angle $\\alpha$ de chaque alternance positive. Sur une résistance pure, il se bloque à $180°$ et :\n$$V_d = \\dfrac{\\hat V}{2\\pi}(1 + \\cos\\alpha)$$\n\nAvec une **inductance**, le courant ne peut pas s’annuler brutalement : le thyristor continue de conduire **après $180°$**, jusqu’à l’angle d’extinction $\\beta$. Pendant ce temps $v_d = v_s < 0$ et la tension moyenne chute :\n$$V_d = \\dfrac{\\hat V}{2\\pi}(\\cos\\alpha - \\cos\\beta)$$\n\n**La diode de roue libre** ($D_{RL}$, en inverse aux bornes de la charge) prend le courant dès que $v_s$ devient négative : $v_d$ reste à $0$ au lieu de devenir négative, et l’on retrouve $\\dfrac{\\hat V}{2\\pi}(1 + \\cos\\alpha)$.\n\n[Exemple : $230\\,\\text{V}$, $R = 20\\,\\Omega$, $L = 0{,}2\\,\\text{H}$, $\\alpha = 60°$. Sans roue libre : $\\beta \\approx 256°$, $V_d \\approx 38\\,\\text{V}$. Avec : $V_d \\approx 78\\,\\text{V}$, courant continu de $3{,}9\\,\\text{A}$.]",
+        ar: "## أحادي النوبة على حمل R-L\nثايرستور واحد يُقدح عند الزاوية $\\alpha$ من كل نصف موجة موجب. على مقاومة صرفة ينحجب عند $180°$ و:\n$$V_d = \\dfrac{\\hat V}{2\\pi}(1 + \\cos\\alpha)$$\n\nمع **حثّ** لا يمكن للتيار أن ينعدم فجأة: يواصل الثايرستور التوصيل **بعد $180°$** حتى زاوية الانطفاء $\\beta$. وخلال ذلك $v_d = v_s < 0$ فينخفض الجهد المتوسط:\n$$V_d = \\dfrac{\\hat V}{2\\pi}(\\cos\\alpha - \\cos\\beta)$$\n\n**صمام العجلة الحرّة** ($D_{RL}$، معكوس على طرفي الحمل) يأخذ التيار ما إن يصبح $v_s$ سالباً: يبقى $v_d$ عند $0$ بدل أن يصبح سالباً، ونعود إلى $\\dfrac{\\hat V}{2\\pi}(1 + \\cos\\alpha)$.\n\n[مثال : $230\\,\\text{V}$، $R = 20\\,\\Omega$، $L = 0.2\\,\\text{H}$، $\\alpha = 60°$. دون عجلة حرّة: $\\beta \\approx 256°$ و$V_d \\approx 38\\,\\text{V}$. ومعها: $V_d \\approx 78\\,\\text{V}$ وتيار مستمرّ قدره $3.9\\,\\text{A}$.]",
+        en: "## Half-wave on an R-L load\nA single thyristor, fired at angle $\\alpha$ of each positive half-cycle. On a pure resistor it turns off at $180°$ and:\n$$V_d = \\dfrac{\\hat V}{2\\pi}(1 + \\cos\\alpha)$$\n\nWith an **inductance**, the current cannot stop abruptly: the thyristor keeps conducting **past $180°$**, up to the extinction angle $\\beta$. Meanwhile $v_d = v_s < 0$ and the average voltage drops:\n$$V_d = \\dfrac{\\hat V}{2\\pi}(\\cos\\alpha - \\cos\\beta)$$\n\n**The freewheeling diode** ($D_{FW}$, reverse-connected across the load) takes the current as soon as $v_s$ turns negative: $v_d$ stays at $0$ instead of going negative, and we get back $\\dfrac{\\hat V}{2\\pi}(1 + \\cos\\alpha)$.\n\n[Example : $230\\,\\text{V}$, $R = 20\\,\\Omega$, $L = 0.2\\,\\text{H}$, $\\alpha = 60°$. Without freewheeling: $\\beta \\approx 256°$, $V_d \\approx 38\\,\\text{V}$. With it: $V_d \\approx 78\\,\\text{V}$, continuous current of $3.9\\,\\text{A}$.]",
+      },
+      {
+        fr: "## Le pont mixte (2 thyristors + 2 diodes)\nLes deux alternances sont utilisées : T1 conduit sur l’alternance positive, T2 sur la négative. Les diodes D1 et D2 assurent le retour.\n$$V_d = \\dfrac{\\hat V}{\\pi}(1 + \\cos\\alpha)$$\n\n- Quand $v_s$ change de signe, le courant passe par un thyristor et la diode **du même bras** : c’est une **roue libre naturelle**, sans composant supplémentaire.\n- $v_d$ ne devient **jamais négative** : $V_d$ varie de $2\\hat V/\\pi$ ($\\alpha = 0$) à $0$ ($\\alpha = 180°$).\n- Moins cher qu’un pont complet (2 thyristors au lieu de 4) et meilleur facteur de puissance aux grands $\\alpha$.\n\n[À retenir : un pont mixte ne fonctionne qu’en **redresseur** (premier quadrant) : il ne peut pas freiner un moteur en renvoyant l’énergie au réseau.]",
+        ar: "## الجسر المختلط (ثايرستوران + صمامان)\nيُستعمل نصفا الموجة: يوصل T1 في النصف الموجب وT2 في السالب، ويؤمّن الصمامان D1 وD2 العودة.\n$$V_d = \\dfrac{\\hat V}{\\pi}(1 + \\cos\\alpha)$$\n\n- عندما يغيّر $v_s$ إشارته يمرّ التيار عبر ثايرستور وصمام **من الذراع نفسه**: هذه **عجلة حرّة طبيعية** دون مكوّن إضافي.\n- لا يصبح $v_d$ **سالباً أبداً**: يتغيّر $V_d$ من $2\\hat V/\\pi$ ($\\alpha = 0$) إلى $0$ ($\\alpha = 180°$).\n- أرخص من الجسر الكامل (ثايرستوران بدل أربعة) ومعامل قدرة أفضل عند الزوايا الكبيرة.\n\n[للتذكّر : الجسر المختلط لا يعمل إلا **مقوّماً** (الربع الأول): لا يستطيع فرملة محرّك بإعادة الطاقة إلى الشبكة.]",
+        en: "## The half-controlled bridge (2 thyristors + 2 diodes)\nBoth half-cycles are used: T1 conducts on the positive one, T2 on the negative one. Diodes D1 and D2 provide the return path.\n$$V_d = \\dfrac{\\hat V}{\\pi}(1 + \\cos\\alpha)$$\n\n- When $v_s$ changes sign, the current flows through a thyristor and the diode **of the same leg**: this is **natural freewheeling**, with no extra component.\n- $v_d$ **never goes negative**: $V_d$ ranges from $2\\hat V/\\pi$ ($\\alpha = 0$) down to $0$ ($\\alpha = 180°$).\n- Cheaper than a full bridge (2 thyristors instead of 4) and a better power factor at large $\\alpha$.\n\n[Key point : a half-controlled bridge only works as a **rectifier** (first quadrant): it cannot brake a motor by returning energy to the grid.]",
+      },
+      {
+        fr: "## Le pont complet (4 thyristors)\nLes thyristors sont amorcés **par paires** : T1 + T4 à $\\alpha$, puis T2 + T3 à $\\alpha + 180°$. Une paire ne se bloque que lorsque l’autre est amorcée (**commutation naturelle** par le réseau).\n\nSi l’inductance est assez grande, le courant ne s’annule jamais (**conduction continue**) et :\n$$V_d = \\dfrac{2\\hat V}{\\pi}\\cos\\alpha$$\n\n- $\\alpha < 90°$ : $V_d > 0$, fonctionnement **redresseur**.\n- $\\alpha > 90°$ : $V_d < 0$ alors que le courant reste positif (les thyristors ne conduisent que dans un sens).\n- Côté réseau, le courant est presque carré et **décalé de $\\alpha$** : $FP \\approx 0{,}9\\cos\\alpha$. À faible vitesse (grand $\\alpha$), le pont consomme beaucoup de puissance réactive.\n\n[Exemple : $230\\,\\text{V}$, $\\alpha = 45°$, $R = 10\\,\\Omega$, $L = 0{,}5\\,\\text{H}$ : $V_d = 207 \\times 0{,}707 = 146\\,\\text{V}$, $I_d = 14{,}6\\,\\text{A}$, $FP \\approx 0{,}64$.]",
+        ar: "## الجسر الكامل (4 ثايرستورات)\nتُقدح الثايرستورات **أزواجاً**: T1 + T4 عند $\\alpha$ ثم T2 + T3 عند $\\alpha + 180°$. ولا ينحجب زوج إلا عند قدح الآخر (**تبديل طبيعي** بالشبكة).\n\nإذا كان الحثّ كبيراً بما يكفي لا ينعدم التيار أبداً (**توصيل مستمرّ**) و:\n$$V_d = \\dfrac{2\\hat V}{\\pi}\\cos\\alpha$$\n\n- $\\alpha < 90°$: $V_d > 0$، عمل **مقوّم**.\n- $\\alpha > 90°$: $V_d < 0$ بينما يبقى التيار موجباً (الثايرستورات لا توصل إلا في اتجاه واحد).\n- من جهة الشبكة، التيار شبه مربّع و**مزاح بـ $\\alpha$**: $FP \\approx 0.9\\cos\\alpha$. عند السرعة المنخفضة ($\\alpha$ كبيرة) يستهلك الجسر قدرة ردّية كبيرة.\n\n[مثال : $230\\,\\text{V}$، $\\alpha = 45°$، $R = 10\\,\\Omega$، $L = 0.5\\,\\text{H}$: $V_d = 207 \\times 0.707 = 146\\,\\text{V}$، $I_d = 14.6\\,\\text{A}$، $FP \\approx 0.64$.]",
+        en: "## The full bridge (4 thyristors)\nThe thyristors are fired **in pairs**: T1 + T4 at $\\alpha$, then T2 + T3 at $\\alpha + 180°$. A pair only turns off when the other one is fired (**natural commutation** by the grid).\n\nIf the inductance is large enough, the current never reaches zero (**continuous conduction**) and:\n$$V_d = \\dfrac{2\\hat V}{\\pi}\\cos\\alpha$$\n\n- $\\alpha < 90°$: $V_d > 0$, **rectifier** operation.\n- $\\alpha > 90°$: $V_d < 0$ while the current stays positive (thyristors only conduct one way).\n- On the grid side, the current is nearly square and **shifted by $\\alpha$**: $PF \\approx 0.9\\cos\\alpha$. At low speed (large $\\alpha$), the bridge draws a lot of reactive power.\n\n[Example : $230\\,\\text{V}$, $\\alpha = 45°$, $R = 10\\,\\Omega$, $L = 0.5\\,\\text{H}$: $V_d = 207 \\times 0.707 = 146\\,\\text{V}$, $I_d = 14.6\\,\\text{A}$, $PF \\approx 0.64$.]",
+      },
+      {
+        fr: "## L’onduleur assisté : renvoyer l’énergie au réseau\nAvec $\\alpha > 90°$, $V_d < 0$ et $I_d > 0$ : la puissance $P = V_d \\cdot I_d$ est **négative**, elle va de la charge vers le réseau. Il faut pour cela une **source côté continu** qui entretient le courant : f.é.m. $E < 0$ d’une machine entraînée (ascenseur qui descend, train en descente, éolienne).\n$$I_d = \\dfrac{V_d - E}{R} > 0 \\quad \\Longrightarrow \\quad |E| > |V_d|$$\n\nLe réseau reste le « chef d’orchestre » : c’est sa tension alternative qui bloque les thyristors. D’où le nom **onduleur assisté** (ou non autonome).\n\n[À retenir : on ne s’approche jamais de $\\alpha = 180°$. Le thyristor sortant doit voir une tension inverse pendant au moins son temps $t_q$, plus l’**empiètement** dû à l’inductance du réseau. On garde une marge $\\gamma = 180° - \\alpha \\geq 30°$ environ : sinon la commutation échoue, la paire sortante se réamorce et $E$ se retrouve en court-circuit sur le réseau.]",
+        ar: "## المموّج المُساعَد: إعادة الطاقة إلى الشبكة\nمع $\\alpha > 90°$ يكون $V_d < 0$ و$I_d > 0$: القدرة $P = V_d \\cdot I_d$ **سالبة**، تذهب من الحمل إلى الشبكة. ويلزم لذلك **منبع من جهة التيار المستمرّ** يحافظ على التيار: قوّة محرّكة $E < 0$ لآلة مدفوعة (مصعد نازل، قطار في منحدر، عنفة ريحية).\n$$I_d = \\dfrac{V_d - E}{R} > 0 \\quad \\Longrightarrow \\quad |E| > |V_d|$$\n\nتبقى الشبكة «قائد الجوقة»: جهدها المتناوب هو الذي يحجب الثايرستورات. ومن هنا اسم **المموّج المُساعَد** (غير المستقلّ).\n\n[للتذكّر : لا نقترب أبداً من $\\alpha = 180°$. يجب أن يرى الثايرستور الخارج جهداً عكسياً طوال زمن $t_q$ على الأقل، مضافاً إليه **التداخل** الناتج عن حثّ الشبكة. نحتفظ بهامش $\\gamma = 180° - \\alpha \\geq 30°$ تقريباً: وإلا فشل التبديل وأُعيد قدح الزوج الخارج فيُقصَر $E$ على الشبكة.]",
+        en: "## The line-commutated inverter: returning energy to the grid\nWith $\\alpha > 90°$, $V_d < 0$ and $I_d > 0$: the power $P = V_d \\cdot I_d$ is **negative**, it flows from the load to the grid. This needs a **DC-side source** that sustains the current: the back-EMF $E < 0$ of a driven machine (a lift going down, a train on a downhill, a wind turbine).\n$$I_d = \\dfrac{V_d - E}{R} > 0 \\quad \\Longrightarrow \\quad |E| > |V_d|$$\n\nThe grid stays the « conductor »: its AC voltage is what turns the thyristors off. Hence the name **line-commutated** (non-autonomous) inverter.\n\n[Key point : never get close to $\\alpha = 180°$. The outgoing thyristor must see a reverse voltage for at least its $t_q$, plus the **overlap** caused by the grid inductance. Keep a margin $\\gamma = 180° - \\alpha \\geq$ about $30°$: otherwise commutation fails, the outgoing pair re-fires and $E$ is shorted onto the grid.]",
+      },
+    ],
+    formula: "$V_d = \\dfrac{2\\hat V}{\\pi}\\cos\\alpha \\quad \\cdot \\quad V_d = \\dfrac{\\hat V}{\\pi}(1 + \\cos\\alpha) \\quad \\cdot \\quad I_d = \\dfrac{V_d - E}{R}$",
+    formulaVars: [
+      {
+        symbol: "$V_d$",
+        meaning: {
+          fr: "Tension moyenne redressée",
+          ar: "الجهد المتوسط المقوّم",
+          en: "Average rectified voltage",
+        },
+        unit: "$\\text{V}$",
+      },
+      {
+        symbol: "$\\hat V$",
+        meaning: {
+          fr: "Tension crête du secteur ($\\sqrt 2 \\times 230 = 325\\,\\text{V}$)",
+          ar: "الجهد الأقصى للشبكة ($\\sqrt 2 \\times 230 = 325\\,\\text{V}$)",
+          en: "Mains peak voltage ($\\sqrt 2 \\times 230 = 325\\,\\text{V}$)",
+        },
+        unit: "$\\text{V}$",
+      },
+      {
+        symbol: "$\\alpha$",
+        meaning: {
+          fr: "Angle de retard à l’amorçage",
+          ar: "زاوية تأخير القدح",
+          en: "Firing delay angle",
+        },
+        unit: "$°$",
+      },
+      {
+        symbol: "$E$",
+        meaning: {
+          fr: "F.é.m. du moteur (négative en onduleur)",
+          ar: "القوّة المحرّكة للمحرّك (سالبة في التمويج)",
+          en: "Motor back-EMF (negative in inverter mode)",
+        },
+        unit: "$\\text{V}$",
+      },
+      {
+        symbol: "$I_d$",
+        meaning: {
+          fr: "Courant moyen dans la charge",
+          ar: "التيار المتوسط في الحمل",
+          en: "Average load current",
+        },
+        unit: "$\\text{A}$",
+      },
+    ],
+    examples: [
+      {
+        id: "rect-half-rl",
+        pageRef: "Ex. 11.1",
+        title: {
+          fr: "Simple alternance R-L : l’utilité de la roue libre",
+          ar: "أحادي النوبة R-L: فائدة العجلة الحرّة",
+          en: "Half-Wave R-L: Why Freewheeling Matters",
+        },
+        summary: {
+          fr: "$R = 20\\,\\Omega$, $L = 0{,}2\\,\\text{H}$, $\\alpha = 60°$. Sans diode de roue libre, $v_d$ devient négative jusqu’à $\\beta \\approx 256°$ : $V_d \\approx 38\\,\\text{V}$. Avec la diode : $78\\,\\text{V}$.",
+          ar: "$R = 20\\,\\Omega$، $L = 0.2\\,\\text{H}$، $\\alpha = 60°$. دون صمام العجلة الحرّة يصبح $v_d$ سالباً حتى $\\beta \\approx 256°$: $V_d \\approx 38\\,\\text{V}$. ومع الصمام: $78\\,\\text{V}$.",
+          en: "$R = 20\\,\\Omega$, $L = 0.2\\,\\text{H}$, $\\alpha = 60°$. Without a freewheeling diode, $v_d$ goes negative until $\\beta \\approx 256°$: $V_d \\approx 38\\,\\text{V}$. With the diode: $78\\,\\text{V}$.",
+        },
+        howItWorks: {
+          fr: "1. $\\varphi = \\arctan(\\omega L/R) = \\arctan(62{,}8/20) = 72°$ : la charge est très inductive.\n2. Sans roue libre, le courant s’éteint à $\\beta \\approx 256°$ ; $V_d = \\dfrac{325}{2\\pi}(\\cos 60° - \\cos 256°) \\approx 38\\,\\text{V}$.\n3. Cliquez sur **Monter la diode de roue libre** : $V_d = \\dfrac{325}{2\\pi}(1 + 0{,}5) = 78\\,\\text{V}$ et le courant ne s’annule plus ($3{,}9\\,\\text{A}$ moyen).",
+          ar: "1. $\\varphi = \\arctan(\\omega L/R) = \\arctan(62.8/20) = 72°$: الحمل حثّي جداً.\n2. دون عجلة حرّة ينطفئ التيار عند $\\beta \\approx 256°$؛ $V_d = \\dfrac{325}{2\\pi}(\\cos 60° - \\cos 256°) \\approx 38\\,\\text{V}$.\n3. انقر على **ركّب صمام العجلة الحرّة**: $V_d = \\dfrac{325}{2\\pi}(1 + 0.5) = 78\\,\\text{V}$ ولا ينعدم التيار بعد ذلك ($3.9\\,\\text{A}$ متوسطاً).",
+          en: "1. $\\varphi = \\arctan(\\omega L/R) = \\arctan(62.8/20) = 72°$: the load is highly inductive.\n2. Without freewheeling, the current dies at $\\beta \\approx 256°$; $V_d = \\dfrac{325}{2\\pi}(\\cos 60° - \\cos 256°) \\approx 38\\,\\text{V}$.\n3. Click **Fit the freewheeling diode**: $V_d = \\dfrac{325}{2\\pi}(1 + 0.5) = 78\\,\\text{V}$ and the current no longer reaches zero ($3.9\\,\\text{A}$ average).",
+        },
+        components: ["230 V~", "BT151", "R = 20 Ω", "L = 0,2 H", "Diode 6A10"],
+      },
+      {
+        id: "rect-mixed",
+        pageRef: "Ex. 11.2",
+        title: {
+          fr: "Pont mixte pour moteur de perceuse",
+          ar: "جسر مختلط لمحرّك مثقب",
+          en: "Half-Controlled Bridge for a Drill Motor",
+        },
+        summary: {
+          fr: "2 BT151 + 2 diodes, $R = 10\\,\\Omega$, $L = 0{,}5\\,\\text{H}$, $\\alpha = 60°$ : $V_d = \\dfrac{325}{\\pi}(1 + 0{,}5) = 155\\,\\text{V}$, $I_d \\approx 15{,}5\\,\\text{A}$.",
+          ar: "ثايرستوران BT151 + صمامان، $R = 10\\,\\Omega$، $L = 0.5\\,\\text{H}$، $\\alpha = 60°$: $V_d = \\dfrac{325}{\\pi}(1 + 0.5) = 155\\,\\text{V}$، $I_d \\approx 15.5\\,\\text{A}$.",
+          en: "2 BT151 + 2 diodes, $R = 10\\,\\Omega$, $L = 0.5\\,\\text{H}$, $\\alpha = 60°$: $V_d = \\dfrac{325}{\\pi}(1 + 0.5) = 155\\,\\text{V}$, $I_d \\approx 15.5\\,\\text{A}$.",
+        },
+        howItWorks: {
+          fr: "- Sur l’oscilloscope, $v_d$ suit $|v_s|$ à partir de $\\alpha$ puis reste à $0$ (roue libre par T et D d’un même bras).\n- $FP \\approx 0{,}82$ : meilleur qu’un pont complet au même $V_d$.\n- Passez $E$ à $100\\,\\text{V}$ (moteur en rotation) : $I_d = (155 - 100)/10 = 5{,}5\\,\\text{A}$.\n\n[À retenir : le BT151 est limité à $12\\,\\text{A}$ efficaces ; à $15\\,\\text{A}$ de charge, chaque thyristor conduit la moitié du temps ($\\approx 11\\,\\text{A}$ eff.) : on est en limite, avec dissipateur.]",
+          ar: "- على راسم الإشارة يتبع $v_d$ قيمة $|v_s|$ ابتداءً من $\\alpha$ ثم يبقى عند $0$ (عجلة حرّة عبر T وD من الذراع نفسه).\n- $FP \\approx 0.82$: أفضل من جسر كامل عند $V_d$ نفسه.\n- اجعل $E = 100\\,\\text{V}$ (محرّك يدور): $I_d = (155 - 100)/10 = 5.5\\,\\text{A}$.\n\n[للتذكّر : BT151 محدود بـ $12\\,\\text{A}$ فعّالة؛ وعند حمل $15\\,\\text{A}$ يوصل كل ثايرستور نصف الوقت ($\\approx 11\\,\\text{A}$ فعّال): نحن عند الحدّ، مع مبدّد.]",
+          en: "- On the scope, $v_d$ follows $|v_s|$ from $\\alpha$ on, then stays at $0$ (freewheeling through the T and D of one leg).\n- $PF \\approx 0.82$: better than a full bridge at the same $V_d$.\n- Set $E$ to $100\\,\\text{V}$ (motor spinning): $I_d = (155 - 100)/10 = 5.5\\,\\text{A}$.\n\n[Key point : the BT151 is rated $12\\,\\text{A}$ RMS; with a $15\\,\\text{A}$ load each thyristor conducts half the time ($\\approx 11\\,\\text{A}$ RMS): right at the limit, heatsink required.]",
+        },
+        components: ["230 V~", "2 × BT151", "2 × 6A10", "R = 10 Ω", "L = 0,5 H"],
+      },
+      {
+        id: "rect-full",
+        pageRef: "Ex. 11.3",
+        title: {
+          fr: "Pont complet en redresseur",
+          ar: "الجسر الكامل كمقوّم",
+          en: "Full Bridge as a Rectifier",
+        },
+        summary: {
+          fr: "4 BT151, $\\alpha = 45°$, conduction continue : $V_d = \\dfrac{2 \\times 325}{\\pi}\\cos 45° = 146\\,\\text{V}$, $I_d = 14{,}6\\,\\text{A}$, $FP \\approx 0{,}64$.",
+          ar: "4 × BT151، $\\alpha = 45°$، توصيل مستمرّ: $V_d = \\dfrac{2 \\times 325}{\\pi}\\cos 45° = 146\\,\\text{V}$، $I_d = 14.6\\,\\text{A}$، $FP \\approx 0.64$.",
+          en: "4 BT151, $\\alpha = 45°$, continuous conduction: $V_d = \\dfrac{2 \\times 325}{\\pi}\\cos 45° = 146\\,\\text{V}$, $I_d = 14.6\\,\\text{A}$, $PF \\approx 0.64$.",
+        },
+        howItWorks: {
+          fr: "1. Entre $\\alpha$ et $180°$, T1 + T4 conduisent : $v_d = v_s$.\n2. Après $180°$, ils **continuent** (l’inductance maintient le courant) : $v_d$ devient négative jusqu’à l’amorçage de T2 + T3.\n3. Faites varier $\\alpha$ avec le graphe **V_d selon α** : la courbe simulée colle à $207\\cos\\alpha$ tant que la conduction reste continue.\n4. Réduisez $L$ à $0{,}02\\,\\text{H}$ : le courant s’annule à chaque alternance et la formule ne s’applique plus.",
+          ar: "1. بين $\\alpha$ و$180°$ يوصل T1 + T4: $v_d = v_s$.\n2. بعد $180°$ **يواصلان** (الحثّ يحافظ على التيار): يصبح $v_d$ سالباً حتى قدح T2 + T3.\n3. غيّر $\\alpha$ مع منحنى **V_d بدلالة α**: يطابق المنحنى المحاكى $207\\cos\\alpha$ ما دام التوصيل مستمرّاً.\n4. خفّض $L$ إلى $0.02\\,\\text{H}$: ينعدم التيار في كل نصف موجة ولا تعود العلاقة صالحة.",
+          en: "1. Between $\\alpha$ and $180°$, T1 + T4 conduct: $v_d = v_s$.\n2. After $180°$ they **keep going** (the inductance sustains the current): $v_d$ goes negative until T2 + T3 are fired.\n3. Sweep $\\alpha$ with the **V_d vs α** plot: the simulated curve matches $207\\cos\\alpha$ as long as conduction stays continuous.\n4. Lower $L$ to $0.02\\,\\text{H}$: the current drops to zero every half-cycle and the formula no longer applies.",
+        },
+        components: ["230 V~", "4 × BT151", "R = 10 Ω", "L = 0,5 H"],
+      },
+      {
+        id: "rect-inverter",
+        pageRef: "Ex. 11.4",
+        title: {
+          fr: "Onduleur assisté : freinage par récupération",
+          ar: "المموّج المُساعَد: الفرملة بالاسترجاع",
+          en: "Line-Commutated Inverter: Regenerative Braking",
+        },
+        summary: {
+          fr: "$\\alpha = 120°$, machine entraînée $E = -150\\,\\text{V}$ : $V_d = 207 \\times (-0{,}5) = -103{,}5\\,\\text{V}$, $I_d = (-103{,}5 + 150)/10 = 4{,}65\\,\\text{A}$. Environ $480\\,\\text{W}$ retournent au réseau.",
+          ar: "$\\alpha = 120°$، آلة مدفوعة $E = -150\\,\\text{V}$: $V_d = 207 \\times (-0.5) = -103.5\\,\\text{V}$، $I_d = (-103.5 + 150)/10 = 4.65\\,\\text{A}$. نحو $480\\,\\text{W}$ تعود إلى الشبكة.",
+          en: "$\\alpha = 120°$, driven machine $E = -150\\,\\text{V}$: $V_d = 207 \\times (-0.5) = -103.5\\,\\text{V}$, $I_d = (-103.5 + 150)/10 = 4.65\\,\\text{A}$. About $480\\,\\text{W}$ go back to the grid.",
+        },
+        howItWorks: {
+          fr: "- La machine fournit $|E| \\cdot I_d \\approx 700\\,\\text{W}$ ; $R\\,I^2 \\approx 220\\,\\text{W}$ sont perdus dans la résistance, le reste part au réseau.\n- Le facteur de puissance est **négatif** ($\\approx 0{,}9\\cos 120° = -0{,}45$) : le réseau reçoit de la puissance active.\n- Montez $\\alpha$ vers $160°$ : le simulateur idéal continue, mais l’avertissement rappelle qu’en pratique la commutation échoue.\n- Ramenez $E$ à $0$ : plus rien n’entretient le courant ; il devient faible ($\\approx 0{,}4\\,\\text{A}$) et discontinu, et plus rien ne retourne au réseau — un onduleur assisté a besoin d’une source côté continu.",
+          ar: "- تعطي الآلة $|E| \\cdot I_d \\approx 700\\,\\text{W}$؛ يضيع $R\\,I^2 \\approx 220\\,\\text{W}$ في المقاومة ويذهب الباقي إلى الشبكة.\n- معامل القدرة **سالب** ($\\approx 0.9\\cos 120° = -0.45$): الشبكة تتلقّى قدرة فعّالة.\n- ارفع $\\alpha$ نحو $160°$: تستمرّ المحاكاة المثالية، لكن التحذير يذكّر بأن التبديل يفشل عملياً.\n- أعد $E$ إلى $0$: لا شيء يحافظ على التيار؛ يصبح ضعيفاً ($\\approx 0.4\\,\\text{A}$) ومتقطّعاً ولا يعود شيء إلى الشبكة — المموّج المُساعَد يحتاج منبعاً من جهة التيار المستمرّ.",
+          en: "- The machine supplies $|E| \\cdot I_d \\approx 700\\,\\text{W}$; $R\\,I^2 \\approx 220\\,\\text{W}$ is lost in the resistance, the rest goes to the grid.\n- The power factor is **negative** ($\\approx 0.9\\cos 120° = -0.45$): the grid receives active power.\n- Raise $\\alpha$ toward $160°$: the ideal simulator carries on, but the warning reminds you that commutation fails in practice.\n- Set $E$ back to $0$: nothing sustains the current; it becomes small ($\\approx 0.4\\,\\text{A}$) and discontinuous, and nothing returns to the grid — a line-commutated inverter needs a DC-side source.",
+        },
+        components: ["230 V~", "4 × BT151", "R = 10 Ω", "L = 0,5 H", "Machine E = −150 V"],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "Pont complet sur le $230\\,\\text{V}$, conduction continue, $\\alpha = 60°$. Quelle est la tension moyenne $V_d$ ?",
+        ar: "جسر كامل على $230\\,\\text{V}$، توصيل مستمرّ، $\\alpha = 60°$. ما الجهد المتوسط $V_d$؟",
+        en: "Full bridge on $230\\,\\text{V}$, continuous conduction, $\\alpha = 60°$. What is the average voltage $V_d$?",
+      },
+      options: [
+        {
+          fr: "$207\\,\\text{V}$",
+          ar: "$207\\,\\text{V}$",
+          en: "$207\\,\\text{V}$",
+        },
+        {
+          fr: "$155\\,\\text{V}$",
+          ar: "$155\\,\\text{V}$",
+          en: "$155\\,\\text{V}$",
+        },
+        {
+          fr: "$103\\,\\text{V}$",
+          ar: "$103\\,\\text{V}$",
+          en: "$103\\,\\text{V}$",
+        },
+      ],
+      correctIndex: 2,
+      explanation: {
+        fr: "**$V_d = \\dfrac{2 \\times 325}{\\pi} \\times \\cos 60° = 207 \\times 0{,}5 \\approx 103\\,\\text{V}$.** $207\\,\\text{V}$ correspond à $\\alpha = 0$ ; $155\\,\\text{V}$ est la valeur d’un **pont mixte** au même angle, car sa roue libre supprime les portions négatives de $v_d$.",
+        ar: "**$V_d = \\dfrac{2 \\times 325}{\\pi} \\times \\cos 60° = 207 \\times 0.5 \\approx 103\\,\\text{V}$.** القيمة $207\\,\\text{V}$ توافق $\\alpha = 0$؛ و$155\\,\\text{V}$ هي قيمة **الجسر المختلط** عند الزاوية نفسها، لأن عجلته الحرّة تحذف الأجزاء السالبة من $v_d$.",
+        en: "**$V_d = \\dfrac{2 \\times 325}{\\pi} \\times \\cos 60° = 207 \\times 0.5 \\approx 103\\,\\text{V}$.** $207\\,\\text{V}$ is the $\\alpha = 0$ value; $155\\,\\text{V}$ is what a **half-controlled bridge** gives at the same angle, because its freewheeling removes the negative parts of $v_d$.",
+      },
+    },
+    teacherNote: {
+      fr: "**Conseil pédagogique.** Faites comparer les trois montages au même $\\alpha = 60°$ (boutons **Montage**) : $V_d$ = $78$ (simple alternance avec roue libre), $155$ puis $103\\,\\text{V}$. Le pont complet donne **moins** que le pont mixte en redresseur ; son intérêt est le fonctionnement en onduleur.\n\nModèle : thyristors et diodes idéaux (chute nulle, pas d’empiètement), intégration temporelle de $L\\,di/dt = v_d - R\\,i - E$ jusqu’au régime établi. Les ponts réels de variateurs utilisent des modules (SKKT, Semikron) plutôt que des BT151.",
+      ar: "**نصيحة تربوية.** اطلب مقارنة التراكيب الثلاثة عند $\\alpha = 60°$ نفسها (أزرار **التركيب**): $V_d$ = $78$ (أحادي النوبة مع عجلة حرّة) ثم $155$ ثم $103\\,\\text{V}$. الجسر الكامل يعطي **أقلّ** من المختلط كمقوّم؛ وميزته هي العمل كمموّج.\n\nالنموذج: ثايرستورات وصمامات مثالية (هبوط منعدم ودون تداخل)، وتكامل زمني لـ $L\\,di/dt = v_d - R\\,i - E$ حتى النظام المستقرّ. تستعمل جسور المغيّرات الحقيقية وحدات (SKKT من Semikron) بدل BT151.",
+      en: "**Teaching tip.** Have students compare the three circuits at the same $\\alpha = 60°$ (**Circuit** buttons): $V_d$ = $78$ (half-wave with freewheeling), $155$, then $103\\,\\text{V}$. The full bridge gives **less** than the half-controlled one as a rectifier; its point is inverter operation.\n\nModel: ideal thyristors and diodes (zero drop, no overlap), time integration of $L\\,di/dt = v_d - R\\,i - E$ to steady state. Real drive bridges use modules (Semikron SKKT) rather than BT151s.",
+    },
+  },
 ];
