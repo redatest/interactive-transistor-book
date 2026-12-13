@@ -20,6 +20,7 @@ import {
 } from '../utils/mosfetPhysics';
 import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
 import { MosfetBoard3D } from './MosfetBoard3D';
+import { MosfetPcbView } from './MosfetPcbView';
 import { MosfetSchematicScope } from './MosfetSchematicScope';
 import { MosfetAnalogyView } from './MosfetAnalogyView';
 
@@ -33,7 +34,22 @@ interface Props {
   onToggleMute: () => void;
 }
 
-type StageView = 'board3d' | 'schematic' | 'analogy';
+type StageView = 'pcb' | 'board3d' | 'schematic' | 'analogy';
+
+// Catalog circuit → chapter board drawn in the PCB view (same mapping as computeMosfetCatalog).
+// The LDR night switch and the multimeter tester have no matching board, so they keep the 3D view only.
+const PCB_BOARD: Record<string, { chapterId: number; exampleId: string; fetPolarity?: 'PMOS' }> = {
+  'mos-floating-touch': { chapterId: 1, exampleId: 'floating-gate-memory' },
+  'mos-5v-trap': { chapterId: 2, exampleId: 'rdson-trap' },
+  'mos-pmos-highside': { chapterId: 3, exampleId: 'pmos-high-side', fetPolarity: 'PMOS' },
+  'mos-reverse-polarity': { chapterId: 3, exampleId: 'reverse-polarity-pmos', fetPolarity: 'PMOS' },
+  'mos-cmos-inverter': { chapterId: 4, exampleId: 'cmos-inverter' },
+  'mos-audio-pwm': { chapterId: 5, exampleId: 'pwm-switching-loss' },
+  'mos-flyback-clamp': { chapterId: 6, exampleId: 'inductive-flyback' },
+  'mos-boost-12v': { chapterId: 7, exampleId: 'boost-converter' },
+  'mos-hbridge-drive': { chapterId: 8, exampleId: 'hbridge-motor' },
+  'mos-dc-load': { chapterId: 8, exampleId: 'linear-electronic-load' },
+};
 
 function buildInitialCatalogParams(circuitId: string): MosfetSimParams {
   switch (circuitId) {
@@ -78,7 +94,9 @@ export const MosfetCatalogLabView: React.FC<Props> = ({
   const index = Math.max(0, circuits.findIndex((c) => c.id === activeCircuitId));
   const circuit = circuits[index] ?? circuits[0];
 
-  const [stageView, setStageView] = useState<StageView>('board3d');
+  const [stageViewRaw, setStageView] = useState<StageView>('pcb');
+  const pcbMap = PCB_BOARD[circuit.id];
+  const stageView: StageView = stageViewRaw === 'pcb' && !pcbMap ? 'board3d' : stageViewRaw;
   const [params, setParams] = useState<MosfetSimParams>(() => buildInitialCatalogParams(circuit.id));
 
   useEffect(() => {
@@ -528,11 +546,12 @@ export const MosfetCatalogLabView: React.FC<Props> = ({
       <div className="flex items-center gap-1.5 p-1 bg-stone-200/75 dark:bg-stone-800/80 rounded-lg w-fit">
         {(
           [
+            { id: 'pcb', icon: Cpu, fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
             { id: 'board3d', icon: Cpu, fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D Board' },
             { id: 'schematic', icon: AlertTriangle, fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
             { id: 'analogy', icon: Droplets, fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
           ] as const
-        ).map((tab) => {
+        ).filter((tab) => tab.id !== 'pcb' || pcbMap).map((tab) => {
           const Icon = tab.icon;
           return (
             <button
@@ -551,6 +570,7 @@ export const MosfetCatalogLabView: React.FC<Props> = ({
       </div>
 
       {/* Interactive Stage */}
+      {stageView === 'pcb' && pcbMap && <MosfetPcbView params={{ ...params, catalogId: undefined, ...pcbMap }} sim={sim} lang={lang} />}
       {stageView === 'board3d' && <MosfetBoard3D params={params} sim={sim} lang={lang} onQuickAction={handleQuickAction} />}
       {stageView === 'schematic' && <MosfetSchematicScope params={params} sim={sim} lang={lang} />}
       {stageView === 'analogy' && <MosfetAnalogyView params={params} sim={sim} lang={lang} />}

@@ -76,7 +76,7 @@ export const KirchhoffCatalogLabView: React.FC<Props> = ({
   const index = Math.max(0, circuits.findIndex((c) => c.id === activeCircuitId));
   const circuit = circuits[index] ?? circuits[0];
 
-  const [stageView, setStageView] = useState<StageView>('board3d');
+  const [stageView, setStageView] = useState<StageView>('pcb');
   const [params, setParams] = useState<KirchhoffSimParams>(() => buildInitialKirchhoffCatalogParams(circuit.id));
 
   useEffect(() => {
@@ -162,8 +162,8 @@ export const KirchhoffCatalogLabView: React.FC<Props> = ({
             <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-200/75 dark:bg-stone-800/80">
               {(
                 [
-                  { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D PCB' },
                   { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
+                  { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D PCB' },
                   { id: 'schematic', fr: 'Schéma & Bilan', ar: 'المخطط والميزان', en: 'Schematic & KVL' },
                   { id: 'analogy', fr: 'Analogie', ar: 'التشبيه', en: 'Analogy' },
                 ] as const
