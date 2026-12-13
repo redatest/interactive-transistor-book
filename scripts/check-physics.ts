@@ -65,6 +65,8 @@ import { computeTopoSimulation, createDefaultTopoParams, TOPO as topoSpecs, TOPO
 import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
 import { computeHbSimulation, createDefaultHbParams, HB as hbK, R_T as hbRt, rippleOf } from '../src/utils/hbridgePhysics';
 import { buildHbParams, HB_CHAPTERS } from '../src/data/hbridgeChapters';
+import { computeLiSimulation, createDefaultLiParams, liState, LI as liK, ocvOf } from '../src/utils/liionPhysics';
+import { buildLiParams, LI_CHAPTERS } from '../src/data/liionChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -921,6 +923,51 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
                 if (nums.some((x) => !Number.isFinite(x)) || r.v.vm > vbus + 1e-9 || r.v.eta > 1 || (fault !== 'limit-off' && r.v.i > hbK.iLim + 1e-9)) badH++;
               }
   check(`Moteur : ${nH} combinaisons sans NaN, V_m ≤ V_bus, η ≤ 1, I ≤ I_lim`, badH === 0, badH ? `${badH} échec(s)` : '');
+}
+
+
+// ---------------------------------------------------------------- Cas pratique : chargeur Li-ion USB
+{
+  const li = (o: Parameters<typeof createDefaultLiParams>[0] = {}) => computeLiSimulation(createDefaultLiParams(o));
+  const lp = (o: Parameters<typeof createDefaultLiParams>[0] = {}) => createDefaultLiParams(o);
+  const nom = li();
+  check('Li-ion : I_CC = 1200 V / 1,2 kΩ = 1 A en phase CC', nom.st.mode === 'cc' && Math.abs(nom.st.i - 1) < 1e-12);
+  check('Li-ion : P_U1 = (V_IN − V_BAT)·I', Math.abs(nom.st.pPass - (nom.st.vin - nom.st.vbat) * nom.st.i) < 1e-12);
+  check('Li-ion : OCV monotone de 2,7 à 4,2 V', [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1].every((s, k, a) => k === 0 || ocvOf(s) > ocvOf(a[k - 1])) && ocvOf(0) === 2.7 && ocvOf(1) === 4.2);
+  const cv = li({ soc: 0.97 });
+  check('Li-ion : en CV, la broche BAT vaut 4,20 V', cv.st.mode === 'cv' && Math.abs(cv.st.vbat - 4.2) < 1e-9 && cv.st.i < cv.icc);
+  check('Li-ion : précharge à I_CC/10 sous 2,9 V', li({ soc: 0 }).st.mode === 'pre' && Math.abs(li({ soc: 0 }).st.i - 0.1) < 1e-12);
+  check('Li-ion : fin de charge sous C/10, LED STDBY', li({ soc: 0.995 }).st.mode === 'done' && nom.run.end === 'done');
+  check('Li-ion : la charge se termine sous 4,20 V aux bornes et dure 1 h 30 à 1 h 45 depuis 30 %', nom.run.vcell.every((v) => v <= 4.2 + 1e-9) && nom.run.duration > 5400 && nom.run.duration < 6300);
+  const th = li({ soc: 0.05, vusb: 5.5, tamb: 40 });
+  check('Li-ion : régulation thermique à 120 °C', th.st.limit === 'thermal' && Math.abs(th.st.tj - liK.tReg) < 1e-6 && th.st.i < th.icc);
+  check('Li-ion : T_j ≤ 120 °C sur toute la charge', [li({ soc: 0 }), th, li({ vusb: 5.5, soc: 0 })].every((r) => r.run.tj.every((x) => x <= liK.tReg + 1e-6)));
+  check('Li-ion : charge suspendue hors 0–45 °C', li({ tamb: -5 }).st.i === 0 && li({ tamb: 48 }).st.i === 0 && li({ tamb: 0 }).st.i > 0);
+  const cab = li({ fault: 'cable' });
+  check('Li-ion : câble 1 Ω ⇒ chute de tension, courant < consigne', cab.st.limit === 'dropout' && cab.st.i < 1 && cab.st.vin < 4.2);
+  const pr = li({ fault: 'path-r' });
+  check('Li-ion : résistance série ⇒ CV précoce, charge incomplète', pr.st.mode === 'cv' && pr.st.vcell < 3.8 && pr.run.socEnd < 0.97);
+  const ovp = li({ fault: 'cv-high', soc: 0.9 });
+  check('Li-ion : CV à 4,35 V ⇒ coupure DW01A à 4,30 V', ovp.run.end === 'ovp' && ovp.run.vcell.every((v) => v <= liK.ovp + 1e-9));
+  check('Li-ion : 2,4 kΩ ⇒ 500 mA, charge plus longue', Math.abs(li({ rprog: 2400 }).st.i - 0.5) < 1e-12 && li({ rprog: 2400 }).run.duration > nom.run.duration);
+  const lids = LI_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Li-ion : 5 chapitres, 15 exemples uniques, préréglages cohérents', LI_CHAPTERS.length === 5 && new Set(lids).size === 15 && LI_CHAPTERS.every((c) => c.examples.every((e) => buildLiParams(c.id, e.id).exampleId === e.id)));
+  let nL = 0;
+  let badL = 0;
+  for (const vusb of [4.5, 5, 5.5])
+    for (const rprog of [1200, 2400, 12000])
+      for (const cap of [300, 2000, 3500])
+        for (const soc of [0, 0.01, 0.3, 0.92, 0.999, 1])
+          for (const tamb of [-10, 0, 25, 45, 50])
+            for (const fault of ['none', 'cable', 'path-r', 'cv-high'] as const) {
+              nL++;
+              const p = lp({ vusb, rprog, cap, soc, tamb, fault, probe: (['curve', 'pass', 'input', 'cell'] as const)[nL % 4] });
+              const s = liState(p, soc);
+              const r = computeLiSimulation(p);
+              const nums = [s.i, s.vbat, s.vin, s.pPass, s.tj, r.run.duration, ...r.plot.traces.flatMap((t) => t.points.flat())];
+              if (nums.some((x) => !Number.isFinite(x)) || s.i < 0 || s.i > 1200 / rprog + 1e-9 || s.vin < s.vbat - 1e-9 || s.tj > liK.tReg + 1e-6) badL++;
+            }
+  check(`Li-ion : ${nL} combinaisons sans NaN, 0 ≤ I ≤ I_CC, V_IN ≥ V_BAT, T_j ≤ 120 °C`, badL === 0, badL ? `${badL} échec(s)` : '');
 }
 
 void VS_9V;

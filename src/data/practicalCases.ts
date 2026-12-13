@@ -2,10 +2,11 @@ import { BiText, ChapterDef } from '../types';
 import { SMPS_CHAPTERS } from './smpsChapters';
 import { TOPO_CHAPTERS } from './smpsTopoChapters';
 import { HB_CHAPTERS } from './hbridgeChapters';
+import { LI_CHAPTERS } from './liionChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -44,5 +45,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Pont en H', 'PWM', 'MOSFET', 'Temps mort', 'Shunt'],
     prereq: t('Prérequis : MOSFET, Moteurs, Bobines', 'المتطلّبات: MOSFET، المحرّكات، الوشائع', 'Prerequisites: MOSFET, Motors, Inductors'),
     chapters: HB_CHAPTERS,
+  },
+  {
+    id: 'liion',
+    title: t('Chargeur Li-ion USB', 'شاحن Li-ion عبر USB', 'USB Li-ion charger'),
+    subtitle: t(
+      'Une carte de charge 1S alimentée en USB : chargeur linéaire TP4056 (courant constant puis tension constante), résistance de programmation, LED d’état, thermistance, et protection DW01A + FS8205A. On suit une charge complète, on fait chauffer le ballast, puis on diagnostique trois pannes.',
+      'بطاقة شحن 1S تتغذّى عبر USB: شاحن خطي TP4056 (تيار ثابت ثم جهد ثابت) ومقاومة برمجة ومصابيح حالة ومقاومة حرارية وحماية DW01A + FS8205A. نتابع شحناً كاملاً ونسخّن ترانزستور التمرير ثم نشخّص ثلاثة أعطال.',
+      'A USB-powered 1S charging board: TP4056 linear charger (constant current then constant voltage), programming resistor, status LEDs, thermistor and DW01A + FS8205A protection. Follow a full charge, heat up the pass element, then diagnose three faults.'
+    ),
+    level: t('Niveau débutant à intermédiaire', 'مستوى مبتدئ إلى متوسّط', 'Beginner to intermediate level'),
+    tags: ['CC/CV', 'TP4056', 'Régulation thermique', 'DW01A', 'FS8205A'],
+    prereq: t('Prérequis : MOSFET, Diodes, Condensateurs', 'المتطلّبات: MOSFET، الدايودات، المكثّفات', 'Prerequisites: MOSFET, Diodes, Capacitors'),
+    chapters: LI_CHAPTERS,
   },
 ];
