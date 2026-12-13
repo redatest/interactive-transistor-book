@@ -75,7 +75,7 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
   const hot = over ? '#fb7185' : '#fef08a';
 
   return (
-    <div className="pcb-stage relative rounded-2xl border border-white/25 p-3 sm:p-4 shadow-xl" dir="ltr">
+    <div className="pcb-stage relative w-full max-w-[480px] mx-auto lg:me-0 rounded-2xl border border-white/25 p-3 shadow-xl" dir="ltr">
       {/* Header + LED bargraph */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] font-mono-num uppercase tracking-[.15em]">
         <span className={`text-white font-bold ${lang === 'ar' ? 'normal-case tracking-normal font-sans text-xs' : ''}`}>
