@@ -55,6 +55,10 @@ export function bjtSupplyV(p: SimParams): number {
     case 'courtesy-light':
     case 'night-light':
     case 'motor-relay':
+    case 'bjt-lowside':
+    case 'bjt-highside':
+    case 'push-pull':
+    case 'bjt-hbridge':
       return 12;
     case 'solar-charger':
       return 18;
@@ -697,6 +701,152 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
       : ap.mode === 'degen'
         ? tr(lang, 'Émetteur commun 9 V avec R_E : A_v ≈ −R_C / (R_E + r_e)', 'باعث مشترك 9 V مع R_E', 'Common emitter 9 V with R_E: A_v ≈ −R_C / (R_E + r_e)')
         : tr(lang, 'Émetteur commun 5 V (schéma E) : A_v = −R_C / r_e', 'باعث مشترك 5 V: A_v = −R_C / r_e', 'Common emitter 5 V (circuit E): A_v = −R_C / r_e');
+  }
+
+  // =============================================================== CHAPITRE 11 — étages de puissance
+  if (p.chapterId === 11 && sim.bjtStage) {
+    const st = sim.bjtStage;
+    const heatOf = (tj: number) => clamp((tj - 40) / 120, 0, 1);
+    const fcS = st.iLoad > 0.001 ? clamp(st.iLoad / 2, 0.15, 1) : 0;
+    const fbS = st.ibMA > 0.05 ? clamp(st.ibMA / 60, 0.1, 1) : 0;
+    const fA = (a: number) => `${a.toFixed(2)} A`;
+    const fW = (w: number) => (w < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+    const tjCo = (x: number, y: number, dx: number, dy: number, tj = st.tj) => b.co(x, y, 12, `T_j ≈ ${tj.toFixed(0)} °C`, tj > 150 ? RED : tj > 100 ? ORANGE : GREEN, dx, dy);
+
+    if (ex === 'bjt-lowside') {
+      const j = J1('12 V');
+      const jin = b.header('J2', 22, 40, ['µC', 'GND']);
+      const rb = b.res('R_B', 36, jin[0][1], 0, rCode(Math.max(10, st.rb ?? 1000)));
+      const q = b.to220('Q1', 56, 42, st.part, heatOf(st.tj));
+      const la = b.lamp('LA1', 76, 24, clamp(st.pLoad / 12, 0, 1));
+      plus(j, la.p1[0], [[[la.p1[0], TOP], la.p1]], fcS);
+      b.net({ paths: [[jin[0], rb.p1]], v: 5 / 12, flow: fbS, w: 0.8 });
+      b.net({ paths: [[rb.p2, [q[0][0], rb.p2[1]], q[0]]], v: vn(st.vbe), flow: fbS, w: 0.8 });
+      b.net({ paths: [[la.p2, [la.p2[0], 33], [q[1][0], 33], q[1]]], v: vn(st.vce), flow: fcS });
+      gnd(j, q[2][0], [[q[2], [q[2][0], BOT]], [jin[1], [25, jin[1][1]], [25, BOT]]], fcS);
+      b.co(56, 42, 12, `V_CE = ${st.vce.toFixed(2)} V${st.saturated ? '' : ' ⚠'}`, st.saturated ? AMBER : RED, 100, 50);
+      b.co(36, jin[0][1], 0.7, `R_B = ${fR(st.rb ?? 0)} · I_B = ${st.ibMA.toFixed(st.ibMA < 10 ? 1 : 0)} mA`, SKY, -30, 90);
+      b.co(76, 24, 3, `U = ${st.vLoad.toFixed(2)} V · I = ${fA(st.iLoad)}`, ORANGE, 50, -40);
+      tjCo(56, 42, -90, -100);
+      return st.saturated
+        ? tr(lang, `Côté bas : ${st.part} saturé, la lampe LA1 reçoit ${st.vLoad.toFixed(2)} V`, `الجهة السفلية: ${st.part} مشبع، والمصباح LA1 يتلقّى ${st.vLoad.toFixed(2)} V`, `Low side: ${st.part} saturated, lamp LA1 gets ${st.vLoad.toFixed(2)} V`)
+        : tr(lang, `Côté bas : ${st.part} pas assez commandé, ${fW(st.pQ)} perdus dans Q1`, `الجهة السفلية: ${st.part} غير مقاد بما يكفي، ${fW(st.pQ)} تضيع في Q1`, `Low side: ${st.part} under-driven, ${fW(st.pQ)} lost in Q1`);
+    }
+
+    if (ex === 'bjt-highside') {
+      const fol = (p.hsMode ?? 'follower') === 'follower';
+      const j = J1('12 V');
+      const q = b.to220('Q1', 56, 24, st.part, heatOf(st.tj));
+      const la = b.lamp('LA1', 76, 40, clamp(st.pLoad / 12, 0, 1));
+      if (fol) {
+        const jin = b.header('J2', 22, 32, ['µC', 'GND']);
+        plus(j, q[1][0], [[[q[1][0], TOP], q[1]]], fcS);
+        b.net({ paths: [[jin[0], [40, jin[0][1]], [40, 28], [q[0][0], 28], q[0]]], v: 5 / 12, flow: fbS, w: 0.8 });
+        b.net({ paths: [[q[2], [q[2][0], 31], [la.p1[0], 31], la.p1]], v: vn(st.vLoad), flow: fcS });
+        gnd(j, la.p2[0], [[la.p2, [la.p2[0], BOT]], [jin[1], [25, jin[1][1]], [25, BOT]]], fcS);
+        b.co(56, 24, 12, `V_CE = ${st.vce.toFixed(2)} V ⚠`, RED, 70, -70);
+        b.co(40, 28, 0.2, `V_B = 5 V → V_E ≈ ${st.vLoad.toFixed(2)} V`, SKY, -40, 110);
+      } else {
+        const rbe = b.res('R_BE', 44, 19, 90, '102');
+        const rb = b.res('R_B', 44, 34, 90, rCode(st.rb ?? 167));
+        const q2 = q92('Q2', 46.54, 46, 'BC547', true);
+        const r1 = b.res('R1', 32, 48, 0, '472');
+        const jin = b.header('J2', 22, 48, ['µC', 'GND']);
+        plus(j, q[2][0], [[[q[2][0], TOP], q[2]], [[rbe.p1[0], TOP], rbe.p1]], fcS);
+        b.net({ paths: [[rbe.p2, [44, 28], [q[0][0], 28], q[0]], [[44, 28], rb.p1]], v: vn(12 - st.vbe), flow: fbS, w: 0.8 });
+        b.net({ paths: [[rb.p2, q2.c]], v: vn(0.1), flow: fbS, w: 0.8 });
+        b.net({ paths: [[jin[0], [27, jin[0][1]], [27, 48], r1.p1], [r1.p2, [q2.b[0], 48], q2.b]], v: 5 / 12, flow: 0.15, w: 0.7 });
+        b.net({ paths: [[q[1], [q[1][0], 31], [la.p1[0], 31], la.p1]], v: vn(st.vLoad), flow: fcS });
+        gnd(j, la.p2[0], [[la.p2, [la.p2[0], BOT]], [q2.e, [q2.e[0], BOT]], [jin[1], [25, jin[1][1]], [25, BOT]]], fcS);
+        b.co(56, 24, 12, `V_EC = ${st.vce.toFixed(2)} V`, AMBER, 70, -70);
+        b.co(44, 34, 0.7, `R_B = ${fR(st.rb ?? 0)} · I_B = ${st.ibMA.toFixed(0)} mA`, SKY, -60, 40);
+      }
+      b.co(76, 40, 3, `U = ${st.vLoad.toFixed(2)} V · I = ${fA(st.iLoad)}`, fol ? RED : ORANGE, 40, 70);
+      tjCo(56, 24, -110, -60);
+      return fol
+        ? tr(lang, 'Côté haut, piège : TIP31C en émetteur suiveur, la charge ne voit que V_B − V_BE', 'الجهة العلوية، فخ: TIP31C كباعث تابع، والحمل لا يرى إلا V_B − V_BE', 'High side trap: TIP31C as emitter follower, the load only sees V_B − V_BE')
+        : tr(lang, 'Côté haut : TIP32C saturé, sa base tirée à la masse par le BC547 via R_B', 'الجهة العلوية: TIP32C مشبع وقاعدته مسحوبة إلى الأرضي بـ BC547 عبر R_B', 'High side: saturated TIP32C, base pulled to ground by the BC547 through R_B');
+    }
+
+    if (ex === 'push-pull') {
+      const ab = p.ppBias === 'AB';
+      const vout = st.voutPk ?? 0;
+      const act = vout > 0.02;
+      const fa = act ? clamp(st.iLoad / 1.5, 0.15, 1) : 0;
+      const jp = b.header('J1', 8, 32, ['+12', '0', '−12']);
+      const jin = b.header('J2', 24, 33, ['IN', 'GND']);
+      const q1 = b.to220('Q1', 50, 22, 'TIP41C', heatOf(st.tj));
+      const q2 = b.to220('Q2', 50, 44, 'TIP42C', heatOf(st.tj));
+      const re1 = b.res('R_E1', 63, 27, 90, 'R47');
+      const re2 = b.res('R_E2', 63, 39, 90, 'R47');
+      const sp = b.speaker('LS1', 80, 26, act ? clamp(vout / 10, 0.1, 1) : 0, '8Ω', 7);
+      b.net({ paths: [[jp[0], [14, jp[0][1]], [14, TOP], [q1[1][0], TOP], q1[1]]], v: 1, flow: fa });
+      b.net({ paths: [[jp[2], [14, jp[2][1]], [14, BOT], [q2[1][0], BOT], q2[1]]], v: 0, flow: fa });
+      b.net({ paths: [[q1[2], [q1[2][0], re1.p1[1]], re1.p1]], v: 0.5 + vout / 24, flow: fa, ac: true });
+      b.net({ paths: [[q2[2], [q2[2][0], re2.p2[1]], re2.p2]], v: 0.5 - vout / 24, flow: fa, ac: true });
+      b.net({ paths: [[re1.p2, re2.p1], [[63, 33], [sp.p1[0], 33], sp.p1]], v: 0.5, flow: fa, ac: true });
+      b.net({
+        paths: [[jp[1], [20, jp[1][1]]], [jin[1], [20, jin[1][1]], [20, jp[1][1]]], [[88, 40], [88, sp.p2[1]], sp.p2]],
+        bottom: [b.bottomBridge([[20, 32], [20, 50], [88, 50], [88, 40]])],
+        v: 0.5,
+        flow: fa * 0.5,
+      });
+      if (ab) {
+        const d1 = b.diode('D1', 40, 27, -90, { label: '4148' });
+        const d2 = b.diode('D2', 40, 39, -90, { label: '4148' });
+        const r1 = b.res('R1', 34, 18, 90, '222');
+        const r2 = b.res('R2', 34, 48, 90, '222');
+        b.net({ paths: [[[34, TOP], r1.p1]], v: 1, w: 0.8 });
+        b.net({ paths: [[r2.p2, [34, BOT]]], v: 0, w: 0.8 });
+        b.net({ paths: [[jin[0], [36, jin[0][1]], [36, 33], [40, 33]], [d1.p1, d2.p2]], v: 0.5, ac: true, flow: 0.2, w: 0.8 });
+        b.net({ paths: [[r1.p2, [34, d1.p2[1]], d1.p2], [d1.p2, [q1[0][0], d1.p2[1]], q1[0]]], v: 0.53, ac: true, flow: 0.2, w: 0.8 });
+        b.net({ paths: [[r2.p1, [34, d2.p1[1]], d2.p1], [d2.p1, [q2[0][0], d2.p1[1]], q2[0]]], v: 0.47, ac: true, flow: 0.2, w: 0.8 });
+        b.co(40, 33, 1, `I_repos = ${(st.iqMA ?? 0).toFixed(1)} mA`, GREEN, -70, -110);
+      } else {
+        b.net({ paths: [[jin[0], [40, jin[0][1]], [40, 24.6], [q1[0][0], 24.6], q1[0]], [[40, jin[0][1]], [40, 41.4], [q2[0][0], 41.4], q2[0]]], v: 0.5, ac: true, flow: 0.2, w: 0.8 });
+        b.co(40, 33, 0.2, tr(lang, 'bases reliées : zone morte ±0,6 V', 'قاعدتان موصولتان: منطقة ميتة ±0.6 V', 'bases tied: ±0.6 V dead zone'), RED, -70, -110);
+      }
+      b.co(24, 33, 3, `V_in ±${(p.ppVinPk ?? 2).toFixed(1)} V`, SKY, -20, 90);
+      b.co(80, 26, 8, `±${vout.toFixed(2)} V · THD ${(st.thdPct ?? 0).toFixed((st.thdPct ?? 0) < 1 ? 2 : 1)} %`, (st.thdPct ?? 0) > 3 ? RED : PINK, 30, -50);
+      tjCo(50, 44, 80, 80);
+      return tr(lang, `Push-pull ±12 V : TIP41C pousse, TIP42C tire, classe ${ab ? 'AB (2 × 1N4148)' : 'B'} vers le haut-parleur 8 Ω`, `دفع وسحب ±12 V: TIP41C يدفع وTIP42C يسحب، الصنف ${ab ? 'AB (1N4148 × 2)' : 'B'} نحو مكبّر 8 Ω`, `±12 V push-pull: TIP41C pushes, TIP42C pulls, class ${ab ? 'AB (2 × 1N4148)' : 'B'} into the 8 Ω speaker`);
+    }
+
+    // pont en H
+    const j = J1('12 V');
+    const tech = p.hbTech ?? 'discrete';
+    const on = st.onSet ?? [false, false, false, false];
+    const drive = on[0] || on[1];
+    const fwd = on[0];
+    const hiP = tech === 'discrete' ? 'TIP42C' : tech === 'darlington' ? 'TIP125' : 'L298';
+    const loP = tech === 'discrete' ? 'TIP41C' : tech === 'darlington' ? 'TIP120' : 'L298';
+    const hHi = heatOf(25 + (st.losses[0]?.w ?? 0) * 62.5);
+    const hLo = heatOf(25 + (st.losses[1]?.w ?? 0) * 62.5);
+    const pos: Pt[] = [
+      [34, 22],
+      [80, 22],
+      [34, 44],
+      [80, 44],
+    ];
+    const qs = pos.map(([x, y], i) => b.to220(`Q${i + 1}`, x, y, i < 2 ? hiP : loP, on[i] && drive ? (i < 2 ? hHi : hLo) + 0.1 : 0));
+    if (tech === 'l298') {
+      b.outline(57, 34, 62, 34);
+      b.text(57, 50.5, tr(lang, 'structure interne du L298', 'البنية الداخلية لـ L298', 'L298 internal structure'), 2);
+    }
+    const m = b.motor('M1', 57, 22, drive ? 2400 : 0, 'DC', { r: 7 });
+    const fl = drive ? fcS : 0;
+    // haut : émetteur PNP au +12 V ; collecteurs vers les nœuds A et B
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, TOP], [qs[1][2][0], TOP], qs[1][2]], [[qs[0][2][0], TOP], qs[0][2]]], v: 1, flow: fl });
+    b.net({ paths: [[qs[0][1], [qs[0][1][0], 33], qs[2][1]], [[qs[0][1][0], 33], [m.p1[0], 33], m.p1]], v: fwd ? vn(12 - (st.dropHi ?? 0)) : vn(st.dropLo ?? 0), flow: fl, rev: !fwd });
+    b.net({ paths: [[qs[1][1], [qs[1][1][0], 33], qs[3][1]], [[qs[1][1][0], 33], [m.p2[0], 33], m.p2]], v: fwd ? vn(st.dropLo ?? 0) : vn(12 - (st.dropHi ?? 0)), flow: fl, rev: fwd });
+    gnd(j, qs[3][2][0], [[qs[2][2], [qs[2][2][0], BOT]], [qs[3][2], [qs[3][2][0], BOT]]], fl);
+    b.co(57, 33, 0.2, drive ? `U_M = ${st.vLoad.toFixed(2)} V · I = ${fA(st.iLoad)}` : (p.hbDir === 'brake' ? tr(lang, 'freinage Q3+Q4', 'فرملة Q3+Q4', 'brake Q3+Q4') : tr(lang, 'roue libre', 'دوران حر', 'coast')), PINK, -50, 110);
+    if (drive) {
+      b.co(fwd ? 34 : 80, 22, 12, `−${(st.dropHi ?? 0).toFixed(2)} V`, RED, fwd ? -70 : 70, -70);
+      b.co(fwd ? 80 : 34, 44, 12, `−${(st.dropLo ?? 0).toFixed(2)} V`, RED, fwd ? 80 : -80, 40);
+    }
+    b.co(57, 22, 16, `${tr(lang, 'pertes', 'الضياع', 'losses')} ${fW(st.pQ)}`, AMBER, 80, -80);
+    return tr(lang, `Pont en H ${hiP}/${loP} : ${drive ? (fwd ? 'Q1 + Q4' : 'Q2 + Q3') : p.hbDir === 'brake' ? 'Q3 + Q4' : tr(lang, 'tout bloqué', 'الكل مقطوع', 'all off')}`, `جسر H ${hiP}/${loP}: ${drive ? (fwd ? 'Q1 + Q4' : 'Q2 + Q3') : p.hbDir === 'brake' ? 'Q3 + Q4' : 'الكل مقطوع'}`, `H-bridge ${hiP}/${loP}: ${drive ? (fwd ? 'Q1 + Q4' : 'Q2 + Q3') : p.hbDir === 'brake' ? 'Q3 + Q4' : 'all off'}`);
   }
 
   // =============================================================== repli (montages du catalogue)

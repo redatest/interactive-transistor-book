@@ -1,3 +1,4 @@
+import { STAGE_U } from './bjtStages';
 import { Lang, tr } from '../types';
 import {
   BETA_200,
@@ -46,6 +47,88 @@ export function computeBjtVoltageSteps(
   lang: Lang
 ): VoltageCalcReport {
   const ex = p.exampleId;
+
+  // CHAPITRE 11 — étages de puissance
+  if (p.chapterId === 11 && sim.bjtStage) {
+    const st = sim.bjtStage;
+    const U = STAGE_U;
+    const fw = (w: number) => (w < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
+    const tjStep = {
+      label: tr(lang, 'Température de jonction (sans radiateur)', 'حرارة الوصلة (دون مبدّد)', 'Junction temperature (no heatsink)'),
+      formula: 'T_j = 25 °C + P × R_θJA',
+      substitution: `25 + ${st.kind === 'push' ? fw(st.pQ / 2) : st.kind === 'bridge' && p.hbTech === 'l298' ? fw(st.pQ) : st.kind === 'bridge' ? fw(Math.max(...st.losses.map((l) => l.w))) : fw(st.pQ)} × ${st.kind === 'bridge' && p.hbTech === 'l298' ? 35 : 62.5} °C/W`,
+      result: `${st.tj.toFixed(0)} °C`,
+      tone: (st.tj > 150 ? 'rose' : 'emerald') as 'rose' | 'emerald',
+    };
+    if (st.kind === 'low') {
+      const rl = U / (p.stageLoadA ?? 1);
+      const need = (U - st.vce) / rl;
+      return {
+        headerTitle: tr(lang, `Calcul · Côté bas ${st.part}`, `الحساب · الجهة السفلية ${st.part}`, `Calculation · Low side ${st.part}`),
+        summaryEquation: `U = V_charge + V_CE = ${st.vLoad.toFixed(2)} + ${st.vce.toFixed(2)} = ${U} V`,
+        steps: [
+          { label: tr(lang, '1. Courant que la base autorise', '1. التيار الذي تسمح به القاعدة', '1. Current allowed by the base'), formula: 'I_C,max = β × I_B', substitution: `${st.beta} × ${st.ibMA.toFixed(1)} mA`, result: `${((st.beta * st.ibMA) / 1000).toFixed(2)} A`, tone: 'sky' },
+          { label: tr(lang, '2. Courant demandé par la charge', '2. التيار الذي يطلبه الحمل', '2. Current demanded by the load'), formula: 'I = (U − V_CE(sat)) / R_L', substitution: `(${U} − ${st.saturated ? st.vce.toFixed(2) : '…'}) / ${rl.toFixed(1)} Ω`, result: `${need.toFixed(2)} A`, tone: 'sky' },
+          { label: tr(lang, '3. Régime du transistor', '3. نظام الترانزستور', '3. Transistor region'), formula: 'β × I_B ≥ I ⇒ saturé', substitution: `${((st.beta * st.ibMA) / 1000).toFixed(2)} A ${st.saturated ? '≥' : '<'} ${(U / rl).toFixed(2)} A`, result: st.saturated ? tr(lang, `saturé · V_CE = ${st.vce.toFixed(2)} V`, `مشبع · V_CE = ${st.vce.toFixed(2)} V`, `saturated · V_CE = ${st.vce.toFixed(2)} V`) : tr(lang, `linéaire · V_CE = ${st.vce.toFixed(2)} V`, `خطي · V_CE = ${st.vce.toFixed(2)} V`, `linear · V_CE = ${st.vce.toFixed(2)} V`), tone: st.saturated ? 'emerald' : 'rose' },
+          { label: tr(lang, '4. Résistance de base', '4. مقاومة القاعدة', '4. Base resistor'), formula: 'R_B = (5 V − V_BE) / I_B', substitution: `(5 − ${st.vbe.toFixed(2)}) / ${st.ibMA.toFixed(1)} mA`, result: fmtR(st.rb ?? 0), tone: 'amber' },
+          { label: tr(lang, '5. Puissance dans Q1', '5. القدرة في Q1', '5. Power in Q1'), formula: 'P = V_CE × I_C + V_BE × I_B', substitution: `${st.vce.toFixed(2)} × ${st.iLoad.toFixed(2)} + ${st.vbe.toFixed(2)} × ${(st.ibMA / 1000).toFixed(3)}`, result: fw(st.pQ), tone: st.pQ > 1 ? 'rose' : 'amber' },
+          tjStep,
+        ],
+      };
+    }
+    if (st.kind === 'high') {
+      const fol = st.part === 'TIP31C';
+      return {
+        headerTitle: tr(lang, `Calcul · Côté haut ${fol ? 'NPN suiveur' : 'PNP saturé'}`, `الحساب · الجهة العلوية ${fol ? 'NPN تابع' : 'PNP مشبع'}`, `Calculation · High side ${fol ? 'NPN follower' : 'saturated PNP'}`),
+        summaryEquation: `U_charge = ${fol ? `5 V − V_BE − I_B × 25 Ω` : `${U} V − V_EC(sat)`} = ${st.vLoad.toFixed(2)} V`,
+        steps: fol
+          ? [
+              { label: tr(lang, '1. L’émetteur suit la base', '1. الباعث يتبع القاعدة', '1. The emitter follows the base'), formula: 'V_E = V_B − V_BE', substitution: `≈ 5 − ${st.vbe.toFixed(2)} (− I_B × R_broche)`, result: `${st.vLoad.toFixed(2)} V`, tone: 'rose' },
+              { label: tr(lang, '2. Courant dans la charge', '2. التيار في الحمل', '2. Load current'), formula: 'I = V_E / R_L', substitution: `${st.vLoad.toFixed(2)} / ${(U / (p.stageLoadA ?? 1)).toFixed(1)} Ω`, result: `${st.iLoad.toFixed(2)} A`, tone: 'sky' },
+              { label: tr(lang, '3. Tension restée dans Q1', '3. الجهد المتبقي في Q1', '3. Voltage left in Q1'), formula: 'V_CE = U − V_E', substitution: `${U} − ${st.vLoad.toFixed(2)}`, result: `${st.vce.toFixed(2)} V`, tone: 'rose' },
+              { label: tr(lang, '4. Puissance dans Q1', '4. القدرة في Q1', '4. Power in Q1'), formula: 'P = V_CE × I', substitution: `${st.vce.toFixed(2)} × ${st.iLoad.toFixed(2)}`, result: fw(st.pQ), tone: 'rose' },
+              tjStep,
+            ]
+          : [
+              { label: tr(lang, '1. Courant de base pour β forcé = 15', '1. تيار القاعدة لـ β مفروض = 15', '1. Base current for forced β = 15'), formula: 'I_B = I / 15', substitution: `${(U / (U / (p.stageLoadA ?? 1))).toFixed(2)} A / 15`, result: `${st.ibMA.toFixed(1)} mA`, tone: 'sky' },
+              { label: tr(lang, '2. Résistance de base', '2. مقاومة القاعدة', '2. Base resistor'), formula: 'R_B = (U − V_EB − V_CE(BC547)) / I_B', substitution: `(${U} − ${st.vbe.toFixed(2)} − 0,1) / ${st.ibMA.toFixed(1)} mA`, result: fmtR(st.rb ?? 0), tone: 'amber' },
+              { label: tr(lang, '3. Puissance dans R_B', '3. القدرة في R_B', '3. Power in R_B'), formula: 'P_RB = I_B² × R_B', substitution: `${(st.ibMA / 1000).toFixed(4)}² × ${(st.rb ?? 0).toFixed(0)}`, result: fw(st.losses[2]?.w ?? 0), tone: 'amber' },
+              { label: tr(lang, '4. Tension reçue par la charge', '4. الجهد الذي يتلقّاه الحمل', '4. Voltage across the load'), formula: 'U_charge = U − V_EC(sat)', substitution: `${U} − ${st.vce.toFixed(2)}`, result: `${st.vLoad.toFixed(2)} V`, tone: 'emerald' },
+              { label: tr(lang, '5. Puissance dans Q1', '5. القدرة في Q1', '5. Power in Q1'), formula: 'P = V_EC × I + V_EB × I_B', substitution: `${st.vce.toFixed(2)} × ${st.iLoad.toFixed(2)} + ${st.vbe.toFixed(2)} × ${(st.ibMA / 1000).toFixed(3)}`, result: fw(st.pQ), tone: 'amber' },
+              tjStep,
+            ],
+      };
+    }
+    if (st.kind === 'push') {
+      const ab = p.ppBias === 'AB';
+      const vin = p.ppVinPk ?? 2;
+      return {
+        headerTitle: tr(lang, `Calcul · Push-pull classe ${ab ? 'AB' : 'B'} sur 8 Ω`, `الحساب · دفع وسحب صنف ${ab ? 'AB' : 'B'} على 8 Ω`, `Calculation · Class ${ab ? 'AB' : 'B'} push-pull into 8 Ω`),
+        summaryEquation: `V_out ≈ V_in − V_BE − I × R_E = ${(st.voutPk ?? 0).toFixed(2)} V ${tr(lang, 'crête', 'قمة', 'peak')}`,
+        steps: [
+          { label: tr(lang, '1. Écart des bases', '1. تباعد القاعدتين', '1. Base spread'), formula: ab ? 'V_bias = 2 × V_D(1N4148)' : 'V_bias = 0 (bases reliées)', substitution: ab ? '2 × 0,67 V' : '—', result: ab ? '1,34 V' : '0 V', tone: 'sky' },
+          { label: tr(lang, '2. Courant de repos', '2. تيار الراحة', '2. Idle current'), formula: 'I_Q = I_S·e^((V_D − I_Q·R_E)/V_T)', substitution: ab ? 'R_E = 0,47 Ω, V_T = 25,85 mV' : tr(lang, 'aucun transistor ne conduit à V_in = 0', 'لا يوصل أي ترانزستور عند V_in = 0', 'no transistor conducts at V_in = 0'), result: `${(st.iqMA ?? 0).toFixed(1)} mA`, tone: ab ? 'emerald' : 'rose' },
+          { label: tr(lang, '3. Crête de sortie', '3. قمة الخرج', '3. Output peak'), formula: 'V_out = V_in + V_bias/2 − V_BE(I) − I·R_E', substitution: `V_in = ${vin.toFixed(1)} V`, result: `${(st.voutPk ?? 0).toFixed(2)} V`, tone: 'sky' },
+          { label: tr(lang, '4. Distorsion harmonique', '4. التشوّه التوافقي', '4. Harmonic distortion'), formula: 'THD = √(ΣV_h²) / V_1  (h = 2…15)', substitution: tr(lang, 'DFT sur 128 points', 'DFT على 128 نقطة', 'DFT over 128 points'), result: `${(st.thdPct ?? 0).toFixed((st.thdPct ?? 0) < 1 ? 2 : 1)} %`, tone: (st.thdPct ?? 0) > 3 ? 'rose' : 'emerald' },
+          { label: tr(lang, '5. Puissance et rendement', '5. القدرة والمردود', '5. Power and efficiency'), formula: 'P_out = V_rms² / R_L ; η = P_out / P_alim', substitution: `P_alim = ${fw(st.pSupply ?? 0)}`, result: `${fw(st.pLoad)} · η = ${(st.effPct ?? 0).toFixed(0)} %`, tone: 'amber' },
+          tjStep,
+        ],
+      };
+    }
+    const i = st.iLoad;
+    return {
+      headerTitle: tr(lang, `Calcul · Pont en H ${st.part}`, `الحساب · جسر H ${st.part}`, `Calculation · H-bridge ${st.part}`),
+      summaryEquation: `U_M = U − V_haut − V_bas = ${U} − ${(st.dropHi ?? 0).toFixed(2)} − ${(st.dropLo ?? 0).toFixed(2)} = ${st.vLoad.toFixed(2)} V`,
+      steps: [
+        { label: tr(lang, '1. Chute du transistor haut', '1. هبوط الترانزستور العلوي', '1. High-side drop'), formula: p.hbTech === 'l298' ? 'V_sat(H) ≈ 0,7 + 0,65 × I' : p.hbTech === 'darlington' ? 'V_CE(sat) ≈ 0,72 + 0,08 × I' : 'V_CE(sat) ≈ 0,05 + 0,15 × I × (1 + 1,5 (β_f/β)²)', substitution: `I = ${i.toFixed(2)} A`, result: `${(st.dropHi ?? 0).toFixed(2)} V`, tone: 'rose' },
+        { label: tr(lang, '2. Chute du transistor bas', '2. هبوط الترانزستور السفلي', '2. Low-side drop'), formula: p.hbTech === 'l298' ? 'V_sat(L) ≈ 0,7 + 0,5 × I' : 'V_CE(sat) (idem)', substitution: `I = ${i.toFixed(2)} A`, result: `${(st.dropLo ?? 0).toFixed(2)} V`, tone: 'rose' },
+        { label: tr(lang, '3. Tension du moteur', '3. جهد المحرك', '3. Motor voltage'), formula: 'U_M = U − V_haut − V_bas', substitution: `${U} − ${(st.dropHi ?? 0).toFixed(2)} − ${(st.dropLo ?? 0).toFixed(2)}`, result: `${st.vLoad.toFixed(2)} V`, tone: 'emerald' },
+        { label: tr(lang, '4. Pertes dans le pont', '4. الضياع في الجسر', '4. Bridge losses'), formula: 'P = (V_haut + V_bas) × I', substitution: `${st.vce.toFixed(2)} × ${i.toFixed(2)}`, result: fw(st.pQ), tone: 'amber' },
+        { label: tr(lang, '5. Courant de commande', '5. تيار القيادة', '5. Drive current'), formula: p.hbTech === 'l298' ? tr(lang, 'entrées logiques', 'مداخل منطقية', 'logic inputs') : p.hbTech === 'darlington' ? 'I_B = I / 250' : 'I_B = I / 15', substitution: `I = ${i.toFixed(2)} A`, result: p.hbTech === 'l298' ? '≈ 100 µA' : `${st.ibMA.toFixed(1)} mA`, tone: 'sky' },
+        tjStep,
+      ],
+    };
+  }
 
   // CHAPTER 1
   if (p.chapterId === 1) {

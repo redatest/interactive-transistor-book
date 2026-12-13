@@ -57,28 +57,28 @@ const Fet: React.FC<{ x: number; y: number; name: string; type: 'N' | 'P'; on: b
   );
 };
 
-const Dot: React.FC<{ x: number; y: number; c?: string }> = ({ x, y, c = WIRE }) => <circle cx={x} cy={y} r={2.6} fill={c} />;
+export const Dot: React.FC<{ x: number; y: number; c?: string }> = ({ x, y, c = WIRE }) => <circle cx={x} cy={y} r={2.6} fill={c} />;
 
-const Wire: React.FC<{ d: string; c?: string; w?: number; flow?: boolean; dash?: boolean }> = ({ d, c = WIRE, w = 2, flow, dash }) => (
+export const Wire: React.FC<{ d: string; c?: string; w?: number; flow?: boolean; dash?: boolean }> = ({ d, c = WIRE, w = 2, flow, dash }) => (
   <path d={d} fill="none" stroke={c} strokeWidth={w} strokeDasharray={flow || dash ? '6 5' : undefined} strokeLinejoin="round">
     {flow && <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.8s" repeatCount="indefinite" />}
   </path>
 );
 
-const Tag: React.FC<{ x: number; y: number; t: string; c?: string; anchor?: 'start' | 'middle' | 'end' }> = ({ x, y, t, c = TXT, anchor = 'start' }) => (
+export const Tag: React.FC<{ x: number; y: number; t: string; c?: string; anchor?: 'start' | 'middle' | 'end' }> = ({ x, y, t, c = TXT, anchor = 'start' }) => (
   <text x={x} y={y} fill={c} fontSize={10.5} fontFamily="monospace" textAnchor={anchor}>
     {t}
   </text>
 );
 
 /** Petit oscilloscope : traces en créneaux, niveaux normalisés 0..1 dans leur bande. */
-interface Seg {
+export interface Seg {
   t0: number;
   t1: number;
   v: number;
   c?: string;
 }
-const Scope: React.FC<{ x: number; y: number; w: number; title: string; rows: { label: string; color: string; segs: Seg[]; vmax: number; vmin?: number; unit?: string }[] }> = ({ x, y, w, title, rows }) => {
+export const Scope: React.FC<{ x: number; y: number; w: number; title: string; rows: { label: string; color: string; segs: Seg[]; vmax: number; vmin?: number; unit?: string }[] }> = ({ x, y, w, title, rows }) => {
   const rh = 40;
   return (
     <g>
@@ -115,7 +115,7 @@ const Scope: React.FC<{ x: number; y: number; w: number; title: string; rows: { 
 };
 
 /** Barres de pertes : libellé puis barre, sur une colonne étroite. */
-const Losses: React.FC<{ x: number; y: number; w: number; title: string; items: { label: string; w: number; c?: string }[]; max?: number }> = ({ x, y, w, title, items, max }) => {
+export const Losses: React.FC<{ x: number; y: number; w: number; title: string; items: { label: string; w: number; c?: string }[]; max?: number }> = ({ x, y, w, title, items, max }) => {
   const m = max ?? Math.max(1e-3, ...items.map((i) => i.w));
   const bw = w - 62;
   return (

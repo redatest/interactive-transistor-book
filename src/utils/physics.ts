@@ -1,4 +1,5 @@
 import { ampParamsFromSim, computeAmplifier } from './amplifier';
+import { computeBjtStageSim, type BjtStageDetail } from './bjtStages';
 
 export const VS_9V = 9;
 export const VLED = 2;
@@ -78,6 +79,15 @@ export interface SimParams {
   ampVinMV?: number; // amplitude crête d'entrée (mV)
   ampRe?: number; // résistance d'émetteur R_E (Ω)
   ampRf?: number; // résistance de contre-réaction R_F (Ω)
+  // Chapitre 11 — étages de puissance
+  stageLoadA?: number; // courant nominal de la charge (A)
+  lsDevice?: 'single' | 'darlington';
+  lsBaseMA?: number; // courant de base fourni (mA)
+  hsMode?: 'follower' | 'pnp';
+  ppBias?: 'B' | 'AB';
+  ppVinPk?: number; // amplitude crête d'entrée du push-pull (V)
+  hbTech?: 'discrete' | 'darlington' | 'l298';
+  hbDir?: 'fwd' | 'rev' | 'brake' | 'coast';
   // #24 Analog Multimeter Transistor Tester
   mysteryType?: 'npn_ebc' | 'pnp_bce' | 'faulty';
   meterRange?: 'x10' | 'x10k';
@@ -111,6 +121,8 @@ export interface SimReadout {
   statusFr: string;
   statusAr: string;
   statusEn: string;
+  /** Chapitre 11 : détail de l'étage de puissance. */
+  bjtStage?: BjtStageDetail;
 }
 
 export function createDefaultSimParams(overrides: Partial<SimParams> = {}): SimParams {
@@ -1719,6 +1731,9 @@ function computeChapterSimulation(p: SimParams): SimReadout {
         statusEn: `Gain A_v = ${sign ? '−' : '+'}${av.toFixed(1)} (${amp.gainDb.toFixed(1)} dB)${sign ? ' · inverted output' : ' · in-phase output'} · output ${swingTxt} · distortion ${amp.thdPercent.toFixed(1)} %`,
       };
     }
+
+    case 11:
+      return computeBjtStageSim(p);
 
     case 9:
     default: {

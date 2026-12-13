@@ -18,6 +18,7 @@ import { computeBjtVoltageSteps } from '../utils/voltageCalculations';
 import { LessonLayout } from './lesson/LessonLayout';
 import { AmplifierAnalogy, AmplifierBoard, AmplifierScope } from './AmplifierViews';
 import { AMP_DEFAULTS } from '../utils/amplifier';
+import { BjtStageView } from './BjtStageView';
 
 interface Props {
   chapters: ChapterDef[];
@@ -83,6 +84,14 @@ export const ChapterWorkspace: React.FC<Props> = ({
     rSense: 22,
     rbSlider: 30,
     acSignalOn: true,
+    stageLoadA: 1,
+    lsDevice: 'single',
+    lsBaseMA: 20,
+    hsMode: 'follower',
+    ppBias: 'B',
+    ppVinPk: 2,
+    hbTech: 'discrete',
+    hbDir: 'fwd',
   });
 
   // Sync chapter / example selection during render (not in an effect) so the
@@ -175,12 +184,16 @@ export const ChapterWorkspace: React.FC<Props> = ({
     rbOhms >= 1e6 ? `${(rbOhms / 1e6).toFixed(2)} MΩ` : `${(rbOhms / 1e3).toFixed(0)} kΩ`;
 
 
+  // Chapitre 11 : une seule vue schéma (plus la carte PCB) — pas de platine 3D ni d'analogie animée.
+  const isStage = chapter.id === 11;
+  const view: StageView = isStage && stageView !== 'pcb' ? 'schematic' : stageView;
+
   const benchEl = (
     <div className="flex flex-col gap-4">
       {/* Stage Visual Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800 rounded-lg">
-          <button
+          {!isStage && <button
             type="button"
             onClick={() => setStageView('board3d')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
@@ -191,7 +204,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
           >
             <Cpu className="w-3.5 h-3.5" />
             <span>{tr(lang, 'Platine 3D', 'اللوحة 3D', '3D Board')}</span>
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() => setStageView('pcb')}
@@ -208,7 +221,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
             type="button"
             onClick={() => setStageView('schematic')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-              stageView === 'schematic'
+              view === 'schematic'
                 ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
             }`}
@@ -216,7 +229,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
             <Activity className="w-3.5 h-3.5" />
             <span>{tr(lang, 'Schéma & Oscillo', 'المخطط والراسم', 'Schematic & Scope')}</span>
           </button>
-          <button
+          {!isStage && <button
             type="button"
             onClick={() => setStageView('analogy')}
             className={`px-3 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
@@ -227,7 +240,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
           >
             <Droplets className="w-3.5 h-3.5" />
             <span>{tr(lang, 'Analogie', 'تشبيه الصمّام', 'Analogy')}</span>
-          </button>
+          </button>}
         </div>
 
         {teacherMode && (
@@ -239,8 +252,9 @@ export const ChapterWorkspace: React.FC<Props> = ({
 
       {/* Visual Stage Content */}
       {stageView === 'pcb' && <BjtPcbView params={params} sim={sim} lang={lang} />}
+      {view !== 'pcb' && isStage && <BjtStageView params={params} sim={sim} lang={lang} />}
       {stageView === 'board3d' && chapter.id === 10 && <AmplifierBoard params={params} lang={lang} />}
-      {stageView === 'board3d' && chapter.id !== 10 && (
+      {stageView === 'board3d' && chapter.id !== 10 && !isStage && (
         <InteractiveBoard3D
           params={params}
           sim={sim}
@@ -249,7 +263,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
         />
       )}
       {stageView === 'schematic' && chapter.id === 10 && <AmplifierScope params={params} lang={lang} />}
-      {stageView === 'schematic' && chapter.id !== 10 && (
+      {stageView === 'schematic' && chapter.id !== 10 && !isStage && (
         <LiveSchematicScope params={params} sim={sim} lang={lang} />
       )}
       {stageView === 'analogy' && chapter.id === 10 && (
@@ -260,7 +274,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
           analogyText={chapter.analogyText[lang]}
         />
       )}
-      {stageView === 'analogy' && chapter.id !== 10 && (
+      {stageView === 'analogy' && chapter.id !== 10 && !isStage && (
         <WaterValveAnalogy
           params={params}
           sim={sim}
@@ -927,18 +941,110 @@ export const ChapterWorkspace: React.FC<Props> = ({
           </div>
         )}
 
+        {/* CH 11 — étages de puissance */}
+        {isStage && (() => {
+          const chip = (active: boolean) =>
+            `px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${
+              active
+                ? 'border-amber-600 text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30'
+                : 'border-stone-300 dark:border-stone-700'
+            }`;
+          const set = (o: Partial<SimParams>) => setParams((p) => ({ ...p, ...o }));
+          const seg = <T extends string>(label: string, value: T, opts: { v: T; l: string }[], key: keyof SimParams) => (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium">{label}</span>
+              {opts.map((o) => (
+                <button key={o.v} type="button" onClick={() => set({ [key]: o.v } as Partial<SimParams>)} className={chip(value === o.v)}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+          );
+          const slider = (label: string, valueTxt: string, value: number, min: number, max: number, step: number, key: keyof SimParams) => (
+            <label className="flex flex-col gap-1.5 text-sm">
+              <div className="flex justify-between font-medium">
+                <span>{label}</span>
+                <span className="font-mono-num text-amber-700 dark:text-amber-400">{valueTxt}</span>
+              </div>
+              <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={value}
+                onChange={(e) => set({ [key]: Number(e.target.value) } as Partial<SimParams>)}
+                className="w-full accent-amber-600 cursor-pointer"
+              />
+            </label>
+          );
+          const ex = selectedExampleId;
+          const iL = params.stageLoadA ?? 1;
+          return (
+            <div className="flex flex-col gap-3">
+              {ex === 'bjt-lowside' && (
+                <>
+                  {seg(tr(lang, 'Transistor :', 'الترانزستور:', 'Transistor:'), params.lsDevice ?? 'single', [
+                    { v: 'single', l: 'TIP31C (β ≈ 40)' },
+                    { v: 'darlington', l: 'TIP120 Darlington (β ≥ 1000)' },
+                  ], 'lsDevice')}
+                  {slider(tr(lang, 'Courant de base I_B', 'تيار القاعدة I_B', 'Base current I_B'), `${params.lsBaseMA ?? 20} mA`, params.lsBaseMA ?? 20, 1, 120, 1, 'lsBaseMA')}
+                </>
+              )}
+              {ex === 'bjt-highside' &&
+                seg(tr(lang, 'Montage :', 'التركيب:', 'Circuit:'), params.hsMode ?? 'follower', [
+                  { v: 'follower', l: tr(lang, 'NPN suiveur (piège)', 'NPN تابع (فخ)', 'NPN follower (trap)') },
+                  { v: 'pnp', l: tr(lang, 'PNP saturé + BC547', 'PNP مشبع + BC547', 'Saturated PNP + BC547') },
+                ], 'hsMode')}
+              {(ex === 'bjt-lowside' || ex === 'bjt-highside' || ex === 'bjt-hbridge') &&
+                slider(
+                  ex === 'bjt-hbridge' ? tr(lang, 'Courant du moteur', 'تيار المحرك', 'Motor current') : tr(lang, 'Charge nominale (sous 12 V)', 'الحمل الاسمي (تحت 12 V)', 'Rated load (at 12 V)'),
+                  ex === 'bjt-hbridge' ? `${iL.toFixed(1)} A` : `${iL.toFixed(2)} A · R_L = ${(12 / iL).toFixed(1)} Ω`,
+                  iL,
+                  ex === 'bjt-hbridge' ? 0.2 : 0.25,
+                  ex === 'bjt-hbridge' ? 2 : 3,
+                  ex === 'bjt-hbridge' ? 0.1 : 0.25,
+                  'stageLoadA'
+                )}
+              {ex === 'push-pull' && (
+                <>
+                  {seg(tr(lang, 'Polarisation :', 'الاستقطاب:', 'Bias:'), params.ppBias ?? 'B', [
+                    { v: 'B', l: tr(lang, 'Classe B (bases reliées)', 'الصنف B (قاعدتان موصولتان)', 'Class B (bases tied)') },
+                    { v: 'AB', l: tr(lang, 'Classe AB (2 diodes)', 'الصنف AB (ثنائيان)', 'Class AB (2 diodes)') },
+                  ], 'ppBias')}
+                  {slider(tr(lang, 'Amplitude d’entrée V_in (crête)', 'سعة الدخل V_in (قمة)', 'Input amplitude V_in (peak)'), `${(params.ppVinPk ?? 2).toFixed(1)} V`, params.ppVinPk ?? 2, 0.2, 11.5, 0.1, 'ppVinPk')}
+                </>
+              )}
+              {ex === 'bjt-hbridge' && (
+                <>
+                  {seg(tr(lang, 'Pont :', 'الجسر:', 'Bridge:'), params.hbTech ?? 'discrete', [
+                    { v: 'discrete', l: 'TIP42C / TIP41C' },
+                    { v: 'darlington', l: 'TIP125 / TIP120' },
+                    { v: 'l298', l: 'L298' },
+                  ], 'hbTech')}
+                  {seg(tr(lang, 'Commande :', 'الأمر:', 'Command:'), params.hbDir ?? 'fwd', [
+                    { v: 'fwd', l: tr(lang, 'Avant Q1+Q4', 'أمام Q1+Q4', 'Forward Q1+Q4') },
+                    { v: 'rev', l: tr(lang, 'Arrière Q2+Q3', 'خلف Q2+Q3', 'Reverse Q2+Q3') },
+                    { v: 'brake', l: tr(lang, 'Freinage Q3+Q4', 'فرملة Q3+Q4', 'Brake Q3+Q4') },
+                    { v: 'coast', l: tr(lang, 'Roue libre', 'دوران حر', 'Coast') },
+                  ], 'hbDir')}
+                </>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Live Electrical Telemetry Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-stone-200 dark:border-stone-800 text-xs font-mono-num">
           <div>
             <div className="text-stone-500 dark:text-stone-400">I_B</div>
             <div className="text-sm font-semibold text-sky-600 dark:text-sky-400">
-              {sim.ibUA.toFixed(1)} µA
+              {isStage ? `${(sim.ibUA / 1000).toFixed(sim.ibUA < 10000 ? 2 : 1)} mA` : `${sim.ibUA.toFixed(1)} µA`}
             </div>
           </div>
           <div>
             <div className="text-stone-500 dark:text-stone-400">I_C</div>
             <div className="text-sm font-semibold text-rose-600 dark:text-rose-400">
-              {sim.icMA.toFixed(2)} mA
+              {isStage ? `${(sim.icMA / 1000).toFixed(2)} A` : `${sim.icMA.toFixed(2)} mA`}
             </div>
           </div>
           <div>
@@ -949,10 +1055,12 @@ export const ChapterWorkspace: React.FC<Props> = ({
           </div>
           <div>
             <div className="text-stone-500 dark:text-stone-400">
-              {chapter.id === 10 ? tr(lang, 'β (gain en courant)', 'β (كسب التيار)', 'β (current gain)') : tr(lang, 'Gain actif', 'التضخيم', 'Active gain')}
+              {isStage ? tr(lang, 'P transistor(s)', 'P الترانزستور', 'P transistor(s)') : chapter.id === 10 ? tr(lang, 'β (gain en courant)', 'β (كسب التيار)', 'β (current gain)') : tr(lang, 'Gain actif', 'التضخيم', 'Active gain')}
             </div>
             <div className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-              ×{sim.betaEff.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}
+              {isStage
+                ? `${(sim.powerW ?? 0) < 1 ? `${((sim.powerW ?? 0) * 1000).toFixed(0)} mW` : `${(sim.powerW ?? 0).toFixed(2)} W`}`
+                : `×${sim.betaEff.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')}`}
             </div>
           </div>
         </div>
