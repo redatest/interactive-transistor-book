@@ -854,4 +854,339 @@ export const MOSFET_CHAPTERS: ChapterDef[] = [
       en: '**BJT or MOSFET? The verdict.**\n\n- To **amplify small analog audio signals**, the BJT remains very linear and simple.\n- To **switch high power** ($> 1\\,\\text{A}$), the MOSFET wins hands down, thanks to $I_G \\approx 0$ and an $R_{DS(on)}$ of just a few milliohms.',
     },
   },
+  {
+    id: 9,
+    slug: "sync-buck",
+    pageRef: "Module 9 · Buck synchrone",
+    title: {
+      fr: "9. Convertisseur abaisseur (buck) synchrone",
+      ar: "٩. المحوّل الخافض (buck) المتزامن",
+      en: "9. Synchronous Buck Converter",
+    },
+    subtitle: {
+      fr: "Passer de $12\\,\\text{V}$ à $5\\,\\text{V}$ sous $3\\,\\text{A}$ avec **plus de $95\\,\\%$ de rendement** : dimensionner la bobine, le condensateur et choisir la fréquence.",
+      ar: "الانتقال من $12\\,\\text{V}$ إلى $5\\,\\text{V}$ تحت $3\\,\\text{A}$ بـ **مردود يفوق $95\\,\\%$**: تحديد الملفّ والمكثّف واختيار التردّد.",
+      en: "Going from $12\\,\\text{V}$ down to $5\\,\\text{V}$ at $3\\,\\text{A}$ with **over $95\\,\\%$ efficiency**: sizing the inductor and capacitor, and choosing the frequency.",
+    },
+    analogyTitle: {
+      fr: "Analogie : le robinet qui claque et le volant d’inertie",
+      ar: "التشبيه: الصنبور المتقطّع والحذّافة",
+      en: "Analogy: The Snapping Tap and the Flywheel",
+    },
+    analogyText: {
+      fr: "Un robinet ($Q_1$) qu’on ouvre et ferme **très vite** remplit un tuyau souple qui pousse une **turbine lourde** ($L$) :\n\n- robinet ouvert une fraction $D$ du temps : la turbine accélère ;\n- robinet fermé : la turbine continue de tourner sur son élan et aspire l’eau par un clapet de retour ($Q_2$) ;\n- un **réservoir** ($C$) en sortie lisse les à-coups qui restent.\n\nLa pression moyenne en sortie vaut $D$ fois celle de l’entrée. Rien n’est « brûlé » pour abaisser la pression, contrairement à un robinet à moitié fermé (régulateur linéaire).",
+      ar: "صنبور ($Q_1$) يُفتح ويُغلق **بسرعة كبيرة** يملأ أنبوباً مرناً يدفع **عنفة ثقيلة** ($L$):\n\n- الصنبور مفتوح جزءاً $D$ من الزمن: تتسارع العنفة؛\n- الصنبور مغلق: تواصل العنفة الدوران بزخمها وتسحب الماء عبر صمّام رجوع ($Q_2$)؛\n- **خزّان** ($C$) عند المخرج يملّس ما تبقّى من اهتزازات.\n\nيساوي الضغط المتوسط عند المخرج $D$ مرّة ضغط المدخل. لا شيء «يُحرق» لخفض الضغط، بخلاف صنبور نصف مغلق (منظّم خطّي).",
+      en: "A tap ($Q_1$) snapped open and shut **very fast** feeds a flexible pipe that drives a **heavy turbine** ($L$):\n\n- tap open for a fraction $D$ of the time: the turbine speeds up;\n- tap shut: the turbine coasts on its momentum and draws water through a return valve ($Q_2$);\n- a **tank** ($C$) at the outlet smooths the remaining jolts.\n\nThe average outlet pressure is $D$ times the inlet pressure. Nothing is « burnt » to lower it, unlike a half-closed tap (a linear regulator).",
+    },
+    theory: [
+      {
+        fr: "## Le principe du buck\nLe demi-pont $Q_1$/$Q_2$ découpe $V_{in}$ : le nœud de commutation $v_{SW}$ vaut $V_{in}$ pendant $D\\,T$, puis $0$. Le filtre $L$-$C$ n’en garde que la **valeur moyenne** :\n$$V_{out} \\approx D \\cdot V_{in}$$\n\nLe régulateur réel ajuste $D$ pour compenser les chutes résistives ($R_{DS(on)}$, résistance du cuivre $DCR$ de la bobine) :\n$$D = \\dfrac{V_{out} + I_{out}(R_{DS(on)} + DCR)}{V_{in}}$$\n\n[Exemple : $12 \\rightarrow 5\\,\\text{V}$ sous $3\\,\\text{A}$ : $D_{idéal} = 41{,}7\\,\\%$, $D_{réel} = 42{,}8\\,\\%$ avec deux IRLZ44N et une bobine de $25\\,\\text{m}\\Omega$.]\n\n[À retenir : le buck est le « miroir » du boost du chapitre 7 : même bobine, même demi-pont, mais l’entrée et la sortie sont échangées.]",
+        ar: "## مبدأ المحوّل الخافض\nيقطّع نصف الجسر $Q_1$/$Q_2$ الجهد $V_{in}$: تكون عقدة التبديل $v_{SW}$ عند $V_{in}$ خلال $D\\,T$ ثم عند $0$. ولا يحتفظ المرشّح $L$-$C$ إلا بـ **القيمة المتوسطة**:\n$$V_{out} \\approx D \\cdot V_{in}$$\n\nيضبط المنظّم الحقيقي $D$ لتعويض الهبوطات المقاومية ($R_{DS(on)}$ ومقاومة نحاس الملفّ $DCR$):\n$$D = \\dfrac{V_{out} + I_{out}(R_{DS(on)} + DCR)}{V_{in}}$$\n\n[مثال : $12 \\rightarrow 5\\,\\text{V}$ تحت $3\\,\\text{A}$: $D_{مثالي} = 41.7\\,\\%$ و$D_{حقيقي} = 42.8\\,\\%$ مع ترانزستورَي IRLZ44N وملفّ بـ $25\\,\\text{m}\\Omega$.]\n\n[للتذكّر : المحوّل الخافض «مرآة» الرافع في الفصل 7: الملفّ نفسه ونصف الجسر نفسه، لكن المدخل والمخرج متبادلان.]",
+        en: "## How a buck works\nThe $Q_1$/$Q_2$ half-bridge chops $V_{in}$: the switch node $v_{SW}$ sits at $V_{in}$ for $D\\,T$, then at $0$. The $L$-$C$ filter keeps only the **average**:\n$$V_{out} \\approx D \\cdot V_{in}$$\n\nThe real controller trims $D$ to make up for the resistive drops ($R_{DS(on)}$, the inductor copper resistance $DCR$):\n$$D = \\dfrac{V_{out} + I_{out}(R_{DS(on)} + DCR)}{V_{in}}$$\n\n[Example : $12 \\rightarrow 5\\,\\text{V}$ at $3\\,\\text{A}$: $D_{ideal} = 41.7\\,\\%$, $D_{real} = 42.8\\,\\%$ with two IRLZ44Ns and a $25\\,\\text{m}\\Omega$ inductor.]\n\n[Key point : the buck is the « mirror » of chapter 7’s boost: same inductor, same half-bridge, but input and output are swapped.]",
+      },
+      {
+        fr: "## Dimensionner la bobine\nPendant $D\\,T$, la bobine voit $V_{in} - V_{out}$ et son courant monte en rampe. L’ondulation crête à crête vaut :\n$$\\Delta I_L = \\dfrac{(V_{in} - V_{out})\\,D}{L\\,f}$$\n\nRègle de conception courante : $\\Delta I_L \\approx 30\\,\\%$ de $I_{out}$, soit\n$$L = \\dfrac{(V_{in} - V_{out})\\,V_{out}}{0{,}3\\,I_{out}\\,f\\,V_{in}}$$\n\n- $L$ trop petite : gros courant crête $I_{pk} = I_{out} + \\Delta I_L/2$, pertes et ondulation de sortie élevées ;\n- $L$ trop grande : bobine volumineuse, $DCR$ plus forte, régulation plus lente.\n\n[Exemple : $12 \\rightarrow 5\\,\\text{V}$, $3\\,\\text{A}$, $100\\,\\text{kHz}$ : $L = 32{,}4\\,\\mu\\text{H}$ pour $30\\,\\%$ ; avec $22\\,\\mu\\text{H}$, $\\Delta I_L = 1{,}36\\,\\text{A}$ ($45\\,\\%$).]\n\n[À retenir : le courant de saturation de la bobine doit dépasser $I_{pk}$, pas seulement $I_{out}$.]",
+        ar: "## تحديد الملفّ\nخلال $D\\,T$ يرى الملفّ $V_{in} - V_{out}$ فيرتفع تياره خطّياً. ويساوي التموّج من القمّة إلى القمّة:\n$$\\Delta I_L = \\dfrac{(V_{in} - V_{out})\\,D}{L\\,f}$$\n\nقاعدة تصميم شائعة: $\\Delta I_L \\approx 30\\,\\%$ من $I_{out}$، أي\n$$L = \\dfrac{(V_{in} - V_{out})\\,V_{out}}{0.3\\,I_{out}\\,f\\,V_{in}}$$\n\n- $L$ صغير جداً: تيار قمّة كبير $I_{pk} = I_{out} + \\Delta I_L/2$، وضياع وتموّج مخرج مرتفعان؛\n- $L$ كبير جداً: ملفّ ضخم و$DCR$ أكبر وتنظيم أبطأ.\n\n[مثال : $12 \\rightarrow 5\\,\\text{V}$ و$3\\,\\text{A}$ و$100\\,\\text{kHz}$: $L = 32.4\\,\\mu\\text{H}$ لـ $30\\,\\%$؛ ومع $22\\,\\mu\\text{H}$ يكون $\\Delta I_L = 1.36\\,\\text{A}$ ($45\\,\\%$).]\n\n[للتذكّر : يجب أن يتجاوز تيار تشبّع الملفّ $I_{pk}$، لا $I_{out}$ فقط.]",
+        en: "## Sizing the inductor\nDuring $D\\,T$ the inductor sees $V_{in} - V_{out}$ and its current ramps up. The peak-to-peak ripple is:\n$$\\Delta I_L = \\dfrac{(V_{in} - V_{out})\\,D}{L\\,f}$$\n\nA common design rule: $\\Delta I_L \\approx 30\\,\\%$ of $I_{out}$, i.e.\n$$L = \\dfrac{(V_{in} - V_{out})\\,V_{out}}{0.3\\,I_{out}\\,f\\,V_{in}}$$\n\n- $L$ too small: large peak current $I_{pk} = I_{out} + \\Delta I_L/2$, high losses and output ripple;\n- $L$ too large: bulky inductor, higher $DCR$, slower regulation.\n\n[Example : $12 \\rightarrow 5\\,\\text{V}$, $3\\,\\text{A}$, $100\\,\\text{kHz}$: $L = 32.4\\,\\mu\\text{H}$ for $30\\,\\%$; with $22\\,\\mu\\text{H}$, $\\Delta I_L = 1.36\\,\\text{A}$ ($45\\,\\%$).]\n\n[Key point : the inductor saturation current must exceed $I_{pk}$, not just $I_{out}$.]",
+      },
+      {
+        fr: "## Le condensateur de sortie\nL’ondulation de courant $\\Delta I_L$ traverse $C$. Elle crée deux termes de tension :\n$$\\Delta V_{out} \\approx \\dfrac{\\Delta I_L}{8\\,f\\,C} + \\Delta I_L \\cdot ESR$$\n\n- le terme **capacitif** baisse avec $C$ et $f$ ;\n- le terme **ESR** (résistance série du condensateur) ne dépend que de $\\Delta I_L$ : un électrolytique de $1000\\,\\mu\\text{F}$ à $ESR$ élevée peut faire **pire** qu’un céramique de $100\\,\\mu\\text{F}$.\n\n[Exemple : $\\Delta I_L = 1{,}36\\,\\text{A}$, $100\\,\\text{kHz}$, $C = 100\\,\\mu\\text{F}$, $ESR = 20\\,\\text{m}\\Omega$ : $17\\,\\text{mV} + 27\\,\\text{mV} \\approx 44\\,\\text{mV}$ crête à crête. Ici l’$ESR$ domine.]",
+        ar: "## مكثّف المخرج\nيمرّ تموّج التيار $\\Delta I_L$ عبر $C$ فيُنشئ حدّين للجهد:\n$$\\Delta V_{out} \\approx \\dfrac{\\Delta I_L}{8\\,f\\,C} + \\Delta I_L \\cdot ESR$$\n\n- الحدّ **السعوي** ينخفض بزيادة $C$ و$f$؛\n- حدّ **ESR** (المقاومة التسلسلية للمكثّف) لا يتعلّق إلا بـ $\\Delta I_L$: قد يكون مكثّف كيميائي $1000\\,\\mu\\text{F}$ بـ $ESR$ مرتفعة **أسوأ** من مكثّف سيراميكي $100\\,\\mu\\text{F}$.\n\n[مثال : $\\Delta I_L = 1.36\\,\\text{A}$ و$100\\,\\text{kHz}$ و$C = 100\\,\\mu\\text{F}$ و$ESR = 20\\,\\text{m}\\Omega$: $17\\,\\text{mV} + 27\\,\\text{mV} \\approx 44\\,\\text{mV}$ من القمّة إلى القمّة. هنا تهيمن $ESR$.]",
+        en: "## The output capacitor\nThe current ripple $\\Delta I_L$ flows through $C$. It creates two voltage terms:\n$$\\Delta V_{out} \\approx \\dfrac{\\Delta I_L}{8\\,f\\,C} + \\Delta I_L \\cdot ESR$$\n\n- the **capacitive** term drops with $C$ and $f$;\n- the **ESR** term (the capacitor’s series resistance) only depends on $\\Delta I_L$: a $1000\\,\\mu\\text{F}$ electrolytic with high $ESR$ can do **worse** than a $100\\,\\mu\\text{F}$ ceramic.\n\n[Example : $\\Delta I_L = 1.36\\,\\text{A}$, $100\\,\\text{kHz}$, $C = 100\\,\\mu\\text{F}$, $ESR = 20\\,\\text{m}\\Omega$: $17\\,\\text{mV} + 27\\,\\text{mV} \\approx 44\\,\\text{mV}$ peak to peak. Here the $ESR$ dominates.]",
+      },
+      {
+        fr: "## Pertes, fréquence et charge légère\nLes pertes se répartissent en deux familles :\n\n- **indépendantes de $f$** : conduction $I^2 R_{DS(on)}$ de $Q_1$ et $Q_2$, cuivre $I^2 \\cdot DCR$ ;\n- **proportionnelles à $f$** : commutation de $Q_1$ $\\tfrac12 V_{in} I\\,t_{sw}\\,f$, charge des grilles $Q_g V_{drv} f$, diodes internes pendant le temps mort.\n\nMonter en fréquence réduit $L$ et $C$, mais les pertes de commutation grimpent : le bon compromis se situe souvent entre $100$ et $500\\,\\text{kHz}$ pour des MOSFET discrets.\n\n**Charge légère.** Quand $I_{out} < \\Delta I_L/2$, le courant d’un buck synchrone devient **négatif** une partie du cycle ($Q_2$ renvoie de l’énergie vers l’entrée). Avec une diode à la place de $Q_2$, le courant s’arrête à zéro : c’est la **conduction discontinue** (DCM), et $D$ chute nettement.\n\n[Exemple : à $0{,}3\\,\\text{A}$, le synchrone fait $91{,}4\\,\\%$ (pertes de grille et de commutation dominantes) ; la version à diode passe en DCM avec $D = 28{,}7\\,\\%$ et $90{,}5\\,\\%$. Les contrôleurs réels passent en mode « saut d’impulsions » pour faire mieux.]",
+        ar: "## الضياع والتردّد والحمل الخفيف\nينقسم الضياع إلى عائلتين:\n\n- **مستقلّة عن $f$**: توصيل $I^2 R_{DS(on)}$ في $Q_1$ و$Q_2$، ونحاس $I^2 \\cdot DCR$؛\n- **متناسبة مع $f$**: تبديل $Q_1$ $\\tfrac12 V_{in} I\\,t_{sw}\\,f$، وشحن البوابات $Q_g V_{drv} f$، والصمامات الداخلية خلال الزمن الميّت.\n\nرفع التردّد يصغّر $L$ و$C$ لكنّ ضياع التبديل يرتفع: يقع التوازن الجيّد غالباً بين $100$ و$500\\,\\text{kHz}$ لترانزستورات MOSFET منفصلة.\n\n**الحمل الخفيف.** عندما يكون $I_{out} < \\Delta I_L/2$ يصبح تيار المحوّل المتزامن **سالباً** جزءاً من الدورة (يعيد $Q_2$ الطاقة نحو المدخل). ومع صمام مكان $Q_2$ يتوقّف التيار عند الصفر: هذا هو **التوصيل المتقطّع** (DCM)، وتنخفض $D$ بوضوح.\n\n[مثال : عند $0.3\\,\\text{A}$ يحقّق المتزامن $91.4\\,\\%$ (ضياع البوابات والتبديل هو الغالب)؛ وتدخل نسخة الصمام في DCM بـ $D = 28.7\\,\\%$ و$90.5\\,\\%$. تنتقل المتحكّمات الحقيقية إلى وضع «تخطّي النبضات» لتحسين ذلك.]",
+        en: "## Losses, frequency and light load\nLosses fall into two families:\n\n- **independent of $f$**: $I^2 R_{DS(on)}$ conduction in $Q_1$ and $Q_2$, copper $I^2 \\cdot DCR$;\n- **proportional to $f$**: $Q_1$ switching $\\tfrac12 V_{in} I\\,t_{sw}\\,f$, gate charge $Q_g V_{drv} f$, body diodes during dead time.\n\nRaising the frequency shrinks $L$ and $C$, but switching losses climb: the sweet spot is often between $100$ and $500\\,\\text{kHz}$ for discrete MOSFETs.\n\n**Light load.** When $I_{out} < \\Delta I_L/2$, the current in a synchronous buck turns **negative** for part of the cycle ($Q_2$ sends energy back to the input). With a diode instead of $Q_2$, the current stops at zero: this is **discontinuous conduction** (DCM), and $D$ drops noticeably.\n\n[Example : at $0.3\\,\\text{A}$ the synchronous version reaches $91.4\\,\\%$ (gate and switching losses dominate); the diode version enters DCM with $D = 28.7\\,\\%$ and $90.5\\,\\%$. Real controllers switch to « pulse skipping » to do better.]",
+      },
+    ],
+    formula: "$V_{out} \\approx D\\,V_{in} \\quad \\cdot \\quad \\Delta I_L = \\dfrac{(V_{in} - V_{out})\\,D}{L\\,f} \\quad \\cdot \\quad \\Delta V_{out} \\approx \\dfrac{\\Delta I_L}{8fC} + \\Delta I_L\\,ESR$",
+    formulaVars: [
+      {
+        symbol: "$D$",
+        meaning: {
+          fr: "Rapport cyclique de $Q_1$",
+          ar: "نسبة التشغيل لـ $Q_1$",
+          en: "Duty cycle of $Q_1$",
+        },
+        unit: "$\\%$",
+      },
+      {
+        symbol: "$\\Delta I_L$",
+        meaning: {
+          fr: "Ondulation crête à crête du courant de bobine",
+          ar: "تموّج تيار الملفّ من القمّة إلى القمّة",
+          en: "Peak-to-peak inductor current ripple",
+        },
+        unit: "$\\text{A}$",
+      },
+      {
+        symbol: "$L$",
+        meaning: {
+          fr: "Inductance de la bobine",
+          ar: "حثّ الملفّ",
+          en: "Inductance",
+        },
+        unit: "$\\mu\\text{H}$",
+      },
+      {
+        symbol: "$f$",
+        meaning: {
+          fr: "Fréquence de découpage",
+          ar: "تردّد التقطيع",
+          en: "Switching frequency",
+        },
+        unit: "$\\text{kHz}$",
+      },
+      {
+        symbol: "$ESR$",
+        meaning: {
+          fr: "Résistance série du condensateur de sortie",
+          ar: "المقاومة التسلسلية لمكثّف المخرج",
+          en: "Output capacitor series resistance",
+        },
+        unit: "$\\text{m}\\Omega$",
+      },
+    ],
+    examples: [
+      {
+        id: "buck-12v-5v",
+        pageRef: "Exp. 9A · Buck 12 → 5 V",
+        title: {
+          fr: "Buck synchrone 12 V → 5 V / 3 A",
+          ar: "محوّل خافض متزامن 12 V → 5 V / 3 A",
+          en: "Synchronous buck 12 V → 5 V / 3 A",
+        },
+        summary: {
+          fr: "Un demi-pont IRLZ44N piloté par un IR2181, une bobine de $22\\,\\mu\\text{H}$ et $100\\,\\mu\\text{F}$ à $100\\,\\text{kHz}$. Comparez le redressement **synchrone** à une diode Schottky, et réglez $L$ pour viser $30\\,\\%$ d’ondulation.",
+          ar: "نصف جسر IRLZ44N يقوده IR2181، وملفّ $22\\,\\mu\\text{H}$ و$100\\,\\mu\\text{F}$ عند $100\\,\\text{kHz}$. قارن التقويم **المتزامن** بصمام شوتكي، واضبط $L$ لاستهداف تموّج $30\\,\\%$.",
+          en: "An IRLZ44N half-bridge driven by an IR2181, a $22\\,\\mu\\text{H}$ inductor and $100\\,\\mu\\text{F}$ at $100\\,\\text{kHz}$. Compare **synchronous** rectification with a Schottky diode, and tune $L$ to aim for $30\\,\\%$ ripple.",
+        },
+        howItWorks: {
+          fr: "1. **Découpage.** $Q_1$ conduit $42{,}8\\,\\%$ du temps : $v_{SW}$ est un créneau $0$ / $12\\,\\text{V}$.\n2. **Filtrage.** Le courant de bobine ondule de $\\Delta I_L = 1{,}36\\,\\text{A}$ autour de $3\\,\\text{A}$ ; la sortie ondule de $44\\,\\text{mV}$.\n3. **Synchrone.** Pendant $(1 - D)\\,T$, $Q_2$ remplace la diode : $I^2 R_{DS(on)}$ au lieu de $V_F \\cdot I$. Rendement $95{,}4\\,\\%$ ($0{,}73\\,\\text{W}$ perdus) contre $92{,}1\\,\\%$ avec une SS54.\n4. **Bobine.** Passez $L$ à $33\\,\\mu\\text{H}$ : $\\Delta I_L$ tombe à $0{,}91\\,\\text{A}$ ($30\\,\\%$) et l’ondulation de sortie à $30\\,\\text{mV}$.\n\n[Note pédagogique : baissez $I_{out}$ sous $0{,}7\\,\\text{A}$ ; en synchrone le courant de bobine devient négatif, en mode diode le convertisseur passe en conduction discontinue.]",
+          ar: "1. **التقطيع.** يوصل $Q_1$ خلال $42.8\\,\\%$ من الزمن: $v_{SW}$ نبضة مربّعة $0$ / $12\\,\\text{V}$.\n2. **الترشيح.** يتموّج تيار الملفّ بـ $\\Delta I_L = 1.36\\,\\text{A}$ حول $3\\,\\text{A}$؛ ويتموّج المخرج بـ $44\\,\\text{mV}$.\n3. **المتزامن.** خلال $(1 - D)\\,T$ يحلّ $Q_2$ محلّ الصمام: $I^2 R_{DS(on)}$ بدل $V_F \\cdot I$. مردود $95.4\\,\\%$ ($0.73\\,\\text{W}$ ضائعة) مقابل $92.1\\,\\%$ مع SS54.\n4. **الملفّ.** ارفع $L$ إلى $33\\,\\mu\\text{H}$: ينخفض $\\Delta I_L$ إلى $0.91\\,\\text{A}$ ($30\\,\\%$) وتموّج المخرج إلى $30\\,\\text{mV}$.\n\n[ملاحظة تربوية : اخفض $I_{out}$ تحت $0.7\\,\\text{A}$؛ في الوضع المتزامن يصبح تيار الملفّ سالباً، وفي وضع الصمام يدخل المحوّل التوصيل المتقطّع.]",
+          en: "1. **Chopping.** $Q_1$ conducts $42.8\\,\\%$ of the time: $v_{SW}$ is a $0$ / $12\\,\\text{V}$ square wave.\n2. **Filtering.** The inductor current ripples by $\\Delta I_L = 1.36\\,\\text{A}$ around $3\\,\\text{A}$; the output ripples by $44\\,\\text{mV}$.\n3. **Synchronous.** During $(1 - D)\\,T$, $Q_2$ replaces the diode: $I^2 R_{DS(on)}$ instead of $V_F \\cdot I$. Efficiency $95.4\\,\\%$ ($0.73\\,\\text{W}$ lost) versus $92.1\\,\\%$ with an SS54.\n4. **Inductor.** Raise $L$ to $33\\,\\mu\\text{H}$: $\\Delta I_L$ drops to $0.91\\,\\text{A}$ ($30\\,\\%$) and the output ripple to $30\\,\\text{mV}$.\n\n[Teaching note: lower $I_{out}$ below $0.7\\,\\text{A}$; in synchronous mode the inductor current goes negative, in diode mode the converter enters discontinuous conduction.]",
+        },
+        components: ["2×IRLZ44N", "IR2181", "L 22 µH", "C 100 µF", "SS54 (option)"],
+      },
+      {
+        id: "buck-frequency",
+        pageRef: "Exp. 9B · Choix de f",
+        title: {
+          fr: "Fréquence de découpage : taille contre pertes",
+          ar: "تردّد التقطيع: الحجم مقابل الضياع",
+          en: "Switching frequency: size versus losses",
+        },
+        summary: {
+          fr: "Le même buck à $500\\,\\text{kHz}$ avec une bobine de $6{,}8\\,\\mu\\text{H}$ seulement. Balayez $f$ de $20\\,\\text{kHz}$ à $1\\,\\text{MHz}$ et observez quelles pertes explosent.",
+          ar: "المحوّل نفسه عند $500\\,\\text{kHz}$ مع ملفّ $6.8\\,\\mu\\text{H}$ فقط. امسح $f$ من $20\\,\\text{kHz}$ إلى $1\\,\\text{MHz}$ ولاحظ أيّ ضياع ينفجر.",
+          en: "The same buck at $500\\,\\text{kHz}$ with only a $6.8\\,\\mu\\text{H}$ inductor. Sweep $f$ from $20\\,\\text{kHz}$ to $1\\,\\text{MHz}$ and watch which losses blow up.",
+        },
+        howItWorks: {
+          fr: "1. **Petite bobine.** À $500\\,\\text{kHz}$, $6{,}8\\,\\mu\\text{H}$ suffisent : $\\Delta I_L = 0{,}88\\,\\text{A}$ et $20\\,\\text{mV}$ d’ondulation, soit **3 fois moins** d’inductance qu’à $100\\,\\text{kHz}$.\n2. **Prix à payer.** Les pertes passent à $1{,}93\\,\\text{W}$ ($\\eta = 88{,}6\\,\\%$) : commutation de $Q_1$ $0{,}90\\,\\text{W}$, grilles $0{,}48\\,\\text{W}$.\n3. **Extrême bas.** À $20\\,\\text{kHz}$ avec $22\\,\\mu\\text{H}$, le rendement monte à $95{,}7\\,\\%$ mais $\\Delta I_L = 6{,}8\\,\\text{A}$ et la sortie ondule de $0{,}56\\,\\text{V}$ : il faudrait $162\\,\\mu\\text{H}$.\n4. **Extrême haut.** À $1\\,\\text{MHz}$ ($3{,}3\\,\\mu\\text{H}$), $\\eta$ tombe à $81\\,\\%$ : $1{,}8\\,\\text{W}$ de commutation.\n\n[À retenir : les IRLZ44N ($Q_g \\approx 48\\,\\text{nC}$) sont faits pour la centaine de kHz. Les buck à $1$–$2\\,\\text{MHz}$ utilisent des MOSFET intégrés à très faible $Q_g$ ou du GaN.]",
+          ar: "1. **ملفّ صغير.** عند $500\\,\\text{kHz}$ يكفي $6.8\\,\\mu\\text{H}$: $\\Delta I_L = 0.88\\,\\text{A}$ وتموّج $20\\,\\text{mV}$، أي حثّ **أقلّ بثلاث مرّات** ممّا عند $100\\,\\text{kHz}$.\n2. **الثمن.** يرتفع الضياع إلى $1.93\\,\\text{W}$ ($\\eta = 88.6\\,\\%$): تبديل $Q_1$ $0.90\\,\\text{W}$ والبوابات $0.48\\,\\text{W}$.\n3. **أقصى الانخفاض.** عند $20\\,\\text{kHz}$ مع $22\\,\\mu\\text{H}$ يرتفع المردود إلى $95.7\\,\\%$ لكنّ $\\Delta I_L = 6.8\\,\\text{A}$ ويتموّج المخرج بـ $0.56\\,\\text{V}$: يلزم $162\\,\\mu\\text{H}$.\n4. **أقصى الارتفاع.** عند $1\\,\\text{MHz}$ ($3.3\\,\\mu\\text{H}$) ينخفض $\\eta$ إلى $81\\,\\%$: $1.8\\,\\text{W}$ ضياع تبديل.\n\n[للتذكّر : صُمّمت IRLZ44N ($Q_g \\approx 48\\,\\text{nC}$) لبضع مئات من kHz. أمّا محوّلات $1$–$2\\,\\text{MHz}$ فتستعمل MOSFET مدمجة بـ $Q_g$ ضئيلة جداً أو GaN.]",
+          en: "1. **Small inductor.** At $500\\,\\text{kHz}$, $6.8\\,\\mu\\text{H}$ is enough: $\\Delta I_L = 0.88\\,\\text{A}$ and $20\\,\\text{mV}$ ripple, i.e. **3 times less** inductance than at $100\\,\\text{kHz}$.\n2. **The price.** Losses rise to $1.93\\,\\text{W}$ ($\\eta = 88.6\\,\\%$): $Q_1$ switching $0.90\\,\\text{W}$, gates $0.48\\,\\text{W}$.\n3. **Low extreme.** At $20\\,\\text{kHz}$ with $22\\,\\mu\\text{H}$, efficiency climbs to $95.7\\,\\%$ but $\\Delta I_L = 6.8\\,\\text{A}$ and the output ripples by $0.56\\,\\text{V}$: you would need $162\\,\\mu\\text{H}$.\n4. **High extreme.** At $1\\,\\text{MHz}$ ($3.3\\,\\mu\\text{H}$), $\\eta$ drops to $81\\,\\%$: $1.8\\,\\text{W}$ of switching loss.\n\n[Key point : IRLZ44Ns ($Q_g \\approx 48\\,\\text{nC}$) are made for a few hundred kHz. $1$–$2\\,\\text{MHz}$ bucks use integrated MOSFETs with a tiny $Q_g$, or GaN.]",
+        },
+        components: ["2×IRLZ44N", "IR2181", "L 6,8 µH", "C 100 µF"],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "Vous doublez la fréquence de découpage d’un buck sans toucher à $L$ ni à $C$. Que devient l’ondulation de courant $\\Delta I_L$ ?",
+        ar: "تضاعف تردّد تقطيع محوّل خافض دون تغيير $L$ ولا $C$. ماذا يحدث لتموّج التيار $\\Delta I_L$؟",
+        en: "You double a buck’s switching frequency without changing $L$ or $C$. What happens to the current ripple $\\Delta I_L$?",
+      },
+      options: [
+        {
+          fr: "Elle double",
+          ar: "يتضاعف",
+          en: "It doubles",
+        },
+        {
+          fr: "Elle est divisée par deux",
+          ar: "ينقسم على اثنين",
+          en: "It is halved",
+        },
+        {
+          fr: "Elle ne change pas : seul $D$ compte",
+          ar: "لا يتغيّر: $D$ وحدها تهمّ",
+          en: "It does not change: only $D$ matters",
+        },
+      ],
+      correctIndex: 1,
+      explanation: {
+        fr: "**Réponse : divisée par deux.** $\\Delta I_L = \\dfrac{(V_{in} - V_{out})D}{Lf}$ : la rampe dure deux fois moins longtemps. Le terme capacitif de $\\Delta V_{out}$ ($\\propto \\Delta I_L / f$) est même divisé par **quatre**.\n\nEn contrepartie, les pertes de commutation et de grille doublent.",
+        ar: "**الجواب: ينقسم على اثنين.** $\\Delta I_L = \\dfrac{(V_{in} - V_{out})D}{Lf}$: يدوم الانحدار نصف المدّة. بل إنّ الحدّ السعوي لـ $\\Delta V_{out}$ ($\\propto \\Delta I_L / f$) ينقسم على **أربعة**.\n\nفي المقابل يتضاعف ضياع التبديل والبوابات.",
+        en: "**Answer: halved.** $\\Delta I_L = \\dfrac{(V_{in} - V_{out})D}{Lf}$: the ramp lasts half as long. The capacitive term of $\\Delta V_{out}$ ($\\propto \\Delta I_L / f$) is even divided by **four**.\n\nOn the other hand, switching and gate losses double.",
+      },
+    },
+    teacherNote: {
+      fr: "**Conseil pédagogique.** Le chapitre 4 montrait le demi-pont synchrone et le temps mort ; ici on dimensionne le filtre. Faites trouver $L$ pour $30\\,\\%$ (bouton **Montage** 9A, puis $L = 33\\,\\mu\\text{H}$), puis comparer 9A et 9B : $22\\,\\mu\\text{H}$ à $100\\,\\text{kHz}$ ou $6{,}8\\,\\mu\\text{H}$ à $500\\,\\text{kHz}$, pour une ondulation comparable.\n\nModèle : régime établi en boucle fermée, temps de commutation fixe ($t_{sw}$), $Q_g = 48\\,\\text{nC}$, $DCR = 25\\,\\text{m}\\Omega$, $ESR = 20\\,\\text{m}\\Omega$, pertes magnétiques du noyau négligées.",
+      ar: "**نصيحة تربوية.** عرض الفصل 4 نصف الجسر المتزامن والزمن الميّت؛ وهنا نحدّد المرشّح. اطلب إيجاد $L$ لـ $30\\,\\%$ (زرّ **التركيب** 9A ثم $L = 33\\,\\mu\\text{H}$)، ثم مقارنة 9A و9B: $22\\,\\mu\\text{H}$ عند $100\\,\\text{kHz}$ أو $6.8\\,\\mu\\text{H}$ عند $500\\,\\text{kHz}$ لتموّج متقارب.\n\nالنموذج: نظام مستقرّ في حلقة مغلقة، وزمن تبديل ثابت ($t_{sw}$)، و$Q_g = 48\\,\\text{nC}$ و$DCR = 25\\,\\text{m}\\Omega$ و$ESR = 20\\,\\text{m}\\Omega$، مع إهمال ضياع قلب الملفّ.",
+      en: "**Teaching tip.** Chapter 4 showed the synchronous half-bridge and dead time; here we size the filter. Have students find $L$ for $30\\,\\%$ (**Circuit** button 9A, then $L = 33\\,\\mu\\text{H}$), then compare 9A and 9B: $22\\,\\mu\\text{H}$ at $100\\,\\text{kHz}$ or $6.8\\,\\mu\\text{H}$ at $500\\,\\text{kHz}$, for similar ripple.\n\nModel: closed-loop steady state, fixed switching time ($t_{sw}$), $Q_g = 48\\,\\text{nC}$, $DCR = 25\\,\\text{m}\\Omega$, $ESR = 20\\,\\text{m}\\Omega$, core losses neglected.",
+    },
+  },
+  {
+    id: 10,
+    slug: "parallel-soa",
+    pageRef: "Module 10 · Parallèle & SOA",
+    title: {
+      fr: "10. MOSFET en parallèle, SOA et dissipateur",
+      ar: "١٠. MOSFET على التوازي، منطقة التشغيل الآمن والمشتّت",
+      en: "10. Paralleled MOSFETs, SOA and Heatsinking",
+    },
+    subtitle: {
+      fr: "Pour passer $20\\,\\text{A}$ ou dissiper $36\\,\\text{W}$, un seul boîtier ne suffit plus : **partager le courant**, vérifier la **zone de fonctionnement sûr** et calculer la **chaîne thermique**.",
+      ar: "لتمرير $20\\,\\text{A}$ أو تبديد $36\\,\\text{W}$ لا يكفي غلاف واحد: **تقاسم التيار** والتحقّق من **منطقة التشغيل الآمن** وحساب **السلسلة الحرارية**.",
+      en: "To carry $20\\,\\text{A}$ or dissipate $36\\,\\text{W}$, one package is no longer enough: **share the current**, check the **safe operating area** and work out the **thermal chain**.",
+    },
+    analogyTitle: {
+      fr: "Analogie : les guichets et la cheminée",
+      ar: "التشبيه: الشبابيك والمدخنة",
+      en: "Analogy: The Ticket Windows and the Chimney",
+    },
+    analogyText: {
+      fr: "**Les guichets.** Ouvrir un deuxième guichet divise la file par deux. Si un guichetier est un peu plus rapide, il reçoit un peu plus de monde ; il se fatigue, ralentit, et la file se rééquilibre d’elle-même. C’est le **coefficient de température positif** du $R_{DS(on)}$.\n\n**La cheminée.** La chaleur produite dans la puce doit traverser une suite de « murs » : puce → boîtier → isolant → radiateur → air. Chaque mur a sa résistance thermique ; les températures s’additionnent comme des chutes de tension dans des résistances en série.",
+      ar: "**الشبابيك.** فتح شبّاك ثانٍ يقسم الطابور على اثنين. وإذا كان أحد الموظّفين أسرع قليلاً استقبل أناساً أكثر قليلاً؛ فيتعب ويبطئ ويتوازن الطابور من تلقاء نفسه. هذا هو **معامل الحرارة الموجب** لـ $R_{DS(on)}$.\n\n**المدخنة.** يجب أن تعبر الحرارة المتولّدة في الرقاقة سلسلة من «الجدران»: رقاقة ← غلاف ← عازل ← مشتّت ← هواء. لكلّ جدار مقاومته الحرارية، وتُجمع درجات الحرارة كهبوطات الجهد في مقاومات على التسلسل.",
+      en: "**The ticket windows.** Opening a second window halves the queue. If one clerk is a little faster, they get a few more people; they tire, slow down, and the queue rebalances itself. That is the **positive temperature coefficient** of $R_{DS(on)}$.\n\n**The chimney.** Heat made in the die must cross a series of « walls »: die → case → insulator → heatsink → air. Each wall has a thermal resistance; temperatures add up like voltage drops across series resistors.",
+    },
+    theory: [
+      {
+        fr: "## Mettre des MOSFET en parallèle\nEn commutation (ohmique), $N$ MOSFET identiques se partagent le courant : chacun porte $I/N$ et dissipe $(I/N)^2 R_{DS(on)}$. La perte **totale** vaut\n$$P_{tot} = \\dfrac{I^2 R_{DS(on)}}{N}$$\n\nEn pratique, les $R_{DS(on)}$ diffèrent de $\\pm 10$ à $20\\,\\%$. Le transistor le moins résistif prend plus de courant, chauffe davantage… et son $R_{DS(on)}$ **augmente** (environ $+0{,}7\\,\\%/°\\text{C}$ pour l’IRF540N). Ce **retour négatif** équilibre le partage : en régime ohmique, pas d’emballement thermique.\n\n[Exemple : $20\\,\\text{A}$ sur un radiateur de $2\\,\\text{K/W}$. Un seul IRF540N : $32\\,\\text{W}$, $T_j \\approx 142\\,°\\text{C}$. Deux, avec $20\\,\\%$ d’écart de $R_{DS(on)}$ : $11{,}06\\,\\text{A}$ / $8{,}94\\,\\text{A}$, $9{,}3\\,\\text{W}$ au total, $T_j \\approx 52\\,°\\text{C}$.]\n\n[À retenir : la perte totale baisse **plus** que d’un facteur $N$, car les puces plus froides ont un $R_{DS(on)}$ plus faible.]",
+        ar: "## وصل MOSFET على التوازي\nفي التبديل (المنطقة الأومية) يتقاسم $N$ ترانزستوراً متماثلاً التيار: يحمل كلّ منها $I/N$ ويبدّد $(I/N)^2 R_{DS(on)}$. ويساوي الضياع **الكلّي**\n$$P_{tot} = \\dfrac{I^2 R_{DS(on)}}{N}$$\n\nعملياً تختلف قيم $R_{DS(on)}$ بـ $\\pm 10$ إلى $20\\,\\%$. فيأخذ الترانزستور الأقلّ مقاومة تياراً أكبر ويسخن أكثر… فـ **تزداد** $R_{DS(on)}$ لديه (نحو $+0.7\\,\\%/°\\text{C}$ لـ IRF540N). هذا **التغذية الراجعة السالبة** توازن التقاسم: لا انفلات حراري في المنطقة الأومية.\n\n[مثال : $20\\,\\text{A}$ على مشتّت $2\\,\\text{K/W}$. IRF540N واحد: $32\\,\\text{W}$ و$T_j \\approx 142\\,°\\text{C}$. اثنان مع فرق $20\\,\\%$ في $R_{DS(on)}$: $11.06\\,\\text{A}$ / $8.94\\,\\text{A}$ و$9.3\\,\\text{W}$ إجمالاً و$T_j \\approx 52\\,°\\text{C}$.]\n\n[للتذكّر : ينخفض الضياع الكلّي **أكثر** من عامل $N$ لأنّ الرقاقات الأبرد لها $R_{DS(on)}$ أصغر.]",
+        en: "## Paralleling MOSFETs\nWhen switching (ohmic region), $N$ identical MOSFETs share the current: each carries $I/N$ and dissipates $(I/N)^2 R_{DS(on)}$. The **total** loss is\n$$P_{tot} = \\dfrac{I^2 R_{DS(on)}}{N}$$\n\nIn practice $R_{DS(on)}$ values differ by $\\pm 10$ to $20\\,\\%$. The least resistive device takes more current, heats up more… and its $R_{DS(on)}$ **rises** (about $+0.7\\,\\%/°\\text{C}$ for the IRF540N). This **negative feedback** balances the sharing: no thermal runaway in the ohmic region.\n\n[Example : $20\\,\\text{A}$ on a $2\\,\\text{K/W}$ heatsink. One IRF540N: $32\\,\\text{W}$, $T_j \\approx 142\\,°\\text{C}$. Two, with a $20\\,\\%$ $R_{DS(on)}$ spread: $11.06\\,\\text{A}$ / $8.94\\,\\text{A}$, $9.3\\,\\text{W}$ in total, $T_j \\approx 52\\,°\\text{C}$.]\n\n[Key point : total loss drops by **more** than a factor $N$, because cooler dies have a lower $R_{DS(on)}$.]",
+      },
+      {
+        fr: "## Règles de câblage en parallèle\n- **Une résistance de grille par transistor** ($4{,}7$ à $10\\,\\Omega$) : sans elle, les grilles reliées entre elles forment avec les inductances parasites un circuit résonant qui **oscille** à plusieurs dizaines de MHz.\n- **Pistes symétriques** de source : une différence de quelques nH sur la source décale les instants de commutation et c’est le transistor le plus rapide qui encaisse les pertes de commutation.\n- **Même radiateur** : le couplage thermique renforce l’équilibrage.\n\n[À retenir : le coefficient de température ne protège **que** en régime ohmique. En régime linéaire (saturation), sous le point de croisement $V_{GS}$ de la fiche, il s’inverse : le plus chaud conduit davantage et peut s’emballer.]",
+        ar: "## قواعد التوصيل على التوازي\n- **مقاومة بوابة لكلّ ترانزستور** ($4.7$ إلى $10\\,\\Omega$): بدونها تشكّل البوابات الموصولة معاً مع الحثّيات الطفيلية دارة رنين **تتذبذب** عند عشرات MHz.\n- **مسارات منبع متناظرة**: فرق بضعة nH في المنبع يزيح لحظات التبديل، فيتحمّل الترانزستور الأسرع ضياع التبديل.\n- **مشتّت واحد**: يعزّز الاقتران الحراري التوازن.\n\n[للتذكّر : معامل الحرارة لا يحمي **إلا** في المنطقة الأومية. في المنطقة الخطّية (التشبّع)، تحت نقطة التقاطع $V_{GS}$ في ورقة البيانات، ينقلب: يوصل الأسخن أكثر وقد ينفلت.]",
+        en: "## Paralleling layout rules\n- **One gate resistor per device** ($4.7$ to $10\\,\\Omega$): without it, gates tied together form a resonant circuit with the stray inductances that **oscillates** at tens of MHz.\n- **Symmetrical source traces**: a few nH of difference on the source shifts the switching instants, and the fastest device takes the switching losses.\n- **Shared heatsink**: thermal coupling reinforces the balancing.\n\n[Key point : the temperature coefficient **only** protects in the ohmic region. In the linear (saturation) region, below the datasheet’s $V_{GS}$ crossover point, it reverses: the hottest device conducts more and can run away.]",
+      },
+      {
+        fr: "## La chaîne thermique\nLa température de jonction se calcule comme une loi d’Ohm thermique :\n$$T_j = T_a + P \\cdot (R_{th,jc} + R_{th,cs} + R_{th,sa})$$\n\nPour l’IRF540N en TO-220 : $R_{th,jc} = 1{,}15\\,\\text{K/W}$, $R_{th,cs} \\approx 0{,}5\\,\\text{K/W}$ (graisse + isolant). **Sans radiateur**, $R_{th,ja} = 62\\,\\text{K/W}$ : à peine $2\\,\\text{W}$ suffisent pour atteindre $150\\,°\\text{C}$.\n\nOn choisit donc le radiateur à l’envers :\n$$R_{th,sa,max} = \\dfrac{T_{j,max} - T_a}{P} - R_{th,jc} - R_{th,cs}$$\n\n[Exemple : $36\\,\\text{W}$, $T_a = 25\\,°\\text{C}$, objectif $T_j \\leq 125\\,°\\text{C}$ : $R_{th,sa} \\leq 100/36 - 1{,}65 = 1{,}13\\,\\text{K/W}$. Un radiateur de $2\\,\\text{K/W}$ donne $T_j \\approx 156\\,°\\text{C}$ ; un de $1\\,\\text{K/W}$, $120\\,°\\text{C}$.]",
+        ar: "## السلسلة الحرارية\nتُحسب درجة حرارة الوصلة كقانون أوم حراري:\n$$T_j = T_a + P \\cdot (R_{th,jc} + R_{th,cs} + R_{th,sa})$$\n\nلـ IRF540N في غلاف TO-220: $R_{th,jc} = 1.15\\,\\text{K/W}$ و$R_{th,cs} \\approx 0.5\\,\\text{K/W}$ (معجون + عازل). **دون مشتّت** يكون $R_{th,ja} = 62\\,\\text{K/W}$: تكفي $2\\,\\text{W}$ بالكاد لبلوغ $150\\,°\\text{C}$.\n\nلذا نختار المشتّت بالعكس:\n$$R_{th,sa,max} = \\dfrac{T_{j,max} - T_a}{P} - R_{th,jc} - R_{th,cs}$$\n\n[مثال : $36\\,\\text{W}$ و$T_a = 25\\,°\\text{C}$ والهدف $T_j \\leq 125\\,°\\text{C}$: $R_{th,sa} \\leq 100/36 - 1.65 = 1.13\\,\\text{K/W}$. مشتّت $2\\,\\text{K/W}$ يعطي $T_j \\approx 156\\,°\\text{C}$؛ ومشتّت $1\\,\\text{K/W}$ يعطي $120\\,°\\text{C}$.]",
+        en: "## The thermal chain\nJunction temperature follows a thermal Ohm’s law:\n$$T_j = T_a + P \\cdot (R_{th,jc} + R_{th,cs} + R_{th,sa})$$\n\nFor the IRF540N in TO-220: $R_{th,jc} = 1.15\\,\\text{K/W}$, $R_{th,cs} \\approx 0.5\\,\\text{K/W}$ (grease + insulator). **Without a heatsink**, $R_{th,ja} = 62\\,\\text{K/W}$: barely $2\\,\\text{W}$ is enough to reach $150\\,°\\text{C}$.\n\nSo the heatsink is chosen backwards:\n$$R_{th,sa,max} = \\dfrac{T_{j,max} - T_a}{P} - R_{th,jc} - R_{th,cs}$$\n\n[Example : $36\\,\\text{W}$, $T_a = 25\\,°\\text{C}$, target $T_j \\leq 125\\,°\\text{C}$: $R_{th,sa} \\leq 100/36 - 1.65 = 1.13\\,\\text{K/W}$. A $2\\,\\text{K/W}$ heatsink gives $T_j \\approx 156\\,°\\text{C}$; a $1\\,\\text{K/W}$ one, $120\\,°\\text{C}$.]",
+      },
+      {
+        fr: "## La zone de fonctionnement sûr (SOA)\nEn régime **linéaire** (charge électronique, régulateur série, démarrage progressif), le MOSFET a à la fois une tension $V_{DS}$ et un courant $I_D$ élevés : $P = V_{DS} \\cdot I_D$. La SOA de la fiche technique, tracée en log-log, borne le point $(V_{DS}, I_D)$ par quatre limites :\n\n1. **$R_{DS(on)}$** à chaud (droite oblique à gauche) ;\n2. **$I_{D,max}$** ($33\\,\\text{A}$ pour l’IRF540N) ;\n3. **puissance** : hyperbole $V_{DS} \\cdot I_D = P_{D,max}$ ($130\\,\\text{W}$ à **boîtier maintenu à $25\\,°\\text{C}$**) ;\n4. **$V_{DSS}$** ($100\\,\\text{V}$).\n\nLa limite de $130\\,\\text{W}$ est théorique : avec un vrai radiateur, la puissance admissible est $P_{max} = (T_{j,max} - T_a)/R_{th,ja}$, bien plus faible.\n\n[Exemple : avec un radiateur de $2\\,\\text{K/W}$ ($R_{th} = 3{,}65\\,\\text{K/W}$ au total), $P_{max} = 150/3{,}65 = 41\\,\\text{W}$. $12\\,\\text{V} \\times 3\\,\\text{A} = 36\\,\\text{W}$ passe ; $50\\,\\text{V} \\times 3\\,\\text{A}$ non.]\n\n[À retenir : les courbes SOA en continu (DC) des MOSFET modernes sont souvent **plus étroites** que l’hyperbole à cause de l’instabilité thermique (effet Spirito) ; pour du linéaire, choisir un MOSFET spécifié « linear mode ».]",
+        ar: "## منطقة التشغيل الآمن (SOA)\nفي النظام **الخطّي** (حمل إلكتروني، منظّم تسلسلي، بدء تدريجي) يكون للـ MOSFET جهد $V_{DS}$ وتيار $I_D$ مرتفعان معاً: $P = V_{DS} \\cdot I_D$. وتحدّ منطقة SOA في ورقة البيانات، المرسومة لوغاريتمياً، النقطة $(V_{DS}, I_D)$ بأربعة حدود:\n\n1. **$R_{DS(on)}$** ساخنة (مستقيم مائل يساراً)؛\n2. **$I_{D,max}$** ($33\\,\\text{A}$ لـ IRF540N)؛\n3. **القدرة**: قطع زائد $V_{DS} \\cdot I_D = P_{D,max}$ ($130\\,\\text{W}$ مع **غلاف مثبّت عند $25\\,°\\text{C}$**)؛\n4. **$V_{DSS}$** ($100\\,\\text{V}$).\n\nحدّ $130\\,\\text{W}$ نظري: مع مشتّت حقيقي تكون القدرة المسموحة $P_{max} = (T_{j,max} - T_a)/R_{th,ja}$، وهي أصغر بكثير.\n\n[مثال : مع مشتّت $2\\,\\text{K/W}$ ($R_{th} = 3.65\\,\\text{K/W}$ إجمالاً) يكون $P_{max} = 150/3.65 = 41\\,\\text{W}$. $12\\,\\text{V} \\times 3\\,\\text{A} = 36\\,\\text{W}$ مقبول؛ و$50\\,\\text{V} \\times 3\\,\\text{A}$ لا.]\n\n[للتذكّر : منحنيات SOA المستمرّة (DC) لترانزستورات MOSFET الحديثة غالباً **أضيق** من القطع الزائد بسبب عدم الاستقرار الحراري (أثر Spirito)؛ للتشغيل الخطّي اختر MOSFET مخصّصاً لـ «linear mode».]",
+        en: "## The safe operating area (SOA)\nIn **linear** operation (electronic load, series regulator, soft start), the MOSFET has both a high $V_{DS}$ and a high $I_D$: $P = V_{DS} \\cdot I_D$. The datasheet SOA, drawn log-log, bounds the point $(V_{DS}, I_D)$ with four limits:\n\n1. hot **$R_{DS(on)}$** (sloped line on the left);\n2. **$I_{D,max}$** ($33\\,\\text{A}$ for the IRF540N);\n3. **power**: the hyperbola $V_{DS} \\cdot I_D = P_{D,max}$ ($130\\,\\text{W}$ with the **case held at $25\\,°\\text{C}$**);\n4. **$V_{DSS}$** ($100\\,\\text{V}$).\n\nThe $130\\,\\text{W}$ limit is theoretical: with a real heatsink, the allowed power is $P_{max} = (T_{j,max} - T_a)/R_{th,ja}$, much lower.\n\n[Example : with a $2\\,\\text{K/W}$ heatsink ($R_{th} = 3.65\\,\\text{K/W}$ in total), $P_{max} = 150/3.65 = 41\\,\\text{W}$. $12\\,\\text{V} \\times 3\\,\\text{A} = 36\\,\\text{W}$ is fine; $50\\,\\text{V} \\times 3\\,\\text{A}$ is not.]\n\n[Key point : the DC SOA curves of modern MOSFETs are often **narrower** than the hyperbola because of thermal instability (Spirito effect); for linear use, pick a MOSFET rated for « linear mode ».]",
+      },
+    ],
+    formula: "$P_{tot} = \\dfrac{I^2 R_{DS(on)}}{N} \\quad \\cdot \\quad T_j = T_a + P\\,(R_{th,jc} + R_{th,cs} + R_{th,sa}) \\quad \\cdot \\quad P = V_{DS}\\,I_D$",
+    formulaVars: [
+      {
+        symbol: "$N$",
+        meaning: {
+          fr: "Nombre de MOSFET en parallèle",
+          ar: "عدد MOSFET على التوازي",
+          en: "Number of paralleled MOSFETs",
+        },
+        unit: "—",
+      },
+      {
+        symbol: "$T_j$",
+        meaning: {
+          fr: "Température de jonction (max $175\\,°\\text{C}$)",
+          ar: "درجة حرارة الوصلة (أقصاها $175\\,°\\text{C}$)",
+          en: "Junction temperature (max $175\\,°\\text{C}$)",
+        },
+        unit: "$°\\text{C}$",
+      },
+      {
+        symbol: "$R_{th,sa}$",
+        meaning: {
+          fr: "Résistance thermique radiateur → air",
+          ar: "المقاومة الحرارية مشتّت ← هواء",
+          en: "Heatsink-to-air thermal resistance",
+        },
+        unit: "$\\text{K/W}$",
+      },
+      {
+        symbol: "$R_{th,jc}$",
+        meaning: {
+          fr: "Résistance thermique jonction → boîtier ($1{,}15$ pour l’IRF540N)",
+          ar: "المقاومة الحرارية وصلة ← غلاف ($1.15$ لـ IRF540N)",
+          en: "Junction-to-case thermal resistance ($1.15$ for the IRF540N)",
+        },
+        unit: "$\\text{K/W}$",
+      },
+    ],
+    examples: [
+      {
+        id: "parallel-share",
+        pageRef: "Exp. 10A · Parallèle",
+        title: {
+          fr: "Partage du courant entre MOSFET en parallèle",
+          ar: "تقاسم التيار بين MOSFET على التوازي",
+          en: "Current sharing between paralleled MOSFETs",
+        },
+        summary: {
+          fr: "$20\\,\\text{A}$ à commuter avec des IRF540N sur un radiateur commun de $2\\,\\text{K/W}$. Changez le nombre de transistors et l’écart de $R_{DS(on)}$ : observez le partage et la température de chaque puce.",
+          ar: "$20\\,\\text{A}$ للتبديل بترانزستورات IRF540N على مشتّت مشترك $2\\,\\text{K/W}$. غيّر عدد الترانزستورات وفرق $R_{DS(on)}$: لاحظ التقاسم ودرجة حرارة كلّ رقاقة.",
+          en: "$20\\,\\text{A}$ to switch with IRF540Ns on a shared $2\\,\\text{K/W}$ heatsink. Change the number of devices and the $R_{DS(on)}$ spread: watch the sharing and each die’s temperature.",
+        },
+        howItWorks: {
+          fr: "1. **Un seul.** $32\\,\\text{W}$ dans une puce : $T_j \\approx 142\\,°\\text{C}$, et le $R_{DS(on)}$ chaud vaut presque le double de sa valeur à $25\\,°\\text{C}$.\n2. **Deux, $20\\,\\%$ d’écart.** À froid, le partage serait $11{,}11$ / $8{,}89\\,\\text{A}$ ; une fois chauds, $11{,}06$ / $8{,}94\\,\\text{A}$ : l’écart se resserre légèrement. Total $9{,}3\\,\\text{W}$, $T_j \\approx 52\\,°\\text{C}$.\n3. **Trois, quatre.** $6{,}0\\,\\text{W}$ puis $4{,}45\\,\\text{W}$ : le gain diminue, mais chaque puce reste froide.\n4. **Radiateur commun.** La température du radiateur ($T_s = 25 + P_{tot} \\cdot R_{th,sa}$) est la même pour tous ; seul l’échauffement jonction-boîtier diffère.\n\n[Note pédagogique : passer de 1 à 2 transistors divise les pertes par $3{,}4$, et non par 2, car la puce unique était très chaude.]",
+          ar: "1. **ترانزستور واحد.** $32\\,\\text{W}$ في رقاقة واحدة: $T_j \\approx 142\\,°\\text{C}$، وتكاد $R_{DS(on)}$ الساخنة تبلغ ضعف قيمتها عند $25\\,°\\text{C}$.\n2. **اثنان بفرق $20\\,\\%$.** على البارد يكون التقاسم $11.11$ / $8.89\\,\\text{A}$؛ وبعد التسخين $11.06$ / $8.94\\,\\text{A}$: يضيق الفرق قليلاً. المجموع $9.3\\,\\text{W}$ و$T_j \\approx 52\\,°\\text{C}$.\n3. **ثلاثة ثم أربعة.** $6.0\\,\\text{W}$ ثم $4.45\\,\\text{W}$: يتناقص الربح، لكن كلّ رقاقة تبقى باردة.\n4. **مشتّت مشترك.** درجة حرارة المشتّت ($T_s = 25 + P_{tot} \\cdot R_{th,sa}$) واحدة للجميع؛ ولا يختلف إلا تسخين وصلة-غلاف.\n\n[ملاحظة تربوية : الانتقال من ترانزستور إلى اثنين يقسم الضياع على $3.4$ لا على 2، لأنّ الرقاقة الوحيدة كانت ساخنة جداً.]",
+          en: "1. **One device.** $32\\,\\text{W}$ in one die: $T_j \\approx 142\\,°\\text{C}$, and the hot $R_{DS(on)}$ is almost twice its $25\\,°\\text{C}$ value.\n2. **Two, $20\\,\\%$ spread.** Cold, the split would be $11.11$ / $8.89\\,\\text{A}$; once hot, $11.06$ / $8.94\\,\\text{A}$: the gap narrows slightly. Total $9.3\\,\\text{W}$, $T_j \\approx 52\\,°\\text{C}$.\n3. **Three, four.** $6.0\\,\\text{W}$ then $4.45\\,\\text{W}$: diminishing returns, but every die stays cool.\n4. **Shared heatsink.** The heatsink temperature ($T_s = 25 + P_{tot} \\cdot R_{th,sa}$) is the same for all; only the junction-to-case rise differs.\n\n[Teaching note: going from 1 to 2 devices divides losses by $3.4$, not 2, because the single die was very hot.]",
+        },
+        components: ["2–4×IRF540N", "R_G 10 Ω ×N", "Radiateur 2 K/W", "Shunt"],
+      },
+      {
+        id: "linear-soa",
+        pageRef: "Exp. 10B · SOA",
+        title: {
+          fr: "Régime linéaire : SOA et choix du radiateur",
+          ar: "النظام الخطّي: SOA واختيار المشتّت",
+          en: "Linear mode: SOA and heatsink selection",
+        },
+        summary: {
+          fr: "Un IRF540N en charge électronique absorbe $3\\,\\text{A}$ sous $12\\,\\text{V}$ : $36\\,\\text{W}$ à évacuer. Placez le point de fonctionnement sur la SOA et trouvez le radiateur qui garde $T_j$ sous $125\\,°\\text{C}$.",
+          ar: "IRF540N في حمل إلكتروني يمتصّ $3\\,\\text{A}$ تحت $12\\,\\text{V}$: $36\\,\\text{W}$ يجب تصريفها. ضع نقطة التشغيل على SOA وجد المشتّت الذي يُبقي $T_j$ تحت $125\\,°\\text{C}$.",
+          en: "An IRF540N used as an electronic load sinks $3\\,\\text{A}$ at $12\\,\\text{V}$: $36\\,\\text{W}$ to get rid of. Place the operating point on the SOA and find the heatsink that keeps $T_j$ below $125\\,°\\text{C}$.",
+        },
+        howItWorks: {
+          fr: "1. **Dans la SOA ?** $(12\\,\\text{V}, 3\\,\\text{A})$ est loin de l’hyperbole de $130\\,\\text{W}$ : la fiche technique dit « oui ».\n2. **Mais la thermique…** Avec un radiateur de $2\\,\\text{K/W}$ : $T_j = 25 + 36 \\times 3{,}65 \\approx 156\\,°\\text{C}$. Sous la limite de $175\\,°\\text{C}$, mais sans marge : durée de vie réduite.\n3. **Le bon radiateur.** Il faut $R_{th,sa} \\leq 1{,}13\\,\\text{K/W}$ ; avec $1\\,\\text{K/W}$, $T_j \\approx 120\\,°\\text{C}$.\n4. **Sans radiateur.** $36 \\times 62\\,\\text{K/W}$ : destruction immédiate. Le simulateur signale la limite **thermique**.\n\n[À retenir : la SOA de la fiche suppose un boîtier à $25\\,°\\text{C}$. C’est toujours la chaîne thermique réelle qui fixe la puissance admissible.]",
+          ar: "1. **داخل SOA؟** النقطة $(12\\,\\text{V}, 3\\,\\text{A})$ بعيدة عن القطع الزائد $130\\,\\text{W}$: تقول ورقة البيانات «نعم».\n2. **لكنّ الحرارة…** مع مشتّت $2\\,\\text{K/W}$: $T_j = 25 + 36 \\times 3.65 \\approx 156\\,°\\text{C}$. تحت حدّ $175\\,°\\text{C}$ لكن دون هامش: عمر أقصر.\n3. **المشتّت المناسب.** يلزم $R_{th,sa} \\leq 1.13\\,\\text{K/W}$؛ ومع $1\\,\\text{K/W}$ يكون $T_j \\approx 120\\,°\\text{C}$.\n4. **دون مشتّت.** $36 \\times 62\\,\\text{K/W}$: إتلاف فوري. يشير المحاكي إلى الحدّ **الحراري**.\n\n[للتذكّر : تفترض SOA في ورقة البيانات غلافاً عند $25\\,°\\text{C}$. السلسلة الحرارية الحقيقية هي التي تحدّد دائماً القدرة المسموحة.]",
+          en: "1. **Inside the SOA?** $(12\\,\\text{V}, 3\\,\\text{A})$ is far from the $130\\,\\text{W}$ hyperbola: the datasheet says « yes ».\n2. **But thermally…** With a $2\\,\\text{K/W}$ heatsink: $T_j = 25 + 36 \\times 3.65 \\approx 156\\,°\\text{C}$. Below the $175\\,°\\text{C}$ limit, but with no margin: shorter lifetime.\n3. **The right heatsink.** You need $R_{th,sa} \\leq 1.13\\,\\text{K/W}$; with $1\\,\\text{K/W}$, $T_j \\approx 120\\,°\\text{C}$.\n4. **No heatsink.** $36 \\times 62\\,\\text{K/W}$: instant destruction. The simulator flags the **thermal** limit.\n\n[Key point : the datasheet SOA assumes a $25\\,°\\text{C}$ case. The real thermal chain always sets the allowed power.]",
+        },
+        components: ["IRF540N", "Radiateur 0,3–10 K/W", "Shunt 0,1 Ω", "Commande V_G"],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "Deux MOSFET identiques en parallèle commutent le courant qu’un seul portait. Comment évolue la perte de conduction **totale** (à température égale) ?",
+        ar: "ترانزستوران MOSFET متماثلان على التوازي يبدّلان التيار الذي كان يحمله واحد. كيف يتغيّر ضياع التوصيل **الكلّي** (عند درجة حرارة متساوية)؟",
+        en: "Two identical MOSFETs in parallel switch the current one used to carry. How does the **total** conduction loss change (at equal temperature)?",
+      },
+      options: [
+        {
+          fr: "Elle reste la même, répartie sur deux boîtiers",
+          ar: "يبقى نفسه موزّعاً على غلافين",
+          en: "It stays the same, spread over two packages",
+        },
+        {
+          fr: "Elle est divisée par deux ; chaque transistor en dissipe le quart",
+          ar: "ينقسم على اثنين؛ ويبدّد كلّ ترانزستور الربع",
+          en: "It is halved; each device dissipates a quarter",
+        },
+        {
+          fr: "Elle est divisée par quatre",
+          ar: "ينقسم على أربعة",
+          en: "It is divided by four",
+        },
+      ],
+      correctIndex: 1,
+      explanation: {
+        fr: "**Réponse : divisée par deux.** Chaque transistor porte $I/2$ et dissipe $(I/2)^2 R = I^2R/4$ ; à deux, $I^2R/2$.\n\nEn réalité le gain est encore meilleur, car les puces plus froides ont un $R_{DS(on)}$ plus faible : $32 \\rightarrow 9{,}3\\,\\text{W}$ dans l’exemple 10A.",
+        ar: "**الجواب: ينقسم على اثنين.** يحمل كلّ ترانزستور $I/2$ ويبدّد $(I/2)^2 R = I^2R/4$؛ ومعاً $I^2R/2$.\n\nفي الواقع يكون الربح أفضل لأنّ الرقاقات الأبرد لها $R_{DS(on)}$ أصغر: $32 \\rightarrow 9.3\\,\\text{W}$ في المثال 10A.",
+        en: "**Answer: halved.** Each device carries $I/2$ and dissipates $(I/2)^2 R = I^2R/4$; together, $I^2R/2$.\n\nIn reality the gain is even better, because cooler dies have a lower $R_{DS(on)}$: $32 \\rightarrow 9.3\\,\\text{W}$ in example 10A.",
+      },
+    },
+    teacherNote: {
+      fr: "**Conseil pédagogique.** Dans 10B, faites d’abord vérifier le point sur la SOA, puis calculer $T_j$ : les élèves découvrent que « dans la SOA » ne veut pas dire « sans danger ». Demandez ensuite le $R_{th,sa}$ maximal pour $125\\,°\\text{C}$, et vérifiez au curseur.\n\nModèle : régime thermique permanent, $T_a = 25\\,°\\text{C}$, $R_{DS(on)}(T) = R_{25}(1 + 0{,}007(T_j - 25))$, SOA en continu reconstruite à partir des valeurs maximales de la fiche (pas de courbe impulsionnelle ni d’effet Spirito).",
+      ar: "**نصيحة تربوية.** في 10B اطلب أوّلاً التحقّق من النقطة على SOA ثم حساب $T_j$: يكتشف الطلبة أنّ «داخل SOA» لا يعني «دون خطر». ثم اطلب $R_{th,sa}$ الأقصى لـ $125\\,°\\text{C}$ وتحقّق منه بالمنزلق.\n\nالنموذج: نظام حراري دائم، و$T_a = 25\\,°\\text{C}$، و$R_{DS(on)}(T) = R_{25}(1 + 0.007(T_j - 25))$، وSOA مستمرّة أُعيد بناؤها من القيم القصوى في ورقة البيانات (دون منحنيات نبضية ولا أثر Spirito).",
+      en: "**Teaching tip.** In 10B, first have students check the point on the SOA, then compute $T_j$: they find that « inside the SOA » does not mean « safe ». Then ask for the maximum $R_{th,sa}$ for $125\\,°\\text{C}$ and check it with the slider.\n\nModel: steady-state thermal, $T_a = 25\\,°\\text{C}$, $R_{DS(on)}(T) = R_{25}(1 + 0.007(T_j - 25))$, DC SOA rebuilt from the datasheet maximum ratings (no pulse curves, no Spirito effect).",
+    },
+  },
 ];

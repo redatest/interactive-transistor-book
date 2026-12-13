@@ -722,6 +722,136 @@ export function computeMosfetVoltageSteps(
   const st = sim.stage;
   const mw = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
 
+  if (st?.buck) {
+    const bk = st.buck;
+    const vin = p.vdd;
+    const vo = sim.vout;
+    const f = p.pwmFreqKHz;
+    const io = p.loadCurrentA;
+    return {
+      headerTitle: tr(lang, `Dimensionnement · buck ${p.syncRect ? 'synchrone' : 'à diode'}`, `التحجيم · خافض ${p.syncRect ? 'متزامن' : 'بثنائي'}`, `Sizing · ${p.syncRect ? 'synchronous' : 'diode'} buck`),
+      summaryEquation: `${vin} V → ${vo.toFixed(2)} V · ${io} A · η = ${sim.efficiencyPct.toFixed(1)} %`,
+      steps: [
+        bk.dcm
+          ? {
+              label: tr(lang, '1. Rapport cyclique (conduction discontinue)', '1. نسبة الدورة (توصيل متقطّع)', '1. Duty cycle (discontinuous conduction)'),
+              formula: 'D = √(2·I_out·L·f / ((V_in − V_out)(1 + (V_in − V_out)/(V_out + V_F))))',
+              substitution: `I_out = ${io} A < ΔI/2`,
+              result: `${(bk.d * 100).toFixed(1)} %`,
+              tone: 'amber' as const,
+            }
+          : {
+              label: tr(lang, '1. Rapport cyclique', '1. نسبة الدورة', '1. Duty cycle'),
+              formula: p.syncRect ? 'D = (V_out + I·(R_DS + DCR)) / V_in' : 'D = (V_out + V_F + I·DCR) / (V_in − I·R_DS + V_F)',
+              substitution: p.syncRect ? `(${vo.toFixed(2)} + ${io} × 0.047) / ${vin}` : `(${vo.toFixed(2)} + 0.45 + ${io} × 0.025) / (${vin} − ${io} × 0.022 + 0.45)`,
+              result: `${(bk.d * 100).toFixed(1)} %`,
+              tone: 'sky' as const,
+            },
+        {
+          label: tr(lang, '2. Ondulation du courant de bobine', '2. تموّج تيار الملف', '2. Inductor current ripple'),
+          formula: 'ΔI_L = (V_in − V_out) · D / (L · f)',
+          substitution: `(${vin} − ${vo.toFixed(2)}) × ${bk.d.toFixed(3)} / (${p.buckLuH} µH × ${f} kHz)`,
+          result: `${bk.dI.toFixed(2)} A (${((100 * bk.dI) / io).toFixed(0)} % ${tr(lang, 'de I_out', 'من I_out', 'of I_out')})`,
+          tone: 'amber' as const,
+        },
+        {
+          label: tr(lang, '3. Bobine pour 30 % d’ondulation', '3. الملف لتموّج 30 %', '3. Inductor for 30 % ripple'),
+          formula: 'L = (V_in − V_out) · (V_out / V_in) / (0,3 · I_out · f)',
+          substitution: `(${vin} − ${vo.toFixed(2)}) × ${(vo / vin).toFixed(3)} / (0.3 × ${io} × ${f} kHz)`,
+          result: `${(bk.lFor30 * 1e6).toFixed(1)} µH`,
+          tone: 'sky' as const,
+        },
+        {
+          label: tr(lang, '4. Ondulation de sortie', '4. تموّج الخرج', '4. Output ripple'),
+          formula: bk.dcm ? 'Δv ≈ Q / C + I_pk · ESR' : 'Δv = ΔI_L / (8 · f · C) + ΔI_L · ESR',
+          substitution: bk.dcm ? `I_pk = ${bk.iPk.toFixed(2)} A, C = ${p.buckCuF} µF, ESR = 20 mΩ` : `${bk.dI.toFixed(2)} / (8 × ${f} kHz × ${p.buckCuF} µF) + ${bk.dI.toFixed(2)} × 20 mΩ`,
+          result: `${(bk.vRipple * 1000).toFixed(1)} mV`,
+          tone: 'emerald' as const,
+        },
+        {
+          label: tr(lang, '5. Bilan des pertes', '5. حصيلة الضياعات', '5. Loss budget'),
+          formula: 'P = Σ (conduction + commutation + diode + DCR + grille)',
+          substitution: st.losses.map((l) => `${l[lang]} ${mw(l.w)}`).join(' + '),
+          result: mw(sim.powerW),
+          tone: 'rose' as const,
+        },
+        {
+          label: tr(lang, '6. Rendement', '6. المردود', '6. Efficiency'),
+          formula: 'η = P_out / (P_out + P_pertes)',
+          substitution: `${(vo * io).toFixed(2)} W / (${(vo * io).toFixed(2)} + ${sim.powerW.toFixed(3)}) W`,
+          result: `${sim.efficiencyPct.toFixed(1)} %`,
+          tone: 'emerald' as const,
+        },
+      ],
+    };
+  }
+
+  if (st?.par) {
+    const par = st.par;
+    const n = par.n;
+    return {
+      headerTitle: tr(lang, `Partage du courant · ${n} × IRF540N`, `توزيع التيار · ${n} × IRF540N`, `Current sharing · ${n} × IRF540N`),
+      summaryEquation: `I = ${par.i.map((x) => x.toFixed(2)).join(' + ')} = ${p.loadCurrentA} A · P = ${par.pTot.toFixed(2)} W`,
+      steps: [
+        {
+          label: tr(lang, '1. Partage à froid (25 °C)', '1. التوزيع بارداً (25 °C)', '1. Cold sharing (25 °C)'),
+          formula: 'I_k = I · (1/R_k) / Σ(1/R_j)',
+          substitution: n > 1 ? `R_Q1 = ${(44 * (1 - p.mismatchPct / 100)).toFixed(1)} mΩ, ${tr(lang, 'autres', 'الباقي', 'others')} 44 mΩ` : 'R = 44 mΩ',
+          result: par.iCold.map((x) => `${x.toFixed(2)} A`).join(' / '),
+          tone: 'sky' as const,
+        },
+        {
+          label: tr(lang, '2. Pertes sans échauffement', '2. الضياعات دون تسخين', '2. Losses before heating'),
+          formula: 'P ≈ I² · R / N',
+          substitution: `${p.loadCurrentA}² × 0.044 / ${n}`,
+          result: `${((p.loadCurrentA ** 2 * 0.044) / n).toFixed(2)} W`,
+          tone: 'amber' as const,
+        },
+        {
+          label: tr(lang, '3. Échauffement (dissipateur commun)', '3. التسخين (مبدّد مشترك)', '3. Heating (shared heatsink)'),
+          formula: 'T_s = T_a + P_tot · R_θSA ; T_j,k = T_s + P_k · (R_θJC + R_θCS)',
+          substitution: `25 + ${par.pTot.toFixed(2)} × ${p.rthSa} ; + P_k × 1.65`,
+          result: `T_s = ${par.ts.toFixed(0)} °C · T_j = ${par.tj.map((x) => x.toFixed(0)).join(' / ')} °C`,
+          tone: 'rose' as const,
+        },
+        {
+          label: tr(lang, '4. R_DS(on) à chaud et nouveau partage', '4. R_DS(on) ساخناً وتوزيع جديد', '4. Hot R_DS(on) and new sharing'),
+          formula: 'R(T_j) = R₂₅ · (1 + 0,007 · (T_j − 25))',
+          substitution: par.r.map((x) => `${(x * 1000).toFixed(1)} mΩ`).join(' / '),
+          result: par.i.map((x) => `${x.toFixed(2)} A`).join(' / '),
+          tone: 'emerald' as const,
+        },
+      ],
+    };
+  }
+
+  if (st?.soa) {
+    const so = st.soa;
+    return {
+      headerTitle: tr(lang, 'Régime linéaire · aire de sécurité et dissipateur', 'النظام الخطي · منطقة الأمان والمبدّد', 'Linear mode · safe operating area and heatsink'),
+      summaryEquation: `P = ${p.linVds} V × ${p.loadCurrentA.toFixed(1)} A = ${so.p.toFixed(1)} W → T_j = ${so.tj.toFixed(0)} °C`,
+      steps: [
+        { label: tr(lang, '1. Puissance dissipée', '1. القدرة المبدّدة', '1. Dissipated power'), formula: 'P = V_DS · I_D', substitution: `${p.linVds} × ${p.loadCurrentA.toFixed(1)}`, result: `${so.p.toFixed(1)} W`, tone: 'amber' as const },
+        {
+          label: tr(lang, '2. Résistance thermique totale', '2. المقاومة الحرارية الكلّية', '2. Total thermal resistance'),
+          formula: p.heatsink ? 'R_th = R_θJC + R_θCS + R_θSA' : 'R_th = R_θJA',
+          substitution: p.heatsink ? `1.15 + 0.5 + ${p.rthSa}` : '62',
+          result: `${so.rth.toFixed(2)} K/W`,
+          tone: 'sky' as const,
+        },
+        { label: tr(lang, '3. Température de jonction', '3. حرارة الوصلة', '3. Junction temperature'), formula: 'T_j = T_a + P · R_th', substitution: `25 + ${so.p.toFixed(1)} × ${so.rth.toFixed(2)}`, result: `${so.tj.toFixed(0)} °C`, tone: so.tj > 175 ? ('rose' as const) : so.tj > 125 ? ('amber' as const) : ('emerald' as const) },
+        { label: tr(lang, '4. Puissance admissible', '4. القدرة المسموحة', '4. Allowed power'), formula: 'P_max = (175 − T_a) / R_th', substitution: `150 / ${so.rth.toFixed(2)}`, result: `${so.pMaxHere.toFixed(1)} W`, tone: 'sky' as const },
+        {
+          label: tr(lang, '5. Dissipateur pour T_j ≤ 125 °C', '5. المبدّد لـ T_j ≤ 125 °C', '5. Heatsink for T_j ≤ 125 °C'),
+          formula: 'R_θSA ≤ (125 − T_a) / P − R_θJC − R_θCS',
+          substitution: `100 / ${so.p.toFixed(1)} − 1.65`,
+          result: so.rsaMax125 > 0 ? `${so.rsaMax125.toFixed(2)} K/W` : tr(lang, 'impossible : répartir sur plusieurs MOSFET', 'مستحيل: وزّع على عدّة MOSFET', 'impossible: spread over several MOSFETs'),
+          tone: so.rsaMax125 > 0 ? ('emerald' as const) : ('rose' as const),
+        },
+      ],
+    };
+  }
+
   if (ex === 'nmos-highside-bootstrap' && st) {
     const boot = p.hsDrive === 'bootstrap';
     const rl = p.vdd / p.loadCurrentA;

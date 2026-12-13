@@ -120,6 +120,83 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
       : tr(lang, 'Demi-pont non synchrone : Q1 découpe, la Schottky D2 assure la roue libre', 'نصف جسر غير متزامن: يقطّع Q1 ويتولّى شوتكي D2 الدوران الحرّ', 'Non-synchronous half bridge: Q1 switches, Schottky D2 freewheels');
   }
 
+  // ---------------------------------------------- ch. 9 : buck synchrone
+  if (p.chapterId === 9 && sim.stage?.buck) {
+    const bk = sim.stage.buck;
+    const sync = p.syncRect;
+    const j = b.terminal('J1', 8, 32, 90, `${p.vdd} V`);
+    const q1 = b.to220('Q1', 26, 42, 'IRLZ44N', clamp(sim.powerW / 3, 0, 0.6));
+    const u = b.soic8('U1', 30, 26, sync ? 'IR2181' : 'IR2117');
+    const l = b.inductor('L1', 56, 38, 0, 'drum', `${p.buckLuH}µ`, { glow: { color: '#a78bfa', amount: clamp(bk.dI / 4, 0.05, 0.4) } });
+    const c = b.cap('C1', 68, 44, 90, p.buckCuF * 1e-6, 25, { charge: 0.7 });
+    const r = b.powerRes('RL', 84, 26, `${(sim.vout / Math.max(0.1, p.loadCurrentA)).toFixed(2)} Ω`, clamp(sim.vout * p.loadCurrentA / 30, 0, 0.8));
+    const swV = clamp(bk.d, 0.05, 1);
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [20, top], [20, 47], [26, 47], q1[1]]], v: 1, flow: fd });
+    gateNet(u[1], q1[0], 33);
+    const sw: Pt[][] = [[q1[2], [28.54, 38], [l.p1[0], 38], l.p1]];
+    if (sync) {
+      const q2 = b.to220('Q2', 38, 42, 'IRLZ44N', clamp(sim.powerW / 4, 0, 0.5));
+      b.net({ paths: [[u[4], [31.905, 33], [35.46, 33], [35.46, 36]], [[35.46, 40.5], q2[0]]], bottom: [b.bottomBridge([[35.46, 36], [35.46, 40.5]])], v: 0.5, ac: true, flow: 0.25, w: 0.7 });
+      b.net({ paths: [...sw, [q2[1], [38, 38]]], v: swV, ac: true, flow: fd });
+      b.net({ paths: [[q2[2], [40.54, bot]]], v: 0, flow: fd });
+    } else {
+      const d = b.diode('D2', 38, 44, 90, { label: 'SS54' });
+      b.net({ paths: [...sw, [d.p1, [38, 38]]], v: swV, ac: true, flow: fd });
+      b.net({ paths: [[d.p2, [38, bot]]], v: 0, flow: fd });
+    }
+    b.net({ paths: [[l.p2, [68, 38], c.p1], [[68, 38], [72, 38], [72, 26], r.p1]], v: vn(sim.vout), flow: fd });
+    b.net({ paths: [[r.p2, [97, 26], [97, bot], [16, bot], [16, j.p2[1]], j.p2], [c.p2, [68, bot]]], v: 0, flow: fd });
+    b.co(30, 26, 1.2, `D = ${(bk.d * 100).toFixed(1)} % · f = ${p.pwmFreqKHz} kHz`, AMBER, 30, -95);
+    b.co(56, 38, 5, `ΔI_L = ${bk.dI.toFixed(2)} A`, '#c4b5fd', -10, -110);
+    b.co(68, 44, 6, `Δv = ${(bk.vRipple * 1000).toFixed(1)} mV`, PINK, 60, 80);
+    b.co(84, 26, 4, `${sim.vout.toFixed(1)} V · ${fA(p.loadCurrentA)}`, PINK, 20, -70);
+    b.co(40, bot, 0.2, `P = ${fW(sim.powerW)} · η = ${sim.efficiencyPct.toFixed(1)} %`, SKY, 60, 50);
+    return sync
+      ? tr(lang, 'Buck synchrone : Q1/Q2 découpent, L1 lisse le courant, C1 lisse la tension', 'خافض متزامن: يقطّع Q1/Q2، ويملّس L1 التيار وC1 الجهد', 'Synchronous buck: Q1/Q2 switch, L1 smooths the current, C1 the voltage')
+      : tr(lang, 'Buck à diode : Q1 découpe, la Schottky D2 assure la roue libre', 'خافض بثنائي: يقطّع Q1 ويتولّى شوتكي D2 الدوران الحرّ', 'Diode buck: Q1 switches, Schottky D2 freewheels');
+  }
+
+  // ---------------------------------------------- ch. 10 : MOSFET en parallèle
+  if (p.chapterId === 10 && sim.stage?.par) {
+    const par = sim.stage.par;
+    const n = par.n;
+    const j = b.terminal('J1', 8, 32, 90, tr(lang, 'Charge', 'الحمل', 'Load'));
+    const x0 = 34;
+    const dx = 15;
+    const xs = Array.from({ length: n }, (_, k) => x0 + k * dx);
+    const cx = (xs[0] + xs[n - 1]) / 2;
+    const tHot = Math.max(...par.tj);
+    b.heatsink(cx, 36, Math.max(16, (n - 1) * dx + 14), 4 + 2 * n, clamp((tHot - 40) / 100, 0, 1));
+    const qs = xs.map((x, k) => b.to220(`Q${k + 1}`, x, 36, 'IRF540N', clamp((par.tj[k] - 40) / 100, 0, 1)));
+    const h = b.header('J2', 92, 44, ['G', 'S']);
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [xs[n - 1], top]], ...qs.map((q) => [q[1], [q[1][0], top]] as Pt[])], v: 0.3, flow: fd });
+    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [88, bot], [88, h[1][1]], h[1]], ...qs.map((q) => [q[2], [q[2][0], bot]] as Pt[])], v: 0, flow: fd });
+    b.net({ paths: [], bottom: [b.bottomBridge([qs[0][0], [qs[0][0][0], 44], h[0]]), ...qs.slice(1).map((q) => b.bottomBridge([q[0], [q[0][0], 44]]))], v: 0.5, flow: 0.1, w: 0.7 });
+    qs.forEach((q, k) => b.co(xs[k], 36, 12, `${par.i[k].toFixed(1)} A · ${par.tj[k].toFixed(0)} °C`, par.tj[k] > 125 ? RED : AMBER, -20 + 30 * k, -110 + (k % 2) * 30));
+    b.co(16, bot, 0.2, `${fA(p.loadCurrentA)} · P = ${fW(par.pTot)}`, SKY, 40, 60);
+    return tr(lang, `${n} IRF540N en parallèle sur un dissipateur commun de ${p.rthSa} K/W`, `${n} IRF540N على التوازي فوق مبدّد مشترك ${p.rthSa} K/W`, `${n} IRF540N in parallel on a shared ${p.rthSa} K/W heatsink`);
+  }
+
+  // ---------------------------------------------- ch. 10 : régime linéaire et SOA
+  if (p.chapterId === 10 && sim.stage?.soa) {
+    const so = sim.stage.soa;
+    const j = b.terminal('J1', 8, 32, 90, `${p.linVds} V`);
+    const hq = clamp((so.tj - 40) / 120, 0, 1);
+    if (p.heatsink) b.heatsink(50, 34, 20, 8, hq);
+    const q = b.to220('Q1', 50, 34, 'IRF540N', hq);
+    const rs = b.res('R1', 64, 44, 90, 'R10');
+    const h = b.header('J2', 88, 40, ['V_G', 'GND']);
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [50, top], q[1]]], v: 1, flow: fd });
+    b.net({ paths: [[q[2], [52.54, 38], [64, 38], rs.p1]], v: 0.05, flow: fd });
+    b.net({ paths: [[rs.p2, [64, bot]], [j.p2, [16, j.p2[1]], [16, bot], [84, bot], [84, h[1][1]], h[1]]], v: 0, flow: fd });
+    b.net({ paths: [], bottom: [b.bottomBridge([q[0], [47.46, 46], [80, 46], [80, h[0][1]], h[0]])], v: 0.3, flow: 0.05, w: 0.7 });
+    b.co(50, 34, 16, `P = ${fW(so.p)} · T_j = ${so.tj.toFixed(0)} °C`, so.tj > 175 ? RED : so.tj > 125 ? ORANGE : AMBER, -40, -60);
+    b.co(16, top, 0.2, `I_D = ${fA(p.loadCurrentA)}`, SKY, 40, -60);
+    return p.heatsink
+      ? tr(lang, `IRF540N en régime linéaire sur dissipateur ${p.rthSa} K/W`, `IRF540N في النظام الخطي على مبدّد ${p.rthSa} K/W`, `IRF540N in linear mode on a ${p.rthSa} K/W heatsink`)
+      : tr(lang, 'IRF540N en régime linéaire, boîtier nu (62 K/W)', 'IRF540N في النظام الخطي، علبة عارية (62 K/W)', 'IRF540N in linear mode, bare package (62 K/W)');
+  }
+
   // ---------------------------------------------- ch. 4 : inverseur CMOS
   if (p.chapterId === 4) {
     const j = b.terminal('J1', 8, 32, 90, '5 V');
@@ -257,7 +334,7 @@ export const MosfetPcbView: React.FC<Props> = ({ params, sim, lang }) => (
   <PcbFrame
     lang={lang}
     build={(b) => buildBoard(b, params, sim, lang)}
-    umax={params.chapterId === 7 ? `${Math.max(sim.vout, params.boostVin).toFixed(1)} V` : params.chapterId === 4 ? '5 V' : `${params.vdd} V`}
+    umax={params.chapterId === 10 && params.exampleId === 'parallel-share' ? `${(sim.vds).toFixed(2)} V` : params.chapterId === 10 ? `${params.linVds} V` : params.chapterId === 7 ? `${Math.max(sim.vout, params.boostVin).toFixed(1)} V` : params.chapterId === 4 ? '5 V' : `${params.vdd} V`}
     tag="MOSFET·LAB rev A · 2026-12"
   />
 );
