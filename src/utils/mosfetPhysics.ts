@@ -46,6 +46,16 @@ export interface MosfetSimParams {
   deadTimeNs: number; // 0..1000 ns
   syncRect: boolean;
   bridgeTech: 'PN' | 'NN';
+  // ch. 9 : convertisseur abaisseur (buck)
+  buckVout: number; // V
+  buckLuH: number; // µH
+  buckCuF: number; // µF
+  // ch. 10 : parallèle, SOA, dissipateur
+  nPar: number; // 1..4
+  mismatchPct: number; // écart de R_DS(on) de Q1 (%)
+  rthSa: number; // K/W
+  heatsink: boolean;
+  linVds: number; // V
 }
 
 export interface MosfetSimReadout {
@@ -124,6 +134,14 @@ export function createDefaultMosfetParams(
     deadTimeNs: 200,
     syncRect: true,
     bridgeTech: 'NN',
+    buckVout: 5,
+    buckLuH: 22,
+    buckCuF: 100,
+    nPar: 2,
+    mismatchPct: 20,
+    rthSa: 2,
+    heatsink: true,
+    linVds: 12,
     ...overrides,
   };
 }
@@ -327,6 +345,8 @@ export function computeMosfetSimulation(p: MosfetSimParams): MosfetSimReadout {
   if (p.chapterId === 3 && p.exampleId === 'nmos-highside-bootstrap') return bootstrapStage(p);
   if (p.chapterId === 4 && p.exampleId === 'sync-half-bridge') return halfBridgeStage(p);
   if (p.chapterId === 8 && p.exampleId === 'nmos-hbridge-driver') return bridgeStage(p);
+  if (p.chapterId === 9) return buckStage(p);
+  if (p.chapterId === 10) return p.exampleId === 'linear-soa' ? soaStage(p) : parallelStage(p);
 
   if (p.chapterId === 3) {
     if (p.exampleId === 'pmos-reverse-polarity' || p.exampleId === 'reverse-polarity-pmos') {
@@ -923,8 +943,49 @@ export interface StageLoss {
   w: number;
 }
 
+export interface BuckDetail {
+  d: number;
+  dcm: boolean;
+  /** Courant de bobine négatif en fin de période (synchrone en charge légère). */
+  negI: boolean;
+  dI: number;
+  iPk: number;
+  iVal: number;
+  /** Fraction de période où la roue libre conduit (DCM : D2 < 1 − D). */
+  d2: number;
+  vRipple: number;
+  lFor30: number;
+  pin: number;
+  /** Formes d'onde sur 2 périodes : t (0..2, en périodes), v_SW, i_L, Δv_out. */
+  wave: { t: number; vsw: number; il: number; dv: number }[];
+}
+
+export interface ParDetail {
+  n: number;
+  i: number[];
+  iCold: number[];
+  r: number[];
+  tj: number[];
+  ts: number;
+  pTot: number;
+  runaway: boolean;
+}
+
+export interface SoaDetail {
+  p: number;
+  rth: number;
+  tj: number;
+  pMaxHere: number;
+  rsaMax125: number;
+  inSoa: boolean;
+  limit: 'ok' | 'id' | 'vds' | 'pd' | 'thermal';
+}
+
 export interface MosStageDetail {
-  kind: 'bootstrap' | 'half' | 'bridge';
+  kind: 'bootstrap' | 'half' | 'bridge' | 'buck' | 'parallel' | 'soa';
+  buck?: BuckDetail;
+  par?: ParDetail;
+  soa?: SoaDetail;
   /** Potentiels de grille et de source du transistor du haut (par rapport à la masse). */
   vg: number;
   vs: number;
@@ -1231,5 +1292,301 @@ export function bridgeStage(p: MosfetSimParams): MosfetSimReadout & { stage: Mos
         { fr: 'Transistor bas (N)', ar: 'الترانزستور السفلي (N)', en: 'Low-side (N)', w: pLow },
       ],
     },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// ch. 9 : convertisseur abaisseur (buck) synchrone — dimensionnement de L et C
+// ---------------------------------------------------------------------------
+/** Résistance série de la bobine (DCR), ordre de grandeur d'une self de puissance 22 µH / 5 A. */
+export const BUCK_DCR = 0.025;
+/** ESR du condensateur de sortie (polymère). */
+export const BUCK_ESR = 0.02;
+/** Tension de commande de grille fournie par le driver. */
+export const V_DRV = 10;
+
+const stageBase = (o: Partial<MosfetSimReadout>): MosfetSimReadout => ({
+  vgs: 10,
+  vth: FET_SPECS.irlz44n.vth,
+  vds: 0,
+  vout: 0,
+  igNA: 0.2,
+  igPeakMA: 0,
+  idA: 0,
+  rdsOhms: FET_SPECS.irlz44n.rdsMin,
+  powerW: 0,
+  tempC: T_AMB,
+  efficiencyPct: 0,
+  spikeV: 0,
+  meterDeflection: 0,
+  conducting: true,
+  bodyDiodeActive: false,
+  shootThrough: false,
+  region: 'ohmic',
+  statusFr: '',
+  statusAr: '',
+  statusEn: '',
+  ...o,
+});
+
+/** Régulation idéale de V_out : le rapport cyclique D s'ajuste pour tenir la consigne. */
+export function buckDesign(p: MosfetSimParams): { detail: BuckDetail; losses: StageLoss[]; pout: number; ploss: number } {
+  const vin = Math.max(1, p.vdd);
+  const vo = Math.min(0.9 * vin, Math.max(0.5, p.buckVout));
+  const io = Math.max(0.01, p.loadCurrentA);
+  const f = Math.max(1, p.pwmFreqKHz) * 1e3;
+  const L = Math.max(0.1, p.buckLuH) * 1e-6;
+  const C = Math.max(1, p.buckCuF) * 1e-6;
+  const r = FET_SPECS.irlz44n.rdsMin;
+  const td = Math.max(0, p.deadTimeNs) * 1e-9;
+  const sync = p.syncRect;
+  const vf = VF_SCHOTTKY;
+  let d = sync ? (vo + io * (r + BUCK_DCR)) / vin : (vo + vf + io * BUCK_DCR) / (vin - io * r + vf);
+  d = Math.min(0.98, Math.max(0.01, d));
+  let dI = ((vin - vo) * d) / (L * f);
+  const losses: StageLoss[] = [];
+  const pG = (sync ? 2 : 1) * QG_IRLZ44N * V_DRV * f;
+  let dcm = false;
+  let d2 = 1 - d;
+  let iPk = io + dI / 2;
+  let iVal = io - dI / 2;
+  let vRipple: number;
+  if (!sync && io < dI / 2) {
+    // conduction discontinue : la Schottky se bloque quand i_L atteint 0
+    dcm = true;
+    const k = (vin - vo) * (1 + (vin - vo) / (vo + vf));
+    d = Math.min(0.98, Math.sqrt((2 * io * L * f) / k));
+    iPk = ((vin - vo) * d) / (L * f);
+    d2 = (d * (vin - vo)) / (vo + vf);
+    iVal = 0;
+    dI = iPk;
+    const irms2 = (iPk * iPk * (d + d2)) / 3;
+    losses.push(
+      { fr: 'Q1 conduction', ar: 'توصيل Q1', en: 'Q1 conduction', w: ((d * iPk * iPk) / 3) * r },
+      { fr: 'Q1 commutation', ar: 'تبديل Q1', en: 'Q1 switching', w: 0.5 * vin * iPk * T_EDGE * f },
+      { fr: 'Schottky D2', ar: 'شوتكي D2', en: 'Schottky D2', w: (vf * iPk * d2) / 2 },
+      { fr: 'Bobine (DCR)', ar: 'الملف (DCR)', en: 'Inductor (DCR)', w: irms2 * BUCK_DCR },
+      { fr: 'Commande de grille', ar: 'قيادة البوابة', en: 'Gate drive', w: pG },
+    );
+    const q = (0.5 * (iPk - io) ** 2 * (d + d2)) / (iPk * f);
+    vRipple = q / C + iPk * BUCK_ESR;
+  } else {
+    const irms2 = io * io + (dI * dI) / 12;
+    losses.push(
+      { fr: 'Q1 conduction', ar: 'توصيل Q1', en: 'Q1 conduction', w: d * irms2 * r },
+      { fr: 'Q1 commutation', ar: 'تبديل Q1', en: 'Q1 switching', w: 0.5 * vin * (Math.max(0, iVal) + Math.max(0, iPk)) * T_EDGE * f },
+    );
+    if (sync) {
+      losses.push(
+        { fr: 'Q2 conduction', ar: 'توصيل Q2', en: 'Q2 conduction', w: (1 - d) * irms2 * r },
+        { fr: 'Diodes internes (temps mort)', ar: 'الثنائيات الداخلية (الزمن الميت)', en: 'Body diodes (dead time)', w: VF_BODY * td * f * (Math.abs(iPk) + Math.abs(iVal)) },
+      );
+    } else {
+      losses.push({ fr: 'Schottky D2', ar: 'شوتكي D2', en: 'Schottky D2', w: (1 - d) * io * vf });
+    }
+    losses.push({ fr: 'Bobine (DCR)', ar: 'الملف (DCR)', en: 'Inductor (DCR)', w: irms2 * BUCK_DCR }, { fr: 'Commande de grille', ar: 'قيادة البوابة', en: 'Gate drive', w: pG });
+    vRipple = dI / (8 * f * C) + dI * BUCK_ESR;
+  }
+  const pout = vo * io;
+  const ploss = losses.reduce((a, l) => a + l.w, 0);
+  // formes d'onde (2 périodes)
+  const N = 400;
+  const wave: BuckDetail['wave'] = [];
+  const ilOf = (u: number) => {
+    const x = u - Math.floor(u);
+    if (dcm) return x < d ? (iPk * x) / d : x < d + d2 ? iPk * (1 - (x - d) / d2) : 0;
+    return x < d ? iVal + (dI * x) / d : iPk - (dI * (x - d)) / (1 - d);
+  };
+  const vswOf = (u: number) => {
+    const x = u - Math.floor(u);
+    if (x < d) return vin;
+    if (dcm) return x < d + d2 ? -vf : vo;
+    return sync ? 0 : -vf;
+  };
+  let q = 0;
+  const qs: number[] = [];
+  for (let k = 0; k <= N; k++) {
+    const u = (2 * k) / N;
+    if (k > 0) q += ((ilOf(u) - io) * (2 / N)) / f;
+    qs.push(q);
+  }
+  const mean = qs.reduce((a, b) => a + b, 0) / qs.length;
+  for (let k = 0; k <= N; k++) {
+    const u = (2 * k) / N;
+    const il = ilOf(u);
+    wave.push({ t: u, vsw: vswOf(u), il, dv: (qs[k] - mean) / C + (il - io) * BUCK_ESR });
+  }
+  return {
+    detail: {
+      d,
+      dcm,
+      negI: !dcm && iVal < 0,
+      dI,
+      iPk,
+      iVal,
+      d2,
+      vRipple,
+      lFor30: ((vin - vo) * (vo / vin)) / (0.3 * io * f),
+      pin: pout + ploss,
+      wave,
+    },
+    losses,
+    pout,
+    ploss,
+  };
+}
+
+export function buckStage(p: MosfetSimParams): MosfetSimReadout & { stage: MosStageDetail } {
+  const { detail: b, losses, pout, ploss } = buckDesign(p);
+  const vo = Math.min(0.9 * p.vdd, Math.max(0.5, p.buckVout));
+  const eff = (100 * pout) / (pout + ploss);
+  const q1 = losses.filter((l) => l.fr.startsWith('Q1')).reduce((a, l) => a + l.w, 0);
+  const ripplePct = (100 * b.dI) / Math.max(0.01, p.loadCurrentA);
+  const mv = (v: number) => `${(v * 1000).toFixed(v < 0.1 ? 1 : 0)} mV`;
+  const warn =
+    ripplePct > 60 && !b.dcm
+      ? {
+          fr: `Ondulation ΔI_L = ${ripplePct.toFixed(0)} % de I_out : bobine trop petite pour cette fréquence. Visez 20 à 40 % → L ≈ ${(b.lFor30 * 1e6).toFixed(1)} µH pour 30 %.`,
+          ar: `التموّج ΔI_L = ${ripplePct.toFixed(0)} % من I_out: الملف صغير جداً لهذا التردّد. استهدف 20 إلى 40 % ← L ≈ ${(b.lFor30 * 1e6).toFixed(1)} µH لـ 30 %.`,
+          en: `Ripple ΔI_L = ${ripplePct.toFixed(0)} % of I_out: inductor too small for this frequency. Aim for 20 to 40 % → L ≈ ${(b.lFor30 * 1e6).toFixed(1)} µH for 30 %.`,
+        }
+      : b.negI
+      ? {
+          fr: `ΔI_L/2 > I_out : en synchrone, i_L devient négatif (${b.iVal.toFixed(2)} A) et l’énergie fait des allers-retours vers l’entrée. Les pertes fixes (grille, commutation) pèsent alors lourd ; beaucoup de contrôleurs passent en « émulation de diode » à faible charge.`,
+          ar: `ΔI_L/2 > I_out: في الوضع المتزامن يصبح i_L سالباً (${b.iVal.toFixed(2)} A) وتتردّد الطاقة نحو الدخل. تصبح الضياعات الثابتة (البوابة، التبديل) ثقيلة؛ وتنتقل متحكّمات كثيرة إلى «محاكاة الثنائي» عند الحمل الخفيف.`,
+          en: `ΔI_L/2 > I_out: in synchronous mode i_L goes negative (${b.iVal.toFixed(2)} A) and energy sloshes back to the input. Fixed losses (gate, switching) then weigh heavily; many controllers switch to diode emulation at light load.`,
+        }
+      : undefined;
+  const mode = b.dcm
+    ? { fr: 'conduction discontinue', ar: 'توصيل متقطّع', en: 'discontinuous conduction' }
+    : { fr: 'conduction continue', ar: 'توصيل مستمرّ', en: 'continuous conduction' };
+  return {
+    ...stageBase({
+      vds: p.loadCurrentA * FET_SPECS.irlz44n.rdsMin,
+      vout: vo,
+      idA: p.loadCurrentA,
+      powerW: ploss,
+      tempC: Math.min(250, T_AMB + q1 * FET_SPECS.irlz44n.rthJA),
+      efficiencyPct: eff,
+      bodyDiodeActive: p.syncRect,
+      statusFr: `${p.vdd} V → ${vo.toFixed(1)} V · ${p.loadCurrentA} A : D = ${(b.d * 100).toFixed(1)} %, ${mode.fr}, ΔI_L = ${b.dI.toFixed(2)} A, Δv_out = ${mv(b.vRipple)}, η = ${eff.toFixed(1)} %`,
+      statusAr: `${p.vdd} V ← ${vo.toFixed(1)} V · ${p.loadCurrentA} A: D = ${(b.d * 100).toFixed(1)} %، ${mode.ar}، ΔI_L = ${b.dI.toFixed(2)} A، Δv_out = ${mv(b.vRipple)}، η = ${eff.toFixed(1)} %`,
+      statusEn: `${p.vdd} V → ${vo.toFixed(1)} V · ${p.loadCurrentA} A: D = ${(b.d * 100).toFixed(1)} %, ${mode.en}, ΔI_L = ${b.dI.toFixed(2)} A, Δv_out = ${mv(b.vRipple)}, η = ${eff.toFixed(1)} %`,
+      warningFr: warn?.fr,
+      warningAr: warn?.ar,
+      warningEn: warn?.en,
+    }),
+    stage: { kind: 'buck', vg: p.vdd + V_DRV, vs: vo, pout, losses, buck: b },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// ch. 10 : MOSFET en parallèle, aire de sécurité (SOA) et dissipateur — IRF540N (TO-220)
+// ---------------------------------------------------------------------------
+/** IRF540N (fiche Infineon/IR) : R_θJC 1,15 °C/W, R_θCS 0,50 °C/W (graissé), P_D 130 W à T_C = 25 °C, I_D 33 A, V_DSS 100 V, T_J max 175 °C. */
+export const IRF540N_TH = { rjc: 1.15, rcs: 0.5, pd: 130, idMax: 33, vdss: 100, tjMax: 175, rja: 62 };
+
+export function parallelStage(p: MosfetSimParams): MosfetSimReadout & { stage: MosStageDetail } {
+  const n = Math.max(1, Math.min(4, Math.round(p.nPar)));
+  const itot = Math.max(0.1, p.loadCurrentA);
+  const r25 = FET_SPECS.irf540n.rdsMin;
+  const r0 = Array.from({ length: n }, (_, k) => (k === 0 && n > 1 ? r25 * (1 - p.mismatchPct / 100) : r25));
+  const share = (r: number[]) => {
+    const g = r.map((x) => 1 / x);
+    const gs = g.reduce((a, b) => a + b, 0);
+    return g.map((x) => (itot * x) / gs);
+  };
+  const iCold = share(r0);
+  const rjs = IRF540N_TH.rjc + IRF540N_TH.rcs;
+  let tj = r0.map(() => T_AMB);
+  let r = r0.slice();
+  let i = iCold.slice();
+  let ts = T_AMB;
+  let runaway = false;
+  for (let it = 0; it < 400; it++) {
+    r = r0.map((x, k) => x * (1 + RDS_TEMPCO * (tj[k] - 25)));
+    i = share(r);
+    const pk = i.map((x, k) => x * x * r[k]);
+    ts = T_AMB + pk.reduce((a, b) => a + b, 0) * p.rthSa;
+    const nt = pk.map((x) => ts + x * rjs);
+    if (nt.some((x) => x > 400)) {
+      runaway = true;
+      tj = nt;
+      break;
+    }
+    tj = tj.map((x, k) => x + 0.5 * (nt[k] - x));
+  }
+  const pk = i.map((x, k) => x * x * r[k]);
+  const pTot = pk.reduce((a, b) => a + b, 0);
+  const tjMax = Math.max(...tj);
+  const over = runaway || tjMax > IRF540N_TH.tjMax;
+  const imb = (100 * (i[0] - itot / n)) / (itot / n);
+  const imbCold = (100 * (iCold[0] - itot / n)) / (itot / n);
+  const pout = 0;
+  return {
+    ...stageBase({
+      vth: FET_SPECS.irf540n.vth,
+      vds: i[0] * r[0],
+      idA: itot,
+      rdsOhms: 1 / r.reduce((a, b) => a + 1 / b, 0),
+      powerW: pTot,
+      tempC: Math.min(250, tjMax),
+      efficiencyPct: 0,
+      region: over ? 'breakdown' : 'ohmic',
+      statusFr: `${n} × IRF540N pour ${itot} A : ${i.map((x) => x.toFixed(1)).join(' / ')} A, pertes totales ${pTot.toFixed(1)} W, T_j max ${tjMax.toFixed(0)} °C${n > 1 ? ` · écart sur Q1 : ${imbCold.toFixed(0)} % à froid → ${imb.toFixed(0)} % à chaud` : ''}`,
+      statusAr: `${n} × IRF540N لـ ${itot} A: ${i.map((x) => x.toFixed(1)).join(' / ')} A، ضياع كلّي ${pTot.toFixed(1)} W، أقصى T_j ${tjMax.toFixed(0)} °C${n > 1 ? ` · فرق Q1: ${imbCold.toFixed(0)} % بارداً ← ${imb.toFixed(0)} % ساخناً` : ''}`,
+      statusEn: `${n} × IRF540N for ${itot} A: ${i.map((x) => x.toFixed(1)).join(' / ')} A, total losses ${pTot.toFixed(1)} W, max T_j ${tjMax.toFixed(0)} °C${n > 1 ? ` · Q1 imbalance: ${imbCold.toFixed(0)} % cold → ${imb.toFixed(0)} % hot` : ''}`,
+      warningFr: over ? `T_j dépasse ${IRF540N_TH.tjMax} °C : R_DS(on) augmente avec la température, qui augmente les pertes… ajoutez un transistor ou un meilleur dissipateur.` : undefined,
+      warningAr: over ? `T_j تتجاوز ${IRF540N_TH.tjMax} °C: يزداد R_DS(on) مع الحرارة فتزداد الضياعات… أضف ترانزستوراً أو مبدّداً أفضل.` : undefined,
+      warningEn: over ? `T_j exceeds ${IRF540N_TH.tjMax} °C: R_DS(on) rises with temperature, which raises the losses… add a transistor or a better heatsink.` : undefined,
+    }),
+    stage: {
+      kind: 'parallel',
+      vg: 10,
+      vs: 0,
+      pout,
+      losses: pk.map((w, k) => ({ fr: `Q${k + 1}`, ar: `Q${k + 1}`, en: `Q${k + 1}`, w })),
+      par: { n, i, iCold, r, tj, ts, pTot, runaway },
+    },
+  };
+}
+
+export function soaStage(p: MosfetSimParams): MosfetSimReadout & { stage: MosStageDetail } {
+  const th = IRF540N_TH;
+  const vds = Math.max(0.1, p.linVds);
+  const id = Math.max(0, p.loadCurrentA);
+  const P = vds * id;
+  const rth = p.heatsink ? th.rjc + th.rcs + p.rthSa : th.rja;
+  const tj = T_AMB + P * rth;
+  const pMaxHere = (th.tjMax - T_AMB) / rth;
+  const rsaMax125 = (125 - T_AMB) / Math.max(1e-9, P) - th.rjc - th.rcs;
+  const limit: SoaDetail['limit'] = id > th.idMax ? 'id' : vds > th.vdss ? 'vds' : P > th.pd ? 'pd' : tj > th.tjMax ? 'thermal' : 'ok';
+  const inSoa = limit === 'ok';
+  const why = {
+    id: { fr: `I_D > ${th.idMax} A`, ar: `I_D > ${th.idMax} A`, en: `I_D > ${th.idMax} A` },
+    vds: { fr: `V_DS > V_DSS = ${th.vdss} V`, ar: `V_DS > V_DSS = ${th.vdss} V`, en: `V_DS > V_DSS = ${th.vdss} V` },
+    pd: { fr: `P > ${th.pd} W, même avec un boîtier maintenu à 25 °C`, ar: `P > ${th.pd} W حتى مع علبة عند 25 °C`, en: `P > ${th.pd} W, even with the case held at 25 °C` },
+    thermal: { fr: `T_j = ${tj.toFixed(0)} °C > ${th.tjMax} °C avec ce refroidissement`, ar: `T_j = ${tj.toFixed(0)} °C > ${th.tjMax} °C مع هذا التبريد`, en: `T_j = ${tj.toFixed(0)} °C > ${th.tjMax} °C with this cooling` },
+  };
+  const w = limit === 'ok' ? (tj > 125 ? { fr: `T_j = ${tj.toFixed(0)} °C : dans la SOA, mais sans marge. Pour T_j ≤ 125 °C, il faut R_th(s-a) ≤ ${rsaMax125.toFixed(2)} K/W.`, ar: `T_j = ${tj.toFixed(0)} °C: داخل SOA لكن دون هامش. لـ T_j ≤ 125 °C يلزم R_th(s-a) ≤ ${rsaMax125.toFixed(2)} K/W.`, en: `T_j = ${tj.toFixed(0)} °C: inside the SOA, but with no margin. For T_j ≤ 125 °C you need R_th(s-a) ≤ ${rsaMax125.toFixed(2)} K/W.` } : undefined) : why[limit];
+  return {
+    ...stageBase({
+      vgs: FET_SPECS.irf540n.vth + 1,
+      vth: FET_SPECS.irf540n.vth,
+      vds,
+      vout: vds,
+      idA: id,
+      rdsOhms: id > 0 ? vds / id : 1e7,
+      powerW: P,
+      tempC: Math.min(999, tj),
+      region: inSoa ? 'saturation' : 'breakdown',
+      statusFr: `Régime linéaire : P = ${vds} V × ${id.toFixed(1)} A = ${P.toFixed(1)} W, R_th = ${rth.toFixed(2)} K/W → T_j = ${tj.toFixed(0)} °C (limite ${pMaxHere.toFixed(1)} W avec ce refroidissement)`,
+      statusAr: `النظام الخطي: P = ${vds} V × ${id.toFixed(1)} A = ${P.toFixed(1)} W، R_th = ${rth.toFixed(2)} K/W ← T_j = ${tj.toFixed(0)} °C (الحدّ ${pMaxHere.toFixed(1)} W مع هذا التبريد)`,
+      statusEn: `Linear mode: P = ${vds} V × ${id.toFixed(1)} A = ${P.toFixed(1)} W, R_th = ${rth.toFixed(2)} K/W → T_j = ${tj.toFixed(0)} °C (limit ${pMaxHere.toFixed(1)} W with this cooling)`,
+      warningFr: w?.fr,
+      warningAr: w?.ar,
+      warningEn: w?.en,
+    }),
+    stage: { kind: 'soa', vg: 0, vs: 0, pout: 0, losses: [{ fr: 'Q1 (linéaire)', ar: 'Q1 (خطي)', en: 'Q1 (linear)', w: P }], soa: { p: P, rth, tj, pMaxHere, rsaMax125, inSoa, limit } },
   };
 }

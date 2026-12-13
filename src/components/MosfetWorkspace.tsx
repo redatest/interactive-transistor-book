@@ -37,7 +37,7 @@ type StageView = 'board3d' | 'pcb' | 'schematic' | 'analogy';
 
 
 /** Exemples « étages de puissance » : ils ont leur propre schéma animé et pas de platine 3D. */
-export const MOS_STAGE_EXAMPLES = new Set(['nmos-highside-bootstrap', 'sync-half-bridge', 'nmos-hbridge-driver']);
+export const MOS_STAGE_EXAMPLES = new Set(['nmos-highside-bootstrap', 'sync-half-bridge', 'nmos-hbridge-driver', 'buck-12v-5v', 'buck-frequency', 'parallel-share', 'linear-soa']);
 
 const Slider: React.FC<{ label: string; value: number; unit: string; min: number; max: number; step: number; onChange: (v: number) => void; accent?: string }> = ({ label, value, unit, min, max, step, onChange, accent = 'accent-sky-600' }) => (
   <label className="flex flex-col gap-1 text-xs">
@@ -140,6 +140,22 @@ function buildMosfetParamsForChapter(chapterId: number, exampleId?: string): Mos
         hbridgeState: 'FWD',
         targetCurrentA: 1.5,
       });
+    case 9:
+      return createDefaultMosfetParams({
+        chapterId: 9,
+        exampleId: ex || 'buck-12v-5v',
+        fetModel: 'irlz44n',
+        vdd: 12,
+        buckVout: 5,
+        loadCurrentA: 3,
+        syncRect: true,
+        deadTimeNs: 50,
+        buckCuF: 100,
+        ...(ex === 'buck-frequency' ? { pwmFreqKHz: 500, buckLuH: 6.8 } : { pwmFreqKHz: 100, buckLuH: 22 }),
+      });
+    case 10:
+      if (ex === 'linear-soa') return createDefaultMosfetParams({ chapterId: 10, exampleId: ex, fetModel: 'irf540n', linVds: 12, loadCurrentA: 3, heatsink: true, rthSa: 2 });
+      return createDefaultMosfetParams({ chapterId: 10, exampleId: ex || 'parallel-share', fetModel: 'irf540n', loadCurrentA: 20, nPar: 2, mismatchPct: 20, rthSa: 2, heatsink: true });
     default:
       return createDefaultMosfetParams({ chapterId });
   }
@@ -259,6 +275,57 @@ export const MosfetWorkspace: React.FC<Props> = ({
               { id: 'COAST', label: tr(lang, 'Roue libre', 'دوران حرّ', 'Coast') },
             ]}
           />
+        </div>
+      );
+    }
+    if (chapter.id === 9) {
+      return (
+        <div className="flex flex-col gap-3">
+          <Seg
+            value={params.syncRect ? 'sync' : 'diode'}
+            onChange={(v) => setParams((p) => ({ ...p, syncRect: v === 'sync' }))}
+            options={[
+              { id: 'sync', label: tr(lang, 'Synchrone : Q2 en bas', 'متزامن: Q2 في الأسفل', 'Synchronous: Q2 low side') },
+              { id: 'diode', label: tr(lang, 'Non synchrone : Schottky D2', 'غير متزامن: شوتكي D2', 'Non-synchronous: Schottky D2') },
+            ]}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Slider label={tr(lang, 'Tension de sortie V_out', 'جهد الخرج V_out', 'Output voltage V_out')} value={params.buckVout} unit="V" min={1} max={10} step={0.1} onChange={(v) => setParams((p) => ({ ...p, buckVout: v }))} />
+            <Slider label={tr(lang, 'Courant de sortie I_out', 'تيار الخرج I_out', 'Output current I_out')} value={params.loadCurrentA} unit="A" min={0.1} max={6} step={0.1} onChange={(v) => setParams((p) => ({ ...p, loadCurrentA: v }))} accent="accent-emerald-600" />
+            <Slider label={tr(lang, 'Fréquence f', 'التردّد f', 'Frequency f')} value={params.pwmFreqKHz} unit="kHz" min={20} max={1000} step={10} onChange={(v) => setParams((p) => ({ ...p, pwmFreqKHz: v }))} accent="accent-amber-600" />
+            <Slider label={tr(lang, 'Bobine L', 'الملف L', 'Inductor L')} value={params.buckLuH} unit="µH" min={1} max={100} step={0.1} onChange={(v) => setParams((p) => ({ ...p, buckLuH: v }))} accent="accent-violet-600" />
+            <Slider label={tr(lang, 'Condensateur C_out', 'المكثّف C_out', 'Capacitor C_out')} value={params.buckCuF} unit="µF" min={10} max={470} step={10} onChange={(v) => setParams((p) => ({ ...p, buckCuF: v }))} accent="accent-pink-600" />
+            <Slider label={tr(lang, 'Tension d’entrée V_in', 'جهد الدخل V_in', 'Input voltage V_in')} value={params.vdd} unit="V" min={6} max={24} step={0.5} onChange={(v) => setParams((p) => ({ ...p, vdd: v }))} accent="accent-rose-600" />
+          </div>
+        </div>
+      );
+    }
+    if (chapter.id === 10 && params.exampleId === 'linear-soa') {
+      return (
+        <div className="flex flex-col gap-3">
+          <Seg
+            value={params.heatsink ? 'hs' : 'bare'}
+            onChange={(v) => setParams((p) => ({ ...p, heatsink: v === 'hs' }))}
+            options={[
+              { id: 'hs', label: tr(lang, 'Sur dissipateur', 'على مبدّد', 'On a heatsink') },
+              { id: 'bare', label: tr(lang, 'Boîtier nu (62 K/W)', 'علبة عارية (62 K/W)', 'Bare package (62 K/W)') },
+            ]}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Slider label="V_DS" value={params.linVds} unit="V" min={1} max={100} step={1} onChange={(v) => setParams((p) => ({ ...p, linVds: v }))} accent="accent-rose-600" />
+            <Slider label="I_D" value={params.loadCurrentA} unit="A" min={0.1} max={35} step={0.1} onChange={(v) => setParams((p) => ({ ...p, loadCurrentA: v }))} accent="accent-emerald-600" />
+            {params.heatsink && <Slider label="R_th(s-a)" value={params.rthSa} unit="K/W" min={0.3} max={10} step={0.1} onChange={(v) => setParams((p) => ({ ...p, rthSa: v }))} accent="accent-orange-600" />}
+          </div>
+        </div>
+      );
+    }
+    if (chapter.id === 10) {
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Slider label={tr(lang, 'Nombre de MOSFET en parallèle', 'عدد الترانزستورات على التوازي', 'MOSFETs in parallel')} value={params.nPar} unit="" min={1} max={4} step={1} onChange={(v) => setParams((p) => ({ ...p, nPar: v }))} />
+          <Slider label={tr(lang, 'Courant total', 'التيار الكلّي', 'Total current')} value={params.loadCurrentA} unit="A" min={2} max={40} step={1} onChange={(v) => setParams((p) => ({ ...p, loadCurrentA: v }))} accent="accent-emerald-600" />
+          <Slider label={tr(lang, 'R_DS(on) de Q1 plus faible de', 'R_DS(on) لـ Q1 أصغر بـ', 'Q1 R_DS(on) lower by')} value={params.mismatchPct} unit="%" min={0} max={40} step={1} onChange={(v) => setParams((p) => ({ ...p, mismatchPct: v }))} accent="accent-rose-600" />
+          <Slider label={tr(lang, 'Dissipateur commun R_th(s-a)', 'مبدّد مشترك R_th(s-a)', 'Shared heatsink R_th(s-a)')} value={params.rthSa} unit="K/W" min={0.3} max={10} step={0.1} onChange={(v) => setParams((p) => ({ ...p, rthSa: v }))} accent="accent-orange-600" />
         </div>
       );
     }

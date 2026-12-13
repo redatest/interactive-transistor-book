@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lang, tr } from '../types';
-import { MosfetSimParams, MosfetSimReadout, bridgeStage } from '../utils/mosfetPhysics';
+import { BUCK_DCR, BUCK_ESR, IRF540N_TH, MosfetSimParams, MosfetSimReadout, bridgeStage, parallelStage } from '../utils/mosfetPhysics';
 
 /**
  * Schéma animé + oscillogramme des étages de puissance MOSFET :
@@ -413,13 +413,275 @@ const BridgeScene: React.FC<Props> = ({ params: p, sim, lang }) => {
   );
 };
 
+
+/** Formes d'onde continues (polylignes) normalisées par rangée. */
+const WaveBox: React.FC<{ x: number; y: number; w: number; title: string; rows: { label: string; color: string; pts: [number, number][]; fmt: (v: number) => string }[] }> = ({ x, y, w, title, rows }) => {
+  const rh = 46;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={rows.length * rh + 26} rx={8} fill="#020617" stroke="#1e293b" />
+      <text x={x + 10} y={y + 16} fill="#cbd5e1" fontSize={10.5} fontWeight={700}>
+        {title}
+      </text>
+      {rows.map((r, k) => {
+        const top = y + 24 + k * rh;
+        const vs = r.pts.map((q) => q[1]);
+        let lo = Math.min(0, ...vs);
+        let hi = Math.max(0, ...vs);
+        if (hi - lo < 1e-9) hi = lo + 1;
+        const pad = (hi - lo) * 0.08;
+        lo -= pad;
+        hi += pad;
+        const yy = (v: number) => top + rh - 6 - ((v - lo) / (hi - lo)) * (rh - 12);
+        const xx = (t: number) => x + 58 + (t / 2) * (w - 66);
+        const d = r.pts.map((q, i) => `${i ? 'L' : 'M'} ${xx(q[0]).toFixed(1)} ${yy(q[1]).toFixed(1)}`).join(' ');
+        return (
+          <g key={r.label}>
+            <line x1={x + 58} y1={yy(0)} x2={x + w - 8} y2={yy(0)} stroke="#1e293b" strokeDasharray="2 3" />
+            <text x={x + 8} y={top + rh / 2 - 2} fill={r.color} fontSize={10} fontFamily="monospace" fontWeight={700}>
+              {r.label}
+            </text>
+            <text x={x + 8} y={top + rh / 2 + 10} fill={DIM} fontSize={8.5} fontFamily="monospace">
+              {r.fmt(Math.max(...vs))}
+            </text>
+            <path d={d} fill="none" stroke={r.color} strokeWidth={1.6} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+// --------------------------------------------------------------------------- ch. 9 : buck synchrone
+const BuckScene: React.FC<Props> = ({ params: p, sim, lang }) => {
+  const st = sim.stage!;
+  const b = st.buck!;
+  const sync = p.syncRect;
+  const qx = 200;
+  const mv = (v: number) => `${(v * 1000).toFixed(Math.abs(v) < 0.1 ? 1 : 0)} mV`;
+  return (
+    <svg viewBox="0 0 640 330" className="w-full h-auto" direction="ltr">
+      <rect width={640} height={330} fill="#0b1220" rx={12} />
+      <Tag x={20} y={26} t={`V_in = ${p.vdd} V`} c={RAIL} />
+      <Tag x={620} y={26} t={sync ? tr(lang, 'Buck synchrone', 'خافض متزامن', 'Synchronous buck') : tr(lang, 'Buck à diode', 'خافض بثنائي', 'Diode buck')} c={TXT} anchor="end" />
+      <line x1={20} y1={36} x2={qx + 20} y2={36} stroke={RAIL} strokeWidth={2.5} />
+      <line x1={20} y1={300} x2={420} y2={300} stroke={GND} strokeWidth={2.5} />
+      <Tag x={20} y={316} t="0 V" c={GND} />
+      <rect x={30} y={110} width={100} height={90} rx={6} fill="#111827" stroke="#334155" />
+      <Tag x={80} y={128} t={sync ? 'IR2181' : 'IR2117'} c={TXT} anchor="middle" />
+      <Tag x={80} y={146} t={`D = ${(b.d * 100).toFixed(1)} %`} c={GATE} anchor="middle" />
+      <Tag x={80} y={162} t={`f = ${p.pwmFreqKHz} kHz`} c={DIM} anchor="middle" />
+      {sync && <Tag x={80} y={178} t={`t_m = ${p.deadTimeNs} ns`} c="#f472b6" anchor="middle" />}
+      <Wire d={`M ${qx} 36 V 60`} c={ON} flow />
+      <Fet x={qx} y={86} name="Q1" type="N" on sub="IRLZ44N" />
+      <Wire d={`M 130 140 H 150 V 98 H ${qx - 26}`} c={GATE} />
+      <Wire d={`M ${qx} 112 V 170`} c={ON} flow />
+      <Dot x={qx} y={170} c={ON} />
+      <Tag x={qx - 10} y={166} t="SW" c={ON} anchor="end" />
+      {sync ? (
+        <>
+          <Fet x={qx} y={222} name="Q2" type="N" on sub="IRLZ44N" />
+          <Wire d={`M ${qx} 170 V 196`} c={FW} dash />
+          <Wire d={`M 130 188 H 150 V 234 H ${qx - 26}`} c={FW} />
+          <Wire d={`M ${qx} 248 V 300`} c={FW} dash />
+        </>
+      ) : (
+        <>
+          <Wire d={`M ${qx} 170 V 214`} c={FW} dash />
+          <path d={`M ${qx - 9} 232 h 18 l -9 -14 z`} fill={FW} />
+          <line x1={qx - 9} y1={216} x2={qx + 9} y2={216} stroke={FW} strokeWidth={2} />
+          <Tag x={qx + 16} y={228} t="D2 SS54" c={FW} />
+          <Wire d={`M ${qx} 232 V 300`} c={FW} dash />
+        </>
+      )}
+      <Wire d={`M ${qx} 170 H 236`} c={ON} />
+      <path d="M 236 170 q 8 -14 16 0 q 8 -14 16 0 q 8 -14 16 0 q 8 -14 16 0" fill="none" stroke="#c4b5fd" strokeWidth={2.2} />
+      <Tag x={268} y={150} t={`L = ${p.buckLuH} µH`} c="#c4b5fd" anchor="middle" />
+      <Wire d="M 300 170 H 400" c={ON} />
+      <Dot x={330} y={170} c={ON} />
+      <Wire d="M 330 170 V 222" c={WIRE} />
+      <line x1={316} y1={222} x2={344} y2={222} stroke="#f472b6" strokeWidth={3} />
+      <line x1={316} y1={230} x2={344} y2={230} stroke="#f472b6" strokeWidth={3} />
+      <Wire d="M 330 230 V 300" c={WIRE} />
+      <Tag x={312} y={252} t={`${p.buckCuF} µF`} c="#f472b6" anchor="end" />
+      <Wire d="M 400 170 V 200" c={ON} />
+      <rect x={388} y={200} width={24} height={52} rx={3} fill="none" stroke={TXT} strokeWidth={2} />
+      <Wire d="M 400 252 V 300" c={WIRE} />
+      <Tag x={410} y={160} t={`${sim.vout.toFixed(1)} V`} c={ON} anchor="end" />
+      <Tag x={384} y={280} t={`${p.loadCurrentA} A`} c={ON} anchor="end" />
+      <Tag x={20} y={236} t={`ΔI_L = ${b.dI.toFixed(2)} A`} c="#c4b5fd" />
+      <Tag x={20} y={252} t={`Δv_out = ${mv(b.vRipple)}`} c="#f472b6" />
+      <Tag x={20} y={268} t={`η = ${sim.efficiencyPct.toFixed(1)} %`} c={ON} />
+      <Tag x={20} y={284} t={b.dcm ? tr(lang, 'conduction discontinue', 'توصيل متقطّع', 'discontinuous') : b.negI ? tr(lang, 'i_L < 0 en fin de cycle', 'i_L < 0 في آخر الدورة', 'i_L < 0 at cycle end') : tr(lang, 'conduction continue', 'توصيل مستمرّ', 'continuous')} c={b.negI ? HOT : DIM} />
+      <WaveBox
+        x={432}
+        y={40}
+        w={196}
+        title={tr(lang, 'Deux périodes', 'دورتان', 'Two periods')}
+        rows={[
+          { label: 'v_SW', color: ON, pts: b.wave.map((q) => [q.t, q.vsw]), fmt: (v) => `${v.toFixed(1)} V` },
+          { label: 'i_L', color: '#c4b5fd', pts: b.wave.map((q) => [q.t, q.il]), fmt: (v) => `${v.toFixed(2)} A` },
+          { label: 'Δv_out', color: '#f472b6', pts: b.wave.map((q) => [q.t, q.dv]), fmt: (v) => `±${(v * 1000).toFixed(1)} mV` },
+        ]}
+      />
+      <Losses x={440} y={204} w={190} title={`${tr(lang, 'Pertes', 'الضياع', 'Losses')} : ${fmtW(sim.powerW)}`} items={st.losses.slice(0, 4).map((l) => ({ label: l[lang], w: l.w, c: l.fr.startsWith('Q') ? ON : l.fr.startsWith('Bobine') ? '#c4b5fd' : FW }))} />
+    </svg>
+  );
+};
+
+// --------------------------------------------------------------------------- ch. 10 : MOSFET en parallèle
+const ParallelScene: React.FC<Props> = ({ params: p, sim, lang }) => {
+  const par = sim.stage!.par!;
+  const n = par.n;
+  const x0 = 70;
+  const dx = 80;
+  const xs = Array.from({ length: n }, (_, k) => x0 + k * dx);
+  const xe = xs[n - 1];
+  const hot = (t: number) => (t > IRF540N_TH.tjMax ? HOT : t > 125 ? '#fb923c' : ON);
+  const sweep = [1, 2, 3, 4].map((k) => parallelStage({ ...p, nPar: k }).stage.par!);
+  const pMax = Math.max(...sweep.map((q) => q.pTot));
+  return (
+    <svg viewBox="0 0 640 330" className="w-full h-auto" direction="ltr">
+      <rect width={640} height={330} fill="#0b1220" rx={12} />
+      <Tag x={20} y={26} t={tr(lang, `Charge : ${p.loadCurrentA} A`, `الحمل: ${p.loadCurrentA} A`, `Load: ${p.loadCurrentA} A`)} c={RAIL} />
+      <Tag x={620} y={26} t={tr(lang, `${n} × IRF540N en parallèle`, `${n} × IRF540N على التوازي`, `${n} × IRF540N in parallel`)} c={TXT} anchor="end" />
+      <line x1={x0 - 30} y1={50} x2={Math.max(xe, x0) + 10} y2={50} stroke={RAIL} strokeWidth={2.5} />
+      <line x1={x0 - 30} y1={230} x2={Math.max(xe, x0) + 10} y2={230} stroke={GND} strokeWidth={2.5} />
+      <Wire d={`M ${x0 - 30} 50 V 40`} c={ON} flow />
+      <Tag x={x0 - 26} y={246} t="0 V" c={GND} />
+      <Wire d={`M ${x0 - 50} 140 H ${xe}`} c={GATE} dash />
+      <Tag x={x0 - 50} y={132} t="G" c={GATE} />
+      {xs.map((x, k) => (
+        <g key={k}>
+          <Wire d={`M ${x} 50 V 114`} c={ON} flow />
+          <Fet x={x + 0} y={140} name={`Q${k + 1}`} type="N" on sub={k === 0 && p.mismatchPct > 0 && n > 1 ? `−${p.mismatchPct} %` : 'IRF540N'} hot={par.tj[k] > 125} />
+          <Wire d={`M ${x} 166 V 230`} c={ON} flow />
+          <Tag x={x + 6} y={196} t={`${par.i[k].toFixed(1)} A`} c={ON} />
+          <Tag x={x + 6} y={210} t={`${par.tj[k].toFixed(0)} °C`} c={hot(par.tj[k])} />
+        </g>
+      ))}
+      <rect x={x0 - 30} y={262} width={Math.max(xe, x0) - x0 + 60} height={16} rx={3} fill="#334155" />
+      {Array.from({ length: Math.round((Math.max(xe, x0) - x0 + 60) / 10) }, (_, k) => (
+        <line key={k} x1={x0 - 26 + k * 10} y1={278} x2={x0 - 26 + k * 10} y2={292} stroke="#475569" strokeWidth={3} />
+      ))}
+      <Tag x={x0 - 30} y={308} t={tr(lang, `Dissipateur ${p.rthSa} K/W · T_s = ${par.ts.toFixed(0)} °C`, `مبدّد ${p.rthSa} K/W · T_s = ${par.ts.toFixed(0)} °C`, `Heatsink ${p.rthSa} K/W · T_s = ${par.ts.toFixed(0)} °C`)} c={DIM} />
+      <Losses
+        x={410}
+        y={56}
+        w={215}
+        title={tr(lang, 'Pertes totales selon N', 'الضياع الكلّي بدلالة N', 'Total losses vs N')}
+        max={pMax}
+        items={sweep.map((q, k) => ({ label: `N = ${k + 1} · T_j ${Math.max(...q.tj).toFixed(0)} °C`, w: q.pTot, c: k + 1 === n ? ON : DIM }))}
+      />
+      {n > 1 && (
+        <>
+          <Tag x={410} y={196} t={tr(lang, `Q1 à froid : ${par.iCold[0].toFixed(2)} A`, `Q1 بارداً: ${par.iCold[0].toFixed(2)} A`, `Q1 cold: ${par.iCold[0].toFixed(2)} A`)} c={TXT} />
+          <Tag x={410} y={212} t={tr(lang, `Q1 à chaud : ${par.i[0].toFixed(2)} A`, `Q1 ساخناً: ${par.i[0].toFixed(2)} A`, `Q1 hot: ${par.i[0].toFixed(2)} A`)} c={ON} />
+          <Tag x={410} y={228} t={tr(lang, `idéal : ${(p.loadCurrentA / n).toFixed(2)} A chacun`, `المثالي: ${(p.loadCurrentA / n).toFixed(2)} A لكلّ واحد`, `ideal: ${(p.loadCurrentA / n).toFixed(2)} A each`)} c={DIM} />
+        </>
+      )}
+      <Tag x={410} y={258} t="P = I² · R_DS(on) / N" c={DIM} />
+      <Tag x={410} y={274} t={tr(lang, 'R_DS(on) ↑ avec T_j : le plus chaud', 'R_DS(on) ↑ مع T_j: الأسخن', 'R_DS(on) ↑ with T_j: the hottest')} c={DIM} />
+      <Tag x={410} y={288} t={tr(lang, 'cède du courant aux autres.', 'يعطي تياراً للآخرين.', 'hands current to the others.')} c={DIM} />
+    </svg>
+  );
+};
+
+// --------------------------------------------------------------------------- ch. 10 : aire de sécurité
+const SoaScene: React.FC<Props> = ({ params: p, sim, lang }) => {
+  const so = sim.stage!.soa!;
+  const th = IRF540N_TH;
+  const X0 = 60;
+  const X1 = 380;
+  const Y0 = 290;
+  const Y1 = 50;
+  const lx = (v: number) => X0 + ((Math.log10(v) - 0) / 3) * (X1 - X0); // 1 V .. 1000 V
+  const ly = (i: number) => Y0 - ((Math.log10(i) + 1) / 3) * (Y0 - Y1); // 0,1 A .. 100 A
+  const clampY = (i: number) => Math.min(Y0, Math.max(Y1, ly(i)));
+  const vMax = 1000;
+  const rHot = 0.044 * 2.0; // R_DS(on) à T_j = 175 °C ≈ 2 × la valeur à 25 °C
+  const hyper = (P: number) => {
+    const pts: string[] = [];
+    for (let k = 0; k <= 60; k++) {
+      const v = 10 ** ((3 * k) / 60);
+      const i = P / v;
+      if (i > 100 || i < 0.1) continue;
+      pts.push(`${lx(v).toFixed(1)},${ly(i).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  };
+  // contour de la SOA (T_C = 25 °C) : R_DS(on), I_D max, P_D, V_DSS
+  const v1 = th.idMax * rHot;
+  const v2 = th.pd / th.idMax;
+  const soaPts: string[] = [`${lx(1)},${clampY(1 / rHot)}`];
+  soaPts.push(`${lx(Math.max(1, v1))},${ly(th.idMax)}`, `${lx(v2)},${ly(th.idMax)}`);
+  for (let k = 0; k <= 30; k++) {
+    const v = v2 * (th.vdss / v2) ** (k / 30);
+    soaPts.push(`${lx(v).toFixed(1)},${ly(th.pd / v).toFixed(1)}`);
+  }
+  soaPts.push(`${lx(th.vdss)},${Y0}`);
+  const opX = lx(Math.min(vMax, Math.max(1, p.linVds)));
+  const opY = clampY(Math.max(0.1, p.loadCurrentA));
+  const ok = so.inSoa && so.tj <= 125;
+  return (
+    <svg viewBox="0 0 640 330" className="w-full h-auto" direction="ltr">
+      <rect width={640} height={330} fill="#0b1220" rx={12} />
+      <Tag x={20} y={26} t={tr(lang, 'Aire de sécurité IRF540N (log-log)', 'منطقة الأمان IRF540N (لوغاريتمي)', 'IRF540N safe operating area (log-log)')} c={TXT} />
+      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#1e293b" />
+      {[1, 10, 100, 1000].map((v) => (
+        <g key={v}>
+          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y0} stroke="#1e293b" />
+          <Tag x={lx(v)} y={Y0 + 14} t={`${v} V`} c={DIM} anchor="middle" />
+        </g>
+      ))}
+      {[0.1, 1, 10, 100].map((i) => (
+        <g key={i}>
+          <line x1={X0} y1={ly(i)} x2={X1} y2={ly(i)} stroke="#1e293b" />
+          <Tag x={X0 - 6} y={ly(i) + 4} t={`${i} A`} c={DIM} anchor="end" />
+        </g>
+      ))}
+      <polygon points={`${X0},${Y0} ${soaPts.join(' ')}`} fill="#22d3ee" fillOpacity={0.08} stroke="#22d3ee" strokeWidth={1.8} />
+      <polyline points={hyper(so.pMaxHere)} fill="none" stroke="#fb923c" strokeWidth={1.8} strokeDasharray="5 4" />
+      <Tag x={X1 - 4} y={Y1 + 14} t={`P_D = ${th.pd} W (T_C = 25 °C)`} c="#22d3ee" anchor="end" />
+      <Tag x={X1 - 4} y={Y1 + 28} t={tr(lang, `ce refroidissement : ${so.pMaxHere.toFixed(1)} W`, `هذا التبريد: ${so.pMaxHere.toFixed(1)} W`, `this cooling: ${so.pMaxHere.toFixed(1)} W`)} c="#fb923c" anchor="end" />
+      <circle cx={opX} cy={opY} r={6} fill={ok ? '#34d399' : so.inSoa ? '#fbbf24' : HOT} stroke="#0b1220" strokeWidth={2} />
+      <Tag x={opX + 9} y={opY - 8} t={`${p.linVds} V · ${p.loadCurrentA.toFixed(1)} A`} c={TXT} />
+      {/* chaîne thermique */}
+      <Tag x={410} y={60} t={tr(lang, 'Chaîne thermique', 'السلسلة الحرارية', 'Thermal chain')} c="#cbd5e1" />
+      {[
+        { l: 'T_j', v: `${so.tj.toFixed(0)} °C`, c: so.tj > th.tjMax ? HOT : so.tj > 125 ? '#fb923c' : ON },
+        { l: 'R_θJC', v: `${th.rjc} K/W`, c: DIM },
+        ...(p.heatsink ? [{ l: 'R_θCS', v: `${th.rcs} K/W`, c: DIM }, { l: 'R_θSA', v: `${p.rthSa} K/W`, c: DIM }] : [{ l: 'R_θJA', v: `${th.rja} K/W`, c: DIM }]),
+        { l: 'T_a', v: '25 °C', c: SKYC },
+      ].map((r, k) => (
+        <g key={r.l}>
+          <rect x={410} y={70 + k * 32} width={210} height={24} rx={4} fill="#111827" stroke="#1e293b" />
+          <Tag x={418} y={86 + k * 32} t={r.l} c={TXT} />
+          <Tag x={612} y={86 + k * 32} t={r.v} c={r.c} anchor="end" />
+        </g>
+      ))}
+      <Tag x={410} y={250} t={`P = ${so.p.toFixed(1)} W · R_th = ${so.rth.toFixed(2)} K/W`} c={ON} />
+      <Tag x={410} y={266} t={`T_j = 25 + ${so.p.toFixed(1)} × ${so.rth.toFixed(2)}`} c={DIM} />
+      <Tag x={410} y={290} t={so.rsaMax125 > 0 ? tr(lang, `T_j ≤ 125 °C ⇒ R_θSA ≤ ${so.rsaMax125.toFixed(2)} K/W`, `T_j ≤ 125 °C ⇒ R_θSA ≤ ${so.rsaMax125.toFixed(2)} K/W`, `T_j ≤ 125 °C ⇒ R_θSA ≤ ${so.rsaMax125.toFixed(2)} K/W`) : tr(lang, 'Aucun dissipateur ne suffit', 'لا يكفي أيّ مبدّد', 'No heatsink is enough')} c={so.rsaMax125 > 0 ? SKYC : HOT} />
+    </svg>
+  );
+};
+const SKYC = '#7dd3fc';
+
 export const MosfetStageView: React.FC<Props> = (props) => {
   const { params, lang } = props;
   if (!props.sim.stage) return null;
+  const kind = props.sim.stage.kind;
   const scene =
-    params.exampleId === 'nmos-highside-bootstrap' ? <BootstrapScene {...props} /> : params.exampleId === 'sync-half-bridge' ? <HalfScene {...props} /> : <BridgeScene {...props} />;
+    kind === 'buck' ? <BuckScene {...props} /> : kind === 'parallel' ? <ParallelScene {...props} /> : kind === 'soa' ? <SoaScene {...props} /> : params.exampleId === 'nmos-highside-bootstrap' ? <BootstrapScene {...props} /> : params.exampleId === 'sync-half-bridge' ? <HalfScene {...props} /> : <BridgeScene {...props} />;
   const caption =
-    params.exampleId === 'nmos-highside-bootstrap'
+    kind === 'buck'
+      ? tr(lang, `Jaune : courant de charge · bleu : roue libre · violet : i_L · rose : ondulation de sortie (DCR ${BUCK_DCR * 1000} mΩ, ESR ${BUCK_ESR * 1000} mΩ)`, `أصفر: تيار الحمل · أزرق: الدوران الحرّ · بنفسجي: i_L · وردي: تموّج الخرج (DCR ${BUCK_DCR * 1000} mΩ، ESR ${BUCK_ESR * 1000} mΩ)`, `Yellow: load current · blue: freewheel · violet: i_L · pink: output ripple (DCR ${BUCK_DCR * 1000} mΩ, ESR ${BUCK_ESR * 1000} mΩ)`)
+      : kind === 'parallel'
+      ? tr(lang, 'Courants et T_j calculés avec R_DS(on)(T_j) et un dissipateur commun (R_θJC 1,15 + R_θCS 0,5 K/W)', 'التيارات وT_j محسوبة بـ R_DS(on)(T_j) ومبدّد مشترك (R_θJC 1.15 + R_θCS 0.5 K/W)', 'Currents and T_j computed with R_DS(on)(T_j) and a shared heatsink (R_θJC 1.15 + R_θCS 0.5 K/W)')
+      : kind === 'soa'
+      ? tr(lang, 'Cyan : limites en continu déduites de la fiche (R_DS(on) à chaud, I_D 33 A, P_D 130 W à T_C = 25 °C, V_DSS 100 V) · orange : limite réelle avec ce refroidissement (T_a = 25 °C)', 'سماوي: حدود التشغيل المستمرّ المستنتجة من الوثيقة (R_DS(on) ساخناً، I_D 33 A، P_D 130 W عند T_C = 25 °C، V_DSS 100 V) · برتقالي: الحدّ الفعلي مع هذا التبريد (T_a = 25 °C)', 'Cyan: DC limits derived from the datasheet (hot R_DS(on), I_D 33 A, P_D 130 W at T_C = 25 °C, V_DSS 100 V) · orange: real limit with this cooling (T_a = 25 °C)')
+      : params.exampleId === 'nmos-highside-bootstrap'
       ? tr(lang, 'Jaune : courant de charge · violet : grille · bleu : bootstrap (D_boot recharge C_boot pendant le temps bas)', 'أصفر: تيار الحمل · بنفسجي: البوابة · أزرق: bootstrap (يعيد D_boot شحن C_boot خلال الزمن المنخفض)', 'Yellow: load current · violet: gate · blue: bootstrap (D_boot recharges C_boot during the low time)')
       : params.exampleId === 'sync-half-bridge'
         ? tr(lang, 'Rose : temps mort (élargi à l’écran) · bleu : roue libre par Q2 ou D2 · rouge : conduction croisée', 'وردي: الزمن الميت (مكبَّر على الشاشة) · أزرق: دوران حرّ عبر Q2 أو D2 · أحمر: توصيل متقاطع', 'Pink: dead time (widened on screen) · blue: freewheel via Q2 or D2 · red: shoot-through')

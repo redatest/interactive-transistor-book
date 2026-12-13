@@ -3,7 +3,8 @@ import { computeAmplifier, ampParamsFromSim } from '../src/utils/amplifier';
 import { computeCatalogSimulation, computeSimulation, createDefaultSimParams, R_220, VLED, VS_9V } from '../src/utils/physics';
 import { PP_RL, pushPullPoint } from '../src/utils/bjtStages';
 import { CHAPTERS } from '../src/data/chapters';
-import { computeMosfetSimulation, createDefaultMosfetParams, FET_SPECS, MosfetModelId, solveFetDc } from '../src/utils/mosfetPhysics';
+import { BUCK_DCR, BUCK_ESR, computeMosfetSimulation, createDefaultMosfetParams, FET_SPECS, MosfetModelId, solveFetDc } from '../src/utils/mosfetPhysics';
+import { MOSFET_CHAPTERS } from '../src/data/mosfetChapters';
 import { computeKirchhoffSimulation, createDefaultKirchhoffParams } from '../src/utils/kirchhoffPhysics';
 import {
   buckRipple,
@@ -176,6 +177,40 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   const pn = br('PN');
   check('Pont en H : N/N perd moins que P/N', nn.powerW < pn.powerW && Math.abs(nn.powerW - 2.4 ** 2 * 0.088) < 1e-9, `${(nn.powerW * 1000).toFixed(0)} vs ${(pn.powerW * 1000).toFixed(0)} mW`);
   check('Pont en H : marche arrière = −U_M', Math.abs(br('NN', 'REV').vout + nn.vout) < 1e-12);
+
+  // ch. 9 : buck synchrone
+  const mids = MOSFET_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('MOSFET : 10 chapitres, exemples uniques', MOSFET_CHAPTERS.length === 10 && new Set(mids).size === mids.length, `${mids.length} exemples`);
+  const bk = { chapterId: 9, exampleId: 'buck-12v-5v', vdd: 12, buckVout: 5, loadCurrentA: 3, pwmFreqKHz: 100, buckLuH: 22, buckCuF: 100, deadTimeNs: 50 };
+  const bs = m({ ...bk, syncRect: true });
+  const bd = m({ ...bk, syncRect: false });
+  const b = bs.stage!.buck!;
+  check('Buck : ΔI_L = (V_in − V_out)·D/(L·f)', Math.abs(b.dI - (12 - 5) * b.d / (22e-6 * 100e3)) < 1e-9 && b.d > 5 / 12 && b.d < 0.44, `D = ${(b.d * 100).toFixed(1)} %, ΔI = ${b.dI.toFixed(2)} A`);
+  check('Buck : ΔV = ΔI/(8fC) + ΔI·ESR', Math.abs(b.vRipple - (b.dI / (8 * 100e3 * 100e-6) + b.dI * BUCK_ESR)) < 1e-9, `${(b.vRipple * 1000).toFixed(1)} mV`);
+  check('Buck : L(30 %) = (V_in − V_out)·(V_out/V_in)/(0,3·I_out·f)', Math.abs(b.lFor30 - ((12 - 5) * (5 / 12)) / (0.9 * 100e3)) < 1e-12, `${(b.lFor30 * 1e6).toFixed(1)} µH`);
+  check('Buck : synchrone > Schottky, somme des pertes cohérente', bs.efficiencyPct > bd.efficiencyPct + 2 && Math.abs(bs.stage!.losses.reduce((a, l) => a + l.w, 0) - bs.powerW) < 1e-12, `${bs.efficiencyPct.toFixed(1)} vs ${bd.efficiencyPct.toFixed(1)} %`);
+  check('Buck : P_DCR = I²·DCR (+ ondulation)', bs.stage!.losses.some((l) => Math.abs(l.w - BUCK_DCR * (9 + b.dI ** 2 / 12)) < 1e-6 || Math.abs(l.w - BUCK_DCR * 9) < 1e-6));
+  const lt = m({ ...bk, syncRect: true, loadCurrentA: 0.3 }).stage!.buck!;
+  const ld = m({ ...bk, syncRect: false, loadCurrentA: 0.3 }).stage!.buck!;
+  check('Buck charge légère : i_L < 0 en synchrone, DCM et D réduit avec diode', lt.negI && !lt.dcm && ld.dcm && ld.d < bd.stage!.buck!.d - 0.1, `D_DCM = ${(ld.d * 100).toFixed(1)} %`);
+  const f500 = m({ ...bk, syncRect: true, pwmFreqKHz: 500 });
+  check('Buck : f × 5 → ΔI ÷ 5, pertes en hausse', Math.abs(f500.stage!.buck!.dI * 5 - b.dI) < 1e-9 && f500.powerW > bs.powerW, `${f500.efficiencyPct.toFixed(1)} %`);
+
+  // ch. 10 : parallèle et SOA
+  const pr = (n: number, mm = 20) => m({ chapterId: 10, exampleId: 'parallel-share', loadCurrentA: 20, nPar: n, mismatchPct: mm, rthSa: 2 }).stage!.par!;
+  const p1 = pr(1);
+  const p2 = pr(2);
+  const p4 = pr(4, 0);
+  check('Parallèle : Σ I_k = I et Q1 (R plus faible) prend plus', Math.abs(p2.i[0] + p2.i[1] - 20) < 1e-6 && p2.i[0] > p2.i[1], `${p2.i[0].toFixed(2)} / ${p2.i[1].toFixed(2)} A`);
+  check('Parallèle : CTP positif resserre l’écart à chaud', p2.i[0] - p2.i[1] < p2.iCold[0] - p2.iCold[1]);
+  check('Parallèle : pertes ÷ plus que N (puces plus froides)', p2.pTot < p1.pTot / 2 && p4.pTot < p2.pTot && !p1.runaway, `${p1.pTot.toFixed(1)} → ${p2.pTot.toFixed(1)} → ${p4.pTot.toFixed(1)} W`);
+  check('Parallèle : N = 4 sans écart → 5 A chacun', p4.i.every((x) => Math.abs(x - 5) < 1e-6));
+  const so = (o: Record<string, unknown>) => m({ chapterId: 10, exampleId: 'linear-soa', linVds: 12, loadCurrentA: 3, heatsink: true, rthSa: 2, ...o }).stage!.soa!;
+  const s2 = so({});
+  check('SOA : T_j = 25 + P·(1,15 + 0,5 + R_sa)', Math.abs(s2.tj - (25 + 36 * 3.65)) < 1e-9 && s2.inSoa && Math.abs(s2.rsaMax125 - (100 / 36 - 1.65)) < 1e-9, `${s2.tj.toFixed(0)} °C`);
+  const bare = so({ heatsink: false });
+  check('SOA : boîtier nu à 36 W → limite thermique', !bare.inSoa && bare.limit === 'thermal' && so({ rthSa: 1 }).tj < 125);
+  check('SOA : V_DS > 100 V ou I_D > 33 A hors zone', so({ linVds: 110, loadCurrentA: 0.1 }).limit === 'vds' && so({ linVds: 1, loadCurrentA: 35 }).limit === 'id');
 }
 
 // 4c. BJT chapitre 11 : étages de puissance bipolaires
