@@ -176,7 +176,7 @@ export const MosfetWorkspace: React.FC<Props> = ({
     [chapters, activeChapterId]
   );
 
-  const [stageView, setStageView] = useState<StageView>('board3d');
+  const [stageView, setStageView] = useState<StageView>('pcb');
   const [params, setParams] = useState<MosfetSimParams>(() =>
     buildMosfetParamsForChapter(chapter.id, activeExampleId ?? chapter.examples[0]?.id)
   );
@@ -735,8 +735,8 @@ export const MosfetWorkspace: React.FC<Props> = ({
                   <div className="flex items-center gap-1 p-1 bg-stone-200/80 dark:bg-stone-800/80 rounded-lg">
                     {(
                       [
-                        { id: 'board3d', icon: Cpu, fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D Board' },
                         { id: 'pcb', icon: Cpu, fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
+                        { id: 'board3d', icon: Cpu, fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D Board' },
                         { id: 'schematic', icon: AlertTriangle, fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
                         { id: 'analogy', icon: Droplets, fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
                       ] as const
