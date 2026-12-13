@@ -53,9 +53,23 @@ import { THYRISTOR_CATALOG } from './data/thyristorCatalog';
 import { ThyristorWorkspace } from './components/ThyristorWorkspace';
 import { ThyristorCatalogLabView } from './components/ThyristorCatalogLabView';
 import { ThyristorToolsView } from './components/ThyristorToolsView';
+import { PracticalCasesView } from './components/cases/PracticalCasesView';
+import { PracticalCaseId } from './data/practicalCases';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
+  const [section, setSection] = useState<'courses' | 'cases'>('courses');
+  const [openCase, setOpenCase] = useState<PracticalCaseId | null>(null);
+  const inCases = section === 'cases';
+  const goTracks = () => {
+    setSection('courses');
+    setTrack('home');
+  };
+  const goCases = () => {
+    setSection('cases');
+    setOpenCase(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const [bjtView, setBjtView] = useState<AppView>('chapters');
   const [mosfetView, setMosfetView] = useState<AppView>('chapters');
   const [kirchhoffView, setKirchhoffView] = useState<AppView>('chapters');
@@ -154,6 +168,7 @@ export default function App() {
   };
 
   const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor' | 'thyristor') => {
+    setSection('courses');
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -302,7 +317,7 @@ export default function App() {
     setTeacherMode((prev) => {
       const next = !prev;
       if (next) {
-        if (track === 'home') {
+        if (track === 'home' && !inCases) {
           setTrack('bjt');
           setBjtView('chapters');
         } else if (activeView !== 'chapters') {
@@ -342,7 +357,7 @@ export default function App() {
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
-            onClick={() => setTrack('home')}
+            onClick={goTracks}
             className="flex items-center gap-2.5 text-start cursor-pointer whitespace-nowrap shrink-0"
           >
             <BookOpen
@@ -377,17 +392,28 @@ export default function App() {
           <nav className="flex items-center gap-6 overflow-x-auto min-w-0" aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}>
             <button
               type="button"
-              onClick={() => setTrack('home')}
+              onClick={goTracks}
               className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                track === 'home'
+                track === 'home' && !inCases
                   ? 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
                   : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
               }`}
             >
               {tr(lang, 'Filières', 'المسارات', 'Tracks')}
             </button>
+            <button
+              type="button"
+              onClick={goCases}
+              className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                inCases
+                  ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
+                  : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+              }`}
+            >
+              {tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases')}
+            </button>
 
-            {track === 'home' ? (
+            {inCases ? null : track === 'home' ? (
               <>
                 <button
                   type="button"
@@ -589,7 +615,9 @@ export default function App() {
         <div className="max-w-[1620px] mx-auto px-4 sm:px-8 lg:px-10 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-3 font-mono-num text-stone-600 dark:text-stone-400">
             <span>
-              {track === 'mosfet'
+              {inCases
+                ? tr(lang, 'Cas pratiques · Cartes réelles : alimentation à découpage flyback RCC', 'حالات تطبيقية · بطاقات حقيقية: تغذية بالتقطيع flyback RCC', 'Practical cases · Real boards: RCC flyback switch-mode supply')
+                : track === 'mosfet'
                 ? tr(lang, 'Filière MOSFET · Effet de Champ & Puissance', 'مسار MOSFET · تأثير المجال والقدرة', 'MOSFET Track · Field-Effect & Power')
                 : track === 'inductor'
                 ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
@@ -612,7 +640,7 @@ export default function App() {
                 : tr(lang, 'Électronique Interactive · Résistances, Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT, MOSFET & Thyristors', 'الإلكترونيات التفاعلية · المقاومات وكيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET والثايرستورات', 'Interactive Electronics · Resistors, Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT, MOSFET & Thyristors')}
             </span>
 
-            {track !== 'home' && (
+            {track !== 'home' && !inCases && (
               <div className="flex flex-wrap items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5">
                 {(
                   [
@@ -716,6 +744,17 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-[1620px] w-full mx-auto px-4 sm:px-8 lg:px-10 py-6">
+        {inCases ? (
+          <PracticalCasesView
+            lang={lang}
+            teacherMode={teacherMode}
+            muted={muted}
+            onToggleMute={() => setMuted((m) => !m)}
+            openCase={openCase}
+            onOpenCase={setOpenCase}
+          />
+        ) : (
+        <>
         {track === 'home' && (
           <TrackSelectorView
             lang={lang}
@@ -1124,6 +1163,8 @@ export default function App() {
 
             {thyristorView === 'tools' && <ThyristorToolsView lang={lang} />}
           </>
+        )}
+        </>
         )}
       </main>
 
