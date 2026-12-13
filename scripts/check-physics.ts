@@ -69,6 +69,8 @@ import { computeLiSimulation, createDefaultLiParams, liState, LI as liK, ocvOf }
 import { buildLiParams, LI_CHAPTERS } from '../src/data/liionChapters';
 import { AB as abK, computeAbSimulation, createDefaultAbParams, iqOf, loopGain, vbiasFor } from '../src/utils/classAbPhysics';
 import { AB_CHAPTERS, buildAbParams } from '../src/data/classAbChapters';
+import { computeDmSimulation, createDefaultDmParams, DM as dmK, loadRL } from '../src/utils/dimmerPhysics';
+import { buildDmParams, DM_CHAPTERS } from '../src/data/dimmerChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1011,6 +1013,45 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
               if (!okNum || !okPhys) badA++;
             }
   check(`Classe AB : ${nA} combinaisons sans NaN, V_pk ≤ V_clip < V_CC, P_out ≤ P_in, courants ≥ 0`, badA === 0, badA ? `${badA} échec(s)` : '');
+}
+
+{
+  const dm = (o: Parameters<typeof createDefaultDmParams>[0] = {}) => computeDmSimulation(createDefaultDmParams(o));
+  const deg = (a: number | null) => (a === null ? NaN : (a * 180) / Math.PI);
+  const frac = (a: number) => 1 - a / Math.PI + Math.sin(2 * a) / (2 * Math.PI);
+  const half = dm({ pot: 0.5 });
+  check('Gradateur : lampe, P/P_max = 1 − α/π + sin 2α/2π (à 2 % près)', half.mode === 'dim' && half.v.alpha !== null && Math.abs(half.v.p / half.v.pFull - frac(half.v.alpha)) < 0.02);
+  check('Gradateur : alternances symétriques (|α+ − α−| < 1°)', half.v.alphaNeg !== null && Math.abs(deg(half.v.alpha) - deg(half.v.alphaNeg)) < 1);
+  check('Gradateur : α croît avec le potentiomètre, 18° → 167° en RC double', [0, 0.25, 0.5, 0.75, 1].every((x, i, a) => i === 0 || deg(dm({ pot: x }).v.alpha) > deg(dm({ pot: a[i - 1] }).v.alpha)) && Math.abs(deg(dm({ pot: 0 }).v.alpha) - 18) < 2 && Math.abs(deg(dm({ pot: 1 }).v.alpha) - 167) < 2);
+  check('Gradateur : RC simple limité (α max < 100°, P > 40 %)', deg(dm({ pot: 1, net: 'single' }).v.alpha) < 100 && dm({ pot: 1, net: 'single' }).v.p > 0.4 * 500);
+  check('Gradateur : PF = P/(V·I) < 1 sur lampe découpée, ≈ 1 en pleine onde', half.v.pf < 0.75 && dm({ pot: 0 }).v.pf > 0.98);
+  check('Gradateur : harmoniques impaires, H3 ≈ 53 % à α ≈ 90°', Math.abs(half.v.harm[1] / half.v.harm[0] - 0.53) < 0.04);
+  const fan = dm({ load: 'fan', power: 60, pot: 0.4 });
+  const rl = loadRL(createDefaultDmParams({ load: 'fan', power: 60 }));
+  check('Gradateur : ventilateur cos φ 0,7 ⇒ φ = 45,6°, P_max = 60 W', Math.abs((rl.phi * 180) / Math.PI - 45.57) < 0.05 && Math.abs(fan.v.pFull - 60) < 1e-6);
+  check('Gradateur : charge inductive ⇒ extinction β > 180°', fan.mode === 'dim' && fan.v.beta !== null && deg(fan.v.beta) > 180 && deg(fan.v.beta) < 180 + 46);
+  check('Gradateur : snubber ⇒ dV/dt < (dV/dt)c ; sans snubber ⇒ réamorçage', fan.v.dvdt < dmK.dvdtCom && dm({ load: 'fan', power: 60, pot: 0.4, fault: 'snub-open' }).mode === 'refire');
+  check('Gradateur : snubber coupé sans effet sur une lampe', Math.abs(dm({ pot: 0.4, fault: 'snub-open' }).v.p - dm({ pot: 0.4 }).v.p) < 1e-6);
+  check('Gradateur : triac en court-circuit ⇒ pleine puissance quel que soit P1', dm({ pot: 1, fault: 'triac-short' }).mode === 'short' && Math.abs(dm({ pot: 1, fault: 'triac-short' }).v.p - 500) < 1);
+  check('Gradateur : C1 desséché ⇒ α max réduit, lampe ≥ 60 %', deg(dm({ pot: 1, fault: 'c-dry' }).v.alpha) < 85 && dm({ pot: 1, fault: 'c-dry' }).v.p > 0.59 * 500);
+  check('Gradateur : 1 kW pleine onde ⇒ P_T ≈ 3,7 W, T_j ≈ 53 °C', Math.abs(dm({ power: 1000, pot: 0 }).v.pTriac - 3.7) < 0.1 && Math.abs(dm({ power: 1000, pot: 0 }).v.tj - 53) < 1.5);
+  const dids = DM_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Gradateur : 5 chapitres, 15 exemples uniques, préréglages cohérents', DM_CHAPTERS.length === 5 && new Set(dids).size === 15 && DM_CHAPTERS.every((c) => c.examples.every((e) => buildDmParams(c.id, e.id).exampleId === e.id)));
+  let nD = 0;
+  let badD = 0;
+  for (const vrms of [110, 230])
+    for (const pot of [0, 0.3, 0.7, 1])
+      for (const load of ['lamp', 'fan'] as const)
+        for (const power of [25, 300, 1000])
+          for (const net of ['single', 'double'] as const)
+            for (const fault of ['none', 'triac-short', 'c-dry', 'snub-open'] as const) {
+              nD++;
+              const r = computeDmSimulation(createDefaultDmParams({ vrms, pot, load, power, net, fault, probe: (['load', 'triac', 'trigger', 'spectrum'] as const)[nD % 4] }));
+              const v = r.v;
+              const nums = [v.p, v.iRms, v.vLoadRms, v.pf, v.pTriac, v.tj, v.thdI, ...r.plot.traces.flatMap((t) => t.points.flat())];
+              if (nums.some((x) => !Number.isFinite(x)) || v.p < 0 || v.p > v.pFull * (load === 'fan' ? 1.15 : 1.0001) || v.pf > 1.0001 || v.vLoadRms > vrms * 1.0001) badD++;
+            }
+  check(`Gradateur : ${nD} combinaisons sans NaN, 0 ≤ P ≤ P_max (lampe ; +15 % transitoire R-L), PF ≤ 1, V_charge ≤ V_secteur`, badD === 0, badD ? `${badD} échec(s)` : '');
 }
 
 void VS_9V;

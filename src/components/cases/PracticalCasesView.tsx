@@ -7,6 +7,7 @@ import { SmpsWorkspace } from './SmpsWorkspace';
 import { MotorDriveWorkspace } from './MotorDriveWorkspace';
 import { LiionChargerWorkspace } from './LiionChargerWorkspace';
 import { ClassAbWorkspace } from './ClassAbWorkspace';
+import { DimmerWorkspace } from './DimmerWorkspace';
 
 interface Props {
   lang: Lang;
@@ -24,7 +25,7 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
   const c = PRACTICAL_CASES.find((x) => x.id === openCase);
 
   if (c) {
-    const Workspace = c.id === 'motor' ? MotorDriveWorkspace : c.id === 'liion' ? LiionChargerWorkspace : c.id === 'audio' ? ClassAbWorkspace : SmpsWorkspace;
+    const Workspace = c.id === 'motor' ? MotorDriveWorkspace : c.id === 'liion' ? LiionChargerWorkspace : c.id === 'audio' ? ClassAbWorkspace : c.id === 'dimmer' ? DimmerWorkspace : SmpsWorkspace;
     return (
       <div className="flex flex-col gap-4">
         <button
