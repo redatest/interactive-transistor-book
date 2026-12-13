@@ -4,7 +4,7 @@ import { RichText } from '../RichText';
 import { BiText, ChapterDef, Lang, tr } from '../../types';
 import { playPageFlip, playTickSound } from '../../utils/sound';
 import { ExampleOperationBox } from '../ExampleOperationBox';
-import { buildLessonSteps, estimateMinutes, plainText, shortTitle, splitHeading, theoryHeading, useLessonProgress } from './lessonSteps';
+import { buildLessonSteps, estimateMinutes, plainText, shortTitle, splitHeading, theoryHeading, useLessonProgress, writeLastLesson } from './lessonSteps';
 import { Kbd, LessonSidebar, LessonStepper } from './LessonNav';
 import { ACCENTS, AccentName } from './accents';
 
@@ -56,6 +56,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   const A = ACCENTS[accent];
   const chapter = useMemo(() => chapters.find((c) => c.id === activeChapterId) ?? chapters[0], [chapters, activeChapterId]);
   const chapterIndex = chapters.indexOf(chapter);
+  useEffect(() => writeLastLesson({ track: trackKey, chapterId: chapter.id }), [trackKey, chapter.id]);
   const exId = exampleId ?? chapter.examples[0]?.id;
   const [quiz, setQuiz] = useState<{ chapterId: number; choice: number | null }>({ chapterId: chapter.id, choice: null });
   const selectedChoice = quiz.chapterId === chapter.id ? quiz.choice : null;

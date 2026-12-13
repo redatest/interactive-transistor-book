@@ -158,6 +158,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleResumeLesson = (target: Parameters<typeof handleEnterTrack>[0], chapterId: number) => {
+    const set: Record<typeof target, [(id: number) => void, (id: string | undefined) => void, (v: AppView) => void]> = {
+      bjt: [setActiveChapterId, setActiveExampleId, setBjtView],
+      mosfet: [setActiveMosfetChapterId, setActiveMosfetExampleId, setMosfetView],
+      kirchhoff: [setActiveKirchhoffChapterId, setActiveKirchhoffExampleId, setKirchhoffView],
+      inductor: [setActiveInductorChapterId, setActiveInductorExampleId, setInductorView],
+      zener: [setActiveZenerChapterId, setActiveZenerExampleId, setZenerView],
+      motor: [setActiveMotorChapterId, setActiveMotorExampleId, setMotorView],
+      capacitor: [setActiveCapChapterId, setActiveCapExampleId, setCapacitorView],
+      diode: [setActiveDiodeChapterId, setActiveDiodeExampleId, setDiodeView],
+      resistor: [setActiveResistorChapterId, setActiveResistorExampleId, setResistorView],
+      thyristor: [setActiveThyristorChapterId, setActiveThyristorExampleId, setThyristorView],
+    };
+    const [setChapter, setExample, setView] = set[target];
+    setChapter(chapterId);
+    setExample(undefined);
+    setView('chapters');
+    handleEnterTrack(target);
+  };
+
   const handleSelectBjtChapter = (chapterId: number, exampleId?: string) => {
     setActiveChapterId(chapterId);
     setActiveExampleId(exampleId);
@@ -720,6 +740,19 @@ export default function App() {
             thyristorChapterCount={THYRISTOR_CHAPTERS.length}
             thyristorCatalogCount={THYRISTOR_CATALOG.length}
             onSelectTrack={handleEnterTrack}
+            onResume={handleResumeLesson}
+            trackChapters={{
+              resistor: RESISTOR_CHAPTERS,
+              kirchhoff: KIRCHHOFF_CHAPTERS,
+              capacitor: CAP_CHAPTERS,
+              inductor: INDUCTOR_CHAPTERS,
+              diode: DIODE_CHAPTERS,
+              zener: ZENER_CHAPTERS,
+              motor: MOTOR_CHAPTERS,
+              bjt: CHAPTERS,
+              mosfet: MOSFET_CHAPTERS,
+              thyristor: THYRISTOR_CHAPTERS,
+            }}
           />
         )}
 

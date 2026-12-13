@@ -1,19 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   BookOpenCheck,
   Calculator,
   ChevronDown,
-  Eye,
+  CircuitBoard,
+  FlaskConical,
+  Keyboard,
   Library,
+  Lightbulb,
+  PanelLeft,
+  PlayCircle,
+  Trophy,
   ListChecks,
   Presentation,
   Route,
   Sigma,
-  SlidersHorizontal,
   Wrench,
 } from 'lucide-react';
-import { Lang, tr } from '../types';
+import { ChapterDef, Lang, tr } from '../types';
+import { readLastLesson, shortTitle, trackProgress } from './lesson/lessonSteps';
 import { HOME_TRACKS, HomeTrackId, KEY_FORMULAS, LEVELS } from './home/homeData';
 import { TRACK_EMBLEMS } from './home/TrackEmblems';
 import { OhmMiniLab } from './home/OhmMiniLab';
@@ -41,6 +47,16 @@ interface Props {
   thyristorChapterCount: number;
   thyristorCatalogCount: number;
   onSelectTrack: (track: HomeTrackId) => void;
+  onResume: (track: HomeTrackId, chapterId: number) => void;
+  trackChapters: Record<HomeTrackId, ChapterDef[]>;
+}
+
+/** Per-chapter state for the LED bargraph: 0 untouched, 1 started, 2 complete. */
+function chapterStates(trackKey: string, chapters: ChapterDef[]): number[] {
+  return chapters.map((ch) => {
+    const p = trackProgress(trackKey, [ch]);
+    return p.done === 0 ? 0 : p.done === p.total ? 2 : 1;
+  });
 }
 
 const SectionTitle: React.FC<{ icon: React.ReactNode; kicker: string; title: string; lead?: string; ar?: boolean }> = ({ icon, kicker, title, lead, ar }) => (
@@ -55,7 +71,20 @@ const SectionTitle: React.FC<{ icon: React.ReactNode; kicker: string; title: str
 );
 
 export const TrackSelectorView: React.FC<Props> = (props) => {
-  const { lang, onSelectTrack } = props;
+  const { lang, onSelectTrack, onResume, trackChapters } = props;
+  // Read once per visit of the home page (it remounts each time).
+  const [progress] = useState(() =>
+    Object.fromEntries(
+      (Object.keys(trackChapters) as HomeTrackId[]).map((id) => [id, { ...trackProgress(id, trackChapters[id]), leds: chapterStates(id, trackChapters[id]) }])
+    ) as Record<HomeTrackId, ReturnType<typeof trackProgress> & { leds: number[] }>
+  );
+  const [last] = useState(() => {
+    const l = readLastLesson();
+    if (!l || !(l.track in trackChapters)) return null;
+    const id = l.track as HomeTrackId;
+    const ch = trackChapters[id].find((c) => c.id === l.chapterId);
+    return ch ? { id, chapter: ch, index: trackChapters[id].indexOf(ch) } : null;
+  });
   const L = (t: { fr: string; ar: string; en: string }) => t[lang];
   const arrow = `w-4 h-4 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`;
 
@@ -74,29 +103,41 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
   const totalChapters = Object.values(counts).reduce((s, [c]) => s + c, 0);
   const totalCircuits = Object.values(counts).reduce((s, [, m]) => s + m, 0);
   const byNum = Object.fromEntries(HOME_TRACKS.map((t) => [t.num, t]));
+  const byId = Object.fromEntries(HOME_TRACKS.map((t) => [t.id, t])) as Record<HomeTrackId, (typeof HOME_TRACKS)[number]>;
 
   const scrollToPath = () => document.getElementById('parcours')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+  // The six stops every lesson goes through (same order as the step timeline in a chapter).
   const steps = [
     {
+      icon: <Lightbulb className="w-5 h-5" />,
+      title: tr(lang, 'Principe', 'المبدأ', 'Principle'),
+      text: tr(lang, 'L’idée du chapitre et son analogie, en une minute.', 'فكرة الفصل وتشبيهها في دقيقة.', 'The chapter’s idea and its analogy, in a minute.'),
+    },
+    {
       icon: <BookOpenCheck className="w-5 h-5" />,
-      title: tr(lang, 'Lire le cours', 'اقرأ الدرس', 'Read the lesson'),
-      text: tr(lang, 'Une notion par chapitre, les formules utiles et des exemples chiffrés résolus.', 'مفهوم واحد في كل فصل، مع المعادلات المفيدة وأمثلة محلولة بالأرقام.', 'One idea per chapter, the formulas you need and worked numerical examples.'),
+      title: tr(lang, 'Théorie', 'النظرية', 'Theory'),
+      text: tr(lang, 'Une notion par étape, à lire à côté du banc.', 'مفهوم واحد في كل خطوة، يُقرأ بجانب المنصّة.', 'One idea per step, read next to the bench.'),
     },
     {
-      icon: <SlidersHorizontal className="w-5 h-5" />,
-      title: tr(lang, 'Manipuler le banc', 'جرّب على المنصّة', 'Use the bench'),
-      text: tr(lang, 'Changez une tension ou une valeur de composant : tout est recalculé immédiatement.', 'غيّر جهداً أو قيمة مكوّن: يُعاد حساب كل شيء فوراً.', 'Change a voltage or a component value: everything is recalculated at once.'),
+      icon: <Sigma className="w-5 h-5" />,
+      title: tr(lang, 'Formule', 'الصيغة', 'Formula'),
+      text: tr(lang, 'La relation à retenir et ses unités.', 'العلاقة الواجب حفظها ووحداتها.', 'The relation to remember and its units.'),
     },
     {
-      icon: <Eye className="w-5 h-5" />,
-      title: tr(lang, 'Observer sous 4 angles', 'لاحظ من 4 زوايا', 'See it 4 ways'),
-      text: tr(lang, 'Carte PCB animée, schéma normalisé, graphe ou oscilloscope, analogie hydraulique.', 'لوحة PCB متحرّكة، مخطط قياسي، منحنى أو راسم إشارة، وتشبيه مائي.', 'Animated PCB, standard schematic, plot or scope, hydraulic analogy.'),
+      icon: <CircuitBoard className="w-5 h-5" />,
+      title: tr(lang, 'Montage', 'التركيب', 'Circuit'),
+      text: tr(lang, 'Un circuit réel : PCB animé, schéma, oscilloscope.', 'دارة حقيقية: PCB متحرّكة، مخطط، راسم إشارة.', 'A real circuit: animated PCB, schematic, scope.'),
     },
     {
       icon: <Calculator className="w-5 h-5" />,
-      title: tr(lang, 'Vérifier le calcul', 'تحقّق من الحساب', 'Check the maths'),
-      text: tr(lang, 'Le calcul est détaillé étape par étape, avec les valeurs du banc.', 'يُعرض الحساب خطوة بخطوة بقيم المنصّة.', 'The calculation is shown step by step, using the bench values.'),
+      title: tr(lang, 'Calcul', 'الحساب', 'Calculation'),
+      text: tr(lang, 'Le calcul détaillé avec les valeurs du banc.', 'الحساب المفصّل بقيم المنصّة.', 'The worked calculation with the bench values.'),
+    },
+    {
+      icon: <Trophy className="w-5 h-5" />,
+      title: tr(lang, 'Défi', 'التحدّي', 'Challenge'),
+      text: tr(lang, 'Une question pour vérifier que c’est acquis.', 'سؤال للتأكّد من الفهم.', 'One question to check you’ve got it.'),
     },
   ];
 
@@ -140,14 +181,30 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => onSelectTrack('resistor')}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-stone-950 hover:bg-amber-300 cursor-pointer transition-colors"
-              >
-                {tr(lang, 'Commencer : la loi d’Ohm', 'ابدأ: قانون أوم', 'Start: Ohm’s law')}
-                <ArrowRight className={arrow} />
-              </button>
+              {last ? (
+                <button
+                  type="button"
+                  onClick={() => onResume(last.id, last.chapter.id)}
+                  className="inline-flex items-center gap-3 rounded-xl bg-amber-400 ps-4 pe-5 py-2.5 text-start text-stone-950 hover:bg-amber-300 cursor-pointer transition-colors"
+                >
+                  <PlayCircle className="w-6 h-6 shrink-0" />
+                  <span className="flex flex-col leading-tight">
+                    <span className="text-sm font-bold">{tr(lang, 'Reprendre la leçon', 'تابع الدرس', 'Resume lesson')}</span>
+                    <span className="text-xs font-medium opacity-80">
+                      {L(byId[last.id].title)} · {tr(lang, 'Ch.', 'ف.', 'Ch.')} {last.index + 1} · {shortTitle(L(last.chapter.title))}
+                    </span>
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectTrack('resistor')}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-stone-950 hover:bg-amber-300 cursor-pointer transition-colors"
+                >
+                  {tr(lang, 'Commencer : la loi d’Ohm', 'ابدأ: قانون أوم', 'Start: Ohm’s law')}
+                  <ArrowRight className={arrow} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={scrollToPath}
@@ -197,7 +254,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
             <div key={lv.level} className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-4 lg:gap-8">
               <div className="lg:pt-2">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 font-mono-num text-sm font-bold text-white dark:text-stone-900">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-stone-900 dark:bg-stone-100 ring-4 ring-amber-500/35 font-mono-num text-sm font-bold text-white dark:text-stone-900">
                     {lv.level}
                   </span>
                   <div>
@@ -213,6 +270,9 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
               <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${tracks.length === 3 ? 'xl:grid-cols-3' : ''}`}>
                 {tracks.map((t) => {
                   const [ch, ci] = counts[t.id];
+                  const pr = progress[t.id];
+                  const started = pr.done > 0;
+                  const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0;
                   return (
                     <button
                       key={t.id}
@@ -255,14 +315,26 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center justify-between gap-3 border-t border-stone-100 dark:border-stone-800 px-5 py-3 text-xs">
-                        <span className="text-stone-500 dark:text-stone-400">
-                          {ch} {tr(lang, 'chapitres', 'فصول', 'chapters')} · {ci} {tr(lang, 'montages', 'دارة', 'circuits')}
-                        </span>
-                        <span className={`inline-flex items-center gap-1 font-semibold ${t.text}`}>
-                          {tr(lang, 'Ouvrir', 'افتح', 'Open')}
-                          <ArrowRight className={`${arrow} transition-transform group-hover:translate-x-0.5`} />
-                        </span>
+                      <div className="border-t border-stone-100 dark:border-stone-800 px-5 py-3 text-xs flex flex-col gap-2">
+                        <div className="flex items-center gap-1" aria-hidden="true">
+                          {pr.leds.map((st, k) => (
+                            <span
+                              key={k}
+                              className={`h-1.5 flex-1 rounded-sm ${st === 2 ? t.bar : st === 1 ? `${t.bar} opacity-40` : 'bg-stone-300/70 dark:bg-stone-700'}`}
+                            />
+                          ))}
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-stone-500 dark:text-stone-400">
+                            {started
+                              ? tr(lang, `${pr.chaptersDone}/${ch} chapitres terminés · ${pct} %`, `${pr.chaptersDone}/${ch} فصول مكتملة · ${pct} %`, `${pr.chaptersDone}/${ch} chapters done · ${pct} %`)
+                              : `${ch} ${tr(lang, 'chapitres', 'فصول', 'chapters')} · ${ci} ${tr(lang, 'montages', 'دارة', 'circuits')}`}
+                          </span>
+                          <span className={`inline-flex items-center gap-1 font-semibold ${t.text}`}>
+                            {pct === 100 ? tr(lang, 'Revoir', 'راجع', 'Review') : started ? tr(lang, 'Continuer', 'تابع', 'Continue') : tr(lang, 'Ouvrir', 'افتح', 'Open')}
+                            <ArrowRight className={`${arrow} transition-transform group-hover:translate-x-0.5`} />
+                          </span>
+                        </div>
                       </div>
                     </button>
                   );
@@ -279,26 +351,44 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
           ar={lang === 'ar'}
           icon={<ListChecks className="w-4 h-4" />}
           kicker={tr(lang, 'Méthode', 'المنهجية', 'Method')}
-          title={tr(lang, 'Comment se déroule un chapitre', 'كيف يجري الفصل', 'How a chapter works')}
+          title={tr(lang, 'Une leçon en 6 étapes', 'درس في 6 خطوات', 'A lesson in 6 steps')}
           lead={tr(
             lang,
-            'La même démarche dans toutes les filières : comprendre, manipuler, observer, puis vérifier par le calcul.',
-            'نفس الطريقة في كل المسارات: الفهم، التجريب، الملاحظة، ثم التحقق بالحساب.',
-            'The same approach in every track: understand, experiment, observe, then check by calculation.'
+            'Le même déroulé dans les 10 filières : le texte de chaque étape s’affiche à côté du banc de mesure, qui reste actif du début à la fin.',
+            'نفس التسلسل في المسارات العشرة: يظهر نص كل خطوة بجانب منصّة القياس التي تبقى نشطة من البداية إلى النهاية.',
+            'The same flow in all 10 tracks: each step’s text sits next to the measurement bench, which stays live from start to finish.'
           )}
         />
-        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ol className="hw-trace relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-4 gap-y-8 rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 p-5 sm:p-6">
           {steps.map((s, k) => (
-            <li key={k} className="relative rounded-2xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/75 p-5">
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">{s.icon}</span>
-                <span className="font-mono-num text-3xl font-bold text-stone-200 dark:text-stone-800">{k + 1}</span>
-              </div>
-              <h3 className="mt-4 font-bold text-stone-900 dark:text-stone-50">{s.title}</h3>
+            <li key={k} className="relative flex flex-col items-start">
+              <span className="relative z-10 flex h-11 w-11 items-center justify-center rounded-full bg-stone-900 text-amber-300 ring-4 ring-amber-500/35 dark:bg-stone-950">{s.icon}</span>
+              <h3 className="mt-3 font-bold text-stone-900 dark:text-stone-50">
+                <span className="font-mono-num text-xs text-amber-700 dark:text-amber-400 me-1.5">{String(k + 1).padStart(2, '0')}</span>
+                {s.title}
+              </h3>
               <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-400">{s.text}</p>
             </li>
           ))}
         </ol>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-stone-600 dark:text-stone-400">
+          <span className="inline-flex items-center gap-1.5">
+            <PanelLeft className="w-4 h-4" />
+            {tr(lang, 'Sommaire repliable à gauche', 'فهرس قابل للطيّ على الجانب', 'Collapsible contents')}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Keyboard className="w-4 h-4" />
+            <kbd className="rounded border border-stone-300 dark:border-stone-700 px-1 font-mono-num">←</kbd>
+            <kbd className="rounded border border-stone-300 dark:border-stone-700 px-1 font-mono-num">→</kbd>
+            {tr(lang, 'changer d’étape', 'تغيير الخطوة', 'change step')}
+            <kbd className="ms-2 rounded border border-stone-300 dark:border-stone-700 px-1 font-mono-num">R</kbd>
+            {tr(lang, 'remettre le banc à zéro', 'إعادة ضبط المنصّة', 'reset the bench')}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FlaskConical className="w-4 h-4" />
+            {tr(lang, 'Progression enregistrée sur cet appareil', 'التقدّم محفوظ على هذا الجهاز', 'Progress saved on this device')}
+          </span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {extras.map((x) => (
             <div key={x.title} className="flex gap-3 rounded-xl bg-stone-100/80 dark:bg-stone-900/50 p-4">
