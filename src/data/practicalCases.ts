@@ -4,10 +4,11 @@ import { TOPO_CHAPTERS } from './smpsTopoChapters';
 import { HB_CHAPTERS } from './hbridgeChapters';
 import { LI_CHAPTERS } from './liionChapters';
 import { AB_CHAPTERS } from './classAbChapters';
+import { DM_CHAPTERS } from './dimmerChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -72,5 +73,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Push-pull', 'Classe AB', 'Multiplicateur V_BE', 'THD', 'Contre-réaction'],
     prereq: t('Prérequis : BJT, Diodes, Condensateurs', 'المتطلّبات: BJT، الدايودات، المكثّفات', 'Prerequisites: BJT, Diodes, Capacitors'),
     chapters: AB_CHAPTERS,
+  },
+  {
+    id: 'dimmer',
+    title: t('Gradateur à triac 230 V', 'مغيّر إضاءة بالترياك 230 V', '230 V triac dimmer'),
+    subtitle: t(
+      'Un variateur mural 1 kW : triac BTA16-600 sur radiateur, réseau de déclenchement RC double + DIAC DB3, self d’antiparasitage et snubber. On règle l’angle d’amorçage, on compare lampe et ventilateur, on mesure les harmoniques, puis on diagnostique trois pannes.',
+      'مغيّر إضاءة جداري 1 kW: ترياك BTA16-600 على مشتّت، وشبكة قدح RC مزدوجة + DIAC ‏DB3، ووشيعة مكافحة التشويش وsnubber. نضبط زاوية القدح ونقارن المصباح بالمروحة ونقيس التوافقيات، ثم نشخّص ثلاثة أعطال.',
+      'A 1 kW wall dimmer: BTA16-600 triac on a heatsink, double RC trigger network + DB3 DIAC, suppression choke and snubber. Set the firing angle, compare a lamp and a fan, measure harmonics, then diagnose three faults.'
+    ),
+    level: t('Niveau intermédiaire', 'مستوى متوسّط', 'Intermediate level'),
+    tags: ['Triac', 'DIAC', 'Découpage de phase', 'Snubber', 'Harmoniques'],
+    prereq: t('Prérequis : Thyristors, Condensateurs, Bobines', 'المتطلّبات: الثايرستورات، المكثّفات، الوشائع', 'Prerequisites: Thyristors, Capacitors, Inductors'),
+    chapters: DM_CHAPTERS,
   },
 ];
