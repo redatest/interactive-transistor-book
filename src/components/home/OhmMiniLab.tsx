@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lang, tr } from '../../types';
 import { colorBands, E12 } from '../../utils/resistorPhysics';
 
@@ -10,6 +10,13 @@ const fmtOhm = (r: number) =>
 const fmtI = (i: number) =>
   i >= 0.1 ? `${(i * 1000).toFixed(0)} mA` : i >= 0.01 ? `${(i * 1000).toFixed(1)} mA` : `${(i * 1000).toFixed(2)} mA`;
 const fmtP = (p: number) => (p >= 1 ? `${p.toFixed(2)} W` : `${(p * 1000).toFixed(p >= 0.1 ? 0 : 1)} mW`);
+
+const N_HIST = 64;
+/** 1-2-5 full-scale range just above v. */
+const range125 = (v: number) => {
+  const d = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6)));
+  return [1, 2, 5, 10].map((m) => m * d).find((sc) => sc >= v * 1.05) ?? 10 * d;
+};
 
 const PRESETS = [
   { u: 3.3, r: 330, label: '3,3V · 330Ω' },
@@ -31,21 +38,18 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
   const heat = Math.min(1, p / 0.5);
   const vuLit = i <= 0 ? 0 : Math.min(10, Math.max(1, Math.round((i / 0.08) * 10)));
 
-  const { voltPath, currPath } = useMemo(() => {
-    const vAmp = Math.max(2, (u / 12) * 20);
-    const iNorm = Math.min(1, i / 0.08);
-    const iAmp = Math.max(2, iNorm * 22);
-    const vPts: string[] = [];
-    const iPts: string[] = [];
-    for (let x = 0; x <= 104; x += 4) {
-      const phase = (x / 104) * Math.PI * 3.5;
-      const yV = 34 - Math.sin(phase) * vAmp;
-      const yI = 34 - Math.sin(phase - 0.35) * iAmp;
-      vPts.push(`${x === 0 ? 'M' : 'L'}${(6 + x).toFixed(1)},${yV.toFixed(1)}`);
-      iPts.push(`${x === 0 ? 'M' : 'L'}${(6 + x).toFixed(1)},${yI.toFixed(1)}`);
-    }
-    return { voltPath: vPts.join(' '), currPath: iPts.join(' ') };
-  }, [u, i]);
+  // Roll-mode scope: last N_HIST samples of U and I. DC circuit, so both traces stay flat
+  // and only step when a slider or preset changes a value.
+  const [hist, setHist] = useState(() => Array.from({ length: N_HIST }, () => ({ u: 9, i: 0.009 })));
+  useEffect(() => {
+    const id = window.setInterval(() => setHist((h) => [...h.slice(1), { u, i: u / r }]), 90);
+    return () => window.clearInterval(id);
+  }, [u, r]);
+  const iFs = range125(Math.max(...hist.map((sm) => sm.i), 0.001));
+  const trace = (f: (sm: { u: number; i: number }) => number) =>
+    hist.map((sm, k) => `${k ? 'L' : 'M'}${(4 + (k / (N_HIST - 1)) * 108).toFixed(1)},${(63 - Math.min(1, f(sm)) * 48).toFixed(1)}`).join(' ');
+  const voltPath = trace((sm) => sm.u / 12);
+  const currPath = trace((sm) => sm.i / iFs);
 
   const nearestIdx = (targetR: number) => {
     let best = 0;
@@ -197,14 +201,14 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
           <line x1="58" y1="0" x2="58" y2="68" stroke="rgba(34,211,238,.2)" strokeDasharray="2 2" />
           <path d={voltPath} fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
           <path d={currPath} fill="none" stroke={over ? '#fb7185' : '#34d399'} strokeWidth="1.8" strokeLinecap="round" />
-          <text x="5" y="9" fontSize="6.5" fontFamily="monospace" fontWeight="700" fill="#7dd3fc">CH1 U</text>
-          <text x="111" y="9" textAnchor="end" fontSize="6.5" fontFamily="monospace" fontWeight="700" fill={over ? '#fda4af' : '#6ee7b7'}>
-            CH2 I
+          <text x="4" y="9" fontSize="6" fontFamily="monospace" fontWeight="700" fill="#7dd3fc">CH1 U · 12 V</text>
+          <text x="112" y="9" textAnchor="end" fontSize="6" fontFamily="monospace" fontWeight="700" fill={over ? '#fda4af' : '#6ee7b7'}>
+            CH2 I · {fmtI(iFs)}
           </text>
         </g>
 
         {/* Measurement tags, PCB-view style */}
-        {tag(70, 88, 48, `E = ${u.toFixed(1)} V`, '#facc15')}
+        {tag(68, 88, 56, `E = ${u.toFixed(1)} V`, '#facc15')}
         {tag(196, 14, 84, `I = ${fmtI(i)}`, '#22d3ee')}
         {tag(100, 13, 70, `R = ${fmtOhm(r)}`, '#f9a8d4')}
         {tag(206, 54, 66, `P = ${fmtP(p)}`, over ? '#fb7185' : '#facc15')}
@@ -231,16 +235,16 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
 
       {/* Controls, PCB-view style */}
       <div className="mt-3 border-t border-white/20 pt-3 flex flex-col gap-2.5 text-[12px] text-white">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2">
+        <div className="grid grid-cols-1 gap-y-2">
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 font-semibold">{tr(lang, 'Tension', 'الجهد', 'Voltage')}</span>
             <input type="range" min={0} max={12} step={0.5} value={u} onChange={(e) => setU(Number(e.target.value))} className="flex-1 cursor-pointer" />
-            <b className="w-12 text-end font-mono-num">{u.toFixed(1)} V</b>
+            <b className="w-14 shrink-0 whitespace-nowrap text-end font-mono-num">{u.toFixed(1)} V</b>
           </label>
           <label className="flex items-center gap-2">
             <span className="w-20 shrink-0 font-semibold">{tr(lang, 'Résistance', 'المقاومة', 'Resistance')}</span>
             <input type="range" min={0} max={R_VALUES.length - 1} step={1} value={ri} onChange={(e) => setRi(Number(e.target.value))} className="flex-1 cursor-pointer" />
-            <b className="w-12 text-end font-mono-num">{fmtOhm(r)}</b>
+            <b className="w-14 shrink-0 whitespace-nowrap text-end font-mono-num">{fmtOhm(r)}</b>
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-1.5" aria-label={tr(lang, 'Préréglages rapides', 'إعدادات سريعة', 'Quick presets')}>
