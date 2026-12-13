@@ -500,7 +500,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
                       <h3 className="text-lg font-extrabold text-stone-900 dark:text-stone-50 leading-tight">{L(lv.title)}</h3>
                     </div>
                   </div>
-                  <p className="mt-2 ps-12 lg:ps-0 text-sm leading-relaxed text-stone-600 dark:text-stone-300">{L(lv.aim)}</p>
+                  <p className="mt-2 ps-12 text-sm leading-relaxed text-stone-600 dark:text-stone-300">{L(lv.aim)}</p>
                 </div>
 
                 <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${tracks.length === 3 ? 'xl:grid-cols-3' : ''}`}>
