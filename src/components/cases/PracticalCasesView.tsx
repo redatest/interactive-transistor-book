@@ -4,6 +4,7 @@ import { Lang, tr } from '../../types';
 import { PRACTICAL_CASES, PracticalCaseId } from '../../data/practicalCases';
 import { trackProgress } from '../lesson/lessonSteps';
 import { SmpsWorkspace } from './SmpsWorkspace';
+import { MotorDriveWorkspace } from './MotorDriveWorkspace';
 
 interface Props {
   lang: Lang;
@@ -21,6 +22,7 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
   const c = PRACTICAL_CASES.find((x) => x.id === openCase);
 
   if (c) {
+    const Workspace = c.id === 'motor' ? MotorDriveWorkspace : SmpsWorkspace;
     return (
       <div className="flex flex-col gap-4">
         <button
@@ -31,7 +33,8 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
           <ArrowLeft className={arrow} />
           {tr(lang, 'Tous les cas pratiques', 'كل الحالات التطبيقية', 'All practical cases')}
         </button>
-        <SmpsWorkspace
+        <Workspace
+          key={c.id}
           chapters={c.chapters}
           activeChapterId={chapterId}
           activeExampleId={exampleId}
@@ -77,6 +80,8 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
               key={pc.id}
               type="button"
               onClick={() => {
+                setChapterId(1);
+                setExampleId(undefined);
                 onOpenCase(pc.id);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}

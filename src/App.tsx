@@ -616,7 +616,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-3 font-mono-num text-stone-600 dark:text-stone-400">
             <span>
               {inCases
-                ? tr(lang, 'Cas pratiques · Cartes réelles : alimentations à découpage', 'حالات تطبيقية · بطاقات حقيقية: التغذيات بالتقطيع', 'Practical cases · Real boards: switch-mode power supplies')
+                ? tr(lang, 'Cas pratiques · Cartes réelles étudiées de bout en bout', 'حالات تطبيقية · بطاقات حقيقية تُدرس من البداية إلى النهاية', 'Practical cases · Real boards studied end to end')
                 : track === 'mosfet'
                 ? tr(lang, 'Filière MOSFET · Effet de Champ & Puissance', 'مسار MOSFET · تأثير المجال والقدرة', 'MOSFET Track · Field-Effect & Power')
                 : track === 'inductor'

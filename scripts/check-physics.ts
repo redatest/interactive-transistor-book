@@ -63,6 +63,8 @@ import { buildSmpsParams, SMPS_CHAPTERS } from '../src/data/smpsChapters';
 import { buildTopoParams, TOPO_CHAPTERS } from '../src/data/smpsTopoChapters';
 import { computeTopoSimulation, createDefaultTopoParams, TOPO as topoSpecs, TOPO_ORDER, vinMinReg } from '../src/utils/topologyPhysics';
 import { ZENER_CATALOG, buildZenerCatalogParams, buildZenerParams } from '../src/data/zenerCatalog';
+import { computeHbSimulation, createDefaultHbParams, HB as hbK, R_T as hbRt, rippleOf } from '../src/utils/hbridgePhysics';
+import { buildHbParams, HB_CHAPTERS } from '../src/data/hbridgeChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -879,6 +881,46 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
                 }
               }
   check(`Topo : ${nT} combinaisons topologie × V_in × charge × f × n × panne × sonde sans NaN, V_OUT ≤ 12 V`, badT === 0, badT ? `${badT} échec(s)` : '');
+}
+
+
+// ---------------------------------------------------------------- Cas pratique : variateur moteur DC
+{
+  const hb = (o: Parameters<typeof createDefaultHbParams>[0] = {}) => computeHbSimulation(createDefaultHbParams(o));
+  const nom = hb();
+  check('Moteur : V_m = D·V_bus (60 % × 24 V = 14,4 V)', Math.abs(nom.v.vm - 14.4) < 1e-9, nom.v.vm.toFixed(3));
+  check('Moteur : équilibre électrique V_m = R_t·I + k·ω', Math.abs(nom.v.vm - (hbRt * nom.v.i + hbK.k * nom.v.w)) < 1e-6);
+  check('Moteur : équilibre mécanique k·I = T_L + T_f + B·ω', Math.abs(hbK.k * nom.v.i - (0.1 + hbK.tf + hbK.b * nom.v.w)) < 1e-9);
+  const rev = hb({ cmd: -0.6 });
+  check('Moteur : marche arrière symétrique (même |vitesse|, sens −1)', rev.dir === -1 && Math.abs(rev.v.rpm - nom.v.rpm) < 1e-9);
+  check('Moteur : ΔI ∝ 1/f (2 kHz = 10 × 20 kHz)', Math.abs(hb({ f: 2e3 }).v.dil / nom.v.dil - 10) < 1e-9);
+  check('Moteur : décroissance rapide à même V_m → ondulation plus forte, D = (1 + c)/2', hb({ decay: 'fast' }).v.dil > nom.v.dil && Math.abs(hb({ decay: 'fast' }).v.d - 0.8) < 1e-9);
+  check('Moteur : rapide à D = 50 % ⇒ ondulation maximale', rippleOf('fast', 24, 0, 20e3) >= rippleOf('fast', 24, 0.3, 20e3));
+  const st = hb({ load: 1.2, cmd: 0.8 });
+  check('Moteur : rotor bloqué limité à 8 A, ω = 0', st.mode === 'limit' && st.v.i === hbK.iLim && st.v.w === 0);
+  const nl = hb({ load: 1.2, cmd: 0.8, fault: 'limit-off' });
+  check('Moteur : sans limitation, I = V_m / R_t et surchauffe', nl.mode === 'overheat' && Math.abs(nl.v.i - 19.2 / hbRt) < 1e-9);
+  check('Moteur : temps mort supprimé ⇒ pont détruit', hb({ fault: 'no-deadtime' }).mode === 'broken');
+  check('Moteur : grille Q4 ouverte ⇒ avant mort, arrière OK', hb({ fault: 'gate-open' }).mode === 'nodrive' && hb({ fault: 'gate-open', cmd: -0.6 }).mode === 'run');
+  check('Moteur : courant négatif en rapide à vide (10 kHz, 30 %)', hb({ decay: 'fast', load: 0, cmd: 0.3, f: 10e3 }).v.regen && !hb({ load: 0, cmd: 0.3, f: 10e3 }).v.regen);
+  check('Moteur : pertes de commutation ∝ f', Math.abs(hb({ f: 50e3 }).v.losses.sw / nom.v.losses.sw - 2.5) < 1e-9);
+  const hids = HB_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Moteur : 5 chapitres, 15 exemples uniques, préréglages cohérents', HB_CHAPTERS.length === 5 && new Set(hids).size === 15 && HB_CHAPTERS.every((c) => c.examples.every((e) => buildHbParams(c.id, e.id).exampleId === e.id)));
+  let nH = 0;
+  let badH = 0;
+  for (const vbus of [12, 24, 36])
+    for (const cmd of [-1, -0.55, -0.05, 0, 0.003, 0.3, 0.95, 1])
+      for (const f of [1e3, 20e3, 50e3])
+        for (const load of [0, 0.3, 1.2])
+          for (const decay of ['slow', 'fast'] as const)
+            for (const fault of ['none', 'no-deadtime', 'limit-off', 'gate-open'] as const)
+              for (const probe of ['motor', 'sw', 'shunt', 'gate'] as const) {
+                nH++;
+                const r = hb({ vbus, cmd, f, load, decay, fault, probe });
+                const nums = [r.v.vm, r.v.i, r.v.dil, r.v.rpm, r.v.eta, r.v.tj, ...r.plot.traces.flatMap((t) => t.points.flat())];
+                if (nums.some((x) => !Number.isFinite(x)) || r.v.vm > vbus + 1e-9 || r.v.eta > 1 || (fault !== 'limit-off' && r.v.i > hbK.iLim + 1e-9)) badH++;
+              }
+  check(`Moteur : ${nH} combinaisons sans NaN, V_m ≤ V_bus, η ≤ 1, I ≤ I_lim`, badH === 0, badH ? `${badH} échec(s)` : '');
 }
 
 void VS_9V;

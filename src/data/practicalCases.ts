@@ -1,10 +1,11 @@
 import { BiText, ChapterDef } from '../types';
 import { SMPS_CHAPTERS } from './smpsChapters';
 import { TOPO_CHAPTERS } from './smpsTopoChapters';
+import { HB_CHAPTERS } from './hbridgeChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps';
+export type PracticalCaseId = 'smps' | 'motor';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -30,5 +31,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Flyback', 'Forward', 'Push-pull', 'Demi-pont', 'Pont complet', 'TL431'],
     prereq: t('Prérequis : Diodes, Condensateurs, Bobines, BJT', 'المتطلّبات: الدايودات، المكثّفات، الوشائع، BJT', 'Prerequisites: Diodes, Capacitors, Inductors, BJT'),
     chapters: [...SMPS_CHAPTERS, ...TOPO_CHAPTERS],
+  },
+  {
+    id: 'motor',
+    title: t('Variateur de moteur DC (pont en H)', 'مغيّر سرعة محرّك DC (جسر H)', 'DC motor drive (H-bridge)'),
+    subtitle: t(
+      'Une carte de variateur 24 V : quatre MOSFET en pont en H, pilotes IR2104, commande PWM, shunt de mesure et limitation de courant. On règle sens et vitesse, on choisit la roue libre, puis on diagnostique trois pannes réelles.',
+      'بطاقة مغيّر سرعة 24 V: أربعة MOSFET في جسر H ومشغّلات IR2104 وتحكّم PWM ومقاومة قياس وتحديد للتيار. نضبط الاتجاه والسرعة ونختار العجلة الحرّة، ثم نشخّص ثلاثة أعطال حقيقية.',
+      'A 24 V drive board: four MOSFETs in an H-bridge, IR2104 drivers, PWM control, a sense shunt and current limiting. Set direction and speed, choose the freewheel mode, then diagnose three real faults.'
+    ),
+    level: t('Niveau intermédiaire', 'مستوى متوسّط', 'Intermediate level'),
+    tags: ['Pont en H', 'PWM', 'MOSFET', 'Temps mort', 'Shunt'],
+    prereq: t('Prérequis : MOSFET, Moteurs, Bobines', 'المتطلّبات: MOSFET، المحرّكات، الوشائع', 'Prerequisites: MOSFET, Motors, Inductors'),
+    chapters: HB_CHAPTERS,
   },
 ];
