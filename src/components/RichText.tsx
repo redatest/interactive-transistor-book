@@ -10,7 +10,8 @@ import katex from 'katex';
  *  - Bold:          **concept clé**
  *  - Headings:      "## Titre" (section) and "### Sous-titre" (sub-section), on their own line
  *  - Lists:         lines starting with "- " (bullets) or "1. " (numbered steps)
- *  - Callouts:      [Note pédagogique : ...] and [Schéma à insérer : ...]
+ *  - Callouts:      [Note pédagogique : ...], [Schéma à insérer : ...],
+ *                   [Exemple : ...] (worked numbers) and [À retenir : ...] (the one line to keep)
  *  - Paragraphs:    separated by a blank line ("\n\n")
  */
 
@@ -22,7 +23,11 @@ function renderMath(tex: string, display: boolean, key: React.Key) {
   return <span key={key} dir="ltr" className="rt-math" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-const CALLOUT_PREFIXES: { prefix: RegExp; kind: 'note' | 'schema' }[] = [
+type CalloutKind = 'note' | 'schema' | 'example' | 'key';
+
+const CALLOUT_PREFIXES: { prefix: RegExp; kind: CalloutKind }[] = [
+  { prefix: /^\[(Exemple|مثال|Example)\s*:\s*/, kind: 'example' },
+  { prefix: /^\[(À retenir|للتذكّر|Key point)\s*:\s*/, kind: 'key' },
   { prefix: /^\[(Note pédagogique|ملاحظة تربوية|Teaching note)\s*:\s*/, kind: 'note' },
   { prefix: /^\[(Schéma à insérer|مخطط للإدراج|Diagram to insert)\s*:\s*/, kind: 'schema' },
 ];
@@ -44,7 +49,23 @@ function findCalloutEnd(s: string, start: number): number {
   return -1;
 }
 
-function Callout({ kind, label, children }: { kind: 'note' | 'schema'; label: string; children: React.ReactNode }) {
+function Callout({ kind, label, children }: { kind: CalloutKind; label: string; children: React.ReactNode }) {
+  if (kind === 'example') {
+    return (
+      <span className="rt-example block my-2 rounded-lg border-s-4 border-stone-400 dark:border-stone-500 bg-stone-100/80 dark:bg-stone-800/50 px-3 py-2 text-[0.95em] text-stone-800 dark:text-stone-200">
+        <span className="font-semibold">{label} : </span>
+        {children}
+      </span>
+    );
+  }
+  if (kind === 'key') {
+    return (
+      <span className="rt-key block my-2 rounded-lg border-s-4 border-amber-500 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[0.95em] font-medium text-amber-950 dark:text-amber-100">
+        <span className="font-bold">{label} : </span>
+        {children}
+      </span>
+    );
+  }
   if (kind === 'note') {
     return (
       <span className="rt-note block my-2 rounded-lg border-s-4 border-sky-500 bg-sky-50 dark:bg-sky-950/30 px-3 py-2 text-[0.95em] text-sky-950 dark:text-sky-100">
@@ -99,8 +120,20 @@ export function renderInline(text: string, keyPrefix = 'i'): React.ReactNode[] {
       const end = text.indexOf('$', i + 1);
       if (end > i + 1) {
         flush();
-        out.push(renderMath(text.slice(i + 1, end), false, `${keyPrefix}-m${k++}`));
-        i = end + 1;
+        // Keep trailing punctuation on the same line as the formula.
+        const punct = /^[.,;:!?)]+/.exec(text.slice(end + 1))?.[0] ?? '';
+        const math = renderMath(text.slice(i + 1, end), false, `${keyPrefix}-m${k++}`);
+        out.push(
+          punct ? (
+            <span key={`${keyPrefix}-p${k++}`} className="whitespace-nowrap">
+              {math}
+              {punct}
+            </span>
+          ) : (
+            math
+          )
+        );
+        i = end + 1 + punct.length;
         continue;
       }
     }
