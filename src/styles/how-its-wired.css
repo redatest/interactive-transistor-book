@@ -310,3 +310,19 @@ html:not(.dark) .flow-active-rev { filter: drop-shadow(0 0 2px rgba(8,127,155,.2
     pointer-events: none;
   }
 }
+
+/* Fond de la vue « Carte PCB » (toutes les filières) */
+.pcb-stage {
+  background: radial-gradient(ellipse at 50% 35%, #1e293b 0%, #0b1120 55%, #020617 100%);
+}
+html:not(.dark) .pcb-stage {
+  background-color: #2b5c73;
+  background-image:
+    radial-gradient(ellipse at 50% 40%, rgba(125, 211, 252, .20), transparent 60%),
+    linear-gradient(rgba(186, 230, 253, .13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, .13) 1px, transparent 1px),
+    linear-gradient(rgba(186, 230, 253, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, .05) 1px, transparent 1px);
+  background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+  border-color: rgba(43, 92, 115, .5);
+}
