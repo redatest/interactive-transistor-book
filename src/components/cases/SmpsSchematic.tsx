@@ -212,7 +212,8 @@ function buildSvg(lang: Lang, lit: Set<string>, selected: string | null, wiresOn
     600,
     474,
     'OK1',
-    'middle'
+    'middle',
+    [554, 380, 92, 100]
   );
   // Secondaire
   wire('w-sec', 630, 40, 700, 40);
