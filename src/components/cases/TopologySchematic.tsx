@@ -124,6 +124,9 @@ const SYM_PHASES = [
   bi('Temps mort : roue libre par D1 et D2', 'زمن ميت: عجلة حرّة عبر D1 وD2', 'Dead time: freewheel through D1 and D2'),
 ];
 
+/** Libellés des phases, partagés avec la vue PCB. */
+export const topoPhases = (topo: TopoId): BiText[] => layout(topo, '').phases;
+
 function layout(topo: TopoId, vin: string): Layout {
   if (topo === 'flyback' || topo === 'forward') {
     const fly = topo === 'flyback';

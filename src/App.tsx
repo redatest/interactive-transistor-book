@@ -780,6 +780,11 @@ export default function App() {
             thyristorCatalogCount={THYRISTOR_CATALOG.length}
             onSelectTrack={handleEnterTrack}
             onResume={handleResumeLesson}
+            onOpenCase={(id) => {
+              setOpenCase(id);
+              setSection('cases');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             trackChapters={{
               resistor: RESISTOR_CHAPTERS,
               kirchhoff: KIRCHHOFF_CHAPTERS,
