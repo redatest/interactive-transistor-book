@@ -126,6 +126,72 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
       : tr(lang, `E ≤ V_BO : le condensateur n’atteint jamais le seuil`, `E ≤ V_BO: لا يبلغ المكثّف العتبة أبداً`, `E ≤ V_BO: the capacitor never reaches the threshold`);
   }
 
+  // ------------------------------------------------------------ redresseurs commandés (ch. 11)
+  if (top === 'rectifier') {
+    const k = p.rectKind;
+    const live = on > 0.05 && Math.abs(v.iAvg) > 0.01 ? flow : 0;
+    const j = b.terminal('J1', 6, 33, 90, `${p.mainsV.toFixed(0)} V~`, ['L', 'N'], 'ac');
+    const XA = 28;
+    const XB = 46;
+    const t1 = b.to220('Q1', XA, 24, 'BT151', heat);
+    const t2 = k !== 'half' ? b.to220('Q2', XB, 24, 'BT151', heat) : null;
+    const t3 = k === 'full' ? b.to220('Q3', XA, 42, 'BT151', heat) : null;
+    const t4 = k === 'full' ? b.to220('Q4', XB, 42, 'BT151', heat) : null;
+    const d1 = k === 'mixed' ? b.diode('D1', XA - 2.54, 42, 90, { label: '6A10', size: 1.4 }) : null;
+    const d2 = k === 'mixed' ? b.diode('D2', XB - 2.54, 42, 90, { label: '6A10', size: 1.4 }) : null;
+    // q[0] = K, q[1] = A, q[2] = G
+    const kA: Pt | null = t3 ? t3[0] : d1 ? d1.p1 : null;
+    const kB: Pt | null = t4 ? t4[0] : d2 ? d2.p1 : null;
+    const aBot: Pt[] = [t3 ? t3[1] : d1 ? d1.p2 : null, t4 ? t4[1] : d2 ? d2.p2 : null].filter((q): q is Pt => q !== null);
+    // nœuds alternatifs A et B
+    b.net({ paths: [[j.p1, [20, j.p1[1]], [20, 33], [XA - 2.54, 33]], [t1[1], [XA, 33], [XA - 2.54, 33], ...(kA ? [kA] : [])]], v: 0.7, ac: true, flow: live });
+    if (t2) {
+      b.net({ paths: [[j.p2, [16, j.p2[1]], [16, 37]], [t2[1], [XB, 33], [XB - 2.54, 33], ...(kB ? [kB] : [])]], bottom: [b.bottomBridge([[16, 37], [XB - 2.54, 37]])], v: 0.3, ac: true, flow: live });
+    }
+    // rail + (cathodes du haut) → L → R → E → rail −
+    const tor = b.inductor('L1', 66, 20, 0, 'toroid', `${p.loadL} H`, { glow: live ? { color: '#a78bfa', amount: 0.25 } : undefined });
+    const rl = b.powerRes('RL', 82, 30, fmtOhm(p.loadOhm), load);
+    const plus: Pt[][] = [[t1[0], [t1[0][0], TOP], [58, TOP], tor.p1]];
+    if (t2) plus.push([t2[0], [t2[0][0], TOP]]);
+    b.net({ paths: plus, v: 1, flow: live });
+    b.net({ paths: [[tor.p2, [74, 26], [70, 26], rl.p1]], v: 0.9, flow: live });
+    const minus: Pt[][] = aBot.map((q) => [q, [q[0], BOT]]);
+    const motor = v.E !== 0;
+    if (motor) {
+      const m = b.motor('M1', 84, 41, Math.min(3000, 60 * Math.abs(v.iAvg) + 200), `E = ${fmtV(v.E)}`, { r: 5 });
+      b.net({ paths: [[rl.p2, [97, 30], [97, m.p2[1]], m.p2]], v: 0.6, flow: live });
+      minus.push([m.p1, [m.p1[0], BOT], [k === 'half' ? 16 : XA - 2.54, BOT]]);
+    } else {
+      minus.push([rl.p2, [97, 30], [97, BOT], [k === 'half' ? 16 : XA - 2.54, BOT]]);
+    }
+    if (k === 'half') minus.push([j.p2, [16, j.p2[1]], [16, BOT]]);
+    b.net({ paths: minus, v: 0, flow: live });
+    if (k === 'half' && p.freewheel) {
+      const dr = b.diode('D3', 54, 33, 90, { label: '6A10', size: 1.4, glow: v.cont ? { color: '#22d3ee', amount: 0.3 } : undefined });
+      b.net({ paths: [[dr.p1, [54, TOP]], [dr.p2, [54, BOT]]], v: 0.5, flow: live * 0.5 });
+    }
+    // commande de gâchette (couche inférieure) vers le module d'allumage
+    const names = k === 'full' ? ['G2', 'G1', 'G4', 'G3'] : k === 'mixed' ? ['G2', 'G1'] : ['G1'];
+    const h = b.header('J2', 62, 44, names);
+    const pin = (n: string) => h[names.indexOf(n)];
+    const gl: Pt[][] = [[t1[2], [t1[2][0], 28], [57, 28], [57, pin('G1')[1]], pin('G1')]];
+    if (t2) gl.push([t2[2], [t2[2][0], 27], [58.5, 27], [58.5, pin('G2')[1]], pin('G2')]);
+    if (t4) gl.push([t4[2], [t4[2][0], pin('G4')[1]], pin('G4')]);
+    if (t3) gl.push([t3[2], [t3[2][0], 49.5], [55, 49.5], [55, pin('G3')[1]], pin('G3')]);
+    b.net({ paths: [], bottom: gl.map((q) => b.bottomBridge(q)), v: 0.05, flow: live ? 0.2 : 0 });
+    b.co(82, 30, 7, `V_d = ${fmtV(v.vd)}`, v.vd < 0 ? '#fda4af' : AMBER, 30, -70);
+    b.co(XA, 24, 12, `α = ${p.alphaDeg}°`, CYAN, -60, -75);
+    if (motor) b.co(84, 41, 10, `I_d = ${fmtA(v.iAvg)}`, SKY, 40, 50);
+    return v.inverter
+      ? tr(lang, `Onduleur assisté : ${fmtW(-v.pGrid)} renvoyés au réseau (V_d = ${fmtV(v.vd)})`, `مموّج مُساعَد: ${fmtW(-v.pGrid)} تعود إلى الشبكة (V_d = ${fmtV(v.vd)})`, `Line-commutated inverter: ${fmtW(-v.pGrid)} returned to the grid (V_d = ${fmtV(v.vd)})`)
+      : tr(
+          lang,
+          `${k === 'full' ? 'Pont complet' : k === 'mixed' ? 'Pont mixte' : 'Simple alternance'} à α = ${p.alphaDeg}° : V_d = ${fmtV(v.vd)}, I_d = ${fmtA(v.iAvg)}`,
+          `${k === 'full' ? 'جسر كامل' : k === 'mixed' ? 'جسر مختلط' : 'أحادي النوبة'} عند α = ${p.alphaDeg}°: V_d = ${fmtV(v.vd)}، I_d = ${fmtA(v.iAvg)}`,
+          `${k === 'full' ? 'Full bridge' : k === 'mixed' ? 'Half-controlled bridge' : 'Half-wave'} at α = ${p.alphaDeg}°: V_d = ${fmtV(v.vd)}, I_d = ${fmtA(v.iAvg)}`
+        );
+  }
+
   // ------------------------------------------------------------ montages secteur
   const j = b.terminal('J1', 6, 33, 90, `${p.mainsV.toFixed(0)} V~`, ['L', 'N']);
   const scrAc = top === 'scr-ac';

@@ -660,6 +660,24 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check('BTA16 2 kW à 40 °C + 5 K/W : P_T 8,54 W, T_j 97 °C, R_sa max 8,25', near(th.pT, 8.54, 0.03) && near(th.tj, 97.2, 0.5) && near(th.rsaMax, 8.25, 0.05), `${th.pT.toFixed(2)} W · ${th.tj.toFixed(1)} °C`);
   check('BT136 sur 2 kW : surcharge', tv(10, 'therm-heater', { part: 'bt136' }).over === 1);
 
+  // ch. 11 : redresseurs commandés (intégration temporelle vs formules de conduction continue)
+  const rx = (ex: string, o: Partial<ReturnType<typeof createDefaultThyristorParams>> = {}) => computeThyristorSimulation({ ...buildThyristorParams(11, ex), ...o });
+  const h0 = rx('rect-half-rl').v;
+  const h1 = rx('rect-half-rl', { freewheel: true }).v;
+  check('Simple alternance R-L α 60° : β ≈ 256°, V_d ≈ 38,4 V ; roue libre → 77,7 V continu', near(h0.beta, 256, 1.5) && near(h0.vd, 38.4, 0.5) && h0.cont === 0 && near(h1.vd, 77.66, 0.3) && h1.cont === 1, `β ${h0.beta.toFixed(1)}° · ${h0.vd.toFixed(1)} / ${h1.vd.toFixed(1)} V`);
+  const mx = rx('rect-mixed').v;
+  check('Pont mixte α 60° : V_d = V̂/π(1+cos α) = 155,3 V, FP ≈ 0,82', near(mx.vd, 155.3, 0.5) && near(mx.vd, mx.vdTh, 0.5) && near(mx.pf, 0.82, 0.02), `${mx.vd.toFixed(1)} V · FP ${mx.pf.toFixed(3)}`);
+  const fb = rx('rect-full').v;
+  check('Pont complet α 45° : V_d = 2V̂/π cos α = 146,4 V, I_d 14,6 A, FP ≈ 0,9 cos α', near(fb.vd, 146.4, 0.5) && near(fb.iAvg, 14.64, 0.1) && near(fb.pf, 0.9 * Math.cos(Math.PI / 4), 0.02), `${fb.vd.toFixed(1)} V · ${fb.iAvg.toFixed(2)} A · FP ${fb.pf.toFixed(3)}`);
+  const iv = rx('rect-inverter');
+  check('Onduleur α 120°, E −150 V : V_d −103,5 V, I_d 4,65 A, ≈ 480 W au réseau', near(iv.v.vd, -103.5, 0.5) && near(iv.v.iAvg, 4.65, 0.05) && near(iv.v.pGrid, -478, 10) && iv.v.inverter === 1 && !iv.warning, `${iv.v.vd.toFixed(1)} V · ${iv.v.iAvg.toFixed(2)} A · ${iv.v.pGrid.toFixed(0)} W`);
+  check('Onduleur α 160° : avertissement d’échec de commutation', !!rx('rect-inverter', { alphaDeg: 160, emfV: -250 }).warning);
+  check('Pont complet L = 0,02 H : conduction discontinue', rx('rect-full', { loadL: 0.02 }).v.cont === 0);
+  check('Redresseurs : bilan P_réseau = R·I² + E·I_d (±1 %)', ['rect-half-rl', 'rect-mixed', 'rect-full', 'rect-inverter'].every((e) => {
+    const w = rx(e).v;
+    return Math.abs(w.pGrid - (w.pR + w.pE)) <= 0.01 * Math.abs(w.pGrid) + 1;
+  }));
+
   let bad = 0;
   const all = [
     createDefaultThyristorParams(),
@@ -667,7 +685,11 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
     ...THYRISTOR_CATALOG.map((c) => buildThyristorCatalogParams(c.id)),
   ];
   const variants = (q: ReturnType<typeof createDefaultThyristorParams>) =>
-    q.topology === 'iv' ? (['scr', 'triac', 'diac', 'sidac'] as const).map((device) => ({ ...q, device })) : q.topology === 'scr-dc' ? [q, { ...q, latched: true }] : [q];
+    q.topology === 'iv' ? (['scr', 'triac', 'diac', 'sidac'] as const).map((device) => ({ ...q, device })) : q.topology === 'scr-dc'
+      ? [q, { ...q, latched: true }]
+      : q.topology === 'rectifier'
+      ? (['half', 'mixed', 'full'] as const).flatMap((rectKind) => [false, true].map((freewheel) => ({ ...q, rectKind, freewheel })))
+      : [q];
   for (const q0 of all) {
     for (const q of variants(q0)) {
       for (const plotMode of ['default', 'alt'] as const) {
@@ -682,7 +704,7 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   }
   check(`Thyristors : ${all.length} préréglages × variantes × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = THYRISTOR_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
-  check('Thyristors : 10 chapitres, 20 exemples uniques, 12 montages', THYRISTOR_CHAPTERS.length === 10 && ids.length === 20 && new Set(ids).size === 20 && THYRISTOR_CATALOG.length === 12);
+  check('Thyristors : 11 chapitres, 24 exemples uniques, 12 montages', THYRISTOR_CHAPTERS.length === 11 && ids.length === 24 && new Set(ids).size === 24 && THYRISTOR_CATALOG.length === 12);
   check('Thyristors : tous les montages du catalogue ont un préréglage', THYRISTOR_CATALOG.every((c) => buildThyristorCatalogParams(c.id).exampleId !== ''));
 }
 

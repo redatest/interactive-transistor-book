@@ -100,7 +100,8 @@ export const quadrantOf = (mt2Pos: boolean, gatePos: boolean) => (mt2Pos ? (gate
 // ---------------------------------------------------------------------------
 // Paramètres de simulation
 // ---------------------------------------------------------------------------
-export type ThyTopology = 'scr-dc' | 'iv' | 'scr-ac' | 'relax' | 'quadrant' | 'dimmer' | 'phase' | 'inductive' | 'burst' | 'thermal';
+export type ThyTopology = 'scr-dc' | 'iv' | 'scr-ac' | 'relax' | 'quadrant' | 'dimmer' | 'phase' | 'inductive' | 'burst' | 'thermal' | 'rectifier';
+export type RectKind = 'half' | 'mixed' | 'full';
 export type IvDevice = 'scr' | 'triac' | 'diac' | 'sidac';
 
 export interface ThyristorSimParams {
@@ -136,6 +137,12 @@ export interface ThyristorSimParams {
   ambientC: number;
   heatsink: boolean;
   rthSa: number;
+  /** ch. 11 : type de redresseur commandé. */
+  rectKind: RectKind;
+  /** ch. 11 : diode de roue libre (simple alternance). */
+  freewheel: boolean;
+  /** ch. 11 : f.é.m. E de la charge (moteur à courant continu), en V. */
+  emfV: number;
 }
 
 export function createDefaultThyristorParams(o: Partial<ThyristorSimParams> = {}): ThyristorSimParams {
@@ -169,6 +176,9 @@ export function createDefaultThyristorParams(o: Partial<ThyristorSimParams> = {}
     ambientC: 25,
     heatsink: false,
     rthSa: 5,
+    rectKind: 'full',
+    freewheel: false,
+    emfV: 0,
     ...o,
   };
 }
@@ -230,6 +240,8 @@ export function computeThyristorSimulation(p: ThyristorSimParams): ThyristorSimR
       return simBurst(p);
     case 'thermal':
       return simThermal(p);
+    case 'rectifier':
+      return simRectifier(p);
     case 'scr-dc':
     default:
       return simScrDc(p);
@@ -1044,6 +1056,303 @@ function simThermal(p: ThyristorSimParams): ThyristorSimReadout {
 }
 
 // ---------------------------------------------------------------------------
+// ----- ch. 11 : étages de puissance — redresseurs commandés -------------------
+export interface RectifierResult {
+  vd: number;
+  iAvg: number;
+  iRms: number;
+  iMin: number;
+  iMax: number;
+  pR: number;
+  pE: number;
+  pGrid: number;
+  isRms: number;
+  pf: number;
+  cont: boolean;
+  /** Part de la période où la charge est parcourue par un courant. */
+  conduction: number;
+  /** Angle d'extinction β (°, 0 si conduction continue). */
+  betaDeg: number;
+  pts: { th: number; vs: number; vd: number; i: number }[];
+}
+
+/** E réellement appliquée : la f.é.m. négative n'a de sens qu'avec le pont complet (onduleur assisté). */
+export const rectEmf = (p: Pick<ThyristorSimParams, 'rectKind' | 'emfV'>) => (p.rectKind === 'full' ? p.emfV : Math.max(0, p.emfV));
+
+/**
+ * Intégration temporelle exacte par pas (v_d constante sur un pas) de L·di/dt = v_d − R·i − E,
+ * composants idéaux, jusqu'au régime établi. États : 0 bloqué, 1 (T1 ou T1-T4), 2 (T2 ou T2-T3), 3 roue libre (D_RL).
+ */
+export function simulateRectifier(p: ThyristorSimParams, N = 720): RectifierResult {
+  const vm = vPeak(p.mainsV);
+  const R = Math.max(0.1, p.loadOhm);
+  const L = Math.max(1e-4, p.loadL);
+  const E = rectEmf(p);
+  const kind = p.rectKind;
+  const T = 1 / MAINS_F;
+  const dt = T / N;
+  const tau = L / R;
+  const k = Math.exp(-dt / tau);
+  const cycles = Math.min(300, Math.ceil((6 * tau) / T) + 4);
+  const aIdx = Math.min(N - 1, Math.round((Math.max(0, Math.min(180, p.alphaDeg)) / 360) * N));
+  const bIdx = (aIdx + N / 2) % N;
+  const vdOf = (st: number, vs: number) => {
+    if (st === 0) return E;
+    if (st === 3) return 0;
+    if (kind === 'mixed') return st === 1 ? Math.max(vs, 0) : Math.max(-vs, 0);
+    return st === 1 ? vs : -vs;
+  };
+  let i = 0;
+  let st = 0;
+  let sVd = 0, sI = 0, sI2 = 0, sP = 0, sIs2 = 0, nOn = 0, iMin = Infinity, iMax = 0, betaIdx = -1;
+  const pts: RectifierResult['pts'] = [];
+  const sinTab = Array.from({ length: N }, (_, n) => vm * Math.sin((2 * Math.PI * (n + 0.5)) / N));
+  const dec = Math.max(1, Math.round(N / 360));
+  for (let c = 0; c < cycles; c++) {
+    const last = c === cycles - 1;
+    const rec = c >= cycles - 2;
+    for (let n = 0; n < N; n++) {
+      const vs = sinTab[n];
+      if (n === aIdx && ((st !== 0 && vs > vdOf(st, vs)) || (st === 0 && vs > E))) st = 1;
+      if (kind !== 'half' && n === bIdx && ((st !== 0 && -vs > vdOf(st, vs)) || (st === 0 && -vs > E))) st = 2;
+      if (kind === 'half' && st === 1 && p.freewheel && vs < 0) st = 3;
+      if (kind === 'half' && st === 3 && vs > 0 && n === aIdx) st = 1;
+      let vd = vdOf(st, vs);
+      const was = st;
+      if (st !== 0) {
+        i = i * k + ((vd - E) / R) * (1 - k);
+        if (i <= 0) {
+          i = 0;
+          st = 0;
+          vd = E;
+        }
+      }
+      const is = was === 0 || i === 0 ? 0 : kind === 'half' ? (was === 1 ? i : 0) : kind === 'full' ? (was === 1 ? i : -i) : was === 1 && vs > 0 ? i : was === 2 && vs < 0 ? -i : 0;
+      if (last) {
+        sVd += vd;
+        sI += i;
+        sI2 += i * i;
+        sP += vs * is;
+        sIs2 += is * is;
+        if (i > 0) nOn++;
+        iMin = Math.min(iMin, i);
+        iMax = Math.max(iMax, i);
+        if (was !== 0 && st === 0) betaIdx = n;
+      }
+      if (rec && n % dec === 0) pts.push({ th: (c - (cycles - 2)) * 360 + (n / N) * 360, vs, vd, i });
+    }
+  }
+  const vd = sVd / N;
+  const iAvg = sI / N;
+  const iRms = Math.sqrt(sI2 / N);
+  const isRms = Math.sqrt(sIs2 / N);
+  const pGrid = sP / N;
+  const cont = iMin > 1e-6;
+  let betaDeg = 0;
+  if (!cont && betaIdx >= 0) {
+    betaDeg = (betaIdx / N) * 360;
+    const a0 = kind === 'half' ? p.alphaDeg : p.alphaDeg % 180;
+    while (betaDeg < a0) betaDeg += kind === 'half' ? 360 : 180;
+  }
+  return {
+    vd,
+    iAvg,
+    iRms,
+    iMin: Number.isFinite(iMin) ? iMin : 0,
+    iMax,
+    pR: R * iRms * iRms,
+    pE: E * iAvg,
+    pGrid,
+    isRms,
+    pf: isRms > 1e-9 ? pGrid / (p.mainsV * isRms) : 0,
+    cont,
+    conduction: nOn / N,
+    betaDeg,
+    pts,
+  };
+}
+
+/** Valeur moyenne théorique de v_d (conduction continue, ou roue libre). */
+export function rectifierVdTheory(kind: RectKind, vm: number, a: number, freewheel = true) {
+  if (kind === 'full') return ((2 * vm) / Math.PI) * Math.cos(a);
+  if (kind === 'mixed') return (vm / Math.PI) * (1 + Math.cos(a));
+  return freewheel ? halfWaveAvg(vm, a) : NaN;
+}
+
+function simRectifier(p: ThyristorSimParams): ThyristorSimReadout {
+  const vm = vPeak(p.mainsV);
+  const a = p.alphaDeg * DEG;
+  const E = rectEmf(p);
+  const r = simulateRectifier(p);
+  const kind = p.rectKind;
+  const fw = kind === 'half' ? p.freewheel : true;
+  let vdTh = rectifierVdTheory(kind, vm, a, fw);
+  let thFormula = kind === 'full' ? 'V_d = 2V̂/π · cos α' : kind === 'mixed' ? 'V_d = V̂/π · (1 + cos α)' : 'V_d = V̂/2π · (1 + cos α)';
+  let thSub = kind === 'full' ? `2 × ${f1(vm)} / π × cos ${p.alphaDeg}°` : kind === 'mixed' ? `${f1(vm)} / π × (1 + cos ${p.alphaDeg}°)` : `${f1(vm)} / 2π × (1 + cos ${p.alphaDeg}°)`;
+  if (kind === 'half' && !p.freewheel && r.betaDeg > 0 && E === 0) {
+    vdTh = (vm / (2 * Math.PI)) * (Math.cos(a) - Math.cos(r.betaDeg * DEG));
+    thFormula = 'V_d = V̂/2π · (cos α − cos β)';
+    thSub = `${f1(vm)} / 2π × (cos ${p.alphaDeg}° − cos ${r.betaDeg.toFixed(1)}°)`;
+  }
+  const inverter = r.pGrid < -1;
+  const gamma = 180 - p.alphaDeg;
+  const pLoad = r.pR + r.pE;
+  const iScale = [50, 20, 10, 5, 2, 1].find((s) => s * r.iMax <= 0.8 * vm) ?? 1;
+  const plot: ScopePlot =
+    p.plotMode === 'alt'
+      ? (() => {
+          const alphas = linspace(0, 180, 19);
+          const sim = alphas.map((al) => [al, simulateRectifier({ ...p, alphaDeg: al }, 360).vd] as [number, number]);
+          const th = alphas.map((al) => [al, rectifierVdTheory(kind, vm, al * DEG, true)] as [number, number]);
+          return {
+            title: bi('Tension moyenne V_d selon l’angle de retard α', 'الجهد المتوسط V_d بدلالة زاوية التأخير α', 'Average voltage V_d vs firing angle α'),
+            xLabel: bi('Angle de retard α', 'زاوية التأخير α', 'Firing angle α'),
+            xUnit: '°',
+            traces: [
+              { label: `V_d ${kind === 'full' ? '2V̂/π·cos α' : kind === 'mixed' ? 'V̂/π·(1+cos α)' : 'V̂/2π·(1+cos α)'} (V)`, color: '#94a3b8', unit: 'V', dashed: true, points: th },
+              { label: 'V_d simulée (V)', color: '#f59e0b', unit: 'V', points: sim },
+            ],
+            markerX: p.alphaDeg,
+            markerY: r.vd,
+          };
+        })()
+      : {
+          title: bi('Tension secteur, tension redressée v_d et courant de charge', 'جهد الشبكة والجهد المقوّم v_d وتيار الحمل', 'Mains voltage, rectified voltage v_d and load current'),
+          xLabel: bi('Angle ωt', 'الزاوية ωt', 'Angle ωt'),
+          xUnit: '°',
+          traces: [
+            { label: 'v_secteur (V)', color: '#94a3b8', unit: 'V', dashed: true, points: r.pts.map((q) => [q.th, q.vs] as [number, number]) },
+            { label: 'v_d (V)', color: '#f59e0b', unit: 'V', points: r.pts.map((q) => [q.th, q.vd] as [number, number]) },
+            { label: `i × ${iScale} (A)`, color: '#22d3ee', unit: `A×${iScale}`, points: r.pts.map((q) => [q.th, iScale * q.i] as [number, number]) },
+          ],
+          markerX: p.alphaDeg,
+          markerY: 0,
+        };
+  const kindName =
+    kind === 'full'
+      ? bi('Le pont complet', 'الجسر الكامل', 'The full bridge')
+      : kind === 'mixed'
+      ? bi('Le pont mixte', 'الجسر المختلط', 'The half-controlled bridge')
+      : bi('Le redresseur simple alternance', 'المقوّم أحادي النوبة', 'The half-wave rectifier');
+  const status = inverter
+    ? bi(
+        `Onduleur assisté : V_d = ${fmtV(r.vd)} < 0 alors que le courant reste positif (${fmtA(r.iAvg)}). La machine (E = ${fmtV(E)}) fournit ${fmtW(-r.pGrid)} au réseau ; le secteur impose les commutations.`,
+        `مموّج مُساعَد: V_d = ${fmtV(r.vd)} < 0 بينما يبقى التيار موجباً (${fmtA(r.iAvg)}). تعطي الآلة (E = ${fmtV(E)}) ${fmtW(-r.pGrid)} للشبكة، والشبكة هي التي تفرض التبديلات.`,
+        `Line-commutated inverter: V_d = ${fmtV(r.vd)} < 0 while the current stays positive (${fmtA(r.iAvg)}). The machine (E = ${fmtV(E)}) returns ${fmtW(-r.pGrid)} to the grid; the mains forces the commutations.`
+      )
+    : r.cont
+    ? bi(
+        `${kindName.fr} débite en conduction continue : V_d = ${fmtV(r.vd)} (théorie ${fmtV(vdTh)}), I_d = ${fmtA(r.iAvg)}, ondulation ${fmtA(r.iMin)} → ${fmtA(r.iMax)}.`,
+        `${kindName.ar} يعمل في توصيل مستمرّ: V_d = ${fmtV(r.vd)} (نظرياً ${fmtV(vdTh)})، I_d = ${fmtA(r.iAvg)}، تموّج ${fmtA(r.iMin)} → ${fmtA(r.iMax)}.`,
+        `${kindName.en} runs in continuous conduction: V_d = ${fmtV(r.vd)} (theory ${fmtV(vdTh)}), I_d = ${fmtA(r.iAvg)}, ripple ${fmtA(r.iMin)} → ${fmtA(r.iMax)}.`
+      )
+    : r.iAvg < 1e-3
+    ? bi(
+        `Aucun courant : à α = ${p.alphaDeg}°, la tension appliquée ne dépasse pas E = ${fmtV(E)}.`,
+        `لا تيار: عند α = ${p.alphaDeg}° لا يتجاوز الجهد المطبّق E = ${fmtV(E)}.`,
+        `No current: at α = ${p.alphaDeg}°, the applied voltage never exceeds E = ${fmtV(E)}.`
+      )
+    : bi(
+        `${kindName.fr} débite en conduction discontinue : le courant s’annule à β = ${r.betaDeg.toFixed(1)}°. V_d = ${fmtV(r.vd)}, I_d = ${fmtA(r.iAvg)}.`,
+        `${kindName.ar} يعمل في توصيل متقطّع: ينعدم التيار عند β = ${r.betaDeg.toFixed(1)}°. V_d = ${fmtV(r.vd)}، I_d = ${fmtA(r.iAvg)}.`,
+        `${kindName.en} runs in discontinuous conduction: the current reaches zero at β = ${r.betaDeg.toFixed(1)}°. V_d = ${fmtV(r.vd)}, I_d = ${fmtA(r.iAvg)}.`
+      );
+  const warning =
+    kind === 'full' && p.alphaDeg > 150 && r.iAvg > 1e-3
+      ? bi(
+          `Marge d’extinction γ = 180° − α = ${gamma}° trop faible : avec l’empiètement réel (inductance du réseau) et le temps t_q du thyristor, la commutation peut échouer et court-circuiter E sur le réseau. On limite α à ≈ 150°.`,
+          `هامش الانطفاء γ = 180° − α = ${gamma}° صغير جداً: مع التداخل الحقيقي (حثّ الشبكة) وزمن t_q للثايرستور قد يفشل التبديل فيُقصَر E على الشبكة. تُحدّ α عند ≈ 150°.`,
+          `Extinction margin γ = 180° − α = ${gamma}° is too small: with real overlap (grid inductance) and the thyristor t_q, commutation can fail and short E onto the grid. α is limited to ≈ 150°.`
+        )
+      : kind === 'half' && !p.freewheel && r.iAvg > 1e-3
+      ? bi(
+          `Sans diode de roue libre, l’inductance prolonge la conduction après 180° : v_d devient négative jusqu’à β = ${r.betaDeg.toFixed(1)}° et la tension moyenne chute.`,
+          `دون صمام العجلة الحرّة يطيل الحثّ التوصيل بعد 180°: يصبح v_d سالباً حتى β = ${r.betaDeg.toFixed(1)}° وينخفض الجهد المتوسط.`,
+          `Without a freewheeling diode, the inductance extends conduction past 180°: v_d goes negative until β = ${r.betaDeg.toFixed(1)}° and the average voltage drops.`
+        )
+      : kind === 'full' && !r.cont && r.iAvg > 1e-3
+      ? bi(
+          'Conduction discontinue : la formule 2V̂/π·cos α ne s’applique plus ; augmentez L ou le courant de charge.',
+          'توصيل متقطّع: لا تنطبق العلاقة 2V̂/π·cos α؛ زِد L أو تيار الحمل.',
+          'Discontinuous conduction: 2V̂/π·cos α no longer applies; increase L or the load current.'
+        )
+      : undefined;
+  const steps: InductorStep[] = [
+    { label: bi('Tension crête du secteur', 'الجهد الأقصى للشبكة', 'Mains peak voltage'), formula: 'V̂ = √2 · V', substitution: `√2 × ${p.mainsV}`, result: fmtV(vm), tone: 'sky' },
+    {
+      label: bi('Tension moyenne redressée', 'الجهد المتوسط المقوّم', 'Average rectified voltage'),
+      formula: thFormula,
+      substitution: thSub,
+      result: Number.isFinite(vdTh) ? `${fmtV(vdTh)} (simulée ${fmtV(r.vd)})` : fmtV(r.vd),
+      tone: 'amber',
+    },
+    {
+      label: bi('Courant moyen de charge', 'التيار المتوسط للحمل', 'Average load current'),
+      formula: 'I_d = (V_d − E) / R',
+      substitution: `(${f1(r.vd)} − ${f1(E)}) / ${f1(p.loadOhm)}`,
+      result: fmtA(r.iAvg),
+      tone: 'sky',
+    },
+    {
+      label: bi('Bilan de puissance', 'حصيلة القدرة', 'Power balance'),
+      formula: 'P = R · I_eff² + E · I_d',
+      substitution: `${f1(p.loadOhm)} × ${f2(r.iRms)}² + ${f1(E)} × ${f2(r.iAvg)}`,
+      result: fmtW(pLoad),
+      tone: inverter ? 'emerald' : 'sky',
+    },
+    {
+      label: bi('Facteur de puissance côté réseau', 'معامل القدرة من جهة الشبكة', 'Grid-side power factor'),
+      formula: 'FP = P_réseau / (V · I_s,eff)',
+      substitution: `${f1(r.pGrid)} / (${p.mainsV} × ${f2(r.isRms)})`,
+      result: f2(r.pf),
+      tone: 'sky',
+    },
+  ];
+  if (kind === 'full' && p.alphaDeg > 90) steps.push({ label: bi('Marge d’extinction', 'هامش الانطفاء', 'Extinction margin'), formula: 'γ = 180° − α', substitution: `180° − ${p.alphaDeg}°`, result: `${gamma}° ${gamma < 30 ? '< 30°' : '≥ 30°'}`, tone: gamma < 30 ? 'rose' : 'emerald' });
+  return {
+    cards: [
+      { label: bi('Tension moyenne V_d', 'الجهد المتوسط V_d', 'Average voltage V_d'), value: fmtV(r.vd), tone: r.vd < 0 ? 'rose' : 'amber' },
+      { label: bi('Courant moyen I_d', 'التيار المتوسط I_d', 'Average current I_d'), value: fmtA(r.iAvg), tone: 'cyan' },
+      inverter
+        ? { label: bi('Renvoyé au réseau', 'المعاد إلى الشبكة', 'Returned to grid'), value: fmtW(-r.pGrid), tone: 'emerald' }
+        : { label: bi('Puissance absorbée', 'القدرة الممتصّة', 'Power drawn'), value: fmtW(r.pGrid), tone: 'sky' },
+      {
+        label: bi('Conduction', 'التوصيل', 'Conduction'),
+        value: '',
+        valueBi: r.iAvg < 1e-3 ? bi('Nulle', 'منعدم', 'None') : r.cont ? bi('Continue', 'مستمرّ', 'Continuous') : bi(`Discontinue (β = ${r.betaDeg.toFixed(0)}°)`, `متقطّع (β = ${r.betaDeg.toFixed(0)}°)`, `Discontinuous (β = ${r.betaDeg.toFixed(0)}°)`),
+        tone: r.cont ? 'emerald' : 'amber',
+      },
+    ],
+    steps,
+    summary: `V_d = ${fmtV(r.vd)} · I_d = ${fmtA(r.iAvg)} · P_réseau = ${fmtW(r.pGrid)}`,
+    status,
+    warning,
+    plot,
+    flow: clamp01(Math.abs(r.iAvg) / 10),
+    on: clamp01(r.conduction),
+    load: clamp01(Math.abs(pLoad) / 2000),
+    heat: clamp01(r.iRms / 15),
+    v: {
+      vd: r.vd,
+      vdTh: Number.isFinite(vdTh) ? vdTh : r.vd,
+      iAvg: r.iAvg,
+      iRms: r.iRms,
+      iMin: r.iMin,
+      iMax: r.iMax,
+      pR: r.pR,
+      pE: r.pE,
+      pGrid: r.pGrid,
+      pf: r.pf,
+      cont: r.cont ? 1 : 0,
+      beta: r.betaDeg,
+      E,
+      gamma,
+      inverter: inverter ? 1 : 0,
+    },
+  };
+}
+
+
 export function buildThyristorReport(sim: ThyristorSimReadout, lang: Lang): VoltageCalcReport {
   return {
     headerTitle: lang === 'fr' ? 'Calcul pas à pas' : lang === 'ar' ? 'الحساب خطوة بخطوة' : 'Step-by-step calculation',

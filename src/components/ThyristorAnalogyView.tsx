@@ -1,7 +1,7 @@
 import React from 'react';
 import { RichText } from './RichText';
 import { Lang, tr } from '../types';
-import { ThyristorSimParams, ThyristorSimReadout } from '../utils/thyristorPhysics';
+import { simulateRectifier, ThyristorSimParams, ThyristorSimReadout } from '../utils/thyristorPhysics';
 
 interface Props {
   params: ThyristorSimParams;
@@ -25,6 +25,63 @@ const Flap: React.FC<{ x: number; y: number; open: number }> = ({ x, y, open }) 
     </g>
   </g>
 );
+
+/** ch. 11 : la marée (secteur) remplit un canal (v_d) qui entraîne une roue à aubes lourde (L = inertie, E = charge de la roue). */
+function rectifierScene(p: ThyristorSimParams, sim: ThyristorSimReadout, lang: Lang) {
+  const v = sim.v;
+  const r = simulateRectifier(p, 360);
+  const x0 = 100;
+  const w = 330;
+  const y0 = 120;
+  const amp = 70;
+  const vm = Math.SQRT2 * p.mainsV;
+  const X = (d: number) => x0 + (d / 720) * w;
+  const Y = (u: number) => y0 - (amp * u) / vm;
+  const tide = r.pts.map((q) => `${X(q.th).toFixed(1)},${Y(q.vs).toFixed(1)}`).join(' ');
+  const vd = r.pts.map((q) => `${X(q.th).toFixed(1)},${Y(q.vd).toFixed(1)}`).join(' ');
+  const area = `${X(0)},${y0} ${vd} ${X(720)},${y0}`;
+  const spin = Math.abs(v.iAvg) > 0.05;
+  const dur = Math.max(0.6, Math.min(6, 8 / Math.max(0.1, Math.abs(v.iAvg))));
+  const wx = 500;
+  const wy = 120;
+  const note = v.inverter
+    ? tr(lang, 'Roue entraînée par la charge (E < 0) : l’eau repart vers la mer', 'عجلة يدفعها الحمل (E < 0): يعود الماء نحو البحر', 'Wheel driven by the load (E < 0): water flows back to the sea')
+    : spin
+    ? v.cont
+      ? tr(lang, 'La roue lourde (L) ne s’arrête jamais : conduction continue', 'العجلة الثقيلة (L) لا تتوقّف أبداً بين مدّين: توصيل مستمرّ', 'The heavy wheel (L) never stops: continuous conduction')
+      : tr(lang, 'La roue s’arrête entre deux marées : conduction discontinue', 'تتوقّف العجلة قبل المدّ التالي: توصيل متقطّع', 'The wheel stops before the next tide: discontinuous conduction')
+    : tr(lang, 'Les vannes s’ouvrent trop tard : la roue reste immobile', 'تُفتح الصمّامات متأخّرة جداً: تبقى العجلة ساكنة', 'The gates open too late: the wheel stays still');
+  return {
+    scene: (
+      <g>
+        <line x1={x0} y1={y0} x2={x0 + w} y2={y0} stroke="#475569" strokeWidth={1} />
+        <polygon points={area} fill={v.vd < 0 ? '#f43f5e' : '#22d3ee'} opacity={0.3} />
+        <polyline points={tide} fill="none" stroke="#7dd3fc" strokeWidth={1.5} strokeDasharray="5 4" />
+        <polyline points={vd} fill="none" stroke="#fbbf24" strokeWidth={2.5} />
+        <line x1={X(0)} y1={Y(v.vd)} x2={X(720)} y2={Y(v.vd)} stroke="#fbbf24" strokeWidth={1} strokeDasharray="3 3" />
+        <text x={x0} y={y0 - amp - 12} fontSize="11" fill="#67e8f9" fontWeight="700">
+          {tr(lang, 'marée = secteur · trait jaune = canal v_d', 'المدّ = الشبكة · الخط الأصفر = القناة v_d', 'tide = mains · yellow = channel v_d')}
+        </text>
+        <Stream d={`M${x0 + w},${y0 + 40} L${wx - 40},${y0 + 40}`} flow={spin ? Math.min(1, sim.flow + 0.2) : 0} />
+        <g>
+          {spin && <animateTransform attributeName="transform" type="rotate" from={`0 ${wx} ${wy}`} to={`${v.inverter ? -360 : 360} ${wx} ${wy}`} dur={`${dur.toFixed(2)}s`} repeatCount="indefinite" />}
+          <circle cx={wx} cy={wy} r={42} fill="none" stroke="#e2e8f0" strokeWidth={6} />
+          {[0, 45, 90, 135].map((a) => (
+            <line key={a} x1={wx - 42 * Math.cos((a * Math.PI) / 180)} y1={wy - 42 * Math.sin((a * Math.PI) / 180)} x2={wx + 42 * Math.cos((a * Math.PI) / 180)} y2={wy + 42 * Math.sin((a * Math.PI) / 180)} stroke="#94a3b8" strokeWidth={4} />
+          ))}
+        </g>
+        <circle cx={wx} cy={wy} r={8} fill="#64748b" />
+        <text x={wx} y={wy + 62} textAnchor="middle" fontSize="11" fill="#c4b5fd" fontWeight="700">
+          {tr(lang, 'roue lourde = L', 'عجلة ثقيلة = L', 'heavy wheel = L')}
+        </text>
+        <text x={wx} y={wy - 54} textAnchor="middle" fontSize="11" fill="#86efac" fontWeight="700">
+          E = {v.E.toFixed(0)} V
+        </text>
+      </g>
+    ),
+    note,
+  };
+}
 
 /** Ondes du secteur : zones où « l'écluse » est ouverte, sur deux périodes. */
 function tideScene(p: ThyristorSimParams, sim: ThyristorSimReadout, lang: Lang) {
@@ -166,6 +223,11 @@ export const ThyristorAnalogyView: React.FC<Props> = ({ params: p, sim, lang, an
         : p.topology === 'quadrant'
         ? tr(lang, `Quadrant Q${v.q} : ${v.fires ? 'le geste suffit' : 'il faut forcer davantage sur le levier'}`, `الربع Q${v.q}: ${v.fires ? 'الحركة كافية' : 'يجب الضغط أكثر على الذراع'}`, `Quadrant Q${v.q}: ${v.fires ? 'the move is enough' : 'the lever needs more force'}`)
         : tr(lang, 'La digue cède à V_BO ; la gâchette la fait céder plus tôt', 'ينهار السدّ عند V_BO؛ والبوابة تجعله ينهار أبكر', 'The dam gives way at V_BO; the gate makes it give way sooner');
+  } else if (p.topology === 'rectifier') {
+    tank = false;
+    const t = rectifierScene(p, sim, lang);
+    scene = t.scene;
+    note = t.note;
   } else {
     tank = false;
     const t = tideScene(p, sim, lang);
