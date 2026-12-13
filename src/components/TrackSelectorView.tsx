@@ -25,6 +25,7 @@ import { readLastLesson, shortTitle, trackProgress } from './lesson/lessonSteps'
 import { HOME_TRACKS, HomeTrackId, KEY_FORMULAS, LEVELS, TRACK_HEX } from './home/homeData';
 import { TRACK_EMBLEMS } from './home/TrackEmblems';
 import { OhmMiniLab } from './home/OhmMiniLab';
+import { PRACTICAL_CASES, PracticalCaseId } from '../data/practicalCases';
 
 interface Props {
   lang: Lang;
@@ -50,6 +51,7 @@ interface Props {
   thyristorCatalogCount: number;
   onSelectTrack: (track: HomeTrackId) => void;
   onResume: (track: HomeTrackId, chapterId: number) => void;
+  onOpenCase: (id: PracticalCaseId) => void;
   trackChapters: Record<HomeTrackId, ChapterDef[]>;
 }
 
@@ -99,7 +101,7 @@ const SectionTitle: React.FC<{ icon: React.ReactNode; kicker: string; title: str
 );
 
 export const TrackSelectorView: React.FC<Props> = (props) => {
-  const { lang, onSelectTrack, onResume, trackChapters } = props;
+  const { lang, onSelectTrack, onResume, onOpenCase, trackChapters } = props;
   const [progress] = useState(() =>
     Object.fromEntries(
       (Object.keys(trackChapters) as HomeTrackId[]).map((id) => [
@@ -594,6 +596,61 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
                   })}
                 </div>
               </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3b · Cas pratiques : appareils réels étudiés de bout en bout */}
+      <section id="cas-pratiques" className="scroll-mt-24 flex flex-col gap-6">
+        <SectionTitle
+          ar={lang === 'ar'}
+          icon={<FlaskConical className="w-4 h-4" />}
+          kicker={tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases')}
+          title={tr(lang, 'Des cartes réelles, étudiées de bout en bout', 'بطاقات حقيقية تُدرس من البداية إلى النهاية', 'Real boards, studied end to end')}
+          lead={tr(
+            lang,
+            'Après les composants, un appareil complet : carte PCB, schéma animé, oscilloscope et pannes à diagnostiquer.',
+            'بعد المكوّنات، جهاز كامل: بطاقة PCB ومخطط متحرّك وراسم إشارة وأعطال للتشخيص.',
+            'After the components, a complete device: PCB board, animated schematic, oscilloscope and faults to diagnose.'
+          )}
+        />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {PRACTICAL_CASES.map((pc) => {
+            const prog = trackProgress(`case-${pc.id}`, pc.chapters);
+            const pct = prog.total ? Math.round((100 * prog.done) / prog.total) : 0;
+            return (
+              <button
+                key={pc.id}
+                type="button"
+                onClick={() => onOpenCase(pc.id)}
+                className="hw-vivid-card group text-start rounded-2xl p-5 sm:p-6 flex flex-col gap-3 cursor-pointer border border-orange-300/60 dark:border-orange-500/30 hover:border-orange-500 transition-colors"
+              >
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                  <CircuitBoard className="w-4 h-4" />
+                  {pc.level[lang]} · {pc.chapters.length} {tr(lang, 'chapitres', 'فصول', 'chapters')}
+                </div>
+                <h3 className="text-xl font-extrabold text-stone-900 dark:text-stone-50">{pc.title[lang]}</h3>
+                <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-300 line-clamp-3">{pc.subtitle[lang]}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {pc.tags.map((tg) => (
+                    <span key={tg} className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-200">
+                      {tg}
+                    </span>
+                  ))}
+                </div>
+                <p className="text-xs text-stone-500 dark:text-stone-400">{pc.prereq[lang]}</p>
+                <div className="mt-1 flex items-center gap-3">
+                  <div className="flex-1 h-1.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+                    <div className="h-full bg-orange-500" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-xs font-semibold tabular-nums text-stone-600 dark:text-stone-300">{pct} %</span>
+                  <span className="inline-flex items-center gap-1 text-sm font-bold text-orange-700 dark:text-orange-300">
+                    {prog.done > 0 ? tr(lang, 'Continuer', 'تابع', 'Continue') : tr(lang, 'Ouvrir', 'افتح', 'Open')}
+                    <ArrowRight className={`${arrow} transition-transform group-hover:translate-x-1`} />
+                  </span>
+                </div>
+              </button>
             );
           })}
         </div>
