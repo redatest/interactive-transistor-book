@@ -85,8 +85,12 @@ export const ChapterWorkspace: React.FC<Props> = ({
     acSignalOn: true,
   });
 
-  // Sync chapter / example selection
-  useEffect(() => {
+  // Sync chapter / example selection during render (not in an effect) so the
+  // simulation never renders one frame with the previous chapter's params.
+  const chapterKey = `${chapter.id}|${activeExampleId ?? ''}`;
+  const [syncedChapterKey, setSyncedChapterKey] = useState(chapterKey);
+  if (syncedChapterKey !== chapterKey) {
+    setSyncedChapterKey(chapterKey);
     const nextEx =
       activeExampleId && chapter.examples.some((e) => e.id === activeExampleId)
         ? activeExampleId
@@ -100,9 +104,12 @@ export const ChapterWorkspace: React.FC<Props> = ({
       capTriggered: false,
       capCharge: 0,
     }));
-  }, [chapter, activeExampleId]);
+  }
 
-  useEffect(() => {
+  const exampleKey = `${chapter.id}|${selectedExampleId}`;
+  const [syncedExampleKey, setSyncedExampleKey] = useState('');
+  if (syncedExampleKey !== exampleKey) {
+    setSyncedExampleKey(exampleKey);
     const d = AMP_DEFAULTS[selectedExampleId];
     setParams((prev) => ({
       ...prev,
@@ -110,7 +117,7 @@ export const ChapterWorkspace: React.FC<Props> = ({
       exampleId: selectedExampleId,
       ...(chapter.id === 10 && d ? { ampIcUA: d.icUA, ampVinMV: d.vinMV, ampRe: d.re, ampRf: d.rf } : {}),
     }));
-  }, [chapter.id, selectedExampleId]);
+  }
 
   // Ch 3 Capacitor charge animation loop
   useEffect(() => {

@@ -27,7 +27,8 @@ function usePhase(periodMs = 4000): number {
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
-      setPhase(((t - t0) % periodMs) / periodMs);
+      // t (horodatage de frame) peut précéder t0 : on borne à 0.
+      setPhase((Math.max(0, t - t0) % periodMs) / periodMs);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -52,7 +53,8 @@ function wavePath(samples: number[], x0: number, width: number, cy: number, scal
   const steps = 160;
   for (let i = 0; i <= steps; i++) {
     const u = (i / steps) * cycles + phase; // position dans le motif périodique
-    const idx = Math.floor((u % 1) * n) % n;
+    const frac = ((u % 1) + 1) % 1; // toujours dans [0, 1)
+    const idx = Math.floor(frac * n) % n;
     const x = x0 + (i / steps) * width;
     const y = cy - samples[idx] * scale;
     pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`);
