@@ -18,7 +18,12 @@ function buildBoard(b: Pcb, p: CapSimParams, sim: CapSimReadout, lang: Lang): st
   const pink = '#f0abfc';
   const amber = '#fcd34d';
   const sky = '#7dd3fc';
-  const J1 = () => b.terminal('J1', 8, 32, 90, L.src ?? L.U ?? '');
+  const J1 = () => {
+    const lbl = L.src ?? L.U ?? '';
+    const mix = /\+.*~/.test(lbl);
+    const ac = !mix && (/~/.test(lbl) || (/Hz/.test(lbl) && !/^0\//.test(lbl)));
+    return b.terminal('J1', 8, 32, 90, lbl, ac ? ['~', '~'] : ['+', '−'], mix ? 'mix' : ac ? 'ac' : 'dc');
+  };
 
   // ---------- armatures (chapitres 1-2)
   if (p.topology === 'principle' || p.topology === 'capacitance') {

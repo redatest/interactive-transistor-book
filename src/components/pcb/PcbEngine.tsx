@@ -240,6 +240,16 @@ export interface Callout {
 
 export type Part = { d: number; el: React.ReactNode };
 
+/** Bornier d'alimentation : polarité de chaque broche et nature de la tension. */
+export interface SourceMark {
+  at: [number, number, number];
+  pins: { at: [number, number, number]; txt: string }[];
+  kind: 'dc' | 'ac' | 'mix';
+  label: string;
+  small?: boolean;
+  below?: boolean;
+}
+
 export class Pcb {
   nets: Net[] = [];
   pads: React.ReactNode[] = [];
@@ -247,6 +257,7 @@ export class Pcb {
   vias: Pt[] = [];
   parts: Part[] = [];
   callouts: Callout[] = [];
+  sources: SourceMark[] = [];
   glows: React.ReactNode[] = [];
   private k = 0;
   constructor(public gid: string) {}
@@ -292,7 +303,7 @@ export class Pcb {
 
   // ------------------------------------------------------------ parts
   /** Bornier à vis 2 points, pas 5,08 mm. rot = 90 : broche 1 en haut. */
-  terminal(ref: string, x: number, y: number, rot: number, label: string, pinTxt: [string, string] = ['+', '−']) {
+  terminal(ref: string, x: number, y: number, rot: number, label: string, pinTxt: [string, string] = ['+', '−'], kind?: 'dc' | 'ac' | 'mix') {
     const p1 = rotL(x, y, rot, -2.54, 0);
     const p2 = rotL(x, y, rot, 2.54, 0);
     this.padTht(p1[0], p1[1], 1.3);
@@ -311,10 +322,20 @@ export class Pcb {
     this.addPart(x, y, <Box3D gid={this.gid} b={{ x, y, w: 10.2, l: 7.6, h: 9, rot, side: '#2563eb', top: '#3b82f6', detail: screws }} />);
     const lp = rotL(x, y, rot, 0, -5.4);
     this.text(lp[0] + 6.2, lp[1] + 0.8, ref, 2.2, 'start');
-    this.text(p1[0] + 4.2, p1[1] + 0.8, pinTxt[0], 2.4, 'middle');
-    this.text(p2[0] + 4.2, p2[1] + 0.8, pinTxt[1], 2.4, 'middle');
-    this.text(x + 6.2, y + 9.5, label, 1.9, 'start', '#e2e8f0');
+    const k = kind ?? (pinTxt.some((t) => t === '~' || t === 'L' || t === 'N') ? 'ac' : 'dc');
+    const s1 = rotL(x, y, rot, -2.54, -0.6);
+    const s2 = rotL(x, y, rot, 2.54, -0.6);
+    this.markSource([x, y, 9], [[s1[0], s1[1], 9, pinTxt[0]], [s2[0], s2[1], 9, pinTxt[1]]], k, label);
     return { p1, p2 };
+  }
+
+  /** Repère une source : pastille de polarité sur chaque broche + étiquette DC / AC au-dessus. */
+  markSource(at: [number, number, number], pins: [number, number, number, string][], kind: 'dc' | 'ac' | 'mix', label: string, opts: { small?: boolean; below?: boolean } = {}) {
+    let l = label.trim();
+    if (/^(DC|AC)$/i.test(l)) l = '';
+    if (kind === 'ac') l = l.replace(/\s*~\s*/g, ' ').trim();
+    if (kind === 'dc') l = l.replace(/\s*=$/, '');
+    this.sources.push({ at, pins: pins.map(([px, py, ph, txt]) => ({ at: [px, py, ph], txt })), kind, label: l, ...opts });
   }
 
   /** Résistance CMS 2512. */
@@ -1587,6 +1608,40 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
 
         {parts.map((pp) => pp.el)}
         {b.glows}
+
+        {/* bornes d'alimentation : polarité + nature de la tension */}
+        {b.sources.map((sm, i) => {
+          const [cx, cy] = proj(sm.at[0], sm.at[1], sm.at[2]);
+          const ac = sm.kind !== 'dc';
+          const tag = `${sm.kind === 'ac' ? 'AC ∿' : sm.kind === 'mix' ? 'DC+AC' : 'DC ⎓'}${sm.label ? ` ${sm.label}` : ''}`;
+          const w = 18 + tag.length * 8.6;
+          return (
+            <g key={`s${i}`} pointerEvents="none">
+              <rect x={cx - w / 2} y={sm.below ? cy + 22 : cy - 50} width={w} height={24} rx={12} fill={ac ? '#451a03' : '#0b1220'} fillOpacity={0.92} stroke={ac ? '#f59e0b' : '#38bdf8'} strokeWidth={1.1} />
+              <text x={cx} y={sm.below ? cy + 39 : cy - 33} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={ac ? '#fde68a' : '#e0f2fe'} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+                {tag}
+              </text>
+              {sm.pins.map((pn, k) => {
+                const [qx, qy] = proj(pn.at[0], pn.at[1], pn.at[2]);
+                // broches serrées (barrette) : pastilles en éventail à gauche, reliées par un trait
+                const px = sm.small ? qx - 22 - (sm.pins.length - 1 - k) * 16 : qx;
+                const py = sm.small ? cy - 8 + (k - (sm.pins.length - 1) / 2) * 4 : qy;
+                const pos = pn.txt === '+';
+                const neg = pn.txt === '−' || pn.txt === '-';
+                const fill = pos ? '#dc2626' : neg ? '#0f172a' : ac ? '#b45309' : '#334155';
+                return (
+                  <g key={k}>
+                    {sm.small && <line x1={px} y1={py} x2={qx} y2={qy} stroke="#fde68a" strokeWidth={0.9} opacity={0.8} />}
+                    <circle cx={px} cy={py} r={sm.small ? 6.5 : 9.5} fill={fill} stroke="#f8fafc" strokeWidth={1.6} />
+                    <text x={px} y={py + (sm.small ? 3.4 : pos || neg ? 6 : 4.6)} textAnchor="middle" fontSize={sm.small ? 9.5 : pos || neg ? 18 : 12.5} fontWeight={800} fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+                      {pn.txt}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
 
         {/* étiquettes de mesure */}
         {b.callouts.map((c, i) => {
