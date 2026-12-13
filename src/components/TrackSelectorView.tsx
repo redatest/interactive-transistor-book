@@ -313,7 +313,7 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
           </g>
         </svg>
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.06fr_.94fr] gap-8 lg:gap-10 items-center">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.2fr_.8fr] gap-8 lg:gap-10 items-center">
           <div>
             <div className="inline-flex items-center gap-2.5 text-xs font-mono-num text-cyan-300">
               <span className="hw-live-dot" />
