@@ -22,6 +22,8 @@ export interface HomeTrack {
   focus: BiText;
   principle: BiText;
   tools: BiText;
+  /** Name of the curve drawn as the track's signature. */
+  sig: BiText;
 }
 
 export const HOME_TRACKS: HomeTrack[] = [
@@ -45,6 +47,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('R · G = 1/R · P · tolérance · α', 'R · G = 1/R · P · التفاوت · α', 'R · G = 1/R · P · tolerance · α'),
     principle: bi('Proportionnalité U = R·I, dissipation en chaleur P = R·I²', 'التناسب U = R·I وتبديد حراري P = R·I²', 'Proportionality U = R·I, heat dissipation P = R·I²'),
     tools: bi('Code couleur · Combinaisons E · Puissance · Diviseur', 'رمز الألوان · تركيبات E · القدرة · المقسّم', 'Color code · E combos · Wattage · Divider'),
+    sig: bi('Caractéristique U(I)', 'المميّزة U(I)', 'U(I) characteristic'),
   },
   {
     id: 'kirchhoff',
@@ -66,6 +69,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Mailles (∑U=0) · Nœuds (∑I=0) · Thévenin', 'الحلقات (∑U=0) · العقد · ثيفنان', 'KVL loops · KCL nodes · Thévenin'),
     principle: bi('Conservation (U, I) & réduction (E_th, R_th)', 'حفظ الجهد والتيار والاختزال المكافئ (E_th, R_th)', 'Voltage/current conservation & (E_th, R_th) reduction'),
     tools: bi('Solveur Millman · Réducteur Thévenin', 'حلّال ميلمان · مختزل ثيفنان', 'Millman solver · Thévenin reducer'),
+    sig: bi('Potentiels d’un diviseur', 'جهود مقسّم', 'Divider potentials'),
   },
   {
     id: 'capacitor',
@@ -87,6 +91,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Charge Q · Capacité C · Énergie ½CU² · τ', 'الشحنة Q · السعة C · الطاقة ½CU² · τ', 'Charge Q · Capacitance C · Energy ½CU² · τ'),
     principle: bi('S’oppose aux variations de tension (i = C·du/dt)', 'يعارض تغيّرات الجهد (i = C·du/dt)', 'Opposes changes in voltage (i = C·du/dt)'),
     tools: bi('Code 104K · RC · Lissage · Série', 'رمز 104K · RC · التنعيم · التوالي', '104K code · RC · Smoothing · Series'),
+    sig: bi('Charge RC', 'شحن RC', 'RC charge'),
   },
   {
     id: 'inductor',
@@ -108,6 +113,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Champ B · Flux NΦ · Inductance L', 'الحقل B · التدفق NΦ · المحاثة L', 'Field B · Flux NΦ · Inductance L'),
     principle: bi('S’oppose aux variations de courant (u = L·di/dt)', 'تعارض تغيّرات التيار (u = L·di/dt)', 'Opposes changes in current (u = L·di/dt)'),
     tools: bi('Wheeler · Code CMS · Résonance LC', 'Wheeler · رمز CMS · رنين LC', 'Wheeler · SMD code · LC resonance'),
+    sig: bi('Courant dans RL', 'التيار في RL', 'RL current'),
   },
   {
     id: 'diode',
@@ -129,6 +135,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Anode (A) · Cathode (K) · V_F · PIV', 'المصعد (A) · المهبط (K) · V_F · PIV', 'Anode (A) · Cathode (K) · V_F · PIV'),
     principle: bi('Conduit dans un seul sens au-delà de V_F (loi exponentielle)', 'يوصل في اتجاه واحد بعد V_F (قانون أُسّي)', 'Conducts one way only beyond V_F (exponential law)'),
     tools: bi('R de LED · Redresseur + C · Roue libre', 'R الـ LED · مقوّم + C · العجلة الحرّة', 'LED R · Rectifier + C · Freewheel'),
+    sig: bi('Caractéristique I(U)', 'المميّزة I(U)', 'I(U) characteristic'),
   },
   {
     id: 'zener',
@@ -150,6 +157,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max', 'V_Z · I_Z · r_z · P_Z max'),
     principle: bi('Claquage inverse contrôlé : V quasi constante quand I varie', 'انهيار عكسي مضبوط: جهد شبه ثابت مع تغيّر التيار', 'Controlled reverse breakdown: nearly constant V as I varies'),
     tools: bi('Calcul de R · Code BZX · Thermique', 'حساب R · رمز BZX · الحرارة', 'R design · BZX code · Thermal'),
+    sig: bi('Claquage inverse', 'الانهيار العكسي', 'Reverse breakdown'),
   },
   {
     id: 'motor',
@@ -171,6 +179,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Couple T · Vitesse n · Glissement g · η', 'العزم T · السرعة n · الانزلاق g · η', 'Torque T · Speed n · Slip s · η'),
     principle: bi('Force de Laplace F = B·I·L et champ tournant (n_s = 60f/p)', 'قوّة لابلاس F = B·I·L والحقل الدوّار (n_s = 60f/p)', 'Laplace force F = B·I·L and rotating field (n_s = 60f/p)'),
     tools: bi('Glissement · Modèle MCC · Treuil · Pas à pas', 'الانزلاق · نموذج المستمر · الرافعة · الخطوي', 'Slip · DC model · Hoist · Stepper'),
+    sig: bi('Commande MLI', 'تحكّم PWM', 'PWM drive'),
   },
   {
     id: 'bjt',
@@ -192,6 +201,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Base (B) · Collecteur (C) · Émetteur (E)', 'القاعدة (B) · المجمّع (C) · الباعث (E)', 'Base (B) · Collector (C) · Emitter (E)'),
     principle: bi('Courant permanent I_B (V_BE ≈ 0,7 V)', 'تيار مستمر في القاعدة I_B (V_BE ≈ 0.7 V)', 'Steady base current I_B (V_BE ≈ 0.7 V)'),
     tools: bi('Multimètre ×10/×10k · Code couleurs', 'فاحص BJT · ألوان المقاومات', 'BJT tester · Color code'),
+    sig: bi('Réseau I_C(V_CE)', 'شبكة I_C(V_CE)', 'I_C(V_CE) curves'),
   },
   {
     id: 'mosfet',
@@ -213,6 +223,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('Grille (G) · Drain (D) · Source (S)', 'البوابة (G) · المصرف (D) · المنبع (S)', 'Gate (G) · Drain (D) · Source (S)'),
     principle: bi('Champ électrique sans courant de grille (V_GS > V_th, I_G ≈ 0)', 'مجال كهربائي بالجهد دون تيار مستمر (V_GS > V_th, I_G ≈ 0)', 'Electric field by voltage, zero DC current (V_GS > V_th, I_G ≈ 0)'),
     tools: bi('Verrouillage G · Calcul thermique', 'فاحص قفل البوابة · حاسبة الحرارة', 'Gate latch · Thermal calc'),
+    sig: bi('Commutation', 'التبديل', 'Switching'),
   },
   {
     id: 'thyristor',
@@ -234,6 +245,7 @@ export const HOME_TRACKS: HomeTrack[] = [
     focus: bi('SCR · TRIAC · DIAC · SIDAC · optotriac', 'SCR · TRIAC · DIAC · SIDAC · مقرنة ضوئية', 'SCR · TRIAC · DIAC · SIDAC · optotriac'),
     principle: bi('Une impulsion amorce, le courant entretient (I_A > I_H)', 'نبضة تقدح والتيار يُبقي (I_A > I_H)', 'A pulse fires, the current sustains (I_A > I_H)'),
     tools: bi('Variateur α · Dissipateur · R de LED', 'المُخفِّت α · المبدّد · R الـ LED', 'Dimmer α · Heatsink · LED resistor'),
+    sig: bi('Angle de phase α', 'زاوية الطور α', 'Phase angle α'),
   },
 ];
 
@@ -291,3 +303,25 @@ export const KEY_FORMULAS: { f: string; name: BiText; units: string; track: stri
   { f: 'P = R_DS(on) · I_D²', name: bi('Pertes du MOSFET', 'ضياعات MOSFET', 'MOSFET losses'), units: 'W', track: '09' },
   { f: 'P/P_max = 1 − α/π + sin 2α / 2π', name: bi('Gradateur à TRIAC', 'المُخفِّت بـ TRIAC', 'TRIAC phase control'), units: 'W · rad', track: '10' },
 ];
+
+/** One vivid colour per track, used for borders, LEDs, tints and signatures. */
+export const TRACK_HEX: Record<HomeTrackId, string> = {
+  resistor: '#f43f5e',
+  kirchhoff: '#10b981',
+  capacitor: '#d946ef',
+  inductor: '#8b5cf6',
+  diode: '#6366f1',
+  zener: '#14b8a6',
+  motor: '#f97316',
+  bjt: '#f59e0b',
+  mosfet: '#0ea5e9',
+  thyristor: '#06b6d4',
+};
+
+/** Gradient pair of each level marker. */
+export const LEVEL_GRAD: Record<1 | 2 | 3 | 4, [string, string]> = {
+  1: ['#f97316', '#facc15'],
+  2: ['#ec4899', '#a855f7'],
+  3: ['#22c55e', '#14b8a6'],
+  4: ['#06b6d4', '#3b82f6'],
+};
