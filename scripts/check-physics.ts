@@ -1,7 +1,7 @@
 // Contrôles de cohérence des modèles. Lancer : npm run check:physics
 import { computeAmplifier, ampParamsFromSim } from '../src/utils/amplifier';
 import { computeCatalogSimulation, computeSimulation, createDefaultSimParams, R_220, VLED, VS_9V } from '../src/utils/physics';
-import { PP_RL, pushPullPoint } from '../src/utils/bjtStages';
+import { PP_RL, REG_R1, SOA41, bjtParallelStage, bjtSoaStage, pushPullPoint, regulatorStage, soaSbLimit } from '../src/utils/bjtStages';
 import { CHAPTERS } from '../src/data/chapters';
 import { BUCK_DCR, BUCK_ESR, computeMosfetSimulation, createDefaultMosfetParams, FET_SPECS, MosfetModelId, solveFetDc } from '../src/utils/mosfetPhysics';
 import { MOSFET_CHAPTERS } from '../src/data/mosfetChapters';
@@ -217,7 +217,7 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
 {
   const sim = (o: Record<string, unknown>) => computeSimulation(createDefaultSimParams({ chapterId: 11, ...o }));
   const ids = CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
-  check('BJT : 11 chapitres, exemples uniques, ch. 11 = 4 étages', CHAPTERS.length === 11 && new Set(ids).size === ids.length && CHAPTERS[10].examples.length === 4, `${ids.length} exemples`);
+  check('BJT : 13 chapitres, exemples uniques, ch. 11 = 4 étages', CHAPTERS.length === 13 && new Set(ids).size === ids.length && CHAPTERS[10].examples.length === 4, `${ids.length} exemples`);
   let kvl = 0;
   let bad = 0;
   for (const dev of ['single', 'darlington'])
@@ -269,6 +269,43 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check('Pont 1 A : discret < Darlington < L298', br('discrete', 1).vce < br('darlington', 1).vce && br('darlington', 1).vce < br('l298', 1).vce, `${br('discrete', 1).vce.toFixed(2)} / ${br('darlington', 1).vce.toFixed(2)} / ${br('l298', 1).vce.toFixed(2)} V`);
   const brk = sim({ exampleId: 'bjt-hbridge', hbTech: 'discrete', hbDir: 'brake', stageLoadA: 1 });
   check('Freinage Q3+Q4 : pas de courant fourni, onSet = [0,0,1,1]', brk.bjtStage!.iLoad === 0 && JSON.stringify(brk.bjtStage!.onSet) === '[false,false,true,true]');
+}
+
+// 4d. BJT chapitres 12-13 : régulateur série, parallèle, SOA
+{
+  const reg = (o: Record<string, unknown>) => regulatorStage(createDefaultSimParams({ chapterId: 12, exampleId: 'series-regulator', regVin: 12, ...o })).reg!;
+  const r1 = reg({ regDevice: 'single', stageLoadA: 1 });
+  const r1d = reg({ regDevice: 'darlington', stageLoadA: 1 });
+  check('Régulateur : I_R1 = I_Z + I/β (nœud de base)', Math.abs((12 - r1.vb) / REG_R1 - r1.iz - r1.i / 40) < 1e-9 && Math.abs((12 - r1d.vb) / REG_R1 - r1d.iz - r1d.i / 1000) < 1e-9);
+  check('Régulateur : P_Q = (V_in − V_out)·I et V_out ≈ V_Z − V_BE', Math.abs(regulatorStage(createDefaultSimParams({ chapterId: 12, exampleId: 'series-regulator', regVin: 12, stageLoadA: 1 })).pQ - (12 - r1.vout) * r1.i) < 1e-9 && Math.abs(r1.vout - (r1.vb - (0.65 + 0.1 * r1.i))) < 1e-9, `${r1.vout.toFixed(2)} V`);
+  const lr = (d: string) => reg({ regDevice: d, stageLoadA: 0.1 }).vout - reg({ regDevice: d, stageLoadA: 1 }).vout;
+  check('Régulateur : le Darlington régule mieux et nourrit la Zener', lr('darlington') < lr('single') && r1d.iz > 0.02 && r1.iz < 0.01, `ΔV ${lr('single').toFixed(2)} / ${lr('darlington').toFixed(2)} V`);
+  check('Régulateur : la Zener s’éteint avec le TIP31C à 1,5 A', reg({ regDevice: 'single', stageLoadA: 1.5 }).zenerOff && !reg({ regDevice: 'darlington', stageLoadA: 1.5 }).zenerOff);
+  const cl = (m: 'none' | 'constant' | 'foldback', rl: number) => regulatorStage(createDefaultSimParams({ chapterId: 12, exampleId: 'current-limit', regVin: 12, regLimit: m, regRl: rl }));
+  const cc = cl('constant', 0);
+  const fb = cl('foldback', 0);
+  check('Limitation constante : I_cc = 0,65/0,47 Ω', cc.reg!.limited && Math.abs(cc.reg!.i - 0.65 / 0.47) < 1e-9, `${cc.reg!.i.toFixed(2)} A, ${cc.pQ.toFixed(1)} W`);
+  check('Repliement : I_cc = 0,65/(k·R_S) < I_max, P_cc divisée', Math.abs(fb.reg!.i - 0.65 / (2200 / 2530)) < 1e-9 && fb.pQ < cc.pQ * 0.6 && Math.max(...fb.reg!.curve.map((c) => c.i)) > fb.reg!.i * 1.5, `${fb.reg!.i.toFixed(2)} A, ${fb.pQ.toFixed(1)} W`);
+  check('Sans limitation : court-circuit destructeur', cl('none', 0).reg!.i > 9 && cl('none', 1).pQ > 30);
+  const curve = cl('foldback', 10).reg!.curve;
+  check('Caractéristique V_out(I) : 49 points, V_out décroissant', curve.length === 49 && curve.every((c, k) => k === 0 || c.v <= curve[k - 1].v + 1e-9));
+
+  const par = (o: Record<string, unknown>) => bjtParallelStage(createDefaultSimParams({ chapterId: 13, exampleId: 'bjt-parallel', btIa: 3, btVbeMv: 20, btRsa: 1.5, ...o })).par!;
+  const p0 = par({ btRe: 0 });
+  const p22 = par({ btRe: 0.22 });
+  check('Parallèle BJT : Σ I_k = I', Math.abs(p0.i[0] + p0.i[1] - 3) < 1e-6 && Math.abs(p22.i[0] + p22.i[1] - 3) < 1e-6);
+  check('Parallèle BJT : sans ballast, la chaleur aggrave l’écart', p0.i[0] - p0.i[1] > 2 * (p0.iCold[0] - p0.iCold[1]) && p0.tj[0] > p0.tj[1] + 50, `${p0.i[0].toFixed(2)} / ${p0.i[1].toFixed(2)} A`);
+  check('Parallèle BJT : R_E = 0,22 Ω équilibre (< 5 % d’écart)', Math.abs(p22.i[0] - p22.i[1]) < 0.15 && !p22.runaway);
+  check('Parallèle BJT : 4 A sans ballast → emballement', par({ btRe: 0, btIa: 4 }).runaway && !par({ btRe: 0.22, btIa: 4 }).runaway);
+  check('Parallèle BJT : ΔV_BE = 18 mV ≈ rapport 2 à froid (R_E = 0)', Math.abs(par({ btRe: 0, btVbeMv: 17.9, btIa: 0.02 }).iCold[0] / par({ btRe: 0, btVbeMv: 17.9, btIa: 0.02 }).iCold[1] - 2) < 0.05);
+
+  const soa = (o: Record<string, unknown>) => bjtSoaStage(createDefaultSimParams({ chapterId: 13, exampleId: 'bjt-soa', btHeatsink: true, btRsa: 1, ...o })).soa!;
+  const sLo = soa({ btVce: 24, btIa: 1.5 });
+  const sHi = soa({ btVce: 60, btIa: 0.6 });
+  check('SOA BJT : 36 W à 24 V dans la SOA, à 60 V second claquage', sLo.inSoa && sHi.limit === 'sb' && Math.abs(sHi.p - sLo.p) < 1e-9, `I_sb(60 V) = ${sHi.iSb.toFixed(2)} A`);
+  check('SOA BJT : I_sb continu à 30 V et ∝ 1/V² au-delà', Math.abs(soaSbLimit(30) - SOA41.pd / 30) < 1e-9 && Math.abs(soaSbLimit(60) * 4 - soaSbLimit(30)) < 1e-9);
+  const s40 = soa({ btVce: 40, btIa: 0.8 });
+  check('SOA BJT : T_j = 25 + P·(1,92 + 0,5 + R_SA)', Math.abs(s40.tj - (25 + 32 * 3.42)) < 1e-9 && Math.abs(s40.rsaMax - (100 / 32 - 2.42)) < 1e-9 && soa({ btVce: 40, btIa: 0.8, btHeatsink: false }).limit === 'thermal');
 }
 
 // 5. Chapitre 10 : gain en tension

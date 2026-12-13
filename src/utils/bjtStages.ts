@@ -15,7 +15,7 @@ export type PpBias = 'B' | 'AB';
 export type HbTech = 'discrete' | 'darlington' | 'l298';
 export type HbDir = 'fwd' | 'rev' | 'brake' | 'coast';
 
-export const BJT_STAGE_EXAMPLES = new Set(['bjt-lowside', 'bjt-highside', 'push-pull', 'bjt-hbridge']);
+export const BJT_STAGE_EXAMPLES = new Set(['bjt-lowside', 'bjt-highside', 'push-pull', 'bjt-hbridge', 'series-regulator', 'current-limit', 'bjt-parallel', 'bjt-soa']);
 
 export const STAGE_U = 12; // alimentation (V) ; ±12 V pour le push-pull
 export const MCU_V = 5; // niveau haut d'une broche de microcontrôleur
@@ -39,7 +39,7 @@ export interface BjtStageLoss {
 }
 
 export interface BjtStageDetail {
-  kind: 'low' | 'high' | 'push' | 'bridge';
+  kind: 'low' | 'high' | 'push' | 'bridge' | 'reg' | 'par' | 'soa';
   vLoad: number;
   iLoad: number;
   pLoad: number;
@@ -66,6 +66,62 @@ export interface BjtStageDetail {
   dropHi?: number;
   dropLo?: number;
   onSet?: boolean[];
+  reg?: RegDetail;
+  par?: BjtParDetail;
+  soa?: BjtSoaDetail;
+}
+
+export type RegLimit = 'none' | 'constant' | 'foldback';
+
+export interface RegDetail {
+  vin: number;
+  vz: number;
+  iz: number;
+  vb: number;
+  vout: number;
+  i: number;
+  rl: number;
+  rs: number;
+  k: number;
+  mode: RegLimit;
+  limited: boolean;
+  zenerOff: boolean;
+  dropout: boolean;
+  ilim: number;
+  isc: number;
+  vceQ: number;
+  pQ: number;
+  rth: number;
+  eff: number;
+  zener: string;
+  /** Caractéristique V_out(I) obtenue en balayant la charge de 200 Ω au court-circuit. */
+  curve: { v: number; i: number }[];
+}
+
+export interface BjtParDetail {
+  n: number;
+  i: number[];
+  iCold: number[];
+  tj: number[];
+  p: number[];
+  ts: number;
+  pTot: number;
+  runaway: boolean;
+  re: number;
+  vce: number;
+}
+
+export interface BjtSoaDetail {
+  vce: number;
+  ic: number;
+  p: number;
+  rth: number;
+  tj: number;
+  pMaxHere: number;
+  iSb: number;
+  rsaMax: number;
+  inSoa: boolean;
+  limit: 'ic' | 'vce' | 'sb' | 'pd' | 'thermal' | null;
 }
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -387,8 +443,254 @@ export function bridgeStageBjt(p: SimParams): BjtStageDetail {
   };
 }
 
+// ------------------------------------------------------------------ ch. 12 : régulateur série
+export const REG_R1 = 220; // résistance de polarisation de la Zener (Ω)
+export const REG_RZ = 7; // résistance dynamique de la Zener 1 W (Ω)
+export const REG_IZT = 0.02; // courant d'essai de la Zener (A)
+export const REG_VBE2 = 0.65; // seuil du transistor de limitation BC547
+export const REG_RSA = 5; // dissipateur du ballast (K/W)
+export const RTH_CS = 0.5; // graisse + isolant (K/W)
+export const TIP31_RJC = 3.125; // 40 W, T_j max 150 °C
+export const TIP41_RJC = 1.92; // 65 W, T_j max 150 °C
+export const TIP120_RJC = 1.92;
+/** Shunt et pont diviseur de la limitation : constante R_S = 0,47 Ω ; repliement R_S = 1 Ω, R4 = 330 Ω, R5 = 2,2 kΩ. */
+export const regSense = (mode: RegLimit) => (mode === 'constant' ? { rs: 0.47, k: 1 } : mode === 'foldback' ? { rs: 1, k: 2200 / 2530 } : { rs: 0, k: 1 });
+
+function regSolve(vin: number, rl: number, darl: boolean, mode: RegLimit) {
+  const vzNom = darl ? 6.2 : 5.6;
+  const vz0 = vzNom - REG_RZ * REG_IZT;
+  const beta = darl ? BETA_DARL : BETA_POWER;
+  const { rs, k } = regSense(mode);
+  const base = (ib: number) => {
+    let vb = (vz0 + REG_RZ * (vin / REG_R1 - ib)) / (1 + REG_RZ / REG_R1);
+    let iz = (vin - vb) / REG_R1 - ib;
+    let off = false;
+    if (iz < 0 || vb > vin) {
+      off = true;
+      iz = 0;
+      vb = vin - ib * REG_R1;
+    }
+    return { vb, iz, off };
+  };
+  const vbe = (i: number) => (darl ? vbeDarl(i) : vbeSingle(i));
+  const vsat = (i: number) => (darl ? vceSatDarl(i) : vceSatSingle(i, beta));
+  const drive = (i: number) => {
+    const b = base(i / beta);
+    const veB = b.vb - vbe(i);
+    const veS = vin - vsat(i);
+    return { ve: Math.max(0, Math.min(veB, veS)), dropout: veS < veB, ...b };
+  };
+  const vOut = (i: number) => drive(i).ve - i * rs;
+  let lo = 0;
+  let hi = 10;
+  if (vOut(hi) - hi * rl > 0) lo = hi;
+  else
+    for (let n = 0; n < 80; n++) {
+      const m = (lo + hi) / 2;
+      if (vOut(m) - m * rl > 0) lo = m;
+      else hi = m;
+    }
+  let i = lo;
+  let vout = Math.max(0, Math.min(vOut(i), i * rl));
+  const ilimAt = (v: number) => (REG_VBE2 + v * (1 - k)) / (k * rs);
+  let limited = false;
+  if (mode !== 'none' && i > ilimAt(vout)) {
+    const den = k * rs - rl * (1 - k);
+    if (den > 0) {
+      i = REG_VBE2 / den;
+      vout = i * rl;
+      limited = true;
+    }
+  }
+  const d = drive(i);
+  const vceQ = vin - vout - i * rs;
+  return { i, vout, vceQ, vz: d.off ? d.vb : d.vb, iz: base(i / beta).iz, vb: base(i / beta).vb, zenerOff: base(i / beta).off, dropout: d.dropout && !limited, limited, rs, k, beta, ilim: mode === 'none' ? Infinity : ilimAt(vout), isc: mode === 'none' ? NaN : REG_VBE2 / (k * rs), vzNom };
+}
+
+export function regulatorStage(p: SimParams): BjtStageDetail {
+  const ex = p.exampleId;
+  const darl = ex === 'current-limit' || (p.regDevice ?? 'single') === 'darlington';
+  const mode: RegLimit = ex === 'current-limit' ? (p.regLimit ?? 'constant') : 'none';
+  const vin = p.regVin ?? 12;
+  const rl = ex === 'current-limit' ? Math.max(0, p.regRl ?? 10) : 5 / Math.max(0.01, p.stageLoadA ?? 1);
+  const r = regSolve(vin, rl, darl, mode);
+  const curve: { v: number; i: number }[] = [];
+  for (let n = 0; n <= 48; n++) {
+    const rr = n === 48 ? 0 : 200 * Math.pow(0.82, n);
+    const c = regSolve(vin, rr, darl, mode);
+    curve.push({ v: c.vout, i: c.i });
+  }
+  const pQ = r.vceQ * r.i;
+  const pRs = r.i * r.i * r.rs;
+  const iR1 = (vin - r.vb) / REG_R1;
+  const pZ = r.vb * r.iz;
+  const pR1 = (vin - r.vb) * iR1;
+  const pLoad = r.vout * r.i;
+  const rth = (darl ? TIP120_RJC : TIP31_RJC) + RTH_CS + REG_RSA;
+  const losses: BjtStageLoss[] = [
+    { fr: 'Ballast Q1 : (V_in − V_out)·I', ar: 'الموازن Q1: (V_in − V_out)·I', en: 'Pass Q1: (V_in − V_out)·I', w: pQ },
+    { fr: 'Zener + R1', ar: 'زينر + R1', en: 'Zener + R1', w: pZ + pR1 },
+  ];
+  if (r.rs > 0) losses.push({ fr: 'Shunt R_S', ar: 'مقاومة القياس R_S', en: 'Sense R_S', w: pRs });
+  return {
+    kind: 'reg',
+    vLoad: r.vout,
+    iLoad: r.i,
+    pLoad,
+    losses,
+    pQ,
+    tj: 25 + pQ * rth,
+    ibMA: (r.i / r.beta) * 1000,
+    vce: r.vceQ,
+    vbe: darl ? vbeDarl(r.i) : vbeSingle(r.i),
+    beta: r.beta,
+    saturated: r.dropout,
+    part: darl ? 'TIP120' : 'TIP31C',
+    reg: {
+      vin,
+      vz: r.vb,
+      iz: r.iz,
+      vb: r.vb,
+      vout: r.vout,
+      i: r.i,
+      rl,
+      rs: r.rs,
+      k: r.k,
+      mode,
+      limited: r.limited,
+      zenerOff: r.zenerOff,
+      dropout: r.dropout,
+      ilim: r.ilim,
+      isc: r.isc,
+      vceQ: r.vceQ,
+      pQ,
+      rth,
+      eff: (pLoad / Math.max(1e-9, vin * (r.i + iR1))) * 100,
+      zener: darl ? '1N4735A 6,2 V' : '1N4734A 5,6 V',
+      curve,
+    },
+  };
+}
+
+// ------------------------------------------------------------------ ch. 13 : parallèle, emballement, SOA
+export const PAR_VCE = 12; // tension aux bornes des ballasts en régime linéaire (V)
+export const PAR_RINT = 0.05; // résistance interne d'émetteur d'un TIP41C (Ω)
+export const VBE_TC = 0.0022; // dérive de V_BE (V/°C)
+const PAR_RJS = TIP41_RJC + RTH_CS;
+
+/** Courant d'un transistor pour une tension de base commune, ballast compris (résolution implicite). */
+function icOf(vb: number, off: number, tj: number, rt: number) {
+  let lo = 0;
+  let hi = 60;
+  for (let n = 0; n < 70; n++) {
+    const m = (lo + hi) / 2;
+    const u = vb - m * rt + off + VBE_TC * (tj - 25) - 0.7;
+    if (Math.exp(u / VT) > m) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+}
+
+function shareOf(itot: number, offs: number[], tjs: number[], rt: number) {
+  let lo = -2;
+  let hi = 3;
+  for (let n = 0; n < 70; n++) {
+    const m = (lo + hi) / 2;
+    const s = offs.reduce((a, o, k) => a + icOf(m, o, tjs[k], rt), 0);
+    if (s > itot) hi = m;
+    else lo = m;
+  }
+  const vb = (lo + hi) / 2;
+  return offs.map((o, k) => icOf(vb, o, tjs[k], rt));
+}
+
+export function bjtParallelStage(p: SimParams): BjtStageDetail {
+  const itot = p.btIa ?? 3;
+  const dv = (p.btVbeMv ?? 20) / 1000;
+  const re = p.btRe ?? 0;
+  const rsa = p.btRsa ?? 1.5;
+  const offs = [dv, 0];
+  const rt = re + PAR_RINT;
+  const iCold = shareOf(itot, offs, [25, 25], rt);
+  let tj = [25, 25];
+  let i = iCold;
+  let pw = [0, 0];
+  let ts = 25;
+  let runaway = false;
+  for (let it = 0; it < 400; it++) {
+    i = shareOf(itot, offs, tj, rt);
+    pw = i.map((x) => (PAR_VCE - x * re) * x);
+    ts = 25 + (pw[0] + pw[1]) * rsa;
+    const next = pw.map((w) => ts + w * PAR_RJS);
+    tj = tj.map((t, k) => t + 0.3 * (next[k] - t));
+    if (Math.max(...tj) > 400) {
+      runaway = true;
+      break;
+    }
+  }
+  if (Math.max(...tj) > 200 || i[0] > 0.97 * itot) runaway = true;
+  const pTot = pw[0] + pw[1];
+  return {
+    kind: 'par',
+    vLoad: PAR_VCE,
+    iLoad: itot,
+    pLoad: 0,
+    losses: [
+      { fr: 'Q1', ar: 'Q1', en: 'Q1', w: pw[0] },
+      { fr: 'Q2', ar: 'Q2', en: 'Q2', w: pw[1] },
+    ],
+    pQ: pTot,
+    tj: Math.max(...tj),
+    ibMA: (itot / BETA_POWER) * 1000,
+    vce: PAR_VCE,
+    vbe: 0.7,
+    beta: BETA_POWER,
+    saturated: false,
+    part: '2 × TIP41C',
+    par: { n: 2, i, iCold, tj, p: pw, ts, pTot, runaway, re, vce: PAR_VCE },
+  };
+}
+
+/** SOA en continu d'un TIP41C (T_C = 25 °C) : 6 A, 65 W, second claquage au-delà de 30 V (pente −2), 100 V. */
+export const SOA41 = { ic: 6, pd: 65, vsb: 30, vceo: 100, tjMax: 150 };
+export const soaSbLimit = (v: number) => (v <= SOA41.vsb ? Math.min(SOA41.ic, SOA41.pd / v) : (SOA41.pd / SOA41.vsb) * (SOA41.vsb / v) ** 2);
+
+export function bjtSoaStage(p: SimParams): BjtStageDetail {
+  const vce = p.btVce ?? 40;
+  const ic = p.btIa ?? 0.8;
+  const hs = p.btHeatsink ?? true;
+  const rth = hs ? TIP41_RJC + RTH_CS + (p.btRsa ?? 1) : RTH_JA;
+  const pw = vce * ic;
+  const tj = 25 + pw * rth;
+  const iSb = soaSbLimit(vce);
+  const limit: BjtSoaDetail['limit'] = ic > SOA41.ic ? 'ic' : vce > SOA41.vceo ? 'vce' : vce > SOA41.vsb && ic > iSb ? 'sb' : pw > SOA41.pd ? 'pd' : tj > SOA41.tjMax ? 'thermal' : null;
+  return {
+    kind: 'soa',
+    vLoad: vce,
+    iLoad: ic,
+    pLoad: 0,
+    losses: [{ fr: 'Q1 : V_CE × I_C', ar: 'Q1: V_CE × I_C', en: 'Q1: V_CE × I_C', w: pw }],
+    pQ: pw,
+    tj,
+    ibMA: (ic / BETA_POWER) * 1000,
+    vce,
+    vbe: vbeSingle(ic),
+    beta: BETA_POWER,
+    saturated: false,
+    part: 'TIP41C',
+    soa: { vce, ic, p: pw, rth, tj, pMaxHere: (SOA41.tjMax - 25) / rth, iSb, rsaMax: (125 - 25) / pw - TIP41_RJC - RTH_CS, inSoa: limit === null, limit },
+  };
+}
+
 export function computeBjtStage(p: SimParams): BjtStageDetail {
   switch (p.exampleId) {
+    case 'series-regulator':
+    case 'current-limit':
+      return regulatorStage(p);
+    case 'bjt-parallel':
+      return bjtParallelStage(p);
+    case 'bjt-soa':
+      return bjtSoaStage(p);
     case 'bjt-highside':
       return highSideStage(p);
     case 'push-pull':
@@ -400,6 +702,7 @@ export function computeBjtStage(p: SimParams): BjtStageDetail {
   }
 }
 
+const tr3 = (fr: string, ar: string, en: string): [string, string, string] => [fr, ar, en];
 const fW = (w: number) => (w < 1 ? `${Math.round(w * 1000)} mW` : `${w.toFixed(2)} W`);
 
 /** Lecture complète du chapitre 11 pour l'établi. */
@@ -422,6 +725,57 @@ export function computeBjtStageSim(p: SimParams): SimReadout {
   const warmFr = hot ? ` · T_j ≈ ${st.tj.toFixed(0)} °C sans dissipateur : radiateur obligatoire` : '';
   const warmAr = hot ? ` · T_j ≈ ${st.tj.toFixed(0)} °C دون مبدّد: المبدّد ضروري` : '';
   const warmEn = hot ? ` · T_j ≈ ${st.tj.toFixed(0)} °C without heatsink: heatsink required` : '';
+  if (st.kind === 'reg') {
+    const r = st.reg!;
+    const lim = r.mode === 'constant' ? tr3('limitation constante', 'تحديد ثابت', 'constant limit') : r.mode === 'foldback' ? tr3('repliement (foldback)', 'تحديد بالانطواء', 'foldback') : null;
+    const wFr = r.zenerOff ? `Zener éteinte : R1 ne fournit plus assez de courant de base (I_B = ${st.ibMA.toFixed(1)} mA), V_out s’effondre à ${r.vout.toFixed(2)} V.` : r.iz < 0.003 ? `Zener presque éteinte (I_Z = ${(r.iz * 1000).toFixed(1)} mA) : le courant de base du ballast lui vole son courant.` : st.tj > 150 && !(r.mode === 'none' && r.rl < 1) ? `T_j ≈ ${st.tj.toFixed(0)} °C : ${fW(st.pQ)} dans le ballast, le dissipateur de ${REG_RSA} K/W ne suffit plus.` : r.mode === 'none' && r.rl < 1 ? `Court-circuit sans limitation : ${r.i >= 9.99 ? '> 10' : r.i.toFixed(2)} A et ${fW(st.pQ)} dans Q1.` : undefined;
+    const wAr = r.zenerOff ? `الزينر منطفئ: لم تعد R1 تزوّد تيار قاعدة كافياً (I_B = ${st.ibMA.toFixed(1)} mA)، وينهار V_out إلى ${r.vout.toFixed(2)} V.` : r.iz < 0.003 ? `الزينر شبه منطفئ (I_Z = ${(r.iz * 1000).toFixed(1)} mA): تيار قاعدة الموازن يسرق تياره.` : st.tj > 150 && !(r.mode === 'none' && r.rl < 1) ? `T_j ≈ ${st.tj.toFixed(0)} °C: ${fW(st.pQ)} في الموازن، ولم يعد مبدّد ${REG_RSA} K/W كافياً.` : r.mode === 'none' && r.rl < 1 ? `قصر دون تحديد: ${r.i >= 9.99 ? '> 10' : r.i.toFixed(2)} A و${fW(st.pQ)} في Q1.` : undefined;
+    const wEn = r.zenerOff ? `Zener off: R1 no longer supplies enough base current (I_B = ${st.ibMA.toFixed(1)} mA), V_out collapses to ${r.vout.toFixed(2)} V.` : r.iz < 0.003 ? `Zener nearly off (I_Z = ${(r.iz * 1000).toFixed(1)} mA): the pass transistor’s base current steals its current.` : st.tj > 150 && !(r.mode === 'none' && r.rl < 1) ? `T_j ≈ ${st.tj.toFixed(0)} °C: ${fW(st.pQ)} in the pass transistor, the ${REG_RSA} K/W heatsink is no longer enough.` : r.mode === 'none' && r.rl < 1 ? `Short circuit with no limit: ${r.i >= 9.99 ? '> 10' : r.i.toFixed(2)} A and ${fW(st.pQ)} in Q1.` : undefined;
+    const lt = r.limited ? 1 : 0;
+    return {
+      ...base,
+      warningFr: wFr,
+      warningAr: wAr,
+      warningEn: wEn,
+      statusFr: `${st.part} · V_out = ${r.vout.toFixed(2)} V · I = ${r.i.toFixed(2)} A · I_Z = ${(r.iz * 1000).toFixed(1)} mA · P_Q = ${fW(st.pQ)} · η = ${r.eff.toFixed(0)} %${lim ? ` · ${lim[0]}${lt ? ' active' : ''}` : ''}`,
+      statusAr: `${st.part} · V_out = ${r.vout.toFixed(2)} V · I = ${r.i.toFixed(2)} A · I_Z = ${(r.iz * 1000).toFixed(1)} mA · P_Q = ${fW(st.pQ)} · η = ${r.eff.toFixed(0)} %${lim ? ` · ${lim[1]}${lt ? ' مفعّل' : ''}` : ''}`,
+      statusEn: `${st.part} · V_out = ${r.vout.toFixed(2)} V · I = ${r.i.toFixed(2)} A · I_Z = ${(r.iz * 1000).toFixed(1)} mA · P_Q = ${fW(st.pQ)} · η = ${r.eff.toFixed(0)} %${lim ? ` · ${lim[2]}${lt ? ' active' : ''}` : ''}`,
+    };
+  }
+  if (st.kind === 'par') {
+    const q = st.par!;
+    const pct = (q.i[0] / (q.i[0] + q.i[1])) * 100;
+    const bad = q.runaway || pct > 65;
+    return {
+      ...base,
+      warningFr: q.runaway ? `Emballement thermique : Q1 prend ${q.i[0].toFixed(2)} A sur ${st.iLoad.toFixed(1)} A et atteint ${q.tj[0].toFixed(0)} °C. Ajoutez des résistances de ballast.` : bad ? `Partage déséquilibré : Q1 porte ${pct.toFixed(0)} % du courant (${q.tj[0].toFixed(0)} °C contre ${q.tj[1].toFixed(0)} °C).` : undefined,
+      warningAr: q.runaway ? `انفلات حراري: يأخذ Q1 ${q.i[0].toFixed(2)} A من ${st.iLoad.toFixed(1)} A ويبلغ ${q.tj[0].toFixed(0)} °C. أضف مقاومات موازنة.` : bad ? `تقاسم غير متوازن: يحمل Q1 ${pct.toFixed(0)} % من التيار (${q.tj[0].toFixed(0)} °C مقابل ${q.tj[1].toFixed(0)} °C).` : undefined,
+      warningEn: q.runaway ? `Thermal runaway: Q1 takes ${q.i[0].toFixed(2)} A of ${st.iLoad.toFixed(1)} A and reaches ${q.tj[0].toFixed(0)} °C. Add ballast resistors.` : bad ? `Unbalanced sharing: Q1 carries ${pct.toFixed(0)} % of the current (${q.tj[0].toFixed(0)} °C vs ${q.tj[1].toFixed(0)} °C).` : undefined,
+      statusFr: `2 × TIP41C · R_E = ${q.re} Ω · ${q.i[0].toFixed(2)} A / ${q.i[1].toFixed(2)} A · T_j ${q.tj[0].toFixed(0)} / ${q.tj[1].toFixed(0)} °C · P = ${fW(q.pTot)}`,
+      statusAr: `2 × TIP41C · R_E = ${q.re} Ω · ${q.i[0].toFixed(2)} A / ${q.i[1].toFixed(2)} A · T_j ${q.tj[0].toFixed(0)} / ${q.tj[1].toFixed(0)} °C · P = ${fW(q.pTot)}`,
+      statusEn: `2 × TIP41C · R_E = ${q.re} Ω · ${q.i[0].toFixed(2)} A / ${q.i[1].toFixed(2)} A · T_j ${q.tj[0].toFixed(0)} / ${q.tj[1].toFixed(0)} °C · P = ${fW(q.pTot)}`,
+    };
+  }
+  if (st.kind === 'soa') {
+    const o = st.soa!;
+    const why: Record<string, [string, string, string]> = {
+      ic: ['I_C > 6 A', 'I_C > 6 A', 'I_C > 6 A'],
+      vce: ['V_CE > V_CEO = 100 V', 'V_CE > V_CEO = 100 V', 'V_CE > V_CEO = 100 V'],
+      sb: [`second claquage : au-delà de 30 V, I_C max = ${o.iSb.toFixed(2)} A alors que P = ${fW(o.p)} < 65 W`, `الانهيار الثانوي: فوق 30 V يكون I_C الأقصى ${o.iSb.toFixed(2)} A رغم أن P = ${fW(o.p)} < 65 W`, `second breakdown: above 30 V, max I_C = ${o.iSb.toFixed(2)} A even though P = ${fW(o.p)} < 65 W`],
+      pd: ['P > 65 W', 'P > 65 W', 'P > 65 W'],
+      thermal: [`T_j ≈ ${o.tj.toFixed(0)} °C > 150 °C`, `T_j ≈ ${o.tj.toFixed(0)} °C > 150 °C`, `T_j ≈ ${o.tj.toFixed(0)} °C > 150 °C`],
+    };
+    const w = o.limit ? why[o.limit] : null;
+    return {
+      ...base,
+      warningFr: w ? `Hors SOA — ${w[0]}.` : o.tj > 125 ? `Dans la SOA, mais T_j ≈ ${o.tj.toFixed(0)} °C : marge thermique faible.` : undefined,
+      warningAr: w ? `خارج SOA — ${w[1]}.` : o.tj > 125 ? `داخل SOA لكن T_j ≈ ${o.tj.toFixed(0)} °C: هامش حراري ضعيف.` : undefined,
+      warningEn: w ? `Outside the SOA — ${w[2]}.` : o.tj > 125 ? `Inside the SOA, but T_j ≈ ${o.tj.toFixed(0)} °C: thin thermal margin.` : undefined,
+      statusFr: `TIP41C · ${o.vce} V × ${o.ic.toFixed(2)} A = ${fW(o.p)} · R_th = ${o.rth.toFixed(2)} K/W · T_j ≈ ${o.tj.toFixed(0)} °C · ${o.inSoa ? 'dans la SOA' : 'hors SOA'}`,
+      statusAr: `TIP41C · ${o.vce} V × ${o.ic.toFixed(2)} A = ${fW(o.p)} · R_th = ${o.rth.toFixed(2)} K/W · T_j ≈ ${o.tj.toFixed(0)} °C · ${o.inSoa ? 'داخل SOA' : 'خارج SOA'}`,
+      statusEn: `TIP41C · ${o.vce} V × ${o.ic.toFixed(2)} A = ${fW(o.p)} · R_th = ${o.rth.toFixed(2)} K/W · T_j ≈ ${o.tj.toFixed(0)} °C · ${o.inSoa ? 'inside the SOA' : 'outside the SOA'}`,
+    };
+  }
   if (st.kind === 'low') {
     const mcu = st.ibMA > MCU_IMAX_MA;
     return {

@@ -1366,4 +1366,339 @@ export const CHAPTERS: ChapterDef[] = [
       en: "**Beyond the book: a supplementary chapter.** The book does not cover power stages; the values come from the ON Semiconductor (TIP31C/32C, TIP41C/42C, TIP120/125) and ST (L298) datasheets:\n\n- $\\beta \\approx 40$ for the TIP31C around $1\\,\\text{A}$, $\\beta = 1000$ (guaranteed minimum) for the TIP120;\n- $V_{CE(sat)}$ modelled as a function of $I_C$ and forced $\\beta$; Darlington: $0.72\\,\\text{V} + 0.08\\,\\text{V/A}$;\n- L298: $1.35 + 1.2\\,\\text{V}$ at $1\\,\\text{A}$, $2.0 + 1.7\\,\\text{V}$ at $2\\,\\text{A}$ (typical values);\n- push-pull solved with the junction’s exponential law ($V_T = 25.85\\,\\text{mV}$) with $R_E = 0.47\\,\\Omega$, THD computed over harmonics $2$ to $15$;\n- $T_j$ estimated without heatsink, at $25\\,\\text{°C}$ ambient, $R_{\\theta JA} = 62.5\\,\\text{°C/W}$ (TO-220) and $35\\,\\text{°C/W}$ (L298 Multiwatt).\n\nCompare with the same circuits in MOSFET form (MOSFET track, chapters 3, 4 and 8).",
     },
   },
+  {
+    id: 12,
+    slug: "series-regulator",
+    pageRef: "Complément",
+    title: {
+      fr: "12. Régulateur série à transistor ballast",
+      ar: "١٢. المنظّم التسلسلي بترانزستور موازن",
+      en: "12. Series Regulator with a Pass Transistor",
+    },
+    subtitle: {
+      fr: "Une Zener donne la référence, un transistor de puissance porte le courant : on obtient $5\\,\\text{V}$ stables sous $1\\,\\text{A}$, puis on le protège contre les courts-circuits.",
+      ar: "زينر تعطي المرجع وترانزستور قدرة يحمل التيار: نحصل على $5\\,\\text{V}$ مستقرّة تحت $1\\,\\text{A}$، ثم نحميه من القصر.",
+      en: "A Zener sets the reference, a power transistor carries the current: we get a steady $5\\,\\text{V}$ at $1\\,\\text{A}$, then protect it against short circuits.",
+    },
+    analogyTitle: {
+      fr: "Le niveau d’eau et la vanne flottante",
+      ar: "منسوب الماء والصمّام العائم",
+      en: "The Water Level and the Float Valve",
+    },
+    analogyText: {
+      fr: "Un **flotteur** (la Zener) indique le niveau voulu. Il commande une grosse **vanne** (le transistor ballast) entre un réservoir haut ($V_{in}$) et un bassin ($V_{out}$).\n\n- Si on puise plus d’eau dans le bassin, la vanne s’ouvre davantage et le niveau reste presque le même.\n- Toute la hauteur entre le réservoir et le bassin est **perdue** dans la vanne : elle chauffe.\n- Une **soupape de sécurité** (limitation de courant) referme la vanne quand le débit devient anormal.",
+      ar: "**عوّامة** (الزينر) تشير إلى المنسوب المطلوب. وهي تتحكّم في **صمّام** كبير (الترانزستور الموازن) بين خزّان عالٍ ($V_{in}$) وحوض ($V_{out}$).\n\n- إذا سحبنا ماءً أكثر من الحوض انفتح الصمّام أكثر وبقي المنسوب تقريباً كما هو.\n- كلّ الارتفاع بين الخزّان والحوض **يضيع** في الصمّام: فيسخن.\n- و**صمّام أمان** (تحديد التيار) يغلق الصمّام عندما يصبح التدفّق غير طبيعي.",
+      en: "A **float** (the Zener) marks the desired level. It drives a big **valve** (the pass transistor) between a high tank ($V_{in}$) and a basin ($V_{out}$).\n\n- Draw more water from the basin and the valve opens wider: the level barely moves.\n- The whole height between tank and basin is **lost** in the valve: it heats up.\n- A **safety valve** (current limiting) shuts the valve when the flow becomes abnormal.",
+    },
+    theory: [
+      {
+        fr: "## Zener + ballast : le principe\nUne Zener seule ne peut fournir que quelques dizaines de milliampères. On lui confie seulement la **référence** et on ajoute un NPN de puissance monté en **émetteur suiveur** :\n$$V_{out} = V_Z - V_{BE}$$\n\nLa Zener ne fournit plus que le courant de base $I_B = I_{out}/\\beta$ : le transistor **multiplie sa capacité par $\\beta$**.\n\nLe prix à payer : toute la différence de tension tombe dans le transistor.\n$$P_Q = (V_{in} - V_{out}) \\cdot I_{out} \\qquad \\eta \\approx \\dfrac{V_{out}}{V_{in}}$$\n\n[Exemple : $12 \\rightarrow 4{,}75\\,\\text{V}$ sous $0{,}95\\,\\text{A}$ : $P_Q = 6{,}9\\,\\text{W}$ et $\\eta = 38\\,\\%$. Le buck du chapitre 9 MOSFET dépasse $95\\,\\%$ pour la même conversion.]\n\n[À retenir : un régulateur linéaire est simple et silencieux (aucun découpage), mais il **brûle** la tension en trop.]",
+        ar: "## زينر + موازن: المبدأ\nلا يستطيع الزينر وحده توفير أكثر من بضع عشرات من الملّي أمبير. لذا لا نكلّفه إلا بـ **المرجع** ونضيف NPN قدرة في تركيب **الباعث التابع**:\n$$V_{out} = V_Z - V_{BE}$$\n\nلا يوفّر الزينر بعد ذلك إلا تيار القاعدة $I_B = I_{out}/\\beta$: فالترانزستور **يضاعف قدرته بـ $\\beta$**.\n\nوالثمن: كلّ فرق الجهد يسقط في الترانزستور.\n$$P_Q = (V_{in} - V_{out}) \\cdot I_{out} \\qquad \\eta \\approx \\dfrac{V_{out}}{V_{in}}$$\n\n[مثال : $12 \\rightarrow 4.75\\,\\text{V}$ تحت $0.95\\,\\text{A}$: $P_Q = 6.9\\,\\text{W}$ و$\\eta = 38\\,\\%$. أمّا المحوّل الخافض في الفصل 9 من مسار MOSFET فيتجاوز $95\\,\\%$ للتحويل نفسه.]\n\n[للتذكّر : المنظّم الخطّي بسيط وهادئ (لا تقطيع)، لكنّه **يحرق** الجهد الزائد.]",
+        en: "## Zener + pass transistor: the principle\nA Zener alone can only supply a few tens of milliamps. We give it just the **reference** job and add a power NPN wired as an **emitter follower**:\n$$V_{out} = V_Z - V_{BE}$$\n\nThe Zener now only supplies the base current $I_B = I_{out}/\\beta$: the transistor **multiplies its capability by $\\beta$**.\n\nThe price: the whole voltage difference drops across the transistor.\n$$P_Q = (V_{in} - V_{out}) \\cdot I_{out} \\qquad \\eta \\approx \\dfrac{V_{out}}{V_{in}}$$\n\n[Example : $12 \\rightarrow 4.75\\,\\text{V}$ at $0.95\\,\\text{A}$: $P_Q = 6.9\\,\\text{W}$ and $\\eta = 38\\,\\%$. The buck in MOSFET chapter 9 exceeds $95\\,\\%$ for the same conversion.]\n\n[Key point : a linear regulator is simple and quiet (no switching), but it **burns off** the excess voltage.]",
+      },
+      {
+        fr: "## Dimensionner R1 : ne pas affamer la Zener\nR1 alimente à la fois la Zener et la base du ballast :\n$$I_{R1} = \\dfrac{V_{in} - V_Z}{R_1} = I_Z + \\dfrac{I_{out}}{\\beta}$$\n\nIl faut garder $I_Z$ au-dessus de quelques mA **au courant maximal et à $V_{in}$ minimal** :\n$$R_1 \\leq \\dfrac{V_{in,min} - V_Z}{I_{Z,min} + I_{out,max}/\\beta}$$\n\n- Avec un TIP31C ($\\beta \\approx 40$), $1\\,\\text{A}$ demande $25\\,\\text{mA}$ de base : sur $29\\,\\text{mA}$ disponibles, la Zener n’en garde que $6\\,\\text{mA}$.\n- Avec un **Darlington** TIP120 ($\\beta \\geq 1000$), $1\\,\\text{mA}$ suffit et la Zener reste à $25\\,\\text{mA}$. En contrepartie, $V_{BE} \\approx 1{,}3\\,\\text{V}$ : on prend une Zener de $6{,}2\\,\\text{V}$.\n\n[Exemple : de $0{,}1$ à $1\\,\\text{A}$, la sortie baisse de $0{,}23\\,\\text{V}$ avec le TIP31C, de $0{,}11\\,\\text{V}$ avec le TIP120. Au-delà de $1{,}25\\,\\text{A}$ environ, le TIP31C éteint la Zener et la sortie s’effondre.]",
+        ar: "## تحديد R1: لا تُجِع الزينر\nتغذّي R1 الزينر وقاعدة الموازن معاً:\n$$I_{R1} = \\dfrac{V_{in} - V_Z}{R_1} = I_Z + \\dfrac{I_{out}}{\\beta}$$\n\nيجب إبقاء $I_Z$ فوق بضعة mA **عند أقصى تيار وأدنى $V_{in}$**:\n$$R_1 \\leq \\dfrac{V_{in,min} - V_Z}{I_{Z,min} + I_{out,max}/\\beta}$$\n\n- مع TIP31C ($\\beta \\approx 40$) يتطلّب $1\\,\\text{A}$ تيار قاعدة $25\\,\\text{mA}$: من أصل $29\\,\\text{mA}$ متاحة لا يبقى للزينر إلا $6\\,\\text{mA}$.\n- مع **دارلينغتون** TIP120 ($\\beta \\geq 1000$) يكفي $1\\,\\text{mA}$ ويبقى الزينر عند $25\\,\\text{mA}$. في المقابل $V_{BE} \\approx 1.3\\,\\text{V}$: فنختار زينر $6.2\\,\\text{V}$.\n\n[مثال : من $0.1$ إلى $1\\,\\text{A}$ ينخفض الخرج بـ $0.23\\,\\text{V}$ مع TIP31C، وبـ $0.11\\,\\text{V}$ مع TIP120. وفوق نحو $1.25\\,\\text{A}$ يطفئ TIP31C الزينر فينهار الخرج.]",
+        en: "## Sizing R1: don’t starve the Zener\nR1 feeds both the Zener and the pass transistor’s base:\n$$I_{R1} = \\dfrac{V_{in} - V_Z}{R_1} = I_Z + \\dfrac{I_{out}}{\\beta}$$\n\n$I_Z$ must stay above a few mA **at maximum current and minimum $V_{in}$**:\n$$R_1 \\leq \\dfrac{V_{in,min} - V_Z}{I_{Z,min} + I_{out,max}/\\beta}$$\n\n- With a TIP31C ($\\beta \\approx 40$), $1\\,\\text{A}$ needs $25\\,\\text{mA}$ of base current: out of $29\\,\\text{mA}$ available, the Zener keeps only $6\\,\\text{mA}$.\n- With a TIP120 **Darlington** ($\\beta \\geq 1000$), $1\\,\\text{mA}$ is enough and the Zener stays at $25\\,\\text{mA}$. In return $V_{BE} \\approx 1.3\\,\\text{V}$: use a $6.2\\,\\text{V}$ Zener.\n\n[Example : from $0.1$ to $1\\,\\text{A}$, the output drops by $0.23\\,\\text{V}$ with the TIP31C, by $0.11\\,\\text{V}$ with the TIP120. Beyond about $1.25\\,\\text{A}$, the TIP31C starves the Zener and the output collapses.]",
+      },
+      {
+        fr: "## Limitation de courant constante\nSans protection, un court-circuit en sortie met **toute** la tension d’entrée sur le ballast, avec un courant seulement limité par $\\beta \\cdot I_B$ : destruction en quelques millisecondes.\n\nOn ajoute un shunt $R_S$ et un petit NPN $Q_2$ (BC547) dont la base-émetteur est **aux bornes de $R_S$**. Dès que $R_S \\cdot I \\approx 0{,}65\\,\\text{V}$, $Q_2$ conduit et **détourne** le courant de base de $Q_1$ :\n$$I_{lim} = \\dfrac{V_{BE2}}{R_S} = \\dfrac{0{,}65}{0{,}47} \\approx 1{,}38\\,\\text{A}$$\n\nMais en court-circuit, le ballast supporte toujours presque tout $V_{in}$ :\n$$P_{Q,cc} \\approx V_{in} \\cdot I_{lim}$$\n\n[Exemple : $12\\,\\text{V} \\times 1{,}38\\,\\text{A} \\approx 15{,}7\\,\\text{W}$ dans le TIP120 : $T_j \\approx 141\\,°\\text{C}$ sur un dissipateur de $5\\,\\text{K/W}$, contre plus de $10\\,\\text{A}$ et une destruction immédiate sans limitation.]",
+        ar: "## التحديد الثابت للتيار\nدون حماية، يضع القصر عند الخرج **كامل** جهد الدخل على الموازن، مع تيار لا يحدّه إلا $\\beta \\cdot I_B$: إتلاف في بضع ملّي ثوانٍ.\n\nنضيف مقاومة قياس $R_S$ وNPN صغيراً $Q_2$ (BC547) وصلةُ قاعدته-باعثه **على طرفي $R_S$**. ما إن يصبح $R_S \\cdot I \\approx 0.65\\,\\text{V}$ حتى يوصل $Q_2$ و**يحوّل** تيار قاعدة $Q_1$:\n$$I_{lim} = \\dfrac{V_{BE2}}{R_S} = \\dfrac{0.65}{0.47} \\approx 1.38\\,\\text{A}$$\n\nلكن عند القصر يبقى الموازن يتحمّل تقريباً كلّ $V_{in}$:\n$$P_{Q,cc} \\approx V_{in} \\cdot I_{lim}$$\n\n[مثال : $12\\,\\text{V} \\times 1.38\\,\\text{A} \\approx 15.7\\,\\text{W}$ في TIP120: $T_j \\approx 141\\,°\\text{C}$ على مبدّد $5\\,\\text{K/W}$، مقابل أكثر من $10\\,\\text{A}$ وإتلاف فوري دون تحديد.]",
+        en: "## Constant current limiting\nWithout protection, a short at the output puts the **whole** input voltage across the pass transistor, with a current limited only by $\\beta \\cdot I_B$: destruction within milliseconds.\n\nWe add a sense resistor $R_S$ and a small NPN $Q_2$ (BC547) whose base-emitter sits **across $R_S$**. As soon as $R_S \\cdot I \\approx 0.65\\,\\text{V}$, $Q_2$ turns on and **diverts** $Q_1$’s base current:\n$$I_{lim} = \\dfrac{V_{BE2}}{R_S} = \\dfrac{0.65}{0.47} \\approx 1.38\\,\\text{A}$$\n\nBut in a short circuit the pass transistor still takes almost all of $V_{in}$:\n$$P_{Q,sc} \\approx V_{in} \\cdot I_{lim}$$\n\n[Example : $12\\,\\text{V} \\times 1.38\\,\\text{A} \\approx 15.7\\,\\text{W}$ in the TIP120: $T_j \\approx 141\\,°\\text{C}$ on a $5\\,\\text{K/W}$ heatsink, versus over $10\\,\\text{A}$ and instant destruction with no limit.]",
+      },
+      {
+        fr: "## La limitation à repliement (foldback)\nUn pont diviseur $R_4$/$R_5$ ne présente à la base de $Q_2$ qu’une fraction $k = R_5/(R_4 + R_5)$ de la tension. Le seuil dépend alors de $V_{out}$ :\n$$I_{lim}(V_{out}) = \\dfrac{V_{BE2} + V_{out}(1 - k)}{k\\,R_S} \\qquad I_{cc} = \\dfrac{V_{BE2}}{k\\,R_S}$$\n\nPlus la sortie s’effondre, plus le courant autorisé **baisse** : la caractéristique $V_{out}(I)$ « se replie » vers l’origine.\n\n[Exemple : $R_S = 1\\,\\Omega$, $R_4 = 330\\,\\Omega$, $R_5 = 2{,}2\\,\\text{k}\\Omega$ : jusqu’à $1{,}21\\,\\text{A}$ en fonctionnement, mais $0{,}75\\,\\text{A}$ en court-circuit. Le ballast n’y dissipe plus que $8{,}4\\,\\text{W}$ ($T_j \\approx 87\\,°\\text{C}$).]\n\n[À retenir : deux défauts de ce montage simple. Le shunt est **hors de la régulation**, donc $V_{out}$ baisse de $R_S \\cdot I$. Et une charge à courant constant ou un moteur au démarrage peut **verrouiller** le régulateur sur le repli. Les régulateurs intégrés (LM317, 7805) incluent shunt, limitation et protection thermique dans la boucle.]",
+        ar: "## التحديد بالانطواء (foldback)\nمقسّم جهد $R_4$/$R_5$ لا يقدّم لقاعدة $Q_2$ إلا جزءاً $k = R_5/(R_4 + R_5)$ من الجهد. فتصبح العتبة متعلّقة بـ $V_{out}$:\n$$I_{lim}(V_{out}) = \\dfrac{V_{BE2} + V_{out}(1 - k)}{k\\,R_S} \\qquad I_{cc} = \\dfrac{V_{BE2}}{k\\,R_S}$$\n\nكلّما انهار الخرج **انخفض** التيار المسموح: فالمنحنى $V_{out}(I)$ «ينطوي» نحو المبدأ.\n\n[مثال : $R_S = 1\\,\\Omega$ و$R_4 = 330\\,\\Omega$ و$R_5 = 2.2\\,\\text{k}\\Omega$: حتى $1.21\\,\\text{A}$ أثناء العمل لكن $0.75\\,\\text{A}$ عند القصر. ولا يبدّد الموازن إلا $8.4\\,\\text{W}$ ($T_j \\approx 87\\,°\\text{C}$).]\n\n[للتذكّر : لهذا التركيب البسيط عيبان. مقاومة القياس **خارج التنظيم** فينخفض $V_{out}$ بـ $R_S \\cdot I$. وقد يُقفل حملٌ بتيار ثابت أو محرّكٌ عند الإقلاع المنظّمَ على الانطواء. أمّا المنظّمات المدمجة (LM317 و7805) فتضمّ القياس والتحديد والحماية الحرارية داخل الحلقة.]",
+        en: "## Foldback limiting\nA divider $R_4$/$R_5$ feeds only a fraction $k = R_5/(R_4 + R_5)$ of the voltage to $Q_2$’s base. The threshold then depends on $V_{out}$:\n$$I_{lim}(V_{out}) = \\dfrac{V_{BE2} + V_{out}(1 - k)}{k\\,R_S} \\qquad I_{sc} = \\dfrac{V_{BE2}}{k\\,R_S}$$\n\nThe more the output collapses, the **lower** the allowed current: the $V_{out}(I)$ curve « folds back » towards the origin.\n\n[Example : $R_S = 1\\,\\Omega$, $R_4 = 330\\,\\Omega$, $R_5 = 2.2\\,\\text{k}\\Omega$: up to $1.21\\,\\text{A}$ in operation, but $0.75\\,\\text{A}$ into a short. The pass transistor now dissipates only $8.4\\,\\text{W}$ ($T_j \\approx 87\\,°\\text{C}$).]\n\n[Key point : this simple circuit has two flaws. The shunt is **outside the regulation**, so $V_{out}$ drops by $R_S \\cdot I$. And a constant-current load or a starting motor can **latch** the regulator on the fold. Integrated regulators (LM317, 7805) put sensing, limiting and thermal shutdown inside the loop.]",
+      },
+    ],
+    formula: "$V_{out} = V_Z - V_{BE} \\quad \\cdot \\quad P_Q = (V_{in} - V_{out})\\,I \\quad \\cdot \\quad I_{lim} = \\dfrac{0{,}65\\,\\text{V}}{R_S}$",
+    formulaVars: [
+      {
+        symbol: "$V_Z$",
+        meaning: {
+          fr: "Tension de la Zener de référence",
+          ar: "جهد زينر المرجع",
+          en: "Reference Zener voltage",
+        },
+        unit: "$\\text{V}$",
+      },
+      {
+        symbol: "$I_Z$",
+        meaning: {
+          fr: "Courant restant dans la Zener",
+          ar: "التيار المتبقّي في الزينر",
+          en: "Current left in the Zener",
+        },
+        unit: "$\\text{mA}$",
+      },
+      {
+        symbol: "$P_Q$",
+        meaning: {
+          fr: "Puissance dissipée dans le ballast",
+          ar: "القدرة المبدّدة في الموازن",
+          en: "Power dissipated in the pass transistor",
+        },
+        unit: "$\\text{W}$",
+      },
+      {
+        symbol: "$R_S$",
+        meaning: {
+          fr: "Shunt de mesure du courant",
+          ar: "مقاومة قياس التيار",
+          en: "Current-sense resistor",
+        },
+        unit: "$\\Omega$",
+      },
+      {
+        symbol: "$k$",
+        meaning: {
+          fr: "Rapport du diviseur de repli $R_5/(R_4 + R_5)$",
+          ar: "نسبة مقسّم الانطواء $R_5/(R_4 + R_5)$",
+          en: "Foldback divider ratio $R_5/(R_4 + R_5)$",
+        },
+        unit: "—",
+      },
+    ],
+    examples: [
+      {
+        id: "series-regulator",
+        pageRef: "Complément",
+        title: {
+          fr: "Alimentation 5 V : Zener + ballast",
+          ar: "تغذية 5 V: زينر + موازن",
+          en: "5 V supply: Zener + pass transistor",
+        },
+        summary: {
+          fr: "Une Zener alimentée par $R_1 = 220\\,\\Omega$ pilote un ballast TIP31C ou TIP120 sur dissipateur de $5\\,\\text{K/W}$. Montez le courant de charge et la tension d’entrée : observez $I_Z$, $V_{out}$ et l’échauffement.",
+          ar: "زينر تغذّيها $R_1 = 220\\,\\Omega$ تقود موازناً TIP31C أو TIP120 على مبدّد $5\\,\\text{K/W}$. ارفع تيار الحمل وجهد الدخل: لاحظ $I_Z$ و$V_{out}$ والتسخين.",
+          en: "A Zener fed through $R_1 = 220\\,\\Omega$ drives a TIP31C or TIP120 pass transistor on a $5\\,\\text{K/W}$ heatsink. Raise the load current and input voltage: watch $I_Z$, $V_{out}$ and the heating.",
+        },
+        howItWorks: {
+          fr: "1. **Référence.** $R_1$ fait passer $29\\,\\text{mA}$ sous $12\\,\\text{V}$ ; la Zener fixe la base à environ $5{,}6\\,\\text{V}$.\n2. **Suiveur.** L’émetteur suit la base à $V_{BE}$ près : $4{,}99\\,\\text{V}$ à $0{,}1\\,\\text{A}$, $4{,}75\\,\\text{V}$ à $0{,}95\\,\\text{A}$ avec le TIP31C.\n3. **La Zener s’affame.** À $1\\,\\text{A}$, le TIP31C prend $25\\,\\text{mA}$ de base : $I_Z$ tombe à $6\\,\\text{mA}$. Vers $1{,}25\\,\\text{A}$, elle s’éteint et $V_{out}$ chute.\n4. **Darlington.** Avec le TIP120 et une Zener de $6{,}2\\,\\text{V}$, $I_Z$ reste à $25\\,\\text{mA}$ et $V_{out}$ tient à $4{,}87\\,\\text{V}$ à $1\\,\\text{A}$.\n5. **Chaleur.** À $1\\,\\text{A}$ : $6{,}9\\,\\text{W}$ dans le ballast. Passez $V_{in}$ à $20\\,\\text{V}$ : $15\\,\\text{W}$ et $T_j \\approx 154\\,°\\text{C}$ avec le TIP31C.\n\n[Note pédagogique : à $V_{in} = 9\\,\\text{V}$ et $1\\,\\text{A}$, le TIP31C éteint déjà la Zener ($V_{out} = 3{,}9\\,\\text{V}$) ; le TIP120 régule encore à $8\\,\\text{V}$.]",
+          ar: "1. **المرجع.** تمرّر $R_1$ تياراً $29\\,\\text{mA}$ تحت $12\\,\\text{V}$؛ ويثبّت الزينر القاعدة عند نحو $5.6\\,\\text{V}$.\n2. **التابع.** يتبع الباعث القاعدة بفارق $V_{BE}$: $4.99\\,\\text{V}$ عند $0.1\\,\\text{A}$ و$4.75\\,\\text{V}$ عند $0.95\\,\\text{A}$ مع TIP31C.\n3. **الزينر يجوع.** عند $1\\,\\text{A}$ يأخذ TIP31C تيار قاعدة $25\\,\\text{mA}$: فينخفض $I_Z$ إلى $6\\,\\text{mA}$. ونحو $1.25\\,\\text{A}$ ينطفئ ويهبط $V_{out}$.\n4. **دارلينغتون.** مع TIP120 وزينر $6.2\\,\\text{V}$ يبقى $I_Z$ عند $25\\,\\text{mA}$ ويصمد $V_{out}$ عند $4.87\\,\\text{V}$ تحت $1\\,\\text{A}$.\n5. **الحرارة.** عند $1\\,\\text{A}$: $6.9\\,\\text{W}$ في الموازن. ارفع $V_{in}$ إلى $20\\,\\text{V}$: $15\\,\\text{W}$ و$T_j \\approx 154\\,°\\text{C}$ مع TIP31C.\n\n[ملاحظة تربوية : عند $V_{in} = 9\\,\\text{V}$ و$1\\,\\text{A}$ يطفئ TIP31C الزينر أصلاً ($V_{out} = 3.9\\,\\text{V}$)؛ بينما يواصل TIP120 التنظيم عند $8\\,\\text{V}$.]",
+          en: "1. **Reference.** $R_1$ passes $29\\,\\text{mA}$ at $12\\,\\text{V}$; the Zener holds the base at about $5.6\\,\\text{V}$.\n2. **Follower.** The emitter follows the base minus $V_{BE}$: $4.99\\,\\text{V}$ at $0.1\\,\\text{A}$, $4.75\\,\\text{V}$ at $0.95\\,\\text{A}$ with the TIP31C.\n3. **The Zener starves.** At $1\\,\\text{A}$ the TIP31C takes $25\\,\\text{mA}$ of base current: $I_Z$ drops to $6\\,\\text{mA}$. Around $1.25\\,\\text{A}$ it turns off and $V_{out}$ falls.\n4. **Darlington.** With the TIP120 and a $6.2\\,\\text{V}$ Zener, $I_Z$ stays at $25\\,\\text{mA}$ and $V_{out}$ holds $4.87\\,\\text{V}$ at $1\\,\\text{A}$.\n5. **Heat.** At $1\\,\\text{A}$: $6.9\\,\\text{W}$ in the pass transistor. Take $V_{in}$ to $20\\,\\text{V}$: $15\\,\\text{W}$ and $T_j \\approx 154\\,°\\text{C}$ with the TIP31C.\n\n[Teaching note: at $V_{in} = 9\\,\\text{V}$ and $1\\,\\text{A}$, the TIP31C already starves the Zener ($V_{out} = 3.9\\,\\text{V}$); the TIP120 still regulates at $8\\,\\text{V}$.]",
+        },
+        components: ["TIP31C / TIP120", "1N4734A / 1N4735A", "R1 220 Ω", "Radiateur 5 K/W"],
+      },
+      {
+        id: "current-limit",
+        pageRef: "Complément",
+        title: {
+          fr: "Court-circuit : limitation constante ou à repliement",
+          ar: "القصر: تحديد ثابت أو بالانطواء",
+          en: "Short circuit: constant or foldback limiting",
+        },
+        summary: {
+          fr: "Le régulateur TIP120 + Zener $6{,}2\\,\\text{V}$ reçoit un shunt et un BC547. Baissez $R_L$ jusqu’au court-circuit avec les trois protections, et comparez la chaleur dans le ballast.",
+          ar: "يتلقّى المنظّم TIP120 + زينر $6.2\\,\\text{V}$ مقاومة قياس وBC547. اخفض $R_L$ حتى القصر مع الحمايات الثلاث وقارن الحرارة في الموازن.",
+          en: "The TIP120 + $6.2\\,\\text{V}$ Zener regulator gets a shunt and a BC547. Lower $R_L$ down to a short with all three protections, and compare the heat in the pass transistor.",
+        },
+        howItWorks: {
+          fr: "1. **Sans protection.** À $R_L = 1\\,\\Omega$ : $4{,}4\\,\\text{A}$ et $33\\,\\text{W}$ dans le TIP120. En court-circuit, plus de $10\\,\\text{A}$ : destruction.\n2. **Constante.** Le BC547 entre en jeu à $1{,}38\\,\\text{A}$ ($R_L \\approx 3\\,\\Omega$). En court-circuit : $1{,}38\\,\\text{A}$, $15{,}7\\,\\text{W}$, $T_j \\approx 141\\,°\\text{C}$.\n3. **Repliement.** Le courant culmine à $1{,}21\\,\\text{A}$ vers $3\\,\\text{V}$, puis redescend à $0{,}75\\,\\text{A}$ en court-circuit : $8{,}4\\,\\text{W}$, $T_j \\approx 87\\,°\\text{C}$.\n4. **Le prix.** À $R_L = 10\\,\\Omega$, la sortie vaut $4{,}93\\,\\text{V}$ sans shunt, $4{,}71\\,\\text{V}$ avec $0{,}47\\,\\Omega$ et $4{,}49\\,\\text{V}$ avec $1\\,\\Omega$.\n\n[À retenir : la courbe $V_{out}(I)$ du panneau droit montre les trois caractéristiques : verticale (constante) ou repliée vers l’origine (foldback).]",
+          ar: "1. **دون حماية.** عند $R_L = 1\\,\\Omega$: $4.4\\,\\text{A}$ و$33\\,\\text{W}$ في TIP120. وعند القصر أكثر من $10\\,\\text{A}$: إتلاف.\n2. **ثابتة.** يتدخّل BC547 عند $1.38\\,\\text{A}$ ($R_L \\approx 3\\,\\Omega$). وعند القصر: $1.38\\,\\text{A}$ و$15.7\\,\\text{W}$ و$T_j \\approx 141\\,°\\text{C}$.\n3. **الانطواء.** يبلغ التيار ذروته $1.21\\,\\text{A}$ نحو $3\\,\\text{V}$ ثم ينخفض إلى $0.75\\,\\text{A}$ عند القصر: $8.4\\,\\text{W}$ و$T_j \\approx 87\\,°\\text{C}$.\n4. **الثمن.** عند $R_L = 10\\,\\Omega$ يكون الخرج $4.93\\,\\text{V}$ دون مقاومة قياس، و$4.71\\,\\text{V}$ مع $0.47\\,\\Omega$، و$4.49\\,\\text{V}$ مع $1\\,\\Omega$.\n\n[للتذكّر : يُظهر منحنى $V_{out}(I)$ في اللوحة اليمنى الخصائص الثلاث: عمودية (ثابتة) أو منطوية نحو المبدأ (foldback).]",
+          en: "1. **No protection.** At $R_L = 1\\,\\Omega$: $4.4\\,\\text{A}$ and $33\\,\\text{W}$ in the TIP120. Into a short, over $10\\,\\text{A}$: destruction.\n2. **Constant.** The BC547 kicks in at $1.38\\,\\text{A}$ ($R_L \\approx 3\\,\\Omega$). Into a short: $1.38\\,\\text{A}$, $15.7\\,\\text{W}$, $T_j \\approx 141\\,°\\text{C}$.\n3. **Foldback.** The current peaks at $1.21\\,\\text{A}$ around $3\\,\\text{V}$, then falls to $0.75\\,\\text{A}$ into a short: $8.4\\,\\text{W}$, $T_j \\approx 87\\,°\\text{C}$.\n4. **The price.** At $R_L = 10\\,\\Omega$, the output is $4.93\\,\\text{V}$ with no shunt, $4.71\\,\\text{V}$ with $0.47\\,\\Omega$ and $4.49\\,\\text{V}$ with $1\\,\\Omega$.\n\n[Key point : the $V_{out}(I)$ curve on the right panel shows the three characteristics: vertical (constant) or folded back towards the origin (foldback).]",
+        },
+        components: ["TIP120", "BC547", "R_S 0,47 / 1 Ω", "R4 330 Ω · R5 2,2 kΩ"],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "La sortie d’un régulateur à limitation **constante** ($1{,}38\\,\\text{A}$, $V_{in} = 12\\,\\text{V}$) est court-circuitée. Que devient la puissance dans le ballast par rapport au fonctionnement normal ($5\\,\\text{V}$, $1\\,\\text{A}$, $7\\,\\text{W}$) ?",
+        ar: "يُقصَر خرج منظّم بتحديد **ثابت** ($1.38\\,\\text{A}$ و$V_{in} = 12\\,\\text{V}$). ماذا تصبح القدرة في الموازن مقارنة بالعمل العادي ($5\\,\\text{V}$ و$1\\,\\text{A}$ و$7\\,\\text{W}$)؟",
+        en: "The output of a **constant**-limit regulator ($1.38\\,\\text{A}$, $V_{in} = 12\\,\\text{V}$) is shorted. What happens to the pass-transistor power compared with normal operation ($5\\,\\text{V}$, $1\\,\\text{A}$, $7\\,\\text{W}$)?",
+      },
+      options: [
+        {
+          fr: "Elle tombe à zéro : la sortie est à $0\\,\\text{V}$",
+          ar: "تنعدم: الخرج عند $0\\,\\text{V}$",
+          en: "It drops to zero: the output is at $0\\,\\text{V}$",
+        },
+        {
+          fr: "Elle reste vers $7\\,\\text{W}$ : le courant est limité",
+          ar: "تبقى نحو $7\\,\\text{W}$: التيار محدود",
+          en: "It stays around $7\\,\\text{W}$: the current is limited",
+        },
+        {
+          fr: "Elle double environ : tout $V_{in}$ tombe dans le ballast",
+          ar: "تتضاعف تقريباً: كلّ $V_{in}$ يسقط في الموازن",
+          en: "It roughly doubles: all of $V_{in}$ drops across the pass transistor",
+        },
+      ],
+      correctIndex: 2,
+      explanation: {
+        fr: "**Réponse : elle double environ.** $P_Q = (V_{in} - V_{out}) \\cdot I$ : en court-circuit, $V_{out} = 0$ et $I = I_{lim}$, d’où $\\approx 12 \\times 1{,}38 - $ la chute du shunt $= 15{,}7\\,\\text{W}$.\n\nC’est pourquoi on préfère la limitation **à repliement**, qui réduit le courant de court-circuit ($8{,}4\\,\\text{W}$ dans l’exemple).",
+        ar: "**الجواب: تتضاعف تقريباً.** $P_Q = (V_{in} - V_{out}) \\cdot I$: عند القصر $V_{out} = 0$ و$I = I_{lim}$، ومنه $\\approx 12 \\times 1.38$ ناقص هبوط مقاومة القياس $= 15.7\\,\\text{W}$.\n\nلذلك نفضّل التحديد **بالانطواء** الذي يقلّص تيار القصر ($8.4\\,\\text{W}$ في المثال).",
+        en: "**Answer: it roughly doubles.** $P_Q = (V_{in} - V_{out}) \\cdot I$: into a short, $V_{out} = 0$ and $I = I_{lim}$, giving $\\approx 12 \\times 1.38$ minus the shunt drop $= 15.7\\,\\text{W}$.\n\nThat is why **foldback** limiting is preferred: it reduces the short-circuit current ($8.4\\,\\text{W}$ in the example).",
+      },
+    },
+    teacherNote: {
+      fr: "**Hors livre : chapitre de complément.** Faites d’abord trouver le courant où la Zener s’éteint avec le TIP31C, puis vérifier la formule de $R_1$. Dans 12B, faites tracer à la main $I_{lim}(V_{out})$ pour le repliement et comparer à la courbe affichée.\n\nModèle : Zener $V_Z = V_{Z0} + 7\\,\\Omega \\cdot I_Z$, $\\beta$ fixe (40 ou 1000), $V_{BE2} = 0{,}65\\,\\text{V}$, dissipateur de $5\\,\\text{K/W}$ plus $0{,}5\\,\\text{K/W}$ d’isolant. Pas de régulation par boucle à amplificateur (LM317 et 7805 la contiennent).",
+      ar: "**خارج الكتاب: فصل تكميلي.** اطلب أوّلاً إيجاد التيار الذي ينطفئ عنده الزينر مع TIP31C ثم التحقّق من صيغة $R_1$. وفي 12B اطلب رسم $I_{lim}(V_{out})$ يدوياً للانطواء ومقارنته بالمنحنى المعروض.\n\nالنموذج: زينر $V_Z = V_{Z0} + 7\\,\\Omega \\cdot I_Z$، و$\\beta$ ثابت (40 أو 1000)، و$V_{BE2} = 0.65\\,\\text{V}$، ومبدّد $5\\,\\text{K/W}$ مع $0.5\\,\\text{K/W}$ للعازل. دون حلقة تنظيم بمضخّم (يحتويها LM317 و7805).",
+      en: "**Beyond the book: a supplementary chapter.** First have students find the current at which the Zener turns off with the TIP31C, then check the $R_1$ formula. In 12B, have them sketch $I_{lim}(V_{out})$ for foldback by hand and compare with the displayed curve.\n\nModel: Zener $V_Z = V_{Z0} + 7\\,\\Omega \\cdot I_Z$, fixed $\\beta$ (40 or 1000), $V_{BE2} = 0.65\\,\\text{V}$, $5\\,\\text{K/W}$ heatsink plus $0.5\\,\\text{K/W}$ insulator. No op-amp regulation loop (the LM317 and 7805 have one).",
+    },
+  },
+  {
+    id: 13,
+    slug: "bjt-thermal-soa",
+    pageRef: "Complément",
+    title: {
+      fr: "13. Emballement thermique, mise en parallèle et SOA",
+      ar: "١٣. الانفلات الحراري والتوصيل على التوازي وSOA",
+      en: "13. Thermal Runaway, Paralleling and SOA",
+    },
+    subtitle: {
+      fr: "Un transistor bipolaire qui chauffe conduit **davantage** : comment éviter qu’il s’emballe, partager le courant entre plusieurs boîtiers et respecter le second claquage.",
+      ar: "الترانزستور ثنائي القطب الذي يسخن يوصل **أكثر**: كيف نمنع انفلاته ونقسم التيار بين عدّة أغلفة ونحترم الانهيار الثانوي.",
+      en: "A bipolar transistor that heats up conducts **more**: how to stop it running away, share current between several packages and respect second breakdown.",
+    },
+    analogyTitle: {
+      fr: "Le coureur qui accélère quand il a chaud",
+      ar: "العدّاء الذي يسرع حين يسخن",
+      en: "The Runner Who Speeds Up When Hot",
+    },
+    analogyText: {
+      fr: "Imaginez deux coureurs reliés par une corde qui doivent tirer une charge ensemble. Le premier est un peu plus fort : il tire davantage, s’échauffe… et, chose étrange, **plus il a chaud, plus il tire**. Bientôt il fait tout le travail et s’effondre.\n\nLa **résistance de ballast** est un élastique entre chaque coureur et la charge : plus l’un tire, plus son élastique s’étire et le retient. Les efforts s’égalisent.",
+      ar: "تخيّل عدّاءين مربوطين بحبل يجرّان حمولة معاً. الأوّل أقوى قليلاً: يجرّ أكثر ويسخن… والغريب أنّه **كلّما سخن جرّ أكثر**. وسرعان ما يقوم بكلّ العمل وينهار.\n\n**مقاومة الموازنة** شريط مطّاطي بين كلّ عدّاء والحمولة: كلّما جرّ أحدهما أكثر تمدّد شريطه وكبحه. فتتساوى الجهود.",
+      en: "Picture two runners tied by a rope, pulling a load together. The first is a little stronger: he pulls more, warms up… and, oddly, **the hotter he gets, the harder he pulls**. Soon he does all the work and collapses.\n\nThe **ballast resistor** is an elastic between each runner and the load: the harder one pulls, the more his elastic stretches and holds him back. The efforts even out.",
+    },
+    theory: [
+      {
+        fr: "## $V_{BE}$ baisse quand la puce chauffe\nÀ courant constant, $V_{BE}$ diminue d’environ $2{,}2\\,\\text{mV/°C}$. Dit autrement, à $V_{BE}$ **imposé**, le courant augmente avec la température :\n$$I_C \\propto \\exp\\left(\\dfrac{V_{BE} + 2{,}2\\,\\text{mV} \\cdot \\Delta T}{V_T}\\right)$$\n\nUne hausse de $8\\,°\\text{C}$ suffit à **doubler** $I_C$ ($V_T \\ln 2 / 2{,}2\\,\\text{mV} \\approx 8\\,°\\text{C}$).\n\nDans un étage **linéaire** (push-pull, régulateur, charge électronique), cela forme une boucle : plus de courant → plus de puissance → plus chaud → encore plus de courant. Si le gain de cette boucle dépasse 1, c’est l’**emballement thermique**.\n\n[À retenir : un MOSFET en commutation fait l’inverse (son $R_{DS(on)}$ augmente avec $T$, chapitre 10 MOSFET). C’est la différence clé entre les deux familles en puissance.]",
+        ar: "## ينخفض $V_{BE}$ حين تسخن الرقاقة\nعند تيار ثابت ينخفض $V_{BE}$ بنحو $2.2\\,\\text{mV/°C}$. وبعبارة أخرى، عند $V_{BE}$ **مفروض** يزداد التيار مع الحرارة:\n$$I_C \\propto \\exp\\left(\\dfrac{V_{BE} + 2.2\\,\\text{mV} \\cdot \\Delta T}{V_T}\\right)$$\n\nيكفي ارتفاع $8\\,°\\text{C}$ لـ **مضاعفة** $I_C$ ($V_T \\ln 2 / 2.2\\,\\text{mV} \\approx 8\\,°\\text{C}$).\n\nفي مرحلة **خطّية** (دفع وسحب، منظّم، حمل إلكتروني) يشكّل ذلك حلقة: تيار أكثر ← قدرة أكثر ← حرارة أكثر ← تيار أكثر بعد. وإذا تجاوز كسب هذه الحلقة 1 حدث **الانفلات الحراري**.\n\n[للتذكّر : يفعل MOSFET في التبديل العكس (تزداد $R_{DS(on)}$ مع $T$، الفصل 10 من مسار MOSFET). وهذا هو الفرق الجوهري بين العائلتين في القدرة.]",
+        en: "## $V_{BE}$ drops as the die heats up\nAt constant current, $V_{BE}$ falls by about $2.2\\,\\text{mV/°C}$. Put another way, at a **fixed** $V_{BE}$ the current rises with temperature:\n$$I_C \\propto \\exp\\left(\\dfrac{V_{BE} + 2.2\\,\\text{mV} \\cdot \\Delta T}{V_T}\\right)$$\n\nA rise of $8\\,°\\text{C}$ is enough to **double** $I_C$ ($V_T \\ln 2 / 2.2\\,\\text{mV} \\approx 8\\,°\\text{C}$).\n\nIn a **linear** stage (push-pull, regulator, electronic load) this forms a loop: more current → more power → hotter → even more current. If the loop gain exceeds 1, that is **thermal runaway**.\n\n[Key point : a switching MOSFET does the opposite (its $R_{DS(on)}$ rises with $T$, MOSFET chapter 10). That is the key difference between the two families in power work.]",
+      },
+      {
+        fr: "## Mettre des bipolaires en parallèle : le ballast\nDeux transistors à bases reliées reçoivent le même $V_{BE}$. Un écart de fabrication de $18\\,\\text{mV}$ suffit déjà à **doubler** le rapport des courants ; ensuite, le plus chargé chauffe et prend encore plus.\n\nLe remède : une **résistance d’émetteur** $R_E$ par transistor. Si l’un prend plus de courant, $R_E \\cdot I$ augmente et réduit son $V_{BE}$ effectif :\n$$V_B = V_{BE,k} + I_k R_E$$\n\nRègle pratique : choisir $R_E \\cdot I \\approx 0{,}2$ à $0{,}5\\,\\text{V}$ au courant nominal, soit bien plus que les écarts de $V_{BE}$ à compenser.\n\n[Exemple : 2 TIP41C, $3\\,\\text{A}$ sous $12\\,\\text{V}$, $\\Delta V_{BE} = 20\\,\\text{mV}$. Sans ballast : $2{,}64$ / $0{,}36\\,\\text{A}$, $T_j = 156$ / $89\\,°\\text{C}$. Avec $0{,}22\\,\\Omega$ : $1{,}54$ / $1{,}46\\,\\text{A}$. À $4\\,\\text{A}$ sans ballast : emballement.]",
+        ar: "## وصل ثنائيات القطب على التوازي: الموازنة\nيتلقّى ترانزستوران قاعدتاهما موصولتان الـ $V_{BE}$ نفسه. ويكفي فرق تصنيع قدره $18\\,\\text{mV}$ لـ **مضاعفة** نسبة التيارين؛ ثم يسخن الأكثر حملاً ويأخذ أكثر بعد.\n\nالعلاج: **مقاومة باعث** $R_E$ لكلّ ترانزستور. فإذا أخذ أحدهما تياراً أكبر ارتفع $R_E \\cdot I$ وقلّص $V_{BE}$ الفعلي له:\n$$V_B = V_{BE,k} + I_k R_E$$\n\nقاعدة عملية: اختر $R_E \\cdot I \\approx 0.2$ إلى $0.5\\,\\text{V}$ عند التيار الاسمي، أي أكبر بكثير من فروق $V_{BE}$ المراد تعويضها.\n\n[مثال : ترانزستوران TIP41C و$3\\,\\text{A}$ تحت $12\\,\\text{V}$ و$\\Delta V_{BE} = 20\\,\\text{mV}$. دون موازنة: $2.64$ / $0.36\\,\\text{A}$ و$T_j = 156$ / $89\\,°\\text{C}$. ومع $0.22\\,\\Omega$: $1.54$ / $1.46\\,\\text{A}$. وعند $4\\,\\text{A}$ دون موازنة: انفلات.]",
+        en: "## Paralleling bipolars: the ballast\nTwo transistors with tied bases see the same $V_{BE}$. A manufacturing spread of $18\\,\\text{mV}$ is already enough to **double** the current ratio; then the more loaded one heats up and takes even more.\n\nThe cure: one **emitter resistor** $R_E$ per transistor. If one takes more current, $R_E \\cdot I$ rises and reduces its effective $V_{BE}$:\n$$V_B = V_{BE,k} + I_k R_E$$\n\nRule of thumb: choose $R_E \\cdot I \\approx 0.2$ to $0.5\\,\\text{V}$ at rated current, well above the $V_{BE}$ spreads to absorb.\n\n[Example : 2 TIP41Cs, $3\\,\\text{A}$ at $12\\,\\text{V}$, $\\Delta V_{BE} = 20\\,\\text{mV}$. No ballast: $2.64$ / $0.36\\,\\text{A}$, $T_j = 156$ / $89\\,°\\text{C}$. With $0.22\\,\\Omega$: $1.54$ / $1.46\\,\\text{A}$. At $4\\,\\text{A}$ with no ballast: runaway.]",
+      },
+      {
+        fr: "## Stabiliser la polarisation d’un push-pull\nLe push-pull classe AB du chapitre 11 est polarisé par deux diodes. Si les transistors de sortie chauffent et pas les diodes, le courant de repos grimpe.\n\nLes amplificateurs réels utilisent un **multiplicateur de $V_{BE}$** : un petit NPN avec un pont $R_1$/$R_2$ entre base et collecteur.\n$$V_{polar} = V_{BE}\\left(1 + \\dfrac{R_1}{R_2}\\right)$$\n\n- On règle $R_1$ (ajustable) pour obtenir le courant de repos voulu.\n- On **colle** ce transistor sur le dissipateur : sa tension baisse de $2{,}2\\,\\text{mV/°C} \\times (1 + R_1/R_2)$, au même rythme que les $V_{BE}$ des transistors de sortie.\n\n[À retenir : ajoutez toujours des résistances d’émetteur de $0{,}22$ à $0{,}47\\,\\Omega$ aux transistors de sortie, même avec une bonne compensation.]",
+        ar: "## تثبيت استقطاب الدفع والسحب\nيُستقطب الدفع والسحب من الصنف AB في الفصل 11 بثنائيين. فإذا سخنت ترانزستورات الخرج دون الثنائيين ارتفع تيار الراحة.\n\nتستعمل المضخّمات الحقيقية **مضاعِف $V_{BE}$**: NPN صغير مع مقسّم $R_1$/$R_2$ بين القاعدة والمجمّع.\n$$V_{polar} = V_{BE}\\left(1 + \\dfrac{R_1}{R_2}\\right)$$\n\n- نضبط $R_1$ (قابلة للتعديل) للحصول على تيار الراحة المطلوب.\n- و**نلصق** هذا الترانزستور بالمبدّد: ينخفض جهده بـ $2.2\\,\\text{mV/°C} \\times (1 + R_1/R_2)$، بالوتيرة نفسها لـ $V_{BE}$ ترانزستورات الخرج.\n\n[للتذكّر : أضف دائماً مقاومات باعث من $0.22$ إلى $0.47\\,\\Omega$ لترانزستورات الخرج، حتى مع تعويض جيّد.]",
+        en: "## Stabilising push-pull bias\nChapter 11’s class-AB push-pull is biased by two diodes. If the output transistors heat up but the diodes do not, the idle current climbs.\n\nReal amplifiers use a **$V_{BE}$ multiplier**: a small NPN with an $R_1$/$R_2$ divider between base and collector.\n$$V_{bias} = V_{BE}\\left(1 + \\dfrac{R_1}{R_2}\\right)$$\n\n- $R_1$ (a trimmer) is adjusted for the desired idle current.\n- This transistor is **glued** to the heatsink: its voltage drops by $2.2\\,\\text{mV/°C} \\times (1 + R_1/R_2)$, at the same rate as the output transistors’ $V_{BE}$.\n\n[Key point : always add $0.22$ to $0.47\\,\\Omega$ emitter resistors to the output transistors, even with good compensation.]",
+      },
+      {
+        fr: "## La SOA d’un bipolaire : le second claquage\nComme pour le MOSFET, la SOA en continu est bornée par $I_{C,max}$ ($6\\,\\text{A}$ pour le TIP41C), la puissance $P_D$ ($65\\,\\text{W}$ à boîtier $25\\,°\\text{C}$) et $V_{CEO}$ ($100\\,\\text{V}$).\n\nMais à **tension élevée**, le courant se concentre en points chauds dans la puce : c’est le **second claquage**. Au-delà d’environ $30\\,\\text{V}$, la limite descend **plus vite** que l’hyperbole de puissance (ici $I \\propto 1/V^2$).\n\nPuis la chaîne thermique s’applique comme au chapitre 10 MOSFET :\n$$T_j = 25 + P\\,(R_{θJC} + R_{θCS} + R_{θSA})$$\n\n[Exemple : $24\\,\\text{V} \\times 1{,}5\\,\\text{A}$ et $60\\,\\text{V} \\times 0{,}6\\,\\text{A}$ font tous deux $36\\,\\text{W}$. Le premier point est dans la SOA ; le second est **hors SOA** (second claquage : $0{,}54\\,\\text{A}$ max à $60\\,\\text{V}$), bien que $36\\,\\text{W} < 65\\,\\text{W}$.]\n\n[À retenir : en régime linéaire à haute tension, on préfère plusieurs transistors avec ballast, ou des MOSFET spécifiés « linear mode ».]",
+        ar: "## SOA ثنائي القطب: الانهيار الثانوي\nكما في MOSFET، تُحدّ SOA المستمرّة بـ $I_{C,max}$ ($6\\,\\text{A}$ لـ TIP41C) والقدرة $P_D$ ($65\\,\\text{W}$ مع غلاف عند $25\\,°\\text{C}$) و$V_{CEO}$ ($100\\,\\text{V}$).\n\nلكن عند **جهد مرتفع** يتركّز التيار في نقاط ساخنة داخل الرقاقة: هذا هو **الانهيار الثانوي**. فوق نحو $30\\,\\text{V}$ ينخفض الحدّ **أسرع** من قطع القدرة الزائد (هنا $I \\propto 1/V^2$).\n\nثم تنطبق السلسلة الحرارية كما في الفصل 10 من مسار MOSFET:\n$$T_j = 25 + P\\,(R_{θJC} + R_{θCS} + R_{θSA})$$\n\n[مثال : $24\\,\\text{V} \\times 1.5\\,\\text{A}$ و$60\\,\\text{V} \\times 0.6\\,\\text{A}$ يعطيان كلاهما $36\\,\\text{W}$. النقطة الأولى داخل SOA؛ والثانية **خارجها** (الانهيار الثانوي: $0.54\\,\\text{A}$ كحدّ أقصى عند $60\\,\\text{V}$)، رغم أنّ $36\\,\\text{W} < 65\\,\\text{W}$.]\n\n[للتذكّر : في النظام الخطّي بجهد عالٍ نفضّل عدّة ترانزستورات مع موازنة، أو MOSFET مخصّصة لـ «linear mode».]",
+        en: "## A bipolar’s SOA: second breakdown\nAs for the MOSFET, the DC SOA is bounded by $I_{C,max}$ ($6\\,\\text{A}$ for the TIP41C), the power $P_D$ ($65\\,\\text{W}$ with the case at $25\\,°\\text{C}$) and $V_{CEO}$ ($100\\,\\text{V}$).\n\nBut at **high voltage**, current crowds into hot spots in the die: this is **second breakdown**. Above about $30\\,\\text{V}$, the limit falls **faster** than the power hyperbola (here $I \\propto 1/V^2$).\n\nThen the thermal chain applies as in MOSFET chapter 10:\n$$T_j = 25 + P\\,(R_{θJC} + R_{θCS} + R_{θSA})$$\n\n[Example : $24\\,\\text{V} \\times 1.5\\,\\text{A}$ and $60\\,\\text{V} \\times 0.6\\,\\text{A}$ are both $36\\,\\text{W}$. The first point is inside the SOA; the second is **outside** (second breakdown: $0.54\\,\\text{A}$ max at $60\\,\\text{V}$), even though $36\\,\\text{W} < 65\\,\\text{W}$.]\n\n[Key point : for high-voltage linear work, use several ballasted transistors, or MOSFETs rated for « linear mode ».]",
+      },
+    ],
+    formula: "$\\Delta V_{BE} \\approx -2{,}2\\,\\text{mV/°C} \\quad \\cdot \\quad V_B = V_{BE,k} + I_k R_E \\quad \\cdot \\quad T_j = 25 + P\\,R_{θ}$",
+    formulaVars: [
+      {
+        symbol: "$R_E$",
+        meaning: {
+          fr: "Résistance de ballast d’émetteur",
+          ar: "مقاومة موازنة الباعث",
+          en: "Emitter ballast resistor",
+        },
+        unit: "$\\Omega$",
+      },
+      {
+        symbol: "$\\Delta V_{BE}$",
+        meaning: {
+          fr: "Écart ou dérive de $V_{BE}$",
+          ar: "فرق $V_{BE}$ أو انجرافه",
+          en: "$V_{BE}$ spread or drift",
+        },
+        unit: "$\\text{mV}$",
+      },
+      {
+        symbol: "$R_{θ}$",
+        meaning: {
+          fr: "Résistance thermique jonction → air",
+          ar: "المقاومة الحرارية وصلة ← هواء",
+          en: "Junction-to-air thermal resistance",
+        },
+        unit: "$\\text{K/W}$",
+      },
+      {
+        symbol: "$V_T$",
+        meaning: {
+          fr: "Tension thermique ($\\approx 25{,}9\\,\\text{mV}$ à $25\\,°\\text{C}$)",
+          ar: "الجهد الحراري ($\\approx 25.9\\,\\text{mV}$ عند $25\\,°\\text{C}$)",
+          en: "Thermal voltage ($\\approx 25.9\\,\\text{mV}$ at $25\\,°\\text{C}$)",
+        },
+        unit: "$\\text{mV}$",
+      },
+    ],
+    examples: [
+      {
+        id: "bjt-parallel",
+        pageRef: "Complément",
+        title: {
+          fr: "Deux TIP41C en parallèle : avec ou sans ballast",
+          ar: "TIP41C اثنان على التوازي: مع موازنة أو دونها",
+          en: "Two TIP41Cs in parallel: with or without ballast",
+        },
+        summary: {
+          fr: "Deux TIP41C sur un dissipateur commun se partagent $3\\,\\text{A}$ sous $12\\,\\text{V}$ ($36\\,\\text{W}$). Q1 a un $V_{BE}$ plus bas de $20\\,\\text{mV}$. Essayez les résistances d’émetteur et montez le courant.",
+          ar: "ترانزستوران TIP41C على مبدّد مشترك يتقاسمان $3\\,\\text{A}$ تحت $12\\,\\text{V}$ ($36\\,\\text{W}$). لـ Q1 جهد $V_{BE}$ أدنى بـ $20\\,\\text{mV}$. جرّب مقاومات الباعث وارفع التيار.",
+          en: "Two TIP41Cs on a shared heatsink split $3\\,\\text{A}$ at $12\\,\\text{V}$ ($36\\,\\text{W}$). Q1 has a $V_{BE}$ $20\\,\\text{mV}$ lower. Try the emitter resistors and raise the current.",
+        },
+        howItWorks: {
+          fr: "1. **À froid.** Sans ballast, $20\\,\\text{mV}$ d’écart donnent déjà $1{,}65$ / $1{,}35\\,\\text{A}$.\n2. **À chaud.** Q1 chauffe davantage, son $V_{BE}$ baisse encore : l’équilibre s’établit à $2{,}64$ / $0{,}36\\,\\text{A}$, avec $T_j = 156\\,°\\text{C}$ contre $89\\,°\\text{C}$.\n3. **Emballement.** Montez à $4\\,\\text{A}$ : Q1 prend $3{,}7\\,\\text{A}$ et dépasse $200\\,°\\text{C}$.\n4. **Ballast.** Avec $0{,}1\\,\\Omega$ : $1{,}60$ / $1{,}40\\,\\text{A}$ ; avec $0{,}22\\,\\Omega$ : $1{,}54$ / $1{,}46\\,\\text{A}$, et les deux jonctions restent vers $120\\,°\\text{C}$.\n\n[Note pédagogique : le panneau droit donne la part de Q1 pour chaque $R_E$. Avec $\\Delta V_{BE} = 0$, le partage est parfait même sans ballast, mais personne ne trie ses transistors à $1\\,\\text{mV}$ près.]",
+          ar: "1. **بارداً.** دون موازنة يعطي فرق $20\\,\\text{mV}$ أصلاً $1.65$ / $1.35\\,\\text{A}$.\n2. **ساخناً.** يسخن Q1 أكثر فينخفض $V_{BE}$ له أكثر: يستقرّ التوازن عند $2.64$ / $0.36\\,\\text{A}$ مع $T_j = 156\\,°\\text{C}$ مقابل $89\\,°\\text{C}$.\n3. **الانفلات.** ارفع إلى $4\\,\\text{A}$: يأخذ Q1 $3.7\\,\\text{A}$ ويتجاوز $200\\,°\\text{C}$.\n4. **الموازنة.** مع $0.1\\,\\Omega$: $1.60$ / $1.40\\,\\text{A}$؛ ومع $0.22\\,\\Omega$: $1.54$ / $1.46\\,\\text{A}$، وتبقى الوصلتان نحو $120\\,°\\text{C}$.\n\n[ملاحظة تربوية : تعطي اللوحة اليمنى حصّة Q1 لكلّ $R_E$. مع $\\Delta V_{BE} = 0$ يكون التقاسم مثالياً حتى دون موازنة، لكن لا أحد يفرز ترانزستوراته بدقّة $1\\,\\text{mV}$.]",
+          en: "1. **Cold.** Without ballast, a $20\\,\\text{mV}$ spread already gives $1.65$ / $1.35\\,\\text{A}$.\n2. **Hot.** Q1 heats up more, its $V_{BE}$ drops further: equilibrium settles at $2.64$ / $0.36\\,\\text{A}$, with $T_j = 156\\,°\\text{C}$ versus $89\\,°\\text{C}$.\n3. **Runaway.** Go up to $4\\,\\text{A}$: Q1 takes $3.7\\,\\text{A}$ and exceeds $200\\,°\\text{C}$.\n4. **Ballast.** With $0.1\\,\\Omega$: $1.60$ / $1.40\\,\\text{A}$; with $0.22\\,\\Omega$: $1.54$ / $1.46\\,\\text{A}$, and both junctions stay around $120\\,°\\text{C}$.\n\n[Teaching note: the right panel gives Q1’s share for each $R_E$. With $\\Delta V_{BE} = 0$ the split is perfect even without ballast, but nobody sorts transistors to within $1\\,\\text{mV}$.]",
+        },
+        components: ["2×TIP41C", "R_E 0,1–0,47 Ω", "Radiateur commun", "Commande de base"],
+      },
+      {
+        id: "bjt-soa",
+        pageRef: "Complément",
+        title: {
+          fr: "SOA bipolaire : la même puissance, deux verdicts",
+          ar: "SOA ثنائي القطب: القدرة نفسها وحكمان",
+          en: "Bipolar SOA: same power, two verdicts",
+        },
+        summary: {
+          fr: "Un TIP41C en régime linéaire. Placez le point $(V_{CE}, I_C)$ sur la SOA, puis comparez $24\\,\\text{V} \\times 1{,}5\\,\\text{A}$ et $60\\,\\text{V} \\times 0{,}6\\,\\text{A}$ : même puissance, pas le même sort.",
+          ar: "TIP41C في النظام الخطّي. ضع النقطة $(V_{CE}, I_C)$ على SOA ثم قارن $24\\,\\text{V} \\times 1.5\\,\\text{A}$ و$60\\,\\text{V} \\times 0.6\\,\\text{A}$: القدرة نفسها والمصير مختلف.",
+          en: "A TIP41C in linear mode. Place the $(V_{CE}, I_C)$ point on the SOA, then compare $24\\,\\text{V} \\times 1.5\\,\\text{A}$ and $60\\,\\text{V} \\times 0.6\\,\\text{A}$: same power, different fate.",
+        },
+        howItWorks: {
+          fr: "1. **Point de départ.** $40\\,\\text{V} \\times 0{,}8\\,\\text{A} = 32\\,\\text{W}$ sur un dissipateur de $1\\,\\text{K/W}$ : dans la SOA, $T_j \\approx 134\\,°\\text{C}$.\n2. **Basse tension.** $24\\,\\text{V} \\times 1{,}5\\,\\text{A} = 36\\,\\text{W}$ : toujours dans la SOA, $T_j \\approx 148\\,°\\text{C}$.\n3. **Haute tension.** $60\\,\\text{V} \\times 0{,}6\\,\\text{A} = 36\\,\\text{W}$ : **hors SOA**. À $60\\,\\text{V}$, le second claquage limite $I_C$ à $0{,}54\\,\\text{A}$.\n4. **Dissipateur.** Pour garder $T_j \\leq 125\\,°\\text{C}$ à $32\\,\\text{W}$, il faut $R_{θSA} \\leq 0{,}71\\,\\text{K/W}$. Boîtier nu : limite thermique immédiate.\n\n[À retenir : la ligne pointillée bleue prolonge l’hyperbole de $65\\,\\text{W}$ ; l’écart avec le contour est la zone interdite par le second claquage.]",
+          ar: "1. **نقطة البداية.** $40\\,\\text{V} \\times 0.8\\,\\text{A} = 32\\,\\text{W}$ على مبدّد $1\\,\\text{K/W}$: داخل SOA و$T_j \\approx 134\\,°\\text{C}$.\n2. **جهد منخفض.** $24\\,\\text{V} \\times 1.5\\,\\text{A} = 36\\,\\text{W}$: ما يزال داخل SOA و$T_j \\approx 148\\,°\\text{C}$.\n3. **جهد مرتفع.** $60\\,\\text{V} \\times 0.6\\,\\text{A} = 36\\,\\text{W}$: **خارج SOA**. عند $60\\,\\text{V}$ يحدّ الانهيار الثانوي $I_C$ بـ $0.54\\,\\text{A}$.\n4. **المبدّد.** لإبقاء $T_j \\leq 125\\,°\\text{C}$ عند $32\\,\\text{W}$ يلزم $R_{θSA} \\leq 0.71\\,\\text{K/W}$. والغلاف العاري: حدّ حراري فوري.\n\n[للتذكّر : يمدّد الخطّ الأزرق المنقّط قطع $65\\,\\text{W}$ الزائد؛ والفرق بينه وبين الحدود هو المنطقة التي يمنعها الانهيار الثانوي.]",
+          en: "1. **Starting point.** $40\\,\\text{V} \\times 0.8\\,\\text{A} = 32\\,\\text{W}$ on a $1\\,\\text{K/W}$ heatsink: inside the SOA, $T_j \\approx 134\\,°\\text{C}$.\n2. **Low voltage.** $24\\,\\text{V} \\times 1.5\\,\\text{A} = 36\\,\\text{W}$: still inside the SOA, $T_j \\approx 148\\,°\\text{C}$.\n3. **High voltage.** $60\\,\\text{V} \\times 0.6\\,\\text{A} = 36\\,\\text{W}$: **outside the SOA**. At $60\\,\\text{V}$, second breakdown limits $I_C$ to $0.54\\,\\text{A}$.\n4. **Heatsink.** To keep $T_j \\leq 125\\,°\\text{C}$ at $32\\,\\text{W}$, you need $R_{θSA} \\leq 0.71\\,\\text{K/W}$. Bare package: immediate thermal limit.\n\n[Key point : the dotted blue line extends the $65\\,\\text{W}$ hyperbola; the gap to the outline is the area ruled out by second breakdown.]",
+        },
+        components: ["TIP41C", "Radiateur 0,3–10 K/W", "Shunt 0,1 Ω", "Commande de base"],
+      },
+    ],
+    prediction: {
+      question: {
+        fr: "Deux TIP41C ont leurs bases reliées, **sans** résistance d’émetteur. Q1 chauffe un peu plus que Q2. Que se passe-t-il ensuite ?",
+        ar: "ترانزستوران TIP41C قاعدتاهما موصولتان **دون** مقاومة باعث. يسخن Q1 أكثر قليلاً من Q2. ماذا يحدث بعد ذلك؟",
+        en: "Two TIP41Cs have their bases tied, **without** emitter resistors. Q1 runs slightly hotter than Q2. What happens next?",
+      },
+      options: [
+        {
+          fr: "Q1 conduit moins et le partage s’équilibre de lui-même",
+          ar: "يوصل Q1 أقلّ ويتوازن التقاسم تلقائياً",
+          en: "Q1 conducts less and the sharing balances itself",
+        },
+        {
+          fr: "Q1 conduit davantage, chauffe encore plus : le déséquilibre s’aggrave",
+          ar: "يوصل Q1 أكثر ويسخن أكثر: يتفاقم عدم التوازن",
+          en: "Q1 conducts more, heats up further: the imbalance grows",
+        },
+        {
+          fr: "Rien : la température n’influence pas un bipolaire",
+          ar: "لا شيء: الحرارة لا تؤثّر في ثنائي القطب",
+          en: "Nothing: temperature does not affect a bipolar",
+        },
+      ],
+      correctIndex: 1,
+      explanation: {
+        fr: "**Réponse : le déséquilibre s’aggrave.** À $V_{BE}$ commun, $I_C$ double tous les $8\\,°\\text{C}$ environ : le plus chaud prend plus de courant, donc plus de puissance, donc chauffe encore.\n\nC’est l’inverse d’un MOSFET en commutation. Les résistances d’émetteur ($0{,}1$ à $0{,}47\\,\\Omega$) cassent cette boucle.",
+        ar: "**الجواب: يتفاقم عدم التوازن.** عند $V_{BE}$ مشترك يتضاعف $I_C$ كلّ $8\\,°\\text{C}$ تقريباً: يأخذ الأسخن تياراً أكبر فقدرة أكبر فيسخن أكثر.\n\nوهذا عكس MOSFET في التبديل. وتكسر مقاومات الباعث ($0.1$ إلى $0.47\\,\\Omega$) هذه الحلقة.",
+        en: "**Answer: the imbalance grows.** At a common $V_{BE}$, $I_C$ doubles roughly every $8\\,°\\text{C}$: the hotter device takes more current, so more power, so it heats further.\n\nIt is the opposite of a switching MOSFET. Emitter resistors ($0.1$ to $0.47\\,\\Omega$) break this loop.",
+      },
+    },
+    teacherNote: {
+      fr: "**Hors livre : chapitre de complément.** Mettez ce chapitre en regard du chapitre 10 MOSFET : même problème (partager le courant, rester dans la SOA), réponses opposées.\n\nModèle : $I_C = 1\\,\\text{A} \\cdot e^{(V_{BE} - 0{,}7)/V_T}$ à $25\\,°\\text{C}$, $-2{,}2\\,\\text{mV/°C}$, résistance interne d’émetteur $0{,}05\\,\\Omega$, $R_{θJC} = 1{,}92$ et $R_{θCS} = 0{,}5\\,\\text{K/W}$. La SOA est **idéalisée** (second claquage en $1/V^2$ au-delà de $30\\,\\text{V}$) : lire la vraie courbe sur la fiche du composant utilisé.",
+      ar: "**خارج الكتاب: فصل تكميلي.** ضع هذا الفصل في مقابل الفصل 10 من مسار MOSFET: المشكلة نفسها (تقاسم التيار والبقاء داخل SOA) والإجابات متعاكسة.\n\nالنموذج: $I_C = 1\\,\\text{A} \\cdot e^{(V_{BE} - 0.7)/V_T}$ عند $25\\,°\\text{C}$، و$-2.2\\,\\text{mV/°C}$، ومقاومة باعث داخلية $0.05\\,\\Omega$، و$R_{θJC} = 1.92$ و$R_{θCS} = 0.5\\,\\text{K/W}$. منطقة SOA **مثالية** (انهيار ثانوي بـ $1/V^2$ فوق $30\\,\\text{V}$): اقرأ المنحنى الحقيقي في ورقة بيانات المكوّن المستعمل.",
+      en: "**Beyond the book: a supplementary chapter.** Set this chapter against MOSFET chapter 10: same problem (share current, stay inside the SOA), opposite answers.\n\nModel: $I_C = 1\\,\\text{A} \\cdot e^{(V_{BE} - 0.7)/V_T}$ at $25\\,°\\text{C}$, $-2.2\\,\\text{mV/°C}$, $0.05\\,\\Omega$ internal emitter resistance, $R_{θJC} = 1.92$ and $R_{θCS} = 0.5\\,\\text{K/W}$. The SOA is **idealised** (second breakdown as $1/V^2$ above $30\\,\\text{V}$): read the real curve from the datasheet of the part you use.",
+    },
+  },
 ];
