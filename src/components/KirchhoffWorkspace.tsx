@@ -206,7 +206,7 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
     [chapters, activeChapterId]
   );
 
-  const [stageView, setStageView] = useState<StageView>('board3d');
+  const [stageView, setStageView] = useState<StageView>('pcb');
   const [params, setParams] = useState<KirchhoffSimParams>(() =>
     buildKirchhoffParamsForChapter(chapter.id, activeExampleId ?? chapter.examples[0]?.id)
   );
@@ -658,8 +658,8 @@ export const KirchhoffWorkspace: React.FC<Props> = ({
                   <div className="flex items-center gap-1 p-1 rounded-lg bg-stone-200/75 dark:bg-stone-800/80">
                     {(
                       [
-                        { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D PCB' },
                         { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
+                        { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة 3D', en: '3D PCB' },
                         { id: 'schematic', fr: 'Schéma & Bilan', ar: 'المخطط والميزان', en: 'Schematic & KVL' },
                         { id: 'analogy', fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
                       ] as const
