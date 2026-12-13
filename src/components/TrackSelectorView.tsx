@@ -533,12 +533,6 @@ export const TrackSelectorView: React.FC<Props> = (props) => {
                             </div>
                           </div>
 
-                          <p
-                            className={`rounded-lg px-2.5 py-1.5 text-xs font-mono-num font-semibold text-stone-800 dark:text-stone-100 ${t.softBg}`}
-                            dir="ltr"
-                          >
-                            {t.formulas}
-                          </p>
 
                           <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-200">
                             <span className="font-bold">{tr(lang, 'Objectif : ', 'الهدف: ', 'Goal: ')}</span>

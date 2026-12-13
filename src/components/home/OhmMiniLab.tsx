@@ -60,19 +60,24 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
     return best;
   };
 
-  return (
-    <div className="hw-pcb-board p-4 sm:p-5" dir="ltr">
-      <span className="hw-pcb-screw top-2.5 left-2.5" aria-hidden="true" />
-      <span className="hw-pcb-screw top-2.5 right-2.5" aria-hidden="true" />
-      <span className="hw-pcb-screw bottom-2.5 left-2.5" aria-hidden="true" />
-      <span className="hw-pcb-screw bottom-2.5 right-2.5" aria-hidden="true" />
+  const tag = (x: number, y: number, w: number, text: string, border: string) => (
+    <g transform={`translate(${x},${y})`}>
+      <rect width={w} height="15" rx="7.5" fill="#0f172a" stroke={border} strokeWidth="1.3" />
+      <text x={w / 2} y="10.6" textAnchor="middle" fontSize="8.6" fontFamily="monospace" fontWeight="700" fill="#f8fafc">
+        {text}
+      </text>
+    </g>
+  );
+  const hot = over ? '#fb7185' : '#fef08a';
 
-      {/* Header + Live LED Bargraph */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 text-[10px] font-mono-num uppercase tracking-[.15em]">
-        <span className={`text-cyan-300 font-semibold ${lang === 'ar' ? 'normal-case tracking-normal font-sans text-xs' : ''}`}>
+  return (
+    <div className="pcb-stage relative rounded-2xl border border-white/25 p-3 sm:p-4 shadow-xl" dir="ltr">
+      {/* Header + LED bargraph */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[10px] font-mono-num uppercase tracking-[.15em]">
+        <span className={`text-white font-bold ${lang === 'ar' ? 'normal-case tracking-normal font-sans text-xs' : ''}`}>
           LIVE-BENCH · {tr(lang, 'Loi d’Ohm', 'قانون أوم', 'Ohm’s Law')}
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 rounded-full bg-slate-900/80 px-2.5 py-1">
           <div className="flex items-center gap-0.5" title="I VU-meter" aria-hidden="true">
             {Array.from({ length: 10 }).map((_, idx) => {
               const lit = idx < vuLit;
@@ -80,14 +85,14 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
                 idx >= 8
                   ? lit
                     ? 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'
-                    : 'bg-rose-950/60'
+                    : 'bg-rose-950/70'
                   : idx >= 5
                   ? lit
                     ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]'
-                    : 'bg-amber-950/50'
+                    : 'bg-amber-950/60'
                   : lit
                   ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
-                  : 'bg-emerald-950/50';
+                  : 'bg-emerald-950/60';
               return <span key={idx} className={`w-1.5 h-3 rounded-[2px] transition-all ${segColor}`} />;
             })}
           </div>
@@ -98,211 +103,174 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
         </div>
       </div>
 
-      {/* Main PCB Stage */}
-      <div className="mt-3 grid grid-cols-1 sm:grid-cols-[1.18fr_.82fr] gap-4 items-center">
-        <div className="relative rounded-xl border border-cyan-400/25 bg-[#040d16]/90 p-2.5 shadow-inner">
-          <svg
-            viewBox="0 0 280 172"
-            className="w-full h-auto"
-            role="img"
-            aria-label={tr(lang, 'Circuit : pile et résistance avec oscilloscope', 'دارة: بطارية ومقاومة مع راسم إشارة', 'Circuit: battery, resistor and oscilloscope')}
-          >
-            <defs>
-              <linearGradient id="resBodyVivid" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={`rgb(${242 + 13 * heat},${218 - 115 * heat},${165 - 125 * heat})`} />
-                <stop offset="55%" stopColor={`rgb(${215 + 38 * heat},${182 - 120 * heat},${132 - 110 * heat})`} />
-                <stop offset="100%" stopColor={`rgb(${168 + 52 * heat},${135 - 95 * heat},${96 - 80 * heat})`} />
-              </linearGradient>
-              <filter id="vividGlow" x="-35%" y="-35%" width="170%" height="170%">
-                <feGaussianBlur stdDeviation="2.8" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-              <path id="ohmLoopPath" d="M 44 24 H 236 A 10 10 0 0 1 246 34 V 136 A 10 10 0 0 1 236 146 H 44 A 10 10 0 0 1 34 136 V 34 A 10 10 0 0 1 44 24 Z" />
-            </defs>
+      {/* PCB board */}
+      <svg
+        viewBox="0 0 320 200"
+        className="mt-2 w-full h-auto drop-shadow-[0_14px_18px_rgba(2,12,24,.45)]"
+        role="img"
+        aria-label={tr(lang, 'Carte PCB : pile, résistance, ampèremètre et oscilloscope', 'لوحة PCB: بطارية ومقاومة وأمبيرمتر وراسم إشارة', 'PCB: battery, resistor, ammeter and oscilloscope')}
+      >
+        <defs>
+          <linearGradient id="ohmBoard" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#2f7a3a" />
+            <stop offset="100%" stopColor="#235f2d" />
+          </linearGradient>
+          <linearGradient id="resBodyVivid" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={`rgb(${242 + 13 * heat},${218 - 115 * heat},${165 - 125 * heat})`} />
+            <stop offset="100%" stopColor={`rgb(${190 + 50 * heat},${150 - 100 * heat},${105 - 85 * heat})`} />
+          </linearGradient>
+          <filter id="vividGlow" x="-35%" y="-35%" width="170%" height="170%">
+            <feGaussianBlur stdDeviation="2.2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <path id="ohmHigh" d="M 45 82 V 42 H 150" />
+          <path id="ohmLow" d="M 200 42 H 282 V 162 H 45 V 120" />
+          <path id="ohmLoopPath" d="M 45 82 V 42 H 282 V 162 H 45 Z" />
+        </defs>
 
-            <use href="#ohmLoopPath" fill="none" stroke="rgba(56, 189, 248, 0.2)" strokeWidth="4.5" />
+        <rect x="8" y="8" width="304" height="184" rx="10" fill="url(#ohmBoard)" stroke="#1b4a23" strokeWidth="2" />
+        {[
+          [24, 24],
+          [296, 24],
+          [24, 176],
+          [296, 176],
+        ].map(([cx, cy], idx) => (
+          <g key={idx}>
+            <circle cx={cx} cy={cy} r="7.5" fill="#d4a017" />
+            <circle cx={cx} cy={cy} r="4.2" fill="#0b1220" />
+          </g>
+        ))}
 
-            {i > 0 && (
-              <use
-                href="#ohmLoopPath"
-                fill="none"
-                stroke={over ? '#fb7185' : '#fbbf24'}
-                strokeWidth="3"
-                filter="url(#vividGlow)"
-                className="flow-active"
-                style={{ ['--flow-speed' as string]: `${speed}s` } as React.CSSProperties}
-              />
-            )}
+        {/* Copper traces: + side red, return blue */}
+        <use href="#ohmHigh" fill="none" stroke="#ef4444" strokeWidth="6" strokeLinejoin="round" />
+        <use href="#ohmLow" fill="none" stroke="#3b82f6" strokeWidth="6" strokeLinejoin="round" />
+        {i > 0 && (
+          <use
+            href="#ohmLoopPath"
+            fill="none"
+            stroke={hot}
+            strokeWidth="2.2"
+            strokeOpacity=".9"
+            className="flow-active"
+            style={{ ['--flow-speed' as string]: `${speed}s` } as React.CSSProperties}
+          />
+        )}
+        {i > 0 &&
+          [0, 0.25, 0.5, 0.75].map((offset, idx) => (
+            <circle key={idx} r="2.8" fill={hot} filter="url(#vividGlow)">
+              <animateMotion dur={`${particleDur}s`} begin={`${-offset * particleDur}s`} repeatCount="indefinite">
+                <mpath href="#ohmLoopPath" />
+              </animateMotion>
+            </circle>
+          ))}
 
-            {i > 0 &&
-              [0, 0.25, 0.5, 0.75].map((offset, idx) => (
-                <circle key={idx} r="3.4" fill={over ? '#fda4af' : '#67e8f9'} filter="url(#vividGlow)">
-                  <animateMotion
-                    dur={`${particleDur}s`}
-                    begin={`${-offset * particleDur}s`}
-                    repeatCount="indefinite"
-                  >
-                    <mpath href="#ohmLoopPath" />
-                  </animateMotion>
-                </circle>
-              ))}
+        {/* J1 battery terminal block */}
+        <rect x="28" y="82" width="34" height="38" rx="3" fill="#1d4ed8" stroke="#1e3a8a" strokeWidth="1.5" />
+        <rect x="31" y="85" width="12" height="32" rx="2" fill="#2563eb" />
+        <circle cx="52" cy="92" r="6" fill="#dc2626" stroke="#fff" strokeWidth="1.3" />
+        <text x="52" y="95.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">+</text>
+        <circle cx="52" cy="110" r="6" fill="#0f172a" stroke="#fff" strokeWidth="1.3" />
+        <text x="52" y="113.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff">−</text>
+        <text x="68" y="136" fontSize="8" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">J1</text>
 
-            {[
-              [34, 24],
-              [246, 24],
-              [34, 146],
-              [246, 146],
-            ].map(([cx, cy], idx) => (
-              <g key={idx}>
-                <circle cx={cx} cy={cy} r="5" fill="#071320" stroke="#fbbf24" strokeWidth="1.8" />
-                <circle cx={cx} cy={cy} r="1.8" fill="#22d3ee" />
-              </g>
-            ))}
+        {/* R1 */}
+        {over && <ellipse cx="175" cy="42" rx="34" ry="13" fill="rgba(244,63,94,.4)" filter="url(#vividGlow)" />}
+        <line x1="146" y1="42" x2="204" y2="42" stroke="#cbd5e1" strokeWidth="2" />
+        <rect x="153" y="33" width="44" height="18" rx="7" fill="url(#resBodyVivid)" stroke={over ? '#fb7185' : '#7c5a2c'} strokeWidth="1.2" />
+        {bands.map((b, k) => (
+          <rect key={k} x={k < bands.length - 1 ? 160 + k * 7 : 188} y="33" width="3.6" height="18" fill={b.color} />
+        ))}
+        <text x="175" y="62" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="#e2e8f0">R1</text>
 
-            <rect x="18" y="62" width="32" height="46" rx="5" fill="#081625" stroke="#38bdf8" strokeWidth="1.8" />
-            <line x1="25" y1="77" x2="43" y2="77" stroke="#38bdf8" strokeWidth="3.2" />
-            <line x1="29" y1="88" x2="39" y2="88" stroke="#22d3ee" strokeWidth="2.4" />
-            <text x="11" y="74" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#38bdf8">
-              +
-            </text>
-            <text x="56" y="88" textAnchor="start" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#7dd3fc">
-              {u.toFixed(1)}V
-            </text>
+        {/* Ammeter */}
+        <circle cx="282" cy="102" r="13" fill="#0f172a" stroke="#22d3ee" strokeWidth="2" />
+        <text x="282" y="106" textAnchor="middle" fontSize="11" fontWeight="700" fontFamily="monospace" fill="#67e8f9">A</text>
 
-            {over && (
-              <ellipse cx="140" cy="24" rx="48" ry="16" fill="rgba(244, 63, 94, 0.34)" filter="url(#vividGlow)" />
-            )}
+        {/* Scope module */}
+        <g transform="translate(118, 74)">
+          <rect x="-4" y="-4" width="124" height="76" rx="6" fill="#14361b" stroke="#0f2a15" />
+          <rect x="0" y="0" width="116" height="68" rx="5" fill="#030b13" stroke="rgba(34,211,238,.45)" strokeWidth="1.2" />
+          <line x1="0" y1="34" x2="116" y2="34" stroke="rgba(34,211,238,.2)" strokeDasharray="2 2" />
+          <line x1="58" y1="0" x2="58" y2="68" stroke="rgba(34,211,238,.2)" strokeDasharray="2 2" />
+          <path d={voltPath} fill="none" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
+          <path d={currPath} fill="none" stroke={over ? '#fb7185' : '#34d399'} strokeWidth="1.8" strokeLinecap="round" />
+          <text x="5" y="9" fontSize="6.5" fontFamily="monospace" fontWeight="700" fill="#7dd3fc">CH1 U</text>
+          <text x="111" y="9" textAnchor="end" fontSize="6.5" fontFamily="monospace" fontWeight="700" fill={over ? '#fda4af' : '#6ee7b7'}>
+            CH2 I
+          </text>
+        </g>
 
-            <rect
-              x="100"
-              y="12"
-              width="80"
-              height="24"
-              rx="9"
-              fill="url(#resBodyVivid)"
-              stroke={over ? '#fb7185' : '#fde047'}
-              strokeWidth={over ? '2' : '1.4'}
-            />
-            {bands.map((b, k) => (
-              <rect key={k} x={k < bands.length - 1 ? 112 + k * 11 : 165} y="12" width="5.5" height="24" fill={b.color} />
-            ))}
-            <text x="140" y="48" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill={over ? '#fda4af' : '#fde68a'}>
-              R1 = {fmtOhm(r)}
-            </text>
+        {/* Measurement tags, PCB-view style */}
+        {tag(70, 88, 48, `E = ${u.toFixed(1)} V`, '#facc15')}
+        {tag(196, 14, 84, `I = ${fmtI(i)}`, '#22d3ee')}
+        {tag(100, 13, 70, `R = ${fmtOhm(r)}`, '#f9a8d4')}
+        {tag(206, 54, 66, `P = ${fmtP(p)}`, over ? '#fb7185' : '#facc15')}
 
-            <circle cx="246" cy="85" r="14" fill="#081625" stroke="#22d3ee" strokeWidth="2" />
-            <text x="246" y="89" textAnchor="middle" fontSize="11" fontWeight="700" fontFamily="monospace" fill="#67e8f9">
-              A
-            </text>
+        <text x="40" y="184" fontSize="7.5" fontFamily="monospace" fontWeight="700" fill="#e2e8f0" opacity=".85">
+          OHM·LAB rev A
+        </text>
+      </svg>
 
-            <g transform="translate(82, 56)">
-              <rect x="0" y="0" width="116" height="68" rx="8" fill="#030b13" stroke="rgba(34, 211, 238, 0.48)" strokeWidth="1.4" />
-              <line x1="0" y1="34" x2="116" y2="34" stroke="rgba(34, 211, 238, 0.22)" strokeDasharray="2 2" />
-              <line x1="58" y1="0" x2="58" y2="68" stroke="rgba(34, 211, 238, 0.22)" strokeDasharray="2 2" />
-              <path d={voltPath} fill="none" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" filter="url(#vividGlow)" />
-              <path d={currPath} fill="none" stroke={over ? '#fb7185' : '#34d399'} strokeWidth="2" strokeLinecap="round" filter="url(#vividGlow)" />
-              <text x="6" y="10" fontSize="7" fontFamily="monospace" fontWeight="700" fill="#7dd3fc">
-                CH1 U
-              </text>
-              <text x="110" y="10" textAnchor="end" fontSize="7" fontFamily="monospace" fontWeight="700" fill={over ? '#fda4af' : '#6ee7b7'}>
-                CH2 I
-              </text>
-            </g>
-
-            <text x="140" y="161" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="600" fill={over ? '#fda4af' : '#7dd3fc'}>
-              {over
-                ? tr(lang, '⚠ Surchauffe > 0,25 W !', '⚠ حرارة زائدة > 0.25 W!', '⚠ Overheat > 0.25 W!')
-                : `U = R · I   |   P = ${(p * 1000).toFixed(0)} mW`}
-            </text>
-          </svg>
-        </div>
-
-        <div className="flex flex-col gap-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="hw-oled-cell px-2.5 py-2">
-              <div className="text-[10px] font-mono-num text-sky-300/80">U</div>
-              <div className="font-mono-num text-sm sm:text-base font-bold text-sky-300">{u.toFixed(1)} V</div>
-            </div>
-            <div className="hw-oled-cell px-2.5 py-2">
-              <div className="text-[10px] font-mono-num text-amber-300/80">R (E12)</div>
-              <div className="font-mono-num text-sm sm:text-base font-bold text-amber-300">{fmtOhm(r)}</div>
-            </div>
-            <div className="hw-oled-cell px-2.5 py-2">
-              <div className="text-[10px] font-mono-num text-cyan-300/80">I = U / R</div>
-              <div className="font-mono-num text-sm sm:text-base font-bold text-cyan-300">{fmtI(i)}</div>
-            </div>
-            <div className="hw-oled-cell px-2.5 py-2">
-              <div className="text-[10px] font-mono-num text-emerald-300/80">P = U · I</div>
-              <div className={`font-mono-num text-sm sm:text-base font-bold ${over ? 'text-rose-400' : 'text-emerald-300'}`}>
-                {fmtP(p)}
-              </div>
-            </div>
+      {/* Readouts */}
+      <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {[
+          ['U', `${u.toFixed(1)} V`, 'text-sky-700', 'border-sky-400'],
+          ['R (E12)', fmtOhm(r), 'text-amber-700', 'border-amber-400'],
+          ['I = U / R', fmtI(i), 'text-cyan-700', 'border-cyan-400'],
+          ['P = U · I', fmtP(p), over ? 'text-rose-600' : 'text-emerald-700', over ? 'border-rose-400' : 'border-emerald-400'],
+        ].map(([k, v, txt, bd]) => (
+          <div key={k} className={`rounded-lg border-s-4 ${bd} bg-white/95 dark:bg-slate-900/85 px-2.5 py-1.5 shadow-sm`}>
+            <div className="text-[10px] font-mono-num text-slate-500 dark:text-slate-400">{k}</div>
+            <div className={`font-mono-num text-sm sm:text-base font-bold ${txt} dark:brightness-150`}>{v}</div>
           </div>
-
-          <div className="rounded-xl border border-cyan-400/20 bg-black/35 p-2.5 flex flex-col gap-2 text-[11px] text-slate-200">
-            <label className="flex flex-col gap-1">
-              <span className="flex justify-between">
-                <span>{tr(lang, 'Tension', 'الجهد', 'Voltage')}</span>
-                <b className="font-mono-num text-sky-300">{u.toFixed(1)} V</b>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={12}
-                step={0.5}
-                value={u}
-                onChange={(e) => setU(Number(e.target.value))}
-                className="accent-cyan-400 cursor-pointer"
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="flex justify-between">
-                <span>{tr(lang, 'Résistance', 'المقاومة', 'Resistance')}</span>
-                <b className="font-mono-num text-amber-300">{fmtOhm(r)}</b>
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={R_VALUES.length - 1}
-                step={1}
-                value={ri}
-                onChange={(e) => setRi(Number(e.target.value))}
-                className="accent-amber-400 cursor-pointer"
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5" aria-label={tr(lang, 'Préréglages rapides', 'إعدادات سريعة', 'Quick presets')}>
-            {PRESETS.map((pr) => {
-              const active = Math.abs(u - pr.u) < 0.05 && Math.abs(r - pr.r) <= 20;
-              return (
-                <button
-                  key={pr.label}
-                  type="button"
-                  onClick={() => {
-                    setU(pr.u);
-                    setRi(nearestIdx(pr.r));
-                  }}
-                  className={`rounded-lg border px-2 py-1 text-[10px] font-mono-num transition-all cursor-pointer ${
-                    active
-                      ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200 font-bold shadow-[0_0_12px_rgba(34,211,238,0.28)]'
-                      : 'border-white/15 bg-white/5 text-slate-300 hover:border-amber-400/60 hover:text-white'
-                  }`}
-                >
-                  {pr.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Footer note & CTA */}
-      <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-t border-cyan-400/15 pt-3">
-        <p className={`text-[11px] leading-snug ${over ? 'text-rose-300 font-medium' : 'text-cyan-100/80'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      {/* Controls, PCB-view style */}
+      <div className="mt-3 border-t border-white/20 pt-3 flex flex-col gap-2.5 text-[12px] text-white">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2">
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 font-semibold">{tr(lang, 'Tension', 'الجهد', 'Voltage')}</span>
+            <input type="range" min={0} max={12} step={0.5} value={u} onChange={(e) => setU(Number(e.target.value))} className="flex-1 cursor-pointer" />
+            <b className="w-12 text-end font-mono-num">{u.toFixed(1)} V</b>
+          </label>
+          <label className="flex items-center gap-2">
+            <span className="w-20 shrink-0 font-semibold">{tr(lang, 'Résistance', 'المقاومة', 'Resistance')}</span>
+            <input type="range" min={0} max={R_VALUES.length - 1} step={1} value={ri} onChange={(e) => setRi(Number(e.target.value))} className="flex-1 cursor-pointer" />
+            <b className="w-12 text-end font-mono-num">{fmtOhm(r)}</b>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" aria-label={tr(lang, 'Préréglages rapides', 'إعدادات سريعة', 'Quick presets')}>
+          {PRESETS.map((pr) => {
+            const active = Math.abs(u - pr.u) < 0.05 && Math.abs(r - pr.r) <= 20;
+            return (
+              <button
+                key={pr.label}
+                type="button"
+                onClick={() => {
+                  setU(pr.u);
+                  setRi(nearestIdx(pr.r));
+                }}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-mono-num font-semibold cursor-pointer transition-colors ${
+                  active ? 'bg-sky-500 text-white shadow' : 'bg-slate-800 text-slate-100 hover:bg-slate-700'
+                }`}
+              >
+                {pr.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={onOpen}
+            className="ms-auto rounded-lg bg-slate-800 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-700 cursor-pointer transition-colors"
+          >
+            {tr(lang, 'Ouvrir Ch. 1 →', 'افتح الفصل 1 ←', 'Open Ch. 1 →')}
+          </button>
+        </div>
+        <p className={`text-center text-[11px] leading-snug ${over ? 'text-rose-200 font-medium' : 'text-white/75'}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           {over
             ? tr(
                 lang,
@@ -310,20 +278,8 @@ export const OhmMiniLab: React.FC<{ lang: Lang; onOpen: () => void }> = ({ lang,
                 'فوق 0.25 W تسخن مقاومة ¼ W أكثر من اللازم: انتقل إلى ½ W أو 1 W.',
                 'Above 0.25 W a ¼ W resistor overheats: step up to ½ W or 1 W.'
               )
-            : tr(
-                lang,
-                'Doublez U : I double. Doublez R : I est divisé par deux.',
-                'ضاعف U: يتضاعف I. ضاعف R: ينقسم I على اثنين.',
-                'Double U: I doubles. Double R: I halves.'
-              )}
+            : tr(lang, 'Doublez U : I double. Doublez R : I est divisé par deux.', 'ضاعف U: يتضاعف I. ضاعف R: ينقسم I على اثنين.', 'Double U: I doubles. Double R: I halves.')}
         </p>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="shrink-0 rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-400/25 cursor-pointer transition-colors"
-        >
-          {tr(lang, 'Ouvrir Ch. 1 →', 'افتح الفصل 1 ←', 'Open Ch. 1 →')}
-        </button>
       </div>
     </div>
   );
