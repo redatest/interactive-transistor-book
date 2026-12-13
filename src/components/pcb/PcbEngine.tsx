@@ -1664,7 +1664,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         })}
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-800 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-300">
         <label className="flex items-center gap-2">
           <span className="font-semibold text-slate-200">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
           <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer">⟲</button>
@@ -1692,7 +1692,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           {tr(lang, 'Vue par défaut', 'العرض الافتراضي', 'Reset view')}
         </button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-800 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-300">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-800 text-slate-300'}`}>
             {tr(lang, 'Tension', 'الجهد', 'Voltage')}
@@ -1711,7 +1711,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           </span>
         </div>
       </div>
-      <div className="text-center text-[11px] text-slate-400 pb-2">{caption}</div>
+      <div className="text-center text-[11px] text-slate-300 pb-2 bg-slate-950/70">{caption}</div>
     </div>
   );
 };
