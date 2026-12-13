@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { Lang } from '../../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
+import { BiText, Lang, tr } from '../../types';
 import { SMPS_COMPS, SmpsCompId } from '../../data/smpsCircuit';
 import { SmpsProbe, SmpsSimReadout } from '../../utils/smpsPhysics';
 
@@ -16,6 +17,46 @@ const WIRES: Record<SmpsProbe, string[]> = {
   out: ['w-out'],
   fb: ['w-fbl', 'w-fbh'],
 };
+
+/** Cycle RCC découpé en quatre phases : fils et composants parcourus par le courant à chaque instant. */
+const PHASES: { wires: string[]; comps: SmpsCompId[]; t: BiText }[] = [
+  {
+    wires: ['w-dc', 'w-start'],
+    comps: ['C2', 'R3', 'R4', 'T2'],
+    t: {
+      fr: 'Démarrage : R3 et R4 injectent un petit courant de base dans T2 depuis le rail HV, T2 commence à conduire.',
+      ar: 'الإقلاع: تحقن R3 وR4 تيار قاعدة صغيرًا في T2 من خط HV، فيبدأ T2 بالتوصيل.',
+      en: 'Start-up: R3 and R4 feed a small base current into T2 from the HV rail, and T2 starts to conduct.',
+    },
+  },
+  {
+    wires: ['w-dc', 'w-pri', 'w-aux'],
+    comps: ['C2', 'TR1', 'T2', 'AUX', 'C3', 'R2'],
+    t: {
+      fr: 'T2 conduit : le courant primaire monte en rampe et stocke l’énergie dans l’entrefer de TR1. L’enroulement auxiliaire, via C3 et R2, maintient T2 saturé (réaction positive). D7 et D8 sont bloquées.',
+      ar: 'T2 يوصل: يرتفع التيار الابتدائي خطيًا ويخزّن الطاقة في فجوة TR1. يحافظ الملف المساعد عبر C3 وR2 على تشبّع T2 (تغذية راجعة موجبة). D7 وD8 مسدودان.',
+      en: 'T2 on: the primary current ramps up and stores energy in TR1’s air gap. The auxiliary winding, through C3 and R2, keeps T2 saturated (positive feedback). D7 and D8 are off.',
+    },
+  },
+  {
+    wires: ['w-sec', 'w-out', 'w-snub'],
+    comps: ['TR1', 'D7', 'D8', 'C6', 'C7', 'OUT1', 'OUT2', 'D5', 'R5', 'C4'],
+    t: {
+      fr: 'T2 bloqué : les tensions s’inversent, D7 et D8 conduisent et TR1 restitue son énergie à C6, C7 et aux sorties. Le snubber D5-R5-C4 absorbe la pointe due à l’inductance de fuite.',
+      ar: 'T2 مسدود: تنعكس الجهود، فيوصل D7 وD8 ويعيد TR1 طاقته إلى C6 وC7 والمخارج. يمتص المخمِّد D5-R5-C4 الذروة الناتجة عن محاثة التسرّب.',
+      en: 'T2 off: the voltages reverse, D7 and D8 conduct and TR1 returns its energy to C6, C7 and the outputs. The D5-R5-C4 snubber absorbs the leakage-inductance spike.',
+    },
+  },
+  {
+    wires: ['w-fbl', 'w-fbh'],
+    comps: ['U1', 'R7', 'R8', 'R9', 'C5', 'OK1', 'R6', 'D6', 'T1', 'R1', 'C1'],
+    t: {
+      fr: 'Régulation : si OUT_2 dépasse sa consigne, U1 (TL431) allume la LED de OK1. Le phototransistor polarise T1, qui court-circuite la base de T2 et raccourcit le temps de conduction suivant.',
+      ar: 'التنظيم: إذا تجاوز OUT_2 قيمته المرجعية، يُضيء U1 (TL431) صمام OK1. يستقطب الترانزستور الضوئي T1 الذي يقصر قاعدة T2 فيقصّر زمن التوصيل التالي.',
+      en: 'Regulation: if OUT_2 rises above its set-point, U1 (TL431) lights OK1’s LED. The phototransistor biases T1, which shorts T2’s base and shortens the next on-time.',
+    },
+  },
+];
 
 const KIND: Record<string, string> = { 'w-ac': 'hv', 'w-dc': 'hv', 'w-pri': 'hv', 'w-start': 'hv', 'w-aux': 'hv', 'w-snub': 'hv', 'w-sec': 'lv', 'w-out': 'lv', 'w-fbl': 'fb', 'w-fbh': 'fb' };
 
@@ -311,15 +352,26 @@ interface Props {
 
 export const SmpsSchematic: React.FC<Props> = ({ lang, probe, lit, selected, onSelect, sim }) => {
   const running = sim.mode !== 'off' && sim.mode !== 'broken';
+  // -1 : vue « sonde » (fils de la sonde active) ; 0..3 : phase du cycle RCC.
+  const [phase, setPhase] = useState(0);
+  const [play, setPlay] = useState(true);
+  useEffect(() => {
+    if (!play || !running) return;
+    const id = window.setInterval(() => setPhase((p) => (p < 0 ? 0 : (p + 1) % PHASES.length)), 1800);
+    return () => window.clearInterval(id);
+  }, [play, running]);
+  const ph = running ? phase : -1;
+  const litIds = ph >= 0 ? PHASES[ph].comps : lit;
+  const wiresOn = ph >= 0 ? PHASES[ph].wires : running || probe === 'ac' || probe === 'rect' || probe === 'dc' ? WIRES[probe] : [];
   const live = {
     vbus: `${sim.v.vbus.toFixed(0)} V`,
     out1: `${sim.v.v1.toFixed(1)} V`,
     out2: `${sim.v.v2.toFixed(2)} V`,
   };
   const html = useMemo(
-    () => buildSvg(lang, new Set(lit), selected, new Set(running || probe === 'ac' || probe === 'rect' || probe === 'dc' ? WIRES[probe] : []), live),
+    () => buildSvg(lang, new Set(litIds), selected, new Set(wiresOn), live),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lang, lit.join(','), selected, probe, running, live.vbus, live.out1, live.out2]
+    [lang, litIds.join(','), selected, wiresOn.join(','), live.vbus, live.out1, live.out2]
   );
   const pick = (target: EventTarget | null) => {
     const el = (target as Element | null)?.closest?.('[data-id]');
@@ -345,6 +397,44 @@ export const SmpsSchematic: React.FC<Props> = ({ lang, probe, lit, selected, onS
         }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
+      <div className="px-3 py-2 border-t border-stone-200 dark:border-stone-800">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={!running}
+            onClick={() => (setPlay((v) => !v), phase < 0 && setPhase(0))}
+            className="p-1.5 rounded-md border border-stone-300 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            title={play ? tr(lang, 'Pause', 'إيقاف مؤقت', 'Pause') : tr(lang, 'Lecture', 'تشغيل', 'Play')}
+          >
+            {play && running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+          </button>
+          {PHASES.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              disabled={!running}
+              onClick={() => (setPlay(false), setPhase(i))}
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${i === ph ? 'bg-orange-500 border-orange-500 text-white' : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200'}`}
+            >
+              {tr(lang, 'Phase', 'المرحلة', 'Phase')} {i + 1}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => (setPlay(false), setPhase(-1))}
+            className={`px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${ph < 0 ? 'bg-violet-600 border-violet-600 text-white' : 'border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200'}`}
+          >
+            {tr(lang, 'Sonde active', 'المسبار النشط', 'Active probe')}
+          </button>
+        </div>
+        <p className="mt-1.5 text-xs text-stone-700 dark:text-stone-200" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+          {ph >= 0
+            ? PHASES[ph].t[lang]
+            : running
+              ? tr(lang, 'Fils et composants de la sonde choisie.', 'أسلاك ومكوّنات المسبار المختار.', 'Wires and parts of the selected probe.')
+              : tr(lang, 'Convertisseur à l’arrêt : pas de cycle à animer.', 'المحوّل متوقف: لا توجد دورة لتحريكها.', 'Converter stopped: no cycle to animate.')}
+        </p>
+      </div>
     </div>
   );
 };
