@@ -3,10 +3,11 @@ import { SMPS_CHAPTERS } from './smpsChapters';
 import { TOPO_CHAPTERS } from './smpsTopoChapters';
 import { HB_CHAPTERS } from './hbridgeChapters';
 import { LI_CHAPTERS } from './liionChapters';
+import { AB_CHAPTERS } from './classAbChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -58,5 +59,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['CC/CV', 'TP4056', 'Régulation thermique', 'DW01A', 'FS8205A'],
     prereq: t('Prérequis : MOSFET, Diodes, Condensateurs', 'المتطلّبات: MOSFET، الدايودات، المكثّفات', 'Prerequisites: MOSFET, Diodes, Capacitors'),
     chapters: LI_CHAPTERS,
+  },
+  {
+    id: 'audio',
+    title: t('Amplificateur audio classe AB', 'مضخّم صوت من الصنف AB', 'Class AB audio amplifier'),
+    subtitle: t(
+      'Un amplificateur ±20 V pour haut-parleur de 8 Ω : paire différentielle, étage VAS, multiplicateur de V_BE et push-pull TIP41C / TIP42C sur radiateur. On règle le courant de repos, on pousse jusqu’à l’écrêtage, on mesure la distorsion, puis on diagnostique trois pannes.',
+      'مضخّم ±20 V لمكبّر صوت 8 Ω: زوج تفاضلي وطور VAS ومضاعف V_BE وطور دفع وسحب TIP41C / TIP42C على مشتّت. نضبط تيار السكون وندفع حتى القصّ ونقيس التشويه، ثم نشخّص ثلاثة أعطال.',
+      'A ±20 V amplifier for an 8 Ω speaker: differential pair, VAS stage, V_BE multiplier and a TIP41C / TIP42C push-pull on a heatsink. Set the quiescent current, push into clipping, measure distortion, then diagnose three faults.'
+    ),
+    level: t('Niveau intermédiaire à avancé', 'مستوى متوسّط إلى متقدّم', 'Intermediate to advanced level'),
+    tags: ['Push-pull', 'Classe AB', 'Multiplicateur V_BE', 'THD', 'Contre-réaction'],
+    prereq: t('Prérequis : BJT, Diodes, Condensateurs', 'المتطلّبات: BJT، الدايودات، المكثّفات', 'Prerequisites: BJT, Diodes, Capacitors'),
+    chapters: AB_CHAPTERS,
   },
 ];

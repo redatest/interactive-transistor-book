@@ -67,6 +67,8 @@ import { computeHbSimulation, createDefaultHbParams, HB as hbK, R_T as hbRt, rip
 import { buildHbParams, HB_CHAPTERS } from '../src/data/hbridgeChapters';
 import { computeLiSimulation, createDefaultLiParams, liState, LI as liK, ocvOf } from '../src/utils/liionPhysics';
 import { buildLiParams, LI_CHAPTERS } from '../src/data/liionChapters';
+import { AB as abK, computeAbSimulation, createDefaultAbParams, iqOf, loopGain, vbiasFor } from '../src/utils/classAbPhysics';
+import { AB_CHAPTERS, buildAbParams } from '../src/data/classAbChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -968,6 +970,47 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
               if (nums.some((x) => !Number.isFinite(x)) || s.i < 0 || s.i > 1200 / rprog + 1e-9 || s.vin < s.vbat - 1e-9 || s.tj > liK.tReg + 1e-6) badL++;
             }
   check(`Li-ion : ${nL} combinaisons sans NaN, 0 ≤ I ≤ I_CC, V_IN ≥ V_BAT, T_j ≤ 120 °C`, badL === 0, badL ? `${badL} échec(s)` : '');
+}
+
+{
+  const ab = (o: Parameters<typeof createDefaultAbParams>[0] = {}) => computeAbSimulation(createDefaultAbParams(o));
+  const nom = ab();
+  check('Classe AB : gain en boucle fermée G = 23 (V_pk = 23 × 0,3 V à 0,5 % près)', nom.mode === 'ok' && Math.abs(nom.v.vpk / (23 * 0.3) - 1) < 0.005);
+  check('Classe AB : P_out = V_pk² / 2R_L (sinusoïde non écrêtée)', Math.abs(nom.v.pout - nom.v.harm[0] ** 2 / 16) / nom.v.pout < 0.01);
+  check('Classe AB : P_in = P_out + P_d, η < π/4 sans écrêtage', Math.abs(nom.v.pin - nom.v.pout - nom.v.pdis) < 1e-9 && ab({ vin: 0.74 }).v.eta < Math.PI / 4);
+  check('Classe AB : V_bias(I_q) et I_q(V_bias) sont réciproques', [0.001, 0.02, 0.05, 0.15].every((i) => Math.abs(iqOf(vbiasFor(i), 0) / i - 1) < 1e-6));
+  check('Classe AB : gain de boucle 30 à 1 kHz, 1,5 à 20 kHz, plafonné', loopGain(1000) === 30 && Math.abs(loopGain(20000) - 1.5) < 1e-12 && loopGain(20) === abK.tMax);
+  const b1 = ab({ iq: 0.001, vin: 0.05 });
+  check('Classe AB : sans polarisation à bas niveau ⇒ distorsion de croisement (THD > 0,1 %)', b1.mode === 'xover' && b1.v.thd > 0.001 && b1.v.thd > 20 * ab({ vin: 0.05 }).v.thd);
+  check('Classe AB : la THD baisse quand I_q augmente', ab({ iq: 0.001 }).v.thd > ab({ iq: 0.02 }).v.thd && ab({ iq: 0.02 }).v.thd > nom.v.thd && nom.v.thd > ab({ iq: 0.15 }).v.thd);
+  check('Classe AB : la dissipation de repos croît avec I_q', ab({ vin: 0, iq: 0.02 }).v.pdis < ab({ vin: 0 }).v.pdis && ab({ vin: 0 }).v.pdis < ab({ vin: 0, iq: 0.15 }).v.pdis);
+  const cl = ab({ vin: 1.2 });
+  check('Classe AB : écrêtage ⇒ V_pk = V_clip < V_CC, THD > 10 %, rangs pairs nuls', cl.mode === 'clip' && Math.abs(cl.v.vpk - cl.v.vclip) < 0.02 && cl.v.vclip < 20 && cl.v.thd > 0.1 && cl.v.harm[1] < 1e-6 * cl.v.harm[0]);
+  check('Classe AB : 4 Ω ⇒ courant crête double et T_j plus haute qu’en 8 Ω', Math.abs(ab({ vin: 0.7, rl: 4 }).v.ipk / ab({ vin: 0.7 }).v.ipk - 2) < 0.01 && ab({ vin: 0.7, rl: 4 }).v.tj > ab({ vin: 0.7 }).v.tj);
+  check('Classe AB : la boucle réduit la distorsion (classe B : 20 kHz ≫ 1 kHz ≫ 100 Hz)', ab({ iq: 0.001, f: 20000 }).v.thd > 5 * ab({ iq: 0.001 }).v.thd && ab({ iq: 0.001 }).v.thd > 5 * ab({ iq: 0.001, f: 100 }).v.thd);
+  check('Classe AB : multiplicateur en court-circuit ⇒ V_bias = 0, I_q ≈ 0, croisement', ab({ fault: 'bias-short' }).v.vbias === 0 && ab({ fault: 'bias-short' }).v.iq < 1e-6 && ab({ fault: 'bias-short' }).mode === 'xover');
+  check('Classe AB : multiplicateur hors radiateur ⇒ emballement thermique', ab({ fault: 'thermal' }).mode === 'runaway' && ab({ fault: 'thermal', iq: 0.1 }).mode === 'runaway' && nom.v.tj < abK.tjMax);
+  const qs = ab({ fault: 'q-short' });
+  check('Classe AB : Q1 claqué ⇒ V_CC·R_L/(R_L + R_E) continus sur le haut-parleur', qs.mode === 'dc' && Math.abs(qs.wave.vo[0] - (20 * 8) / 8.22) < 1e-9 && qs.wave.vo.every((x) => x === qs.wave.vo[0]));
+  const aids = AB_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Classe AB : 5 chapitres, 15 exemples uniques, préréglages cohérents', AB_CHAPTERS.length === 5 && new Set(aids).size === 15 && AB_CHAPTERS.every((c) => c.examples.every((e) => buildAbParams(c.id, e.id).exampleId === e.id)));
+  let nA = 0;
+  let badA = 0;
+  for (const vcc of [12, 20, 35])
+    for (const vin of [0, 0.3, 1.5])
+      for (const f of [20, 1000, 20000])
+        for (const rl of [4, 16])
+          for (const iq of [0.001, 0.05, 0.2])
+            for (const fault of ['none', 'bias-short', 'thermal', 'q-short'] as const) {
+              nA++;
+              const r = computeAbSimulation(createDefaultAbParams({ vcc, vin, f, rl, iq, fault, probe: (['out', 'currents', 'error', 'spectrum'] as const)[nA % 4] }));
+              const v = r.v;
+              const nums = [v.vpk, v.pout, v.pin, v.pdis, v.thd, v.iq, v.tj, ...r.plot.traces.flatMap((t) => t.points.flat())];
+              const okNum = r.mode === 'runaway' ? nums.every((x) => !Number.isNaN(x)) : nums.every((x) => Number.isFinite(x));
+              const okPhys = r.mode === 'dc' || (v.vpk <= v.vclip + 1e-6 && v.vclip < vcc && v.pout <= v.pin + 1e-9 && v.eta < 1 && v.thd >= 0 && r.wave.ic1.every((x) => x >= 0) && r.wave.ic2.every((x) => x >= 0));
+              if (!okNum || !okPhys) badA++;
+            }
+  check(`Classe AB : ${nA} combinaisons sans NaN, V_pk ≤ V_clip < V_CC, P_out ≤ P_in, courants ≥ 0`, badA === 0, badA ? `${badA} échec(s)` : '');
 }
 
 void VS_9V;
