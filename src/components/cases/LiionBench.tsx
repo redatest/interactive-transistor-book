@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Cpu, Info, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
+import { WideToggle } from '../lesson/BenchWide';
 import { fmtR, LiCard, LiFault, LiProbe, LiSimParams, LiSimReadout } from '../../utils/liionPhysics';
 import { playRelayClick } from '../../utils/sound';
 import { InductorScope } from '../InductorScope';
@@ -145,6 +146,7 @@ export const LiionBench: React.FC<Props> = ({ params, setParams, sim, onReset, l
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
+          <WideToggle lang={lang} />
         </div>
       </div>
 
