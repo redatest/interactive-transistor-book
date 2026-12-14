@@ -12,10 +12,11 @@ import { LD_CHAPTERS } from './ledChapters';
 import { TH_CHAPTERS } from './thermostatChapters';
 import { LF_CHAPTERS } from './lfInverterChapters';
 import { BM_CHAPTERS } from './bmsChapters';
+import { IN_CHAPTERS } from './inductionChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600' | 'bms';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600' | 'bms' | 'induction';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -184,5 +185,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['BMS', 'Équilibrage passif', 'Protection OV/UV', 'MOSFET tête-bêche', 'Li-ion 18650'],
     prereq: t('Prérequis : MOSFET, Diodes, Condensateurs', 'المتطلّبات: MOSFET، الدايودات، المكثّفات', 'Prerequisites: MOSFET, Diodes, Capacitors'),
     chapters: BM_CHAPTERS,
+  },
+  {
+    id: 'induction',
+    title: t('Plaque à induction 2 kW', 'موقد حثّ 2 kW', '2 kW Induction Hob'),
+    subtitle: t(
+      'Un foyer quasi-résonant à un seul IGBT 1200 V : pont redresseur sans gros condensateur, bobine plate de 90 µH en parallèle avec 270 nF, commutation à tension nulle et réglage de la puissance par le temps de conduction. On lit l’arche de V_CE, on règle la puissance jusqu’au mode intermittent, on comprend la détection de casserole, puis on diagnostique trois pannes.',
+      'موقد شبه رنيني بـ IGBT واحد 1200 V: قنطرة تقويم دون مكثّف كبير، ووشيعة مسطّحة 90 µH على التوازي مع 270 nF، وتبديل عند جهد صفري، وضبط القدرة بزمن التوصيل. نقرأ قوس V_CE، ونضبط القدرة حتى الوضع المتقطّع، ونفهم كشف القِدر، ثم نشخّص ثلاثة أعطال.',
+      'A quasi-resonant single-IGBT (1200 V) hob: a rectifier bridge without a big capacitor, a 90 µH flat coil in parallel with 270 nF, zero-voltage switching and power set by the on-time. Read the V_CE arch, adjust power down to burst mode, understand pan detection, then diagnose three faults.'
+    ),
+    level: t('Niveau avancé', 'مستوى متقدّم', 'Advanced level'),
+    tags: ['IGBT 1200 V', 'Quasi-résonant', 'ZVS', 'Induction', 'Secteur 230 V'],
+    prereq: t('Prérequis : IGBT/MOSFET, Bobines, Condensateurs', 'المتطلّبات: IGBT/MOSFET، الوشائع، المكثّفات', 'Prerequisites: IGBT/MOSFET, Inductors, Capacitors'),
+    chapters: IN_CHAPTERS,
   },
 ];

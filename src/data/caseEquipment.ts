@@ -274,4 +274,24 @@ export const CASE_EQUIPMENT: Record<PracticalCaseId, CaseEquipment> = {
       { name: t('Fusible de secours', 'مصهر الطوارئ', 'Backup fuse'), role: t('Dernière barrière : il coupe définitivement si une cellule dépasse 4,35 V malgré tout.', 'الحاجز الأخير: يقطع نهائياً إذا تجاوزت خلية 4.35 V رغم كلّ شيء.', 'Last line of defence: it cuts permanently if a cell still exceeds 4.35 V.') },
     ],
   },
+  induction: {
+    uses: t(
+      'Cuisiner sans flamme ni résistance rouge : plaques de cuisson domestiques, réchauds d’une ou deux zones, cuiseurs à riz haut de gamme. Elle chauffe vite, se règle finement et la vitre reste presque froide.',
+      'الطهي دون لهب ولا مقاومة متوهّجة: مواقد الطهي المنزلية والمواقد بمنطقة أو منطقتين وطناجر الأرز الراقية. يسخن بسرعة ويُضبط بدقّة ويبقى الزجاج شبه بارد.',
+      'Cooking without a flame or a glowing element: household hobs, one- or two-zone portable cookers, high-end rice cookers. It heats fast, adjusts finely and the glass stays almost cold.'
+    ),
+    principle: t(
+      'Sous la vitre se trouve une bobine de cuivre plate. Un interrupteur électronique y envoie un courant qui change de sens 20 000 fois par seconde. Le champ magnétique créé traverse la vitre et fait circuler des courants dans le fond de la casserole, qui chauffe directement. Plus l’interrupteur reste fermé longtemps à chaque cycle, plus la casserole reçoit d’énergie.',
+      'تحت الزجاج وشيعة نحاسية مسطّحة. يرسل فيها مفتاح إلكتروني تياراً يغيّر اتجاهه 20 000 مرّة في الثانية. يعبر المجال المغناطيسي الناتج الزجاج ويُجري تيارات في قاع القِدر فيسخن مباشرة. وكلّما بقي المفتاح مغلقاً مدّة أطول في كلّ دورة تلقّى القِدر طاقة أكثر.',
+      'Under the glass sits a flat copper coil. An electronic switch sends it a current that reverses 20,000 times a second. The magnetic field it creates passes through the glass and drives currents in the bottom of the pan, which heats directly. The longer the switch stays closed each cycle, the more energy the pan receives.'
+    ),
+    parts: [
+      { name: t('Pont redresseur', 'قنطرة التقويم', 'Rectifier bridge'), role: t('Transforme le courant alternatif du secteur en courant à sens unique.', 'يحوّل تيار الشبكة المتناوب إلى تيار باتجاه واحد.', 'Turns the mains alternating current into one-way current.') },
+      { name: t('IGBT 1200 V', 'IGBT ‏1200 V', '1200 V IGBT'), role: t('L’interrupteur rapide qui « pompe » l’énergie dans la bobine, 20 000 fois par seconde.', 'المفتاح السريع الذي «يضخّ» الطاقة في الوشيعة 20 000 مرّة في الثانية.', 'The fast switch that “pumps” energy into the coil, 20,000 times a second.') },
+      { name: t('Bobine plate', 'الوشيعة المسطّحة', 'Flat coil'), role: t('Crée le champ magnétique qui chauffe la casserole à travers la vitre.', 'تولّد المجال المغناطيسي الذي يسخّن القِدر عبر الزجاج.', 'Creates the magnetic field that heats the pan through the glass.') },
+      { name: t('Condensateur de résonance', 'مكثّف الرنين', 'Resonant capacitor'), role: t('Échange l’énergie avec la bobine pour que l’interrupteur s’ouvre et se ferme en douceur.', 'يتبادل الطاقة مع الوشيعة كي يُفتح المفتاح ويُغلق بلطف.', 'Swaps energy with the coil so the switch opens and closes gently.') },
+      { name: t('Microcontrôleur', 'المتحكّم الدقيق', 'Microcontroller'), role: t('Lit le bouton, mesure la puissance, détecte la casserole et règle le temps de conduction.', 'يقرأ الزرّ ويقيس القدرة ويكشف القِدر ويضبط زمن التوصيل.', 'Reads the knob, measures power, detects the pan and sets the on-time.') },
+      { name: t('Capteur de température', 'حسّاس الحرارة', 'Temperature sensor'), role: t('Surveille le radiateur de l’IGBT et coupe la chauffe s’il devient trop chaud.', 'يراقب مبدّد IGBT ويقطع التسخين إذا سخن أكثر من اللازم.', 'Watches the IGBT heatsink and stops heating if it gets too hot.') },
+    ],
+  },
 };

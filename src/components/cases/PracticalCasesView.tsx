@@ -15,6 +15,7 @@ import { LedWorkspace } from './LedWorkspace';
 import { ThermostatWorkspace } from './ThermostatWorkspace';
 import { LfInverterWorkspace } from './LfInverterWorkspace';
 import { BmsWorkspace } from './BmsWorkspace';
+import { InductionWorkspace } from './InductionWorkspace';
 import { EquipmentCard } from './EquipmentCard';
 import { CASE_EQUIPMENT } from '../../data/caseEquipment';
 import { IntroExtraContext } from '../lesson/IntroExtra';
@@ -32,6 +33,7 @@ const WORKSPACES: Record<PracticalCaseId, typeof SmpsWorkspace> = {
   thermostat: ThermostatWorkspace,
   inverter600: LfInverterWorkspace,
   bms: BmsWorkspace,
+  induction: InductionWorkspace,
 };
 
 interface Props {

@@ -85,6 +85,8 @@ import { LF as lfK, besselJ0, computeLfSimulation, createDefaultLfParams, magI }
 import { buildLfParams, LF_CHAPTERS } from '../src/data/lfInverterChapters';
 import { BM as bmK, computeBmSimulation, createDefaultBmParams, ocv as bmOcv, BmSimParams } from '../src/utils/bmsPhysics';
 import { buildBmParams, BM_CHAPTERS } from '../src/data/bmsChapters';
+import { IN as inK, computeInSimulation, createDefaultInParams, InSimParams } from '../src/utils/inductionPhysics';
+import { buildInParams, IN_CHAPTERS } from '../src/data/inductionChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1358,6 +1360,45 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
     if (vals.some((x) => !Number.isFinite(x)) || r.v.ah < -1e-9 || r.v.use > 1.0001 || r.wave.t.length < 1) badB++;
   }
   check(`BMS : balayage ${nB} combinaisons sans NaN ni capacité impossible`, badB === 0, `${badB} échecs`);
+}
+
+// ---------------------------------------------------------------- Cas pratique : plaque à induction
+{
+  const ind = (o: Partial<InSimParams> = {}) => computeInSimulation(createDefaultInParams(o));
+  const d = ind();
+  check('Induction : 2 kW demandés → 2 kW dans la casserole, f entre 18 et 35 kHz', d.mode === 'run' && Math.abs(d.v.pPan - 2000) < 20 && d.v.fSw > 18e3 && d.v.fSw < 35e3, `${d.v.pPan.toFixed(0)} W, ${(d.v.fSw / 1e3).toFixed(1)} kHz`);
+  check('Induction : ZVS en régime nominal (inox) et V_CE ≤ limite', d.v.hard < 5 && d.v.vcePk <= inK.vceLim + 1, `hard ${d.v.hard.toFixed(1)} V, V_CE ${d.v.vcePk.toFixed(0)} V`);
+  const z0 = Math.sqrt(d.v.l / d.v.cr);
+  const f0 = 1 / (2 * Math.PI * Math.sqrt(d.v.l * d.v.cr));
+  check('Induction : Z0 et f0 conformes à √(L/C) et 1/2π√(LC)', Math.abs(d.v.z0 - z0) < 1e-6 && Math.abs(d.v.f0 - f0) < 1e-3, `${z0.toFixed(1)} Ω, ${(f0 / 1e3).toFixed(1)} kHz`);
+  check('Induction : rendement 90–98 %, facteur de puissance > 0,98', d.v.eta > 0.9 && d.v.eta < 0.98 && d.v.pf > 0.98, `η ${(d.v.eta * 100).toFixed(1)} %, PF ${d.v.pf.toFixed(3)}`);
+  const lo = ind({ pSet: 1200 });
+  check('Induction : moins de puissance → T_on plus court, fréquence plus haute', lo.v.ton < d.v.ton && lo.v.fSw > d.v.fSw && lo.v.vcePk < d.v.vcePk, `${(lo.v.ton * 1e6).toFixed(1)} µs, ${(lo.v.fSw / 1e3).toFixed(1)} kHz`);
+  const bu = ind({ pSet: 500 });
+  check('Induction : 500 W → mode intermittent, moyenne = consigne', bu.mode === 'burst' && Math.abs(bu.v.pPan - 500) < 10 && bu.v.burstDuty > 0.4 && bu.v.burstDuty < 0.7, `rapport ${(bu.v.burstDuty * 100).toFixed(0)} %`);
+  const c33 = ind({ cr: 0.33e-6 });
+  check('Induction : C_r plus grand → V_CE plus basse, P_max plus haute', c33.v.vcePk < d.v.vcePk && c33.v.pMax > d.v.pMax);
+  const hv = ind({ vMains: 250 });
+  check('Induction : secteur 250 V → T_on plus court, V_CE plus haute, P_max plus basse', hv.v.ton < d.v.ton && hv.v.vcePk > d.v.vcePk && hv.v.pMax < d.v.pMax);
+  const al = ind({ pan: 'alu' });
+  const no = ind({ pan: 'none' });
+  const fe = ind({ pan: 'iron' });
+  check('Induction : alu et foyer vide refusés (N > 12), fonte/inox acceptés', al.mode === 'nopan' && no.mode === 'nopan' && fe.mode === 'run' && al.v.nRing > 12 && no.v.nRing > al.v.nRing && fe.v.nRing < d.v.nRing, `N fonte ${fe.v.nRing.toFixed(1)} / inox ${d.v.nRing.toFixed(1)} / alu ${al.v.nRing.toFixed(1)} / vide ${no.v.nRing.toFixed(0)}`);
+  const cw = ind({ fault: 'cap-weak' });
+  check('Induction : C_r fatigué → limité par V_CE, puissance réduite', cw.mode === 'vlimit' && cw.v.pPan < 1500 && Math.abs(cw.v.vcePk - inK.vceLim) < 15 && cw.v.f0 > d.v.f0, `${cw.v.pPan.toFixed(0)} W`);
+  const sh = ind({ fault: 'igbt-short' });
+  const nt = ind({ fault: 'ntc-open' });
+  check('Induction : IGBT en court-circuit → fusible ; CTN coupée → erreur capteur', sh.mode === 'fuse' && nt.mode === 'sensor' && sh.v.pPan === 0 && nt.v.pPan === 0);
+  const iids = IN_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Induction : 5 chapitres, 15 exemples uniques, préréglages cohérents', IN_CHAPTERS.length === 5 && new Set(iids).size === 15 && IN_CHAPTERS.every((c) => c.examples.every((e) => buildInParams(c.id, e.id).exampleId === e.id)));
+  let badI = 0, nI = 0;
+  for (const pSet of [200, 800, 1500, 2500]) for (const vMains of [200, 230, 250]) for (const cr of [0.18e-6, 0.27e-6, 0.36e-6]) for (const pan of ['iron', 'steel', 'alu', 'none'] as const) for (const fault of ['none', 'igbt-short', 'cap-weak', 'ntc-open'] as const) {
+    nI++;
+    const r = ind({ pSet, vMains, cr, pan, fault });
+    const vals = [...(Object.values(r.v) as number[]), ...r.wave.vc, ...r.wave.ic, ...r.wave.vm, ...r.wave.im, ...r.wave.pTon, ...r.wave.ip];
+    if (vals.some((x) => !Number.isFinite(x)) || r.v.vcePk > inK.vceMax + 1 || r.v.pPan > pSet + 20 || (r.v.pPan > 0 && r.v.eta > 1)) badI++;
+  }
+  check(`Induction : balayage ${nI} combinaisons sans NaN ni dépassement`, badI === 0, `${badI} échecs`);
 }
 
 void VS_9V;
