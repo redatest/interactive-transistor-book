@@ -73,6 +73,8 @@ import { computeDmSimulation, createDefaultDmParams, DM as dmK, loadRL } from '.
 import { buildDmParams, DM_CHAPTERS } from '../src/data/dimmerChapters';
 import { computeInvSimulation, createDefaultInvParams, INV as invK } from '../src/utils/inverterPhysics';
 import { buildInvParams, INV_CHAPTERS } from '../src/data/inverterChapters';
+import { BL as blK, computeBlSimulation, createDefaultBlParams, hallCode, hallOf, STEPS as BL_STEPS } from '../src/utils/bldcPhysics';
+import { buildBlParams, BL_CHAPTERS } from '../src/data/bldcChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1101,6 +1103,47 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
             if (!nums.every((x) => Number.isFinite(x)) || !okPhys) badI++;
           }
   check(`Onduleur : ${nI} combinaisons sans NaN, P_out ≤ P_in, partage = 100 %, T_j ≥ T_amb`, badI === 0, badI ? `${badI} échec(s)` : '');
+}
+
+// ------------------------------------------------------------------ cas pratique : variateur BLDC
+{
+  const bl = (o: Parameters<typeof createDefaultBlParams>[0] = {}) => computeBlSimulation(createDefaultBlParams(o));
+  const codes = Array.from({ length: 6 }, (_, k) => hallCode(hallOf(60 + 60 * k)));
+  const gray = codes.every((c, k) => { const x = c ^ codes[(k + 1) % 6]; return x === 1 || x === 2 || x === 4; });
+  check('BLDC : six codes Hall distincts (ni 000 ni 111), code de Gray, six pas distincts', new Set(codes).size === 6 && !codes.includes(0) && !codes.includes(7) && gray && new Set(BL_STEPS.map((x) => x.join())).size === 6);
+  const nl = bl({ duty: 1, load: 0 });
+  const w0 = 24 / blK.ke;
+  check('BLDC : à vide D = 1, ω < V/K_e et I ≈ frottement/K_t', nl.mode === 'run' && nl.v.omega < w0 && nl.v.omega > 0.95 * w0 && Math.abs(nl.v.iPh - (blK.tf0 + blK.bVisc * nl.v.omega) / blK.ke) / nl.v.iPh < 0.1, `${nl.v.rpm.toFixed(0)} tr/min, ${nl.v.iPh.toFixed(2)} A`);
+  const b0 = bl();
+  const tl = 0.3 + blK.tf0 + blK.bVisc * b0.v.omega;
+  check('BLDC : couple moyen = charge + frottements (±2 %), I ≈ T/K_t (±5 %)', Math.abs(b0.v.torque - tl) / tl < 0.02 && Math.abs(b0.v.iPh - tl / blK.ke) / b0.v.iPh < 0.05, `${b0.v.torque.toFixed(3)} / ${tl.toFixed(3)} N·m`);
+  const sp = [0.3, 0.5, 0.8, 1].map((d) => bl({ duty: d }).v.omega);
+  const dcModel = (b0.v.dEff * 24 - 2 * (blK.rPh + blK.rds) * b0.v.iPh) / blK.ke;
+  check('BLDC : vitesse croissante avec D, sous le modèle continu', sp.every((x, j) => j === 0 || x > sp[j - 1]) && b0.v.omega < dcModel);
+  const rip = [8e3, 20e3, 32e3].map((f) => { const r = bl({ fsw: f }); return r.v.dI / ((24 * 0.8 * 0.2) / (2 * blK.lPh * f)); });
+  check('BLDC : ΔI = V·D(1−D)/(2L·f_sw) à ±10 % (8, 20, 32 kHz)', rip.every((x) => Math.abs(x - 1) < 0.1), rip.map((x) => x.toFixed(3)).join(' / '));
+  check('BLDC : I_C = I·√(D(1−D)), P_C = I_C²·ESR', Math.abs(b0.v.iCapRms - b0.v.iPh * 0.4) < 1e-9 && Math.abs(b0.v.pCap - b0.v.iCapRms ** 2 * blK.esrOk) < 1e-12);
+  const st = bl({ duty: 1, load: 1.4 });
+  check('BLDC : rotor bloqué ⇒ limitation à 20 A, T = K_t·I_lim, P_Cu ≈ 2R·I²', st.mode === 'stall' && Math.abs(st.v.iPh - blK.iLim) < 0.1 && Math.abs(st.v.torque - blK.ke * blK.iLim) < 0.01 && Math.abs(st.v.pCu - 2 * blK.rPh * st.v.iPh ** 2) < 1, `D = ${st.v.dEff.toFixed(3)}`);
+  const hf = bl({ fault: 'hall-fail' });
+  const es = bl({ fault: 'cap-esr' });
+  check('BLDC : pannes : Hall ⇒ ondulation > 200 % et rendement en baisse ; court-circuit ⇒ déclenchement ; ESR ⇒ ΔV_bus ×10 et > 105 °C', hf.v.ripple > 2 && hf.v.eta < b0.v.eta - 0.1 && hf.v.iPhPk > b0.v.iPhPk * 2 && bl({ fault: 'fet-short' }).mode === 'trip' && es.v.dVbus > 10 * b0.v.dVbus && es.v.tCap > blK.capMax && bl({ duty: 0 }).mode === 'idle');
+  const bids = BL_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('BLDC : 5 chapitres, 15 exemples uniques, préréglages cohérents', BL_CHAPTERS.length === 5 && new Set(bids).size === 15 && BL_CHAPTERS.every((c) => c.examples.every((e) => buildBlParams(c.id, e.id).exampleId === e.id)));
+  let nB = 0;
+  let badB = 0;
+  for (const vbat of [18, 24, 30])
+    for (const duty of [0, 0.3, 0.7, 1])
+      for (const load of [0, 0.6, 1.5])
+        for (const fault of ['none', 'hall-fail', 'fet-short', 'cap-esr'] as const) {
+          nB++;
+          const r = bl({ vbat, duty, load, fault, fsw: nB % 2 ? 8e3 : 32e3, probe: (['currents', 'emf', 'hall', 'pwm'] as const)[nB % 4] });
+          const v = r.v;
+          const nums = [...Object.values(v), ...r.plot.traces.flatMap((t) => t.points.flat())];
+          const okPhys = v.pIn + 1e-9 >= v.omega * load && v.eta < 1 && v.tj >= blK.tAmb - 1e-9 && v.iPh <= blK.iLim + 0.2;
+          if (!nums.every((x) => Number.isFinite(x)) || !okPhys) badB++;
+        }
+  check(`BLDC : ${nB} combinaisons sans NaN, P_in ≥ P_utile, I ≤ I_lim`, badB === 0, badB ? `${badB} échec(s)` : '');
 }
 
 void VS_9V;

@@ -6,10 +6,11 @@ import { LI_CHAPTERS } from './liionChapters';
 import { AB_CHAPTERS } from './classAbChapters';
 import { DM_CHAPTERS } from './dimmerChapters';
 import { INV_CHAPTERS } from './inverterChapters';
+import { BL_CHAPTERS } from './bldcChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -100,5 +101,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['MOSFET en parallèle', 'Push-pull', 'SPWM', 'Pont en H', 'Pince RCD'],
     prereq: t('Prérequis : MOSFET, Bobines, Diodes', 'المتطلّبات: MOSFET، الوشائع، الدايودات', 'Prerequisites: MOSFET, Inductors, Diodes'),
     chapters: INV_CHAPTERS,
+  },
+  {
+    id: 'bldc',
+    title: t('Variateur de moteur BLDC triphasé', 'متحكّم محرّك BLDC ثلاثي الأطوار', 'Three-phase BLDC motor drive'),
+    subtitle: t(
+      'Un variateur 24 V : six IRF1405, trois pilotes IR2101 et trois capteurs Hall en commande six-step. On relie rapport cyclique, vitesse et couple, on dimensionne la MLI et le condensateur de bus, on protège contre le blocage, puis on diagnostique trois pannes.',
+      'متحكّم 24 V: ستّة IRF1405 وثلاثة مشغّلات IR2101 وثلاثة حسّاسات Hall بتحكّم ستّ خطوات. نربط نسبة الدور بالسرعة والعزم، ونحدّد MLI ومكثّف الخط، ونحمي من التعطّل، ثم نشخّص ثلاثة أعطال.',
+      'A 24 V drive: six IRF1405s, three IR2101 drivers and three Hall sensors in six-step control. Link duty cycle, speed and torque, size the PWM and the bus capacitor, protect against stall, then diagnose three faults.'
+    ),
+    level: t('Niveau avancé', 'مستوى متقدّم', 'Advanced level'),
+    tags: ['Onduleur triphasé', 'Six-step', 'Capteurs Hall', 'MLI', 'Limitation de courant'],
+    prereq: t('Prérequis : MOSFET, Moteurs, Condensateurs', 'المتطلّبات: MOSFET، المحرّكات، المكثّفات', 'Prerequisites: MOSFET, Motors, Capacitors'),
+    chapters: BL_CHAPTERS,
   },
 ];
