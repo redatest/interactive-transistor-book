@@ -396,11 +396,11 @@ export const KirchhoffBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickAc
         style={{ ['--flow-speed' as string]: flowSpeed }}
       >
         {/* Top Overlay Pill */}
-        <div className="flex items-center justify-between gap-2 mb-3 text-xs">
-          <span className="font-mono-num px-2.5 py-1 rounded bg-stone-900/75 text-emerald-300 border border-emerald-500/35">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+          <span className="font-mono-num px-2.5 py-1 rounded bg-stone-900/75 text-emerald-300 border border-emerald-500/35 whitespace-nowrap">
             {tr(lang, 'Platine 3D Kirchhoff · Potentiels & Flux', 'لوحة كيرشوف ثلاثية الأبعاد · الجهود والتيار', '3D Kirchhoff PCB · Potentials & Flow')}
           </span>
-          <span className="font-mono-num px-2.5 py-1 rounded bg-stone-900/75 text-stone-200 border border-stone-700">
+          <span className="font-mono-num px-2.5 py-1 rounded bg-stone-900/75 text-stone-200 border border-stone-700 whitespace-nowrap">
             ∑U = {sim.kvlLoop1ResidualV.toFixed(2)} V · ∑I = {sim.kclNodeResidualMA.toFixed(2)} mA
           </span>
         </div>
@@ -900,14 +900,14 @@ export const KirchhoffBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickAc
                             onClick={() => setSelectedPart('r1')}
                           />
                           <PcbLed x={220} y={135} color="red" lit={sim.led1Lit} label={`LED1 (${params.vfLed1}V)`} currentMA={sim.i1MA} />
-                          <PcbLed x={355} y={135} color="blue" lit={sim.led2Lit} label={`LED2 (${params.vfLed2}V)`} currentMA={sim.i2MA} />
+                          <PcbLed x={330} y={135} color="blue" lit={sim.led2Lit} label={`LED2 (${params.vfLed2}V)`} currentMA={sim.i2MA} />
                         </>
                       ) : (
                         <>
                           <PcbResistor x={220} y={92} vertical label={`R₁ ${formatOhm(params.r1)}`} selected={selectedPart === 'r1'} onClick={() => setSelectedPart('r1')} />
                           <PcbLed x={220} y={168} color="red" lit={sim.led1Lit} label="LED1" currentMA={sim.i1MA} />
-                          <PcbResistor x={355} y={92} vertical label={`R₂ ${formatOhm(params.r2)}`} selected={selectedPart === 'r2'} onClick={() => setSelectedPart('r2')} />
-                          <PcbLed x={355} y={168} color="blue" lit={sim.led2Lit} label="LED2" currentMA={sim.i2MA} />
+                          <PcbResistor x={330} y={92} vertical label={`R₂ ${formatOhm(params.r2)}`} selected={selectedPart === 'r2'} onClick={() => setSelectedPart('r2')} />
+                          <PcbLed x={330} y={168} color="blue" lit={sim.led2Lit} label="LED2" currentMA={sim.i2MA} />
                         </>
                       )}
                     </>
@@ -958,7 +958,12 @@ export const KirchhoffBoard3D: React.FC<Props> = ({ params, sim, lang, onQuickAc
                     className="cursor-pointer"
                     onClick={() => setSelectedPart('nodeA')}
                   />
-                  <VoltageNodeBadge x={140} y={28} text={`I_tot ${sim.iTotalMA.toFixed(1)}mA`} tone="high" />
+                  <VoltageNodeBadge
+                    x={top === 'led-parallel-trap' && !params.separateLedResistors ? 150 : 140}
+                    y={top === 'led-parallel-trap' && !params.separateLedResistors ? 108 : 28}
+                    text={`I_tot ${sim.iTotalMA.toFixed(1)}mA`}
+                    tone="high"
+                  />
                   <VoltageNodeBadge x={255} y={28} text={`Nœud A: ${sim.vA.toFixed(2)}V`} tone="ctrl" />
                   <VoltageNodeBadge x={220} y={230} text="GND 0.00V" tone="return" />
                 </g>
