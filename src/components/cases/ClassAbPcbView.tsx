@@ -51,7 +51,7 @@ function buildBoard(b: Pcb, p: AbSimParams, sim: AbSimReadout, k: number, lang: 
   b.net({ paths: [[j1.p2, [12, j1.p2[1]], [12, 32]], [j2.p1, [12, j2.p1[1]], [12, 32]], [c1.p2, [18, 32]], [c2.p1, [18, 32]], [[12, 32], [24, 32]]], v: 0.5, flow: 0 });
 
   // ------------------------------------------------------------ entrée, paire différentielle, contre-réaction
-  const jin = b.header('J4', 26, 54, ['IN', 'GND']);
+  const jin = b.header('J4', 28, 54, ['IN', 'GND']);
   const q3 = b.to92('Q3', 30, 40, 'BC546');
   const q4 = b.to92('Q4', 40, 40, 'BC546');
   b.net({ paths: [[jin[0], [jin[0][0], 46], [q3[1][0], 46], q3[1]]], v: vn(sim.wave.vin[k] ?? 0), flow: 0.2 });
