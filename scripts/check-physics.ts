@@ -75,6 +75,8 @@ import { computeInvSimulation, createDefaultInvParams, INV as invK } from '../sr
 import { buildInvParams, INV_CHAPTERS } from '../src/data/inverterChapters';
 import { BL as blK, computeBlSimulation, createDefaultBlParams, hallCode, hallOf, STEPS as BL_STEPS } from '../src/utils/bldcPhysics';
 import { buildBlParams, BL_CHAPTERS } from '../src/data/bldcChapters';
+import { MP as mpK, computeMpSimulation, createDefaultMpParams } from '../src/utils/mpptPhysics';
+import { buildMpParams, MP_CHAPTERS } from '../src/data/mpptChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1145,6 +1147,53 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
         }
   check(`BLDC : ${nB} combinaisons sans NaN, P_in ≥ P_utile, I ≤ I_lim`, badB === 0, badB ? `${badB} échec(s)` : '');
 }
+
+// ------------------------------------------------------------------ cas pratique : chargeur solaire MPPT
+{
+  const mp = (o: Partial<Parameters<typeof createDefaultMpParams>[0]> = {}) => computeMpSimulation(createDefaultMpParams(o));
+  const b = mp();
+  const pk = Math.max(...b.wave.curve.map((q) => q.p));
+  check('MPPT : MPP 200 W à 1000 W/m² (P_mp = V_mp·I_mp, maximum de la courbe), V_oc 44 V', Math.abs(b.v.pmp - b.v.vmp * b.v.imp) < 0.5 && Math.abs(b.v.pmp - pk) / pk < 0.01 && Math.abs(b.v.voc - 44) < 0.5 && b.v.pmp > 190 && b.v.pmp < 200, `${b.v.pmp.toFixed(1)} W à ${b.v.vmp.toFixed(1)} V`);
+  check('MPPT : P&O suit à > 99 %, η convertisseur 95–98 %, bilan P_pv = P_out + pertes', b.mode === 'mppt' && b.v.track > 0.99 && b.v.eta > 0.95 && b.v.eta < 0.98 && Math.abs(b.v.ppv - b.v.pOut - b.v.pLoss) < 0.05, `η ${(b.v.eta * 100).toFixed(1)} %`);
+  check('MPPT : D ≈ V_bat/V_pv et ΔI = V_bat(1−D)/(L·f)', Math.abs(b.v.d - b.v.vTerm / b.v.vpv) < 0.02 && Math.abs(b.v.dI - (b.v.vTerm * (1 - b.v.d)) / (mpK.L * mpK.fsw)) < 1e-9, `D ${b.v.d.toFixed(3)}`);
+  const pw = mp({ algo: 'pwm' });
+  check('MPPT : régulateur PWM ⇒ V_pv ≈ V_bat, gain MPPT > 2×', pw.v.vpv < 14 && b.v.pOut > 2 * pw.v.pOut, `${pw.v.pOut.toFixed(1)} vs ${b.v.pOut.toFixed(1)} W`);
+  const hot = mp({ tc: 60 });
+  const cold = mp({ tc: 0 });
+  check('MPPT : V_oc −0,33 %/°C (chaud < 25 °C < froid)', hot.v.voc < b.v.voc && cold.v.voc > b.v.voc && Math.abs(hot.v.voc - 44 * (1 + mpK.kVoc * 35)) < 0.3, `${hot.v.voc.toFixed(2)} / ${cold.v.voc.toFixed(2)} V`);
+  const cl = mp({ g: 200 });
+  check('MPPT : 200 W/m² ⇒ I_mp ≈ I_mp/5, V_mp à −10 % près', Math.abs(cl.v.imp / b.v.imp - 0.2) < 0.01 && Math.abs(cl.v.vmp / b.v.vmp - 1) < 0.1, `${cl.v.pmp.toFixed(1)} W`);
+  const big = mp({ step: 1 });
+  const small = mp({ step: 0.05 });
+  check('MPPT : grand pas ⇒ convergence rapide ; petit pas ⇒ lent', big.v.tSettle < b.v.tSettle && small.v.track < 0.9, `${big.v.tSettle.toFixed(1)} s / ${(small.v.track * 100).toFixed(1)} %`);
+  const lim = mp({ vbat: 14.1 });
+  check('MPPT : batterie pleine ⇒ limitation à 14,4 V, panneau déplacé vers V_oc', lim.mode === 'limit' && Math.abs(lim.v.vTerm - mpK.vAbs) < 0.02 && lim.v.vpv > b.v.vpv && lim.v.ppv < b.v.ppv, `${lim.v.vpv.toFixed(1)} V`);
+  const sh = mp({ fault: 'shade' });
+  const sc = mp({ fault: 'shade', algo: 'scan' });
+  check('MPPT : ombrage ⇒ P&O bloqué sur la bosse locale, balayage trouve le global', sh.v.track < 0.5 && sc.v.track > 0.97 && sc.v.ppv > 2 * sh.v.ppv, `${sh.v.ppv.toFixed(1)} → ${sc.v.ppv.toFixed(1)} W`);
+  const es = mp({ fault: 'cap-esr' });
+  check('MPPT : ESR ×25 ⇒ ΔV_pv > 10× et P_C = I_C²·ESR', es.v.dVin > 10 * b.v.dVin && Math.abs(es.v.pCap - es.v.iCin ** 2 * mpK.esrBad) < 1e-9 && es.v.track < b.v.track);
+  const fs = mp({ fault: 'fet-short', vbat: 14.3 });
+  check('MPPT : Q1 en court-circuit ⇒ panneau collé à la batterie, surcharge > 14,4 V', fs.mode === 'overcharge' && fs.v.vTerm > mpK.vAbs && Math.abs(fs.v.vpv - fs.v.vTerm) < 0.2, `${fs.v.vTerm.toFixed(2)} V`);
+  check('MPPT : nuit ⇒ veille', mp({ g: 0 }).mode === 'sleep');
+  const mids = MP_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('MPPT : 5 chapitres, 15 exemples uniques, préréglages cohérents', MP_CHAPTERS.length === 5 && new Set(mids).size === 15 && MP_CHAPTERS.every((c) => c.examples.every((e) => buildMpParams(c.id, e.id).exampleId === e.id)));
+  let nM = 0;
+  let badM = 0;
+  for (const g of [0, 20, 300, 1000])
+    for (const tc of [0, 40, 75])
+      for (const vbat of [11.8, 13, 14.3])
+        for (const fault of ['none', 'shade', 'cap-esr', 'fet-short'] as const) {
+          nM++;
+          const r = mp({ g, tc, vbat, fault, algo: (['po', 'scan', 'pwm'] as const)[nM % 3], step: nM % 2 ? 0.05 : 1, probe: (['pv', 'iv', 'track', 'buck'] as const)[nM % 4] });
+          const v = r.v;
+          const nums = [...Object.values(v), ...r.plot.traces.flatMap((t) => t.points.flat())];
+          const okPhys = v.ppv <= v.pmp * 1.001 + 1e-9 && v.pOut <= v.ppv + 1e-9 && v.eta <= 1 && v.tj >= mpK.tAmb - 1e-9 && v.iBat >= 0;
+          if (!nums.every((x) => typeof x !== 'number' || Number.isFinite(x)) || !okPhys) badM++;
+        }
+  check(`MPPT : balayage ${nM} combinaisons sans NaN ni bilan impossible`, badM === 0, `${badM} échecs`);
+}
+
 
 void VS_9V;
 process.exit(failures ? 1 : 0);
