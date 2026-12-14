@@ -81,6 +81,8 @@ import { LD as ldK, computeLdSimulation, createDefaultLdParams, ledV } from '../
 import { buildLdParams, LD_CHAPTERS } from '../src/data/ledChapters';
 import { TH as thK, bridgeV, computeThSimulation, createDefaultThParams, ntcR } from '../src/utils/thermostatPhysics';
 import { buildThParams, TH_CHAPTERS } from '../src/data/thermostatChapters';
+import { LF as lfK, besselJ0, computeLfSimulation, createDefaultLfParams, magI } from '../src/utils/lfInverterPhysics';
+import { buildLfParams, LF_CHAPTERS } from '../src/data/lfInverterChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1276,6 +1278,41 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
     if (vals.some((x) => typeof x === 'number' && Number.isNaN(x)) || r.v.duty < 0 || r.v.duty > 1) badT++;
   }
   check(`Thermostat : balayage ${nT} combinaisons sans NaN`, badT === 0, `${badT} échecs`);
+}
+
+// ------------------------------------------------------------------ cas pratique : onduleur 600 W basse fréquence
+{
+  const lf = (o: Parameters<typeof createDefaultLfParams>[0] = {}) => computeLfSimulation(createDefaultLfParams(o));
+  const b = lf();
+  check('Onduleur 600 W : J0(0) = 1, J0(2,405) ≈ 0 ; i_m linéaire = ψ/L_m', Math.abs(besselJ0(0) - 1) < 1e-12 && Math.abs(besselJ0(2.405)) < 1e-3 && Math.abs(magI(0.05) - 0.05 / lfK.lm) < 1e-9);
+  check('Onduleur 600 W : 230 V, I_p ≈ n·P/230 (+ réactif) à ±5 %, crête = √2·eff', b.mode === 'run' && Math.abs(b.v.vOut - 230) < 0.5 && Math.abs(b.v.iPrms / ((lfK.n * 600) / 230) - 1) < 0.05 && Math.abs(b.v.iPpk / (Math.SQRT2 * b.v.iPrms) - 1) < 0.02, `${b.v.iPrms.toFixed(1)} A`);
+  const sumL = b.v.pCond + b.v.pSw + b.v.pCu + b.v.pCore + b.v.pCable + b.v.pEsr + lfK.pAux;
+  check('Onduleur 600 W : bilan P_bat = P_out + Σ pertes à 0,5 W, η 87–91 %', Math.abs(b.v.pIn - b.v.pOut - sumL) < 0.5 && b.v.eta > 0.87 && b.v.eta < 0.91, `${(b.v.eta * 100).toFixed(1)} %, Σ ${sumL.toFixed(1)} W`);
+  check('Onduleur 600 W : I_bat = P_bat/V_bus, crête ≈ 2× moyenne (cos φ = 1), h > 0,95', Math.abs(b.v.iBatAvg * b.v.vBusAvg - (b.v.pIn - b.v.pCable)) < 0.5 && Math.abs(b.v.iBatPk / b.v.iBatAvg - 2) < 0.1 && b.v.hb > 0.95, `${b.v.iBatAvg.toFixed(1)} / ${b.v.iBatPk.toFixed(1)} A`);
+  check('Onduleur 600 W : f₀ = 1/2π√(L·n²C) ≈ 1,41 kHz ; THD ∝ 1/f² (×4 de 20 à 10 kHz ±15 %)', Math.abs(b.v.f0 - 1413) < 10 && Math.abs(lf({ fSw: 10e3 }).v.thd / b.v.thd / 4 - 1) < 0.15 && lf({ fSw: 5e3 }).v.thd > 0.03);
+  const ns = [1, 2, 3, 4].map((n) => lf({ nPar: n }));
+  check('Onduleur 600 W : conduction ↓ et commutation ∝ n ; n = 1 ⇒ sécurité thermique', ns.every((r, j) => j === 0 || (r.v.pCond < ns[j - 1].v.pCond && Math.abs(r.v.pSw / ns[0].v.pSw - (j + 1)) < 0.4)) && ns[0].mode === 'hot' && ns[2].mode === 'run', ns.map((r) => r.v.pCond.toFixed(1)).join(' / ') + ' W');
+  check('Onduleur 600 W : partage ∝ 1/R_DS, Σ = 100 %, n 3 → 2 ⇒ conduction ×1,4–1,7', Math.abs(b.v.shares.reduce((a, x) => a + x, 0) - 1) < 1e-9 && b.v.shares[0] > b.v.shares[2] && ns[1].v.pCond / ns[2].v.pCond > 1.4 && ns[1].v.pCond / ns[2].v.pCond < 1.7);
+  const pf = lf({ pf: 0.7 });
+  check('Onduleur 600 W : cos φ 0,7 ⇒ I_p ×1,3–1,45, rendement plus bas', pf.v.iPrms / b.v.iPrms > 1.3 && pf.v.iPrms / b.v.iPrms < 1.45 && pf.v.eta < b.v.eta);
+  check('Onduleur 600 W : 22 V ⇒ m en butée, sortie < 225 V ; 21,5 V ⇒ coupure ; 750 W ⇒ surcharge ; 32 V ⇒ surtension', lf({ vBat: 22 }).mode === 'sag' && lf({ vBat: 22 }).v.vOut < 225 && Math.abs(lf({ vBat: 22 }).v.m - lfK.mMax) < 1e-3 && lf({ vBat: 21.5 }).mode === 'lowbat' && lf({ pLoad: 750 }).mode === 'overload' && lf({ vBat: 32 }).mode === 'ovp');
+  const go = lf({ fault: 'gate-open' });
+  check('Onduleur 600 W : grille coupée ⇒ Q1 à 0 A et le plus froid, conduction +50 %', go.v.shares[0] === 0 && go.v.tj[0] < Math.min(go.v.tj[1], go.v.tj[2]) && go.v.pCond > 1.5 * b.v.pCond && lf({ fault: 'gate-open', nPar: 1 }).mode === 'ocp');
+  const dc = lf({ fault: 'dc-bias' });
+  const mean = dc.wave.iP.slice(0, -1).reduce((a, x) => a + x, 0) / (dc.wave.iP.length - 1);
+  check('Onduleur 600 W : composante continue ⇒ I_DC = ε·V_bus/R, moyenne de i_prim ≈ I_DC, pics > 1,25×', Math.abs(mean / dc.v.idc - 1) < 0.05 && dc.v.iPpk > 1.25 * b.v.iPpk && dc.v.imPk > 20, `${dc.v.idc.toFixed(1)} A, moy ${mean.toFixed(1)} A`);
+  const cd = lf({ fault: 'cap-dry' });
+  check('Onduleur 600 W : ESR ×16 ⇒ P_ESR ×≈16, ondulation de bus > 10×', Math.abs(cd.v.pEsr / b.v.pEsr - 16) < 1.5 && cd.v.ripBus > 10 * b.v.ripBus, `${cd.v.pEsr.toFixed(1)} W`);
+  const lids2 = LF_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Onduleur 600 W : 5 chapitres, 15 exemples uniques, préréglages cohérents', LF_CHAPTERS.length === 5 && new Set(lids2).size === 15 && LF_CHAPTERS.every((c) => c.examples.every((e) => buildLfParams(c.id, e.id).exampleId === e.id)));
+  let badF = 0, nF = 0;
+  for (const vBat of [20, 22, 25, 29]) for (const pLoad of [0, 150, 600, 900]) for (const pfv of [0.5, 0.8, 1]) for (const nPar of [1, 3, 4]) for (const fSw of [5e3, 20e3]) for (const fault of ['none', 'gate-open', 'dc-bias', 'cap-dry'] as const) {
+    nF++;
+    const r = lf({ vBat, pLoad, pf: pfv, nPar, fSw, fault });
+    const vals = [...(Object.values(r.v).filter((x) => typeof x === 'number') as number[]), ...r.v.tj, ...r.wave.iP];
+    if (vals.some((x) => !Number.isFinite(x)) || (r.running && (r.v.eta <= 0 || r.v.eta >= 1) && pLoad > 0) || r.v.m > lfK.mMax + 1e-9) badF++;
+  }
+  check(`Onduleur 600 W : balayage ${nF} combinaisons sans NaN ni rendement impossible`, badF === 0, `${badF} échecs`);
 }
 
 void VS_9V;

@@ -10,10 +10,11 @@ import { BL_CHAPTERS } from './bldcChapters';
 import { MP_CHAPTERS } from './mpptChapters';
 import { LD_CHAPTERS } from './ledChapters';
 import { TH_CHAPTERS } from './thermostatChapters';
+import { LF_CHAPTERS } from './lfInverterChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -156,5 +157,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['CTN', 'Comparateur LM393', 'Hystérésis', 'Relais', 'Diode de roue libre'],
     prereq: t('Prérequis : Diodes, BJT, Condensateurs', 'المتطلّبات: الدايودات، BJT، المكثّفات', 'Prerequisites: Diodes, BJT, Capacitors'),
     chapters: TH_CHAPTERS,
+  },
+  {
+    id: 'inverter600',
+    title: t('Onduleur 600 W basse fréquence (24 V → 230 V)', 'عاكس 600 W منخفض التردد (24 V → 230 V)', '600 W low-frequency inverter (24 V → 230 V)'),
+    subtitle: t(
+      'Deux batteries de 12 V alimentent un pont en H de douze IRF3205 (trois en parallèle par interrupteur) piloté en SPWM par un EG8010 et deux IR2110, suivi d’un transformateur 50 Hz 14 V : 230 V. On fait le bilan de puissance, on comprend la SPWM et le filtre LC, on met des MOSFET en parallèle, on étudie la batterie et la régulation, puis on diagnostique trois pannes.',
+      'بطاريتان بـ 12 V تغذّيان جسراً H من اثني عشر IRF3205 (ثلاثة على التوازي لكلّ مفتاح) يقوده EG8010 وIR2110 اثنان بـ SPWM، يليه محوّل 50 Hz بنسبة 14 V : 230 V. نحسب حصيلة القدرة، ونفهم SPWM والمرشّح LC، ونضع MOSFET على التوازي، وندرس البطارية والتنظيم، ثم نشخّص ثلاثة أعطال.',
+      'Two 12 V batteries feed an H-bridge of twelve IRF3205s (three in parallel per switch) driven in SPWM by an EG8010 and two IR2110s, followed by a 50 Hz 14 V : 230 V transformer. Draw up the power budget, understand SPWM and the LC filter, parallel MOSFETs, study the battery and regulation, then diagnose three faults.'
+    ),
+    level: t('Niveau avancé', 'مستوى متقدّم', 'Advanced level'),
+    tags: ['Pont en H', 'SPWM', 'MOSFET en parallèle', 'Transformateur 50 Hz', 'Batterie 24 V'],
+    prereq: t('Prérequis : MOSFET, Bobines, Condensateurs', 'المتطلّبات: MOSFET، الوشائع، المكثّفات', 'Prerequisites: MOSFET, Inductors, Capacitors'),
+    chapters: LF_CHAPTERS,
   },
 ];
