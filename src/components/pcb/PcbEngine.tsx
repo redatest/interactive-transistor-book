@@ -260,10 +260,102 @@ export interface SourceMark {
   below?: boolean;
 }
 
+/** Texte de sérigraphie (repère, valeur…) ; sa position finale est choisie par placeSilk(). */
+export interface SilkText {
+  x: number;
+  y: number;
+  t: string;
+  size: number;
+  anchor: 'start' | 'middle' | 'end';
+  color: string;
+  /** Repère collé à une broche (nom de broche) : jamais déplacé. */
+  fixed?: boolean;
+}
+
+type Rect = [number, number, number, number]; // x0, y0, x1, y1 (mm)
+const hit = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const textRect = (x: number, y: number, t: SilkText): Rect => {
+  const w = 0.7 * t.size * [...t.t].length;
+  const x0 = t.anchor === 'start' ? x : t.anchor === 'end' ? x - w : x - w / 2;
+  return [x0 - 0.3, y - 0.85 * t.size, x0 + w + 0.3, y + 0.2 * t.size];
+};
+
+/** Emprises (mm) des boîtiers : rectangles englobants des Box3D / Cyl3D de chaque pièce. */
+function partFootprints(parts: Part[]): Rect[] {
+  const out: Rect[] = [];
+  const walk = (n: React.ReactNode) => {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (!React.isValidElement(n)) return;
+    const el = n as React.ReactElement<{ b?: BoxSpec; c?: CylSpec; children?: React.ReactNode }>;
+    if (el.type === Box3D && el.props.b) {
+      const b = el.props.b;
+      const c = [
+        [-b.w / 2, -b.l / 2],
+        [b.w / 2, -b.l / 2],
+        [b.w / 2, b.l / 2],
+        [-b.w / 2, b.l / 2],
+      ].map(([lx, ly]) => rotL(b.x, b.y, b.rot ?? 0, lx, ly));
+      out.push([Math.min(...c.map((q) => q[0])), Math.min(...c.map((q) => q[1])), Math.max(...c.map((q) => q[0])), Math.max(...c.map((q) => q[1]))]);
+    } else if (el.type === Cyl3D && el.props.c) {
+      const c = el.props.c;
+      out.push([c.x - c.r, c.y - c.r, c.x + c.r, c.y + c.r]);
+    } else walk(el.props.children);
+  };
+  parts.forEach((p) => walk(p.el));
+  return out;
+}
+
+/**
+ * Place la sérigraphie sans chevauchement : un texte posé sur un boîtier ou sur un autre texte
+ * est déplacé vers la place libre la plus proche (11 mm au plus). Les signes d'un caractère
+ * (+, ▸…) restent où ils sont : ils marquent la pièce qu'ils touchent.
+ */
+function placeSilk(texts: SilkText[], parts: Part[], fixed: Rect[]): SilkText[] {
+  const obst = [...partFootprints(parts), ...fixed];
+  const done: Rect[] = [];
+  const res = texts.map((t) => ({ ...t }));
+  const pinned = (t: SilkText) => t.fixed || [...t.t].length <= 1;
+  const order = res.map((_, i) => i).sort((a, b) => (pinned(res[a]) ? 0 : 1) - (pinned(res[b]) ? 0 : 1));
+  for (const i of order) {
+    const t = res[i];
+    const r0 = textRect(t.x, t.y, t);
+    if (pinned(t)) {
+      done.push(r0);
+      continue;
+    }
+    const inside = (r: Rect) => r[0] >= 0.4 && r[1] >= 0.4 && r[2] <= BW - 0.4 && r[3] <= BH - 0.4;
+    const keepIn = inside(r0);
+    const free = (r: Rect) => (!keepIn || inside(r)) && !obst.some((o) => hit(o, r)) && !done.some((o) => hit(o, r));
+    let best: Rect = r0;
+    if (!free(r0)) {
+      search: for (let rad = 0.5; rad <= 11; rad += 0.5) {
+        const n = Math.max(8, Math.round(rad * 5));
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2 - Math.PI / 2;
+          const dx = rad * Math.cos(a);
+          const dy = rad * Math.sin(a);
+          const r = textRect(t.x + dx, t.y + dy, t);
+          if (free(r)) {
+            t.x += dx;
+            t.y += dy;
+            best = r;
+            break search;
+          }
+        }
+      }
+    }
+    done.push(best);
+  }
+  return res;
+}
+
 export class Pcb {
   nets: Net[] = [];
   pads: React.ReactNode[] = [];
   silk: React.ReactNode[] = [];
+  texts: SilkText[] = [];
+  /** Zones (mm) que la sérigraphie doit éviter en plus des boîtiers (marquages projetés…). */
+  keepout: Rect[] = [];
   vias: Pt[] = [];
   parts: Part[] = [];
   callouts: Callout[] = [];
@@ -275,7 +367,7 @@ export class Pcb {
     return `p${this.k++}`;
   }
   addPart(x: number, y: number, el: React.ReactNode) {
-    this.parts.push({ d: proj(x, y, 0)[1], el: <g key={this.key()}>{el}</g> });
+    this.parts.push({ d: proj(x, y, 0)[1], el: <g key={this.key()} data-part="">{el}</g> });
   }
   net(n: Net) {
     this.nets.push(n);
@@ -295,11 +387,7 @@ export class Pcb {
     );
   }
   text(x: number, y: number, t: string, size = 2.2, anchor: 'start' | 'middle' | 'end' = 'middle', color = '#f8fafc') {
-    this.silk.push(
-      <text key={this.key()} x={x} y={y} fontSize={size} textAnchor={anchor} fill={color} fontWeight={700} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" opacity={0.92}>
-        {t}
-      </text>
-    );
+    this.texts.push({ x, y, t, size, anchor, color });
   }
   outline(x: number, y: number, w: number, l: number, rot = 0, round = false) {
     this.silk.push(
@@ -1001,6 +1089,7 @@ export class Pcb {
       </>
     );
     // marquage sur la face avant (projeté sur la face verticale)
+    this.keepout.push([x - 4.6, y - 0.7, x + 4.6, y + 1.1]);
     const [tx, ty] = proj(x, y + 0.7, 5);
     this.glows.push(
       <text key={this.key()} x={tx} y={ty} fontSize={8} textAnchor="middle" fill="#e4e4e7" fontFamily="ui-monospace, monospace" fontWeight={700} transform={`rotate(-9 ${tx} ${ty})`}>
@@ -1161,7 +1250,7 @@ export class Pcb {
       </>
     );
     this.text(x, y - (2.54 * n) / 2 - 1.4, ref);
-    labels.forEach((t, i) => this.text(x - 2.2, pins[i][1] + 0.7, t, 1.7, 'end', '#e2e8f0'));
+    labels.forEach((t, i) => this.texts.push({ x: x - 2.2, y: pins[i][1] + 0.7, t, size: 1.7, anchor: 'end', color: '#e2e8f0', fixed: true }));
     return pins;
   }
 
@@ -1503,6 +1592,38 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const b = new Pcb(gid);
   const caption = build(b);
   const parts = [...b.parts].sort((a, c) => a.d - c.d);
+  const tagRect: Rect = [3.6, BH - 5.2, 4 + 0.62 * 2.4 * tag.length, BH - 2];
+  const holeRects: Rect[] = [3.5, BW - 3.5].flatMap((hx) => [3.5, BH - 3.5].map((hy): Rect => [hx - 2.7, hy - 2.7, hx + 2.7, hy + 2.7]));
+  // vue de dessus : les bulles de mesure et de bornier (dessinées en pixels) masquent la
+  // sérigraphie ; on les convertit en mm pour que les repères les évitent aussi
+  const bubbles: Rect[] = [];
+  if (top) {
+    const mm = (x0: number, y0: number, x1: number, y1: number): Rect => [(x0 - OX) / S, (y0 - OY) / S, (x1 - OX) / S, (y1 - OY) / S];
+    for (const c of b.callouts) {
+      const [ax, ay] = proj(c.at[0], c.at[1], c.at[2]);
+      const tx = clamp(ax + c.dx, 8, VIEW.w - 8);
+      const ty = clamp(ay + c.dy, 14, VIEW.h - 14);
+      const w = 14 + c.text.length * 7.1;
+      const rx = clamp(c.dx < 0 ? tx - w : tx, 4, VIEW.w - w - 4);
+      bubbles.push(mm(rx, ty - 12, rx + w, ty + 12));
+    }
+    for (const sm of b.sources) {
+      const [cx, cy] = proj(sm.at[0], sm.at[1], sm.at[2]);
+      const w = 18 + (sm.label.length + 5) * 8.6;
+      const y0 = sm.below ? cy + 22 : cy - 50;
+      bubbles.push(mm(cx - w / 2, y0, cx + w / 2, y0 + 24));
+      if (!sm.small)
+        for (const pn of sm.pins) {
+          const [qx, qy] = proj(pn.at[0], pn.at[1], pn.at[2]);
+          bubbles.push(mm(qx - 10, qy - 10, qx + 10, qy + 10));
+        }
+    }
+  }
+  const silkText = placeSilk(b.texts, b.parts, [tagRect, ...holeRects, ...b.keepout, ...bubbles]).map((t, i) => (
+    <text key={`st${i}`} x={t.x} y={t.y} fontSize={t.size} textAnchor={t.anchor} fill={t.color} fontWeight={700} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" opacity={0.92}>
+      {t.t}
+    </text>
+  ));
   const boardCorners: Pt[] = [
     [0, 0],
     [BW, 0],
@@ -1660,6 +1781,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
                 : []
             )}
           {!top && b.silk}
+          {!top && silkText}
           <text x={4} y={BH - 2.6} fontSize={2.4} fill="#f8fafc" fontWeight={700} fontFamily="ui-monospace, monospace" opacity={0.9}>
             {tag}
           </text>
@@ -1669,8 +1791,9 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         {(!top || bodies) && b.glows}
         {/* vue de dessus : sérigraphie (contours + repères) au-dessus des boîtiers, cernée pour rester lisible */}
         {top && (
-          <g transform={flat(0)} stroke="#052e16" strokeWidth={0.5} style={{ paintOrder: 'stroke' }}>
+          <g transform={flat(0)} stroke="#052e16" strokeWidth={0.5} style={{ paintOrder: 'stroke' }} pointerEvents="none" data-silk="">
             {b.silk}
+            {silkText}
           </g>
         )}
 

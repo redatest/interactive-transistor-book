@@ -107,13 +107,13 @@ function buildBoard(b: Pcb, p: SmpsSimParams, sim: SmpsSimReadout, lang: Lang, l
   const d7 = b.diode('D7', 80, 10, 0, { label: 'FR107', glow: focus('D7') });
   const d8 = b.diode('D8', 80, 19, 0, { label: 'SR360', glow: f === 'd8-short' ? FAULT : focus('D8') });
   const c6 = b.cap('C6', 88, 10.5, 90, 470e-6, 25, { charge: lv(v.v1) * 3, alarm: v.v1 > SMPS.c6Rating });
-  const c7 = b.cap('C7', 88, 31, 90, 1000e-6, 16, { charge: lv(v.v2) * 3, alarm: f === 'c7-esr' || v.v2 > SMPS.c7Rating, heat: f === 'c7-esr' ? 0.6 : 0 });
+  const c7 = b.cap('C7', 83, 31, 90, 1000e-6, 16, { charge: lv(v.v2) * 3, alarm: f === 'c7-esr' || v.v2 > SMPS.c7Rating, heat: f === 'c7-esr' ? 0.6 : 0 });
   const j2 = b.header('J2', 97, 30, ['OUT1', 'OUT2', 'COM']);
   b.net({ paths: [[[75, 14], [76.5, 14], [76.5, 10], d7.p1]], v: lv(v.v1), flow: sw });
   b.net({ paths: [[tr1.s1, [77.6, 19], d8.p1]], v: lv(v.v2), flow: sw });
   b.net({ paths: [[d7.p2, [88, 10], c6.p1], [[88, 8], [97, 8], j2[0]]], v: lv(v.v1), flow: sw * 0.6 });
-  b.net({ paths: [[d8.p2, [84, 19], [84, 25], [88, 25], c7.p1], [[88, 25], [95, 25], [95, 30], j2[1]], [[95, 30], [95, 40], [80, 40]]], v: lv(v.v2), flow: sw });
-  b.net({ paths: [[j2[2], [98.5, 32.54], [98.5, 61], [80, 61]]], v: 0, flow: sw * 0.5, bottom: [[tr1.s2, [75, 36], [98.5, 36]], [c7.p2, [88, 36]], [c6.p2, [92.5, 13], [92.5, 36]]] });
+  b.net({ paths: [[d8.p2, [84, 19], [84, 25], [83, 25], c7.p1], [[84, 25], [95, 25], [95, 30], j2[1]], [[95, 30], [95, 40], [80, 40]]], v: lv(v.v2), flow: sw });
+  b.net({ paths: [[j2[2], [98.5, 32.54], [98.5, 61], [80, 61]]], v: 0, flow: sw * 0.5, bottom: [[tr1.s2, [75, 36], [98.5, 36]], [c7.p2, [83, 36]], [c6.p2, [92.5, 13], [92.5, 36]]] });
 
   // ------------------------------------------------------------ boucle de régulation (secondaire)
   const r7 = b.res('R7', 76, 44, 0, '471');
