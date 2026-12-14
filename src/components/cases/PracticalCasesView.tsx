@@ -15,6 +15,24 @@ import { LedWorkspace } from './LedWorkspace';
 import { ThermostatWorkspace } from './ThermostatWorkspace';
 import { LfInverterWorkspace } from './LfInverterWorkspace';
 import { BmsWorkspace } from './BmsWorkspace';
+import { EquipmentCard } from './EquipmentCard';
+import { CASE_EQUIPMENT } from '../../data/caseEquipment';
+import { IntroExtraContext } from '../lesson/IntroExtra';
+
+const WORKSPACES: Record<PracticalCaseId, typeof SmpsWorkspace> = {
+  smps: SmpsWorkspace,
+  motor: MotorDriveWorkspace,
+  liion: LiionChargerWorkspace,
+  audio: ClassAbWorkspace,
+  dimmer: DimmerWorkspace,
+  inverter: InverterWorkspace,
+  bldc: BldcWorkspace,
+  mppt: MpptWorkspace,
+  led: LedWorkspace,
+  thermostat: ThermostatWorkspace,
+  inverter600: LfInverterWorkspace,
+  bms: BmsWorkspace,
+};
 
 interface Props {
   lang: Lang;
@@ -32,7 +50,9 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
   const c = PRACTICAL_CASES.find((x) => x.id === openCase);
 
   if (c) {
-    const Workspace = c.id === 'motor' ? MotorDriveWorkspace : c.id === 'liion' ? LiionChargerWorkspace : c.id === 'audio' ? ClassAbWorkspace : c.id === 'dimmer' ? DimmerWorkspace : c.id === 'inverter' ? InverterWorkspace : c.id === 'bldc' ? BldcWorkspace : c.id === 'mppt' ? MpptWorkspace : c.id === 'led' ? LedWorkspace : c.id === 'thermostat' ? ThermostatWorkspace : c.id === 'inverter600' ? LfInverterWorkspace : c.id === 'bms' ? BmsWorkspace : SmpsWorkspace;
+    const eq = CASE_EQUIPMENT[c.id];
+    const introExtra = (l: Lang, chapterIndex: number) => <EquipmentCard eq={eq} title={c.title[l]} lang={l} open={chapterIndex === 0} />;
+    const Workspace = WORKSPACES[c.id];
     return (
       <div className="flex flex-col gap-4">
         <button
@@ -43,20 +63,22 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
           <ArrowLeft className={arrow} />
           {tr(lang, 'Tous les cas pratiques', 'كل الحالات التطبيقية', 'All practical cases')}
         </button>
-        <Workspace
-          key={c.id}
-          chapters={c.chapters}
-          activeChapterId={chapterId}
-          activeExampleId={exampleId}
-          onSelectChapter={(ch, ex) => {
-            setChapterId(ch);
-            setExampleId(ex);
-          }}
-          lang={lang}
-          teacherMode={teacherMode}
-          muted={muted}
-          onToggleMute={onToggleMute}
-        />
+        <IntroExtraContext.Provider value={introExtra}>
+          <Workspace
+            key={c.id}
+            chapters={c.chapters}
+            activeChapterId={chapterId}
+            activeExampleId={exampleId}
+            onSelectChapter={(ch, ex) => {
+              setChapterId(ch);
+              setExampleId(ex);
+            }}
+            lang={lang}
+            teacherMode={teacherMode}
+            muted={muted}
+            onToggleMute={onToggleMute}
+          />
+        </IntroExtraContext.Provider>
       </div>
     );
   }
@@ -76,7 +98,7 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
             lang,
             'Ici, on ne part plus d’un composant mais d’un appareil complet. Chaque cas suit le même parcours que les filières : théorie, formule, exemples, calculs et quiz, avec une carte PCB, un schéma interactif, un oscilloscope et des pannes à diagnostiquer.',
             'هنا لا ننطلق من مكوّن بل من جهاز كامل. تتبع كل حالة مسار المسارات نفسه: النظرية والصيغة والأمثلة والحسابات والاختبار، مع بطاقة PCB ومخطط تفاعلي وراسم إشارة وأعطال للتشخيص.',
-            'Here we no longer start from a component but from a complete device. Each case follows the same path as the tracks: theory, formula, examples, calculations and quiz, with a PCB board, an interactive schematic, an oscilloscope and faults to diagnose.'
+            'Here we no longer start from a component but from a complete device. Each case follows the same path as the tracks: theory, formula, examples, calculations and quiz, with a PCB board, an interactive schematic, an oscilloscope and faults to diagnose.',
           )}
         </p>
       </section>
@@ -136,7 +158,7 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
               lang,
               'D’autres cartes réelles rejoindront cette rubrique, construites sur le même modèle.',
               'ستنضمّ بطاقات حقيقية أخرى إلى هذا القسم، مبنية على النموذج نفسه.',
-              'More real boards will join this section, built on the same model.'
+              'More real boards will join this section, built on the same model.',
             )}
           </p>
         </div>
