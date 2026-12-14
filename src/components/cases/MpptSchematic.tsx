@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { fmtA, fmtW, MP, MpSimParams, MpSimReadout } from '../../utils/mpptPhysics';
+import { Ref, Term } from './SchParts';
 
 // Schéma du chargeur MPPT (viewBox 760 × 300) : quatre chaînes de cellules avec diodes de dérivation →
 // condensateur d'entrée → Q1 / Q2 (abaisseur synchrone) → L1 → condensateur de sortie → shunt → batterie.
@@ -97,10 +98,16 @@ export const MpptSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         })}
         <text x={60} y={30} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}>2 × 100 W</text>
         <text x={60} y={41} textAnchor="middle" className="fill-amber-600 text-[9px] font-bold">{live ? `${v.vpv.toFixed(1)} V · ${fmtA(v.ipv)}` : `${v.voc.toFixed(1)} V`}</text>
+        <Term x={104} y={50} />
+        <Term x={104} y={240} />
+        <Ref x={104} y={40} t="J1" a="middle" />
+        <Term x={536} y={146} />
+        <Term x={536} y={240} />
+        <Ref x={536} y={258} t="J2" a="middle" />
         {/* condensateur d'entrée */}
         <line x1={118} y1={140} x2={142} y2={140} className={fault === 'cap-esr' ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.4} />
         <path d="M118 155 Q130 148 142 155" fill="none" className={fault === 'cap-esr' ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.4} />
-        <text x={146} y={140} className={`${TXT} text-[9px] font-bold`}>C_in</text>
+        <Ref x={146} y={140} t="C1–C3" bad={fault === 'cap-esr'} />
         <text x={146} y={151} className={`${SUB} text-[8px]`}>3 × 470 µF</text>
         <text x={146} y={162} className={`${fault === 'cap-esr' ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>ESR {v.esr.toFixed(2)} Ω</text>
         {/* demi-pont */}
@@ -109,21 +116,22 @@ export const MpptSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <Fet x={260} y={195} label="Q2" on={q2} />
         <circle cx={260} cy={146} r={3} className="fill-stone-600 dark:fill-stone-300" />
         <rect x={190} y={128} width={44} height={36} rx={3} className="fill-white stroke-violet-500 dark:fill-stone-900" strokeWidth={1.2} />
-        <text x={212} y={144} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[8px] font-bold">IR2104</text>
+        <text x={212} y={144} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[8px] font-bold"><tspan className="fill-sky-700 dark:fill-sky-300">U1</tspan> IR2104</text>
         <text x={212} y={156} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[8px]">D {(v.d * 100).toFixed(0)} %</text>
         <path d="M234 136 H248 M234 156 H244 V195 H248" fill="none" className="stroke-violet-500" strokeWidth={1} strokeDasharray="3 2" />
         {/* inductance */}
         <path d="M300 146 q5 -12 10 0 q5 -12 10 0 q5 -12 10 0 q5 -12 10 0" fill="none" className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2} />
-        <text x={320} y={128} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}>L1 47 µH</text>
+        <text x={320} y={128} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">L1</tspan> 47 µH</text>
         <text x={320} y={168} textAnchor="middle" className="fill-rose-600 dark:fill-rose-400 text-[8px] font-bold">{sw ? `${fmtA(v.iBat)} ± ${(v.dI / 2).toFixed(1)}` : fmtA(v.iBat)}</text>
         {/* condensateur de sortie */}
         <line x1={408} y1={162} x2={432} y2={162} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.4} />
         <path d="M408 177 Q420 170 432 177" fill="none" className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.4} />
         <path d="M420 177 V190" fill="none" className={STROKE} strokeWidth={1.8} />
-        <text x={436} y={172} className={`${SUB} text-[8px]`}>1000 µF</text>
+        <Ref x={436} y={164} t="C4" />
+        <text x={436} y={175} className={`${SUB} text-[8px]`}>1000 µF</text>
         {/* shunt */}
         <rect x={490} y={140} width={22} height={12} rx={2} className="fill-white stroke-stone-600 dark:fill-stone-900" strokeWidth={1.3} />
-        <text x={501} y={134} textAnchor="middle" className={`${SUB} text-[8px] font-bold`}>RS</text>
+        <Ref x={501} y={134} t="RS" a="middle" />
         {/* batterie */}
         <rect x={540} y={160} width={40} height={40} rx={4} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.6} />
         <line x1={548} y1={174} x2={572} y2={174} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.4} />
@@ -133,7 +141,7 @@ export const MpptSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {/* MCU */}
         <rect x={300} y={256} width={150} height={26} rx={3} className="fill-white stroke-violet-500 dark:fill-stone-900" strokeWidth={1.3} />
         <text x={375} y={273} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">
-          MCU · {params.algo === 'pwm' ? 'PWM' : params.algo === 'scan' ? tr(lang, 'balayage + P&O', 'مسح + P&O', 'sweep + P&O') : 'P&O'}
+          <tspan className="fill-sky-700 dark:fill-sky-300">U2</tspan> · MCU · {params.algo === 'pwm' ? 'PWM' : params.algo === 'scan' ? tr(lang, 'balayage + P&O', 'مسح + P&O', 'sweep + P&O') : 'P&O'}
         </text>
         <path d="M300 269 H170 V240 M450 269 H501 V152 M212 256 V164" fill="none" className="stroke-violet-500" strokeWidth={1} strokeDasharray="3 2" />
         {/* mini-courbe P-V */}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { fmtA, fmtHz, LD, LdSimParams, LdSimReadout } from '../../utils/ledPhysics';
+import { Header, Ref, Term } from './SchParts';
 
 // Schéma du driver LED (viewBox 760 × 300) : V_IN → R_S → trois LED → L1 → nœud SW → MOSFET interne de U1 → masse ;
 // D4 (Schottky) ramène le courant du nœud SW vers V_IN pendant la roue libre. Le comparateur de U1 lit la tension
@@ -75,24 +76,31 @@ export const LedSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={60} y={77} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>+</text>
         <text x={60} y={92} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>−</text>
         <text x={32} y={122} textAnchor="middle" className="fill-sky-600 text-[10px] font-bold">{params.vin.toFixed(1)} V</text>
+        <Term x={60} y={52} />
+        <Term x={60} y={160} />
+        <Ref x={48} y={55} t="J1" a="end" />
         {/* C1 */}
         <line x1={98} y1={112} x2={122} y2={112} className={INK} strokeWidth={2.4} />
         <path d="M98 128 Q110 121 122 128" fill="none" className={INK} strokeWidth={2.4} />
-        <text x={126} y={124} className={`${SUB} text-[8px]`}>C1 100 µF</text>
+        <Ref x={126} y={118} t="C1" />
+        <text x={126} y={129} className={`${SUB} text-[8px]`}>100 µF</text>
         {/* R_S */}
         <rect x={170} y={33} width={40} height={14} rx={2} className={params.fault === 'rs-low' ? 'fill-rose-50 stroke-rose-500' : 'fill-white stroke-stone-600 dark:fill-stone-900'} strokeWidth={1.4} />
-        <text x={190} y={64} textAnchor="middle" className={`${params.fault === 'rs-low' ? 'fill-rose-600' : TXT} text-[9px] font-bold`}>R_S {v.rsEff} Ω</text>
+        <text x={190} y={64} textAnchor="middle" className={`${params.fault === 'rs-low' ? 'fill-rose-600' : TXT} text-[9px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">RS</tspan> {v.rsEff} Ω</text>
         <text x={190} y={76} textAnchor="middle" className="fill-amber-600 text-[8px] font-bold">{live ? `${(v.iOn * v.rsEff * 1e3).toFixed(0)} mV` : '0 mV'}</text>
         {/* LED */}
         {ledX.map((x, j) => (
           <Led key={j} x={x} y={40} glow={params.fault === 'led-short' && j === 1 ? 0 : glow} bad={params.fault === 'led-short' && j === 1} />
+        ))}
+        {ledX.map((x, j) => (
+          <Ref key={`r${j}`} x={x} y={66} t={`D${j + 1}`} a="middle" bad={params.fault === 'led-short' && j === 1} />
         ))}
         {params.fault === 'led-short' && <path d="M326 56 H354" className="stroke-rose-500" strokeWidth={2} />}
         <text x={340} y={78} textAnchor="middle" className="fill-orange-600 text-[10px] font-bold">{live ? `${fmtA(v.iAvg)} · ${v.vLed.toFixed(2)} V` : '0 A'}</text>
         <text x={340} y={91} textAnchor="middle" className={`${v.tj > LD.tjMax ? 'fill-rose-600' : SUB} text-[8px]`}>T_j {v.tj.toFixed(0)} °C · {v.flux.toFixed(0)} lm</text>
         {/* L1 */}
         <path d="M470 40 q7.5 -14 15 0 q7.5 -14 15 0 q7.5 -14 15 0 q7.5 -14 15 0" fill="none" className={sat ? 'stroke-rose-500' : INK} strokeWidth={2} />
-        <text x={500} y={18} textAnchor="middle" className={`${sat ? 'fill-rose-600' : TXT} text-[9px] font-bold`}>L1 · {(params.l * 1e6).toFixed(0)} µH{sat ? ' · SAT' : ''}</text>
+        <text x={500} y={18} textAnchor="middle" className={`${sat ? 'fill-rose-600' : TXT} text-[9px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">L1</tspan> · {(params.l * 1e6).toFixed(0)} µH{sat ? ' · SAT' : ''}</text>
         <text x={500} y={62} textAnchor="middle" className="fill-rose-600 dark:fill-rose-400 text-[8px] font-bold">{reg ? `${fmtA(v.iVal)} … ${fmtA(v.iPk)}` : fmtA(v.iOn)}</text>
         <circle cx={560} cy={110} r={3} className="fill-stone-600 dark:fill-stone-300" />
         <text x={548} y={106} textAnchor="end" className={`${SUB} text-[8px] font-bold`}>SW</text>
@@ -100,10 +108,10 @@ export const LedSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <path d="M611 96 L629 96 L620 80 Z" className={fw ? 'fill-sky-500' : 'fill-stone-500 dark:fill-stone-400'} />
         <line x1={611} y1={78} x2={629} y2={78} className={fw ? 'stroke-sky-500' : INK} strokeWidth={2} />
         <path d="M620 78 V72" className={STROKE} strokeWidth={1.8} />
-        <text x={634} y={92} className={`${TXT} text-[9px] font-bold`}>D4 SS34</text>
+        <text x={634} y={92} className={`${TXT} text-[9px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">D4</tspan> SS34</text>
         {/* U1 */}
         <rect x={470} y={130} width={210} height={90} rx={5} className="fill-violet-50/50 stroke-violet-500 dark:fill-violet-950/30" strokeWidth={1.3} strokeDasharray="5 3" />
-        <text x={676} y={144} textAnchor="end" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">U1 · {tr(lang, 'régulateur à hystérésis', 'منظّم بالتخلّف', 'hysteretic regulator')}</text>
+        <text x={676} y={144} textAnchor="end" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold"><tspan className="fill-sky-700 dark:fill-sky-300">U1</tspan> · {tr(lang, 'régulateur à hystérésis', 'منظّم بالتخلّف', 'hysteretic regulator')}</text>
         {on && <circle cx={560} cy={170} r={17} fill="#f97316" opacity={0.3} />}
         <rect x={548} y={155} width={24} height={30} rx={3} className="fill-stone-100 stroke-stone-600 dark:fill-stone-800 dark:stroke-stone-300" strokeWidth={1.4} />
         <line x1={556} y1={161} x2={556} y2={179} className={INK} strokeWidth={1.6} />
@@ -116,7 +124,9 @@ export const LedSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={600} y={208} className="fill-violet-700 dark:fill-violet-300 text-[8px]">{reg ? `${fmtHz(v.f)} · D ${(v.d * 100).toFixed(0)} %` : sim.mode === 'dropout' ? 'D 100 %' : 'OFF'}</text>
         <path d="M212 47 V100 H460 V160 H498 M168 47 V114 H452 V180 H498" fill="none" className="stroke-violet-500" strokeWidth={1} strokeDasharray="3 2" />
         {/* DIM */}
-        <path d="M380 200 H470" className="stroke-violet-500" strokeWidth={1.2} />
+        <path d="M380 200 H470 M322 200 H300" className="stroke-violet-500" strokeWidth={1.2} />
+        <Header x={294} y={194} n={2} pitch={12} />
+        <Ref x={284} y={203} t="J3" a="end" />
         <rect x={322} y={190} width={58} height={20} rx={3} className="fill-white stroke-violet-500 dark:fill-stone-900" strokeWidth={1.2} />
         <text x={351} y={204} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">
           DIM {(params.dim * 100).toFixed(0)} %

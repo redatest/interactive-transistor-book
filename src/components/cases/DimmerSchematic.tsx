@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { DM, DmSimParams, DmSimReadout, fmtA, fmtDeg } from '../../utils/dimmerPhysics';
+import { Cap, Ref, Term } from './SchParts';
 
 // Schéma du gradateur (viewBox 760 × 300) : secteur → self L1 → charge → triac → retour,
 // réseau P1 + R1 / C1 / R2 / C2 / DIAC aux bornes du triac, snubber R_s + C_s en parallèle.
@@ -67,7 +68,7 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
   const loop = 'M45 128 V40 H620 V95 M620 205 V260 H45 V172';
   // mini oscillogramme
   const vmax = Math.max(...w.v.slice(0, n).map(Math.abs), 1);
-  const px = (j: number) => 74 + (196 * j) / n;
+  const px = (j: number) => 104 + (166 * j) / n;
   const py = (v: number) => 205 - (40 * v) / vmax;
   const path = (ys: number[]) => ys.slice(0, n).map((v, j) => `${j ? 'L' : 'M'}${px(j).toFixed(1)} ${py(v).toFixed(1)}`).join(' ');
   const BTN = 'px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer';
@@ -87,15 +88,25 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {/* source */}
         <circle cx={45} cy={150} r={22} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.6} />
         <path d="M33 150 q6 -11 12 0 t12 0" fill="none" className="stroke-amber-600" strokeWidth={1.6} />
-        <text x={76} y={120} className={`${TXT} text-[11px] font-bold`}>{params.vrms} V~</text>
-        <text x={76} y={134} className={`${SUB} text-[9px]`}>50 Hz</text>
+        <text x={100} y={120} className={`${TXT} text-[11px] font-bold`}>{params.vrms} V~</text>
+        <text x={100} y={134} className={`${SUB} text-[9px]`}>50 Hz</text>
         <text x={18} y={36} className={`${SUB} text-[9px]`}>L</text>
         <text x={18} y={274} className={`${SUB} text-[9px]`}>N</text>
 
+        <Term x={70} y={40} />
+        <Term x={70} y={260} />
+        <Ref x={70} y={30} t="J1" a="middle" />
+        <Cap x={84} y1={40} y2={260} />
+        <Ref x={98} y={150} t="C_X2" />
+        <Term x={352} y={40} />
+        <Term x={428} y={40} />
+        <Ref x={352} y={30} t="J2" a="middle" />
+        <Ref x={390} y={72} t={fan ? 'M1' : 'LA1'} a="middle" />
         {/* self d'antiparasitage */}
         <path d="M100 40 q7 -12 14 0 q7 -12 14 0 q7 -12 14 0 q7 -12 14 0" fill="none" className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.8} />
         <rect x={98} y={36} width={60} height={8} className="fill-white dark:fill-stone-900" opacity={0} />
-        <text x={128} y={22} textAnchor="middle" className={`${TXT} text-[9px]`}>L1 1 mH</text>
+        <Ref x={118} y={22} t="L1" a="middle" />
+        <text x={136} y={22} textAnchor="middle" className={`${SUB} text-[8px]`}>1 mH</text>
 
         {/* charge */}
         <circle cx={390} cy={40} r={18} className={fan ? 'fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300' : 'fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300'} strokeWidth={1.6} />
@@ -123,7 +134,7 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
           <text x={650} y={103} className={`${SUB} text-[8px]`}>MT2</text>
           <text x={650} y={204} className={`${SUB} text-[8px]`}>MT1</text>
           <text x={590} y={168} textAnchor="end" className={`${SUB} text-[8px]`}>G</text>
-          <text x={620} y={226} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>BTA16-600</text>
+          <text x={620} y={226} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">Q1</tspan> · BTA16-600</text>
           <text x={560} y={222} textAnchor="end" className="fill-rose-600 text-[10px] font-bold">v_T {vt.toFixed(vt > -10 && vt < 10 ? 1 : 0)} V</text>
         </g>
 
@@ -151,19 +162,19 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
           <line x1={500} y1={120} x2={500} y2={140} className="stroke-violet-600" strokeWidth={1.6} />
           <line x1={470} y1={130} x2={478} y2={130} className={STROKE} strokeWidth={1.3} />
           <line x1={522} y1={130} x2={530} y2={130} className={STROKE} strokeWidth={1.3} />
-          <text x={500} y={114} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">DB3</text>
+          <text x={500} y={114} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold"><tspan className="fill-sky-700 dark:fill-sky-300">D1</tspan> · DB3</text>
           {(w.gate.slice(Math.max(0, i - 3), i + 1).some((g) => g > 0)) && <circle cx={500} cy={130} r={14} fill="#a855f7" opacity={0.35} />}
         </g>
         <text x={452} y={200} className="fill-violet-700 dark:fill-violet-300 text-[10px] font-bold">v_C2 {vc.toFixed(1)} V</text>
         <text x={452} y={213} className={`${SUB} text-[9px]`}>α = {fmtDeg(sim.v.alpha)}</text>
 
         {/* mini oscillogramme */}
-        <rect x={68} y={160} width={208} height={90} rx={6} className="fill-stone-950/90" />
-        <line x1={74} y1={205} x2={270} y2={205} stroke="#57534e" strokeWidth={0.8} />
+        <rect x={98} y={162} width={178} height={88} rx={6} className="fill-stone-950/90" />
+        <line x1={104} y1={205} x2={270} y2={205} stroke="#57534e" strokeWidth={0.8} />
         <path d={path(w.v)} fill="none" stroke="#a8a29e" strokeWidth={1} strokeDasharray="3 2" />
         <path d={path(w.vl)} fill="none" stroke="#f97316" strokeWidth={1.6} />
         <line x1={px(i % n)} y1={164} x2={px(i % n)} y2={246} stroke="#a855f7" strokeWidth={1.2} />
-        <text x={76} y={172} className="fill-stone-300 text-[9px]">v_charge</text>
+        <text x={106} y={174} className="fill-stone-300 text-[9px]">v_charge</text>
       </svg>
       <div className="flex flex-wrap items-center gap-1.5 mt-1">
         <button

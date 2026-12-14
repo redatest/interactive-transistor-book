@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { fmtI, LiSimParams, LiSimReadout, LiState, liState, LI, MODE_TXT } from '../../utils/liionPhysics';
+import { Cap, Ref, Term } from './SchParts';
 
 // Schéma du chargeur (viewBox 760 × 300) : USB → câble → TP4056 → cellule → FS8205A → retour.
 // Le lecteur parcourt les étapes de la charge (précharge, CC, CV, fin) ; « Instant observé » montre l'état réglé.
@@ -96,6 +97,16 @@ export const LiionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={60} y={146} textAnchor="middle" className="fill-rose-600 text-[13px] font-bold">+</text>
         <text x={60} y={164} textAnchor="middle" className={`${TXT} text-[11px] font-bold`}>{params.vusb} V</text>
         <text x={60} y={196} textAnchor="middle" className={`${TXT} text-[10px]`}>USB</text>
+        <Term x={100} y={60} />
+        <Term x={100} y={250} />
+        <Ref x={100} y={50} t="J1" a="middle" />
+        <Cap x={245} y1={60} y2={250} />
+        <Ref x={234} y={148} t="C1" a="end" />
+        <Cap x={566} y1={60} y2={250} />
+        <Ref x={556} y={148} t="C2" a="end" />
+        <Term x={600} y={86} />
+        <Term x={600} y={222} />
+        <Ref x={612} y={89} t="J2" />
         {/* câble */}
         <rect x={150} y={52} width={50} height={16} rx={3} className={params.fault === 'cable' ? 'fill-rose-100 stroke-rose-500 dark:fill-rose-950' : 'fill-white stroke-stone-500 dark:fill-stone-900'} strokeWidth={1.4} />
         <text x={175} y={44} textAnchor="middle" className={`${TXT} text-[10px]`}>R_câble {params.fault === 'cable' ? LI.rCableBad : LI.rCable} Ω</text>
@@ -115,8 +126,12 @@ export const LiionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {/* LED */}
         <line x1={300} y1={40} x2={300} y2={22} className={STROKE} strokeWidth={1.4} />
         <line x1={350} y1={40} x2={350} y2={22} className={STROKE} strokeWidth={1.4} />
-        <Led x={300} y={18} on={chrg} color="#ef4444" label="CHRG" left />
-        <Led x={350} y={18} on={stdby} color="#22c55e" label="STDBY" />
+        <Led x={300} y={18} on={chrg} color="#ef4444" label="D1 CHRG" left />
+        <Led x={350} y={18} on={stdby} color="#22c55e" label="D2 STDBY" />
+        <rect x={297} y={27} width={6} height={10} rx={1} className="fill-white stroke-stone-600 dark:fill-stone-900" strokeWidth={1} />
+        <rect x={347} y={27} width={6} height={10} rx={1} className="fill-white stroke-stone-600 dark:fill-stone-900" strokeWidth={1} />
+        <Ref x={307} y={35} t="R1" />
+        <Ref x={357} y={35} t="R2" />
         {/* R_PROG */}
         <path d="M300 150 V180 M300 220 V250" fill="none" className={STROKE} strokeWidth={1.4} />
         <rect x={292} y={180} width={16} height={40} rx={3} className="fill-white stroke-stone-500 dark:fill-stone-900" strokeWidth={1.4} />
@@ -124,7 +139,7 @@ export const LiionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {/* CTN */}
         <path d="M360 150 V170 H520" fill="none" className={STROKE} strokeWidth={1.4} />
         <rect x={520} y={162} width={30} height={16} rx={3} className={params.tamb < LI.tCold || params.tamb > LI.tHot ? 'fill-sky-100 stroke-sky-500 dark:fill-sky-950' : 'fill-white stroke-stone-500 dark:fill-stone-900'} strokeWidth={1.4} />
-        <text x={535} y={194} textAnchor="middle" className={`${TXT} text-[9px]`}>CTN {params.tamb} °C</text>
+        <text x={535} y={194} textAnchor="middle" className={`${TXT} text-[9px]`}><tspan className="fill-sky-700 dark:fill-sky-300 font-bold">RT1</tspan> {params.tamb} °C</text>
         {/* cellule */}
         <rect x={576} y={108} width={48} height={84} rx={6} className="fill-sky-50 stroke-sky-600 dark:fill-sky-950/50" strokeWidth={1.6} />
         <rect x={580} y={192 - 80 * Math.min(1, phase < 0 ? params.soc : phases[phase].soc)} width={40} height={80 * Math.min(1, phase < 0 ? params.soc : phases[phase].soc)} className="fill-emerald-400/60" />
@@ -136,10 +151,11 @@ export const LiionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <Nmos x={540} y={250} label="Q_c" on={ocOn} />
         <Nmos x={480} y={250} label="Q_d" on />
         <rect x={470} y={204} width={80} height={24} rx={4} className={st.mode === 'ovp' ? 'fill-rose-100 stroke-rose-500 dark:fill-rose-950' : 'fill-white stroke-stone-500 dark:fill-stone-900'} strokeWidth={1.4} />
-        <text x={510} y={220} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>DW01A</text>
+        <text x={510} y={220} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">U2</tspan> DW01A</text>
+        <text x={510} y={292} textAnchor="middle" className={`${TXT} text-[8px]`}><tspan className="fill-sky-700 dark:fill-sky-300 font-bold">U3</tspan> 8205A (Q_d + Q_c)</text>
         <path d="M490 228 V236 M530 228 V236" fill="none" className={STROKE} strokeWidth={1.2} strokeDasharray="3 2" />
         {/* lectures */}
-        <text x={230} y={80} textAnchor="middle" className="fill-rose-600 text-[10px] font-bold">{fmtV(st.vin)}</text>
+        <text x={218} y={80} textAnchor="middle" className="fill-rose-600 text-[10px] font-bold">{fmtV(st.vin)}</text>
         <text x={470} y={52} textAnchor="middle" className="fill-sky-700 dark:fill-sky-300 text-[11px] font-bold">
           {fmtV(st.vbat)} · {fmtI(st.i)}
         </text>

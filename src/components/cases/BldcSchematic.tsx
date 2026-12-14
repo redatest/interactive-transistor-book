@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { BL, BlSimParams, BlSimReadout, fmtA, idxAt, STEPS } from '../../utils/bldcPhysics';
+import { Ic, Ref, Term } from './SchParts';
 
 // Schéma du variateur BLDC (viewBox 760 × 300) : batterie → condensateur de bus → trois demi-ponts
 // (Q1…Q6) → moteur en étoile ; capteurs Hall → MCU ; shunt dans le retour de masse.
@@ -98,6 +99,9 @@ export const BldcSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <line x1={34} y1={152} x2={46} y2={152} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.4} />
         <text x={66} y={146} className={`${TXT} text-[10px] font-bold`}>{params.vbat} V</text>
         <text x={66} y={158} className="fill-amber-600 text-[9px] font-bold">{fmtA(v.iBat)}</text>
+        <Term x={40} y={100} />
+        <Term x={40} y={200} />
+        <Ref x={48} y={103} t="J1" />
         {/* condensateur de bus */}
         <path d="M110 40 V140 M110 152 V260" fill="none" className={STROKE} strokeWidth={1.8} />
         <line x1={98} y1={140} x2={122} y2={140} className={fault === 'cap-esr' ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.4} />
@@ -132,6 +136,13 @@ export const BldcSchematic: React.FC<Props> = ({ params, sim, lang }) => {
             </g>
           );
         })}
+        {XS.map((x, ph) => (
+          <g key={`drv${ph}`}>
+            <path d={`M${x - 32} 232 V${LO} H${x - 12} M${x - 32} ${LO} V${HI} H${x - 12}`} fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
+            <Ic x={x - 46} y={232} w={28} h={16} refd={`U${ph + 1}`} active={live && (ph === hi || ph === lo)} />
+          </g>
+        ))}
+        <path d={`M218 281 H210 V256 H${XS[2] - 32} M${XS[0] - 32} 248 V256 M${XS[1] - 32} 248 V256 M${XS[2] - 32} 248 V256`} fill="none" className="stroke-violet-500" strokeWidth={1} strokeDasharray="3 2" />
         <text x={XS[1]} y={30} textAnchor="middle" className={`${SUB} text-[9px]`}>3 × IR2101 · 6 × IRF1405</text>
         {/* moteur en étoile */}
         <circle cx={MX} cy={MY} r={62} className="fill-stone-50 stroke-stone-500 dark:fill-stone-900 dark:stroke-stone-400" strokeWidth={1.6} />
@@ -172,13 +183,17 @@ export const BldcSchematic: React.FC<Props> = ({ params, sim, lang }) => {
             </g>
           );
         })}
+        <rect x={656} y={252} width={76} height={9} rx={1.5} className="fill-stone-800 stroke-stone-600" strokeWidth={0.8} />
+        {[668, 694, 720].map((x) => (
+          <rect key={x} x={x - 2} y={254.5} width={4} height={4} className="fill-amber-300" />
+        ))}
+        <Ref x={738} y={260} t="J3" />
+        <Ref x={MX - 58} y={MY - 54} t="M1" a="end" />
         <path d="M668 246 V286 H300 M694 246 V282 H300 M720 246 V278 H300" fill="none" className="stroke-violet-500" strokeWidth={1} strokeDasharray="3 2" />
-        <rect x={232} y={270} width={68} height={22} rx={3} className="fill-white stroke-violet-500 dark:fill-stone-900" strokeWidth={1.3} />
-        <text x={266} y={285} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">
-          MCU · {s >= 0 ? `${tr(lang, 'pas', 'خطوة', 'step')} ${s}` : '✕'}
+        <rect x={218} y={270} width={86} height={22} rx={3} className="fill-white stroke-violet-500 dark:fill-stone-900" strokeWidth={1.3} />
+        <text x={261} y={285} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">
+          U4 · MCU · {s >= 0 ? `${tr(lang, 'pas', 'خطوة', 'step')} ${s}` : '✕'}
         </text>
-        <path d="M232 281 H215 V230 M215 230 H190" fill="none" className="stroke-violet-500" strokeWidth={1} strokeDasharray="3 2" />
-        <text x={186} y={233} textAnchor="end" className="fill-violet-600 dark:fill-violet-300 text-[8px]">{tr(lang, 'grilles', 'البوابات', 'gates')}</text>
       </svg>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <button
