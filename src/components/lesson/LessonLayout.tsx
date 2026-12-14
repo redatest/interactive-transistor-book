@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, GraduationCap, HelpCircle, ListOrdered, Cpu, PanelLeft, LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, GraduationCap, HelpCircle, ListOrdered, Cpu, Maximize2, Minimize2, PanelLeft, LucideIcon } from 'lucide-react';
 import { RichText } from '../RichText';
 import { BiText, ChapterDef, Lang, tr } from '../../types';
 import { playPageFlip, playTickSound } from '../../utils/sound';
@@ -34,6 +34,8 @@ export interface LessonLayoutProps {
   report: React.ReactNode;
   /** Restores the bench to the example's preset (R key). */
   onResetBench?: () => void;
+  /** Offers the « Vue étendue » toggle: bench on the full width, text below (E key). Default: practical cases. */
+  allowWide?: boolean;
 }
 
 export const LessonLayout: React.FC<LessonLayoutProps> = ({
@@ -52,6 +54,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   bench,
   report,
   onResetBench,
+  allowWide = trackKey.startsWith('case-'),
 }) => {
   const A = ACCENTS[accent];
   const chapter = useMemo(() => chapters.find((c) => c.id === activeChapterId) ?? chapters[0], [chapters, activeChapterId]);
@@ -80,6 +83,25 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         /* ignore */
       }
       return v;
+    });
+  }, []);
+  // Extended view: bench on the full width (charged PCB and schematics), choice remembered between visits.
+  const [wideState, setWideState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('itb:bench-wide') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const wide = allowWide && wideState;
+  const toggleWide = useCallback(() => {
+    setWideState((o) => {
+      try {
+        localStorage.setItem('itb:bench-wide', o ? '0' : '1');
+      } catch {
+        /* ignore */
+      }
+      return !o;
     });
   }, []);
   const [cursor, setCursor] = useState<{ chapterId: number; step: number }>({ chapterId: chapter.id, step: 0 });
@@ -144,11 +166,13 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         else back();
       } else if (e.key === 'r' || e.key === 'R') {
         resetBench();
+      } else if (allowWide && (e.key === 'e' || e.key === 'E')) {
+        toggleWide();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lang, back, next, resetBench]);
+  }, [lang, back, next, resetBench, allowWide, toggleWide]);
 
   const nextLabel =
     step < steps.length - 1
@@ -443,6 +467,13 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
             <span>{tr(lang, 'réinitialiser le banc', 'إعادة ضبط المنصّة', 'reset bench')}</span>
           </>
         )}
+        {allowWide && (
+          <>
+            <span className="mx-1">·</span>
+            <Kbd>E</Kbd>
+            <span>{tr(lang, 'vue étendue', 'عرض موسّع', 'extended view')}</span>
+          </>
+        )}
       </div>
     </article>
   );
@@ -456,9 +487,26 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
     </div>
   );
   const benchCol = (
-    <div className="flex flex-col gap-4 min-w-0 order-first lg:order-none lg:sticky lg:top-20">
+    <div className={`flex flex-col gap-4 min-w-0 order-first ${wide ? '' : 'lg:order-none lg:sticky lg:top-20'}`}>
       {bench}
     </div>
+  );
+
+  const wideButton = allowWide && (
+    <button
+      type="button"
+      onClick={toggleWide}
+      aria-pressed={wide}
+      title={tr(lang, 'Vue étendue (touche E)', 'عرض موسّع (المفتاح E)', 'Extended view (E key)')}
+      className={`hidden lg:flex flex-col items-center justify-center gap-1 w-[76px] shrink-0 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors ${
+        wide
+          ? A.chip
+          : 'bg-white dark:bg-stone-900/70 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-200 hover:border-stone-400'
+      }`}
+    >
+      {wide ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+      {wide ? tr(lang, 'Vue normale', 'عرض عادي', 'Normal view') : tr(lang, 'Vue étendue', 'عرض موسّع', 'Extended view')}
+    </button>
   );
 
   const tocButton = (
@@ -504,15 +552,26 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       <div className="flex items-stretch gap-3">
         {tocButton}
         <div className="flex-1 min-w-0">{headerEl}</div>
+        {wideButton}
       </div>
 
       <LessonStepper steps={steps} active={step} visited={seen} onSelect={(i) => goTo(chapter.id, i)} lang={lang} accent={A} />
 
-      <div className={`grid grid-cols-1 gap-5 items-start ${tocOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'}`}>
-        {tocOpen && <aside className="hidden lg:flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">{sidebarEl}</aside>}
-        {textCol}
-        {benchCol}
-      </div>
+      {wide ? (
+        <div className={`grid grid-cols-1 gap-5 items-start ${tocOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : ''}`}>
+          {tocOpen && <aside className="hidden lg:flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">{sidebarEl}</aside>}
+          <div className="flex flex-col gap-5 min-w-0">
+            {benchCol}
+            {textCol}
+          </div>
+        </div>
+      ) : (
+        <div className={`grid grid-cols-1 gap-5 items-start ${tocOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-2'}`}>
+          {tocOpen && <aside className="hidden lg:flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">{sidebarEl}</aside>}
+          {textCol}
+          {benchCol}
+        </div>
+      )}
     </div>
   );
 };
