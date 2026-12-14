@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { BM, BmSimParams, BmSimReadout } from '../../utils/bmsPhysics';
+import { Header, Ref, Term } from './SchParts';
 
 // Schéma du BMS 3S / 4S (viewBox 760 × 300) : cellules en série à gauche, une résistance d'équilibrage de 39 Ω
 // commutée par cellule, AFE (type BQ76920) qui mesure chaque nœud et le shunt de 1 mΩ, puis MOSFET DSG et CHG
@@ -104,11 +105,17 @@ export const BmsSchematic: React.FC<Props> = ({ params, sim, lang }) => {
             {params.fault === 'cell-weak' && j === 1 && <text x={86} y={yc + 21} textAnchor="end" className="fill-rose-600 text-[8px] font-bold">2,1 Ah</text>}
             {/* équilibrage */}
             <line x1={110} y1={yNode(j + 1)} x2={190} y2={yNode(j + 1)} className={STROKE} strokeWidth={1.2} />
-            {ib[j] > 0.5 && <rect x={178} y={yc - 14} width={24} height={28} rx={4} fill="#f59e0b" opacity={0.35} />}
-            <rect x={184} y={yc - 10} width={12} height={20} rx={1} className={params.fault === 'bal-stuck' && j === BM.stuckCell ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/40' : 'fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300'} strokeWidth={1.2} />
-            <line x1={190} y1={yNode(j + 1)} x2={190} y2={yc - 10} className={STROKE} strokeWidth={1.2} />
-            <line x1={190} y1={yc + 10} x2={190} y2={yNode(j)} className={STROKE} strokeWidth={1.2} />
-            <text x={200} y={yc + 3} className={`${ib[j] > 0.5 ? 'fill-amber-600 font-bold' : SUB} text-[8px]`}>{ib[j] > 0.5 ? `${ib[j].toFixed(0)} mA` : '39 Ω'}</text>
+            {ib[j] > 0.5 && <rect x={178} y={yc - 18} width={24} height={36} rx={4} fill="#f59e0b" opacity={0.35} />}
+            <rect x={185} y={yc - 15} width={10} height={13} rx={1} className={params.fault === 'bal-stuck' && j === BM.stuckCell ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/40' : 'fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300'} strokeWidth={1.2} />
+            <rect x={184} y={yc + 2} width={12} height={12} rx={2} className={params.fault === 'bal-stuck' && j === BM.stuckCell ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/40' : 'fill-stone-100 stroke-stone-600 dark:fill-stone-800 dark:stroke-stone-300'} strokeWidth={1.2} />
+            <line x1={187} y1={yc + 5} x2={187} y2={yc + 11} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.2} />
+            <line x1={190} y1={yc + 5} x2={190} y2={yc + 11} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.2} strokeDasharray={ib[j] > 0.5 ? undefined : '2 1'} />
+            <line x1={190} y1={yNode(j + 1)} x2={190} y2={yc - 15} className={STROKE} strokeWidth={1.2} />
+            <line x1={190} y1={yc - 2} x2={190} y2={yc + 2} className={STROKE} strokeWidth={1.2} />
+            <line x1={190} y1={yc + 14} x2={190} y2={yNode(j)} className={STROKE} strokeWidth={1.2} />
+            <Ref x={199} y={yc - 6} t={`R${j + 1}`} />
+            <text x={214} y={yc - 6} className={`${ib[j] > 0.5 ? 'fill-amber-600 font-bold' : SUB} text-[7px]`}>{ib[j] > 0.5 ? `${ib[j].toFixed(0)} mA` : '39 Ω'}</text>
+            <Ref x={199} y={yc + 11} t={`Q${j + 1}`} bad={params.fault === 'bal-stuck' && j === BM.stuckCell} />
             {/* fil de mesure vers l'AFE */}
             <line x1={190} y1={yNode(j + 1)} x2={260} y2={yNode(j + 1)} className="stroke-violet-400" strokeWidth={0.8} strokeDasharray="2 2" />
           </g>
@@ -117,10 +124,20 @@ export const BmsSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <line x1={190} y1={yBot} x2={260} y2={yBot} className="stroke-violet-400" strokeWidth={0.8} strokeDasharray="2 2" />
         {/* AFE */}
         <rect x={260} y={64} width={64} height={176} rx={4} className="fill-violet-50 stroke-violet-500 dark:fill-violet-950/40" strokeWidth={1.4} />
+        <text x={292} y={128} textAnchor="middle" className="fill-sky-700 dark:fill-sky-300 text-[9px] font-bold">U1</text>
         <text x={292} y={140} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[10px] font-bold">AFE</text>
         <text x={292} y={153} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">BQ76920</text>
         <text x={292} y={170} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">{`OV ${BM.ov} V`}</text>
         <text x={292} y={181} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">{`UV ${BM.uv} V`}</text>
+        <Header x={244} y={yTop} n={n + 1} pitch={h} />
+        <Ref x={244} y={yTop - 10} t="J2" a="middle" />
+        <Term x={150} y={36} />
+        <Term x={150} y={270} />
+        <Ref x={150} y={28} t="J1" a="middle" />
+        <Ref x={150} y={290} t="J1" a="middle" />
+        <Term x={720} y={80} />
+        <Term x={720} y={230} />
+        <Ref x={710} y={83} t="J3" a="end" />
         {/* fusible commandé */}
         <rect x={330} y={30} width={32} height={12} rx={6} className={fuseOpen ? 'fill-rose-100 stroke-rose-500' : 'fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300'} strokeWidth={1.3} />
         {fuseOpen && <line x1={336} y1={42} x2={356} y2={30} className="stroke-rose-600" strokeWidth={1.6} />}
@@ -128,10 +145,10 @@ export const BmsSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={110} y={24} textAnchor="middle" className="fill-sky-600 text-[10px] font-bold">{`B+ ${vPack.toFixed(2)} V`}</text>
         {/* shunt, DSG, CHG */}
         <rect x={310} y={264} width={50} height={12} rx={1} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.3} />
-        <text x={335} y={292} textAnchor="middle" className={`${SUB} text-[8px]`}>{`1 mΩ · ${(Math.abs(ip) * BM.rShunt * 1e3).toFixed(1)} mV`}</text>
+        <text x={335} y={292} textAnchor="middle" className={`${SUB} text-[8px]`}>{`R9 · 1 mΩ · ${(Math.abs(ip) * BM.rShunt * 1e3).toFixed(1)} mV`}</text>
         <line x1={335} y1={264} x2={335} y2={240} className="stroke-violet-400" strokeWidth={0.8} strokeDasharray="2 2" />
-        <Fet x={428} y={270} name="DSG" on={!dsgOff} />
-        <Fet x={528} y={270} name={fetShort ? 'CHG ✕' : 'CHG'} on={fetShort || !chgOff} bad={fetShort} flip />
+        <Fet x={428} y={270} name="Q8 · DSG" on={!dsgOff} />
+        <Fet x={528} y={270} name={fetShort ? 'Q9 · CHG ✕' : 'Q9 · CHG'} on={fetShort || !chgOff} bad={fetShort} flip />
         <path d="M324 214 H428 V259 M324 228 H528 V259" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
         {(dsgOff || chgOff) && (
           <text x={478} y={250} textAnchor="middle" className="fill-rose-600 text-[9px] font-bold">{dsgOff ? (instant ? mode.toUpperCase() : 'DSG OFF') : 'CHG OFF'}</text>

@@ -133,7 +133,7 @@ function buildSvg(lang: Lang, lit: Set<string>, selected: string | null, wiresOn
   wire('w-ac', 30, 70, 55, 70);
   wire('w-ac', 95, 70, 170, 70);
   wire('w-ac', 30, 170, 170, 170);
-  comp('ACIN', `<circle class="body" cx="30" cy="70" r="5"/><circle class="body" cx="30" cy="170" r="5"/><path class="lead" d="M14,112 q6,-10 12,0 t12,0"/>`, 6, 100, 'AC_IN', 'start', [4, 60, 40, 120]);
+  comp('ACIN', `<circle class="body" cx="30" cy="70" r="5"/><circle class="body" cx="30" cy="170" r="5"/><path class="lead" d="M14,112 q6,-10 12,0 t12,0"/>`, 6, 100, 'J1 · AC_IN', 'start', [4, 60, 40, 120]);
   comp('F1', twoT(55, 70, 95, 70, 15, FUSE), 66, 56, 'F1', 'start', [52, 44, 46, 34]);
   comp(
     'BR',
@@ -271,9 +271,9 @@ function buildSvg(lang: Lang, lit: Set<string>, selected: string | null, wiresOn
   dot(800, 95);
   dot(860, 95);
   dot(860, 150);
-  comp('OUT1', `<circle class="body" cx="940" cy="40" r="5"/>`, 925, 26, `OUT_1 · ${live.out1}`, 'end', [926, 26, 30, 28]);
-  comp('OUT2', `<circle class="body" cx="940" cy="150" r="5"/>`, 925, 176, `OUT_2 · ${live.out2}`, 'end', [926, 136, 30, 28]);
-  txt(905, 88, L('COM (0 V sec.)', 'COM (0 V ثانوي)', 'COM (0 V sec.)'), 'text-anchor="end"');
+  comp('OUT1', `<circle class="body" cx="940" cy="40" r="5"/>`, 925, 26, `J2 · OUT_1 · ${live.out1}`, 'end', [926, 26, 30, 28]);
+  comp('OUT2', `<circle class="body" cx="940" cy="150" r="5"/>`, 925, 176, `J2 · OUT_2 · ${live.out2}`, 'end', [926, 136, 30, 28]);
+  txt(985, 92, L('J2 · COM (0 V sec.)', 'J2 · COM (0 V ثانوي)', 'J2 · COM (0 V sec.)'), 'text-anchor="end"');
   // Boucle LV
   wire('w-fbl', 900, 150, 900, 440);
   dot(900, 150);

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { IN, InSimParams, InSimReadout } from '../../utils/inductionPhysics';
+import { Cap, Choke, Ic, Ref, Term } from './SchParts';
 
 // Schéma de la plaque à induction quasi-résonante (viewBox 760 × 300) : secteur, fusible, pont, petit C_bus,
 // bobine plate ∥ C_r entre le bus + et le collecteur de l'IGBT (diode antiparallèle), commande + CTN du radiateur,
@@ -90,7 +91,7 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
       <style>{`@keyframes inflow{to{stroke-dashoffset:-20}} .in-live{stroke-dasharray:7 5;animation:inflow .7s linear infinite} .in-rev{animation-direction:reverse}`}</style>
       <svg viewBox="0 0 760 300" className="w-full h-auto" role="img" aria-label={tr(lang, 'Schéma de la plaque à induction', 'مخطط موقد الحثّ', 'Induction hob schematic')}>
         {/* fils : secteur → fusible → pont → bus */}
-        <path d="M30 120 V60 H52 M84 60 H104 M30 180 V240 H104 M148 60 H260 V84 M148 240 H330 M196 60 V132 M196 168 V240" fill="none" className={STROKE} strokeWidth={1.8} />
+        <path d="M22 134 V60 H44 M68 60 H78 M102 60 H104 M22 166 V240 H104 M148 60 H260 V84 M148 240 H330 M196 60 V132 M196 168 V240" fill="none" className={STROKE} strokeWidth={1.8} />
         {/* bobine ∥ C_r : bus + (260,60) → nœud collecteur (260,196) */}
         <path d="M232 84 H288 M232 84 V104 M288 84 V112 M232 172 V184 H288 V160 M260 184 V196" fill="none" className={STROKE} strokeWidth={1.8} />
         <path d="M330 240 V230 M330 196 V204 M260 196 H330" fill="none" className={STROKE} strokeWidth={1.8} />
@@ -99,25 +100,44 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {active && diode && <path d="M148 60 H260 V84 H232 V184 H260 V196 H330 V240 H148" fill="none" className="stroke-emerald-500 in-live in-rev" strokeWidth={2.6} />}
         {active && ring && <path d="M232 104 V84 H288 V112 M288 160 V184 H232 V172" fill="none" className={`stroke-violet-500 in-live${iL < 0 ? ' in-rev' : ''}`} strokeWidth={2.6} />}
 
-        {/* secteur */}
-        <circle cx={30} cy={150} r={22} className={BOX} strokeWidth={1.4} />
-        <path d="M18 150 q6 -12 12 0 t12 0" fill="none" className="stroke-sky-500" strokeWidth={1.6} />
-        <text x={30} y={196} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}>{`${params.vMains} V`}</text>
-        {/* fusible */}
-        <rect x={52} y={54} width={32} height={12} rx={6} className={fuseOpen ? 'fill-rose-100 stroke-rose-500' : BOX} strokeWidth={1.3} />
-        {fuseOpen && <line x1={58} y1={66} x2={78} y2={54} className="stroke-rose-600" strokeWidth={1.6} />}
-        <text x={68} y={48} textAnchor="middle" className={`${fuseOpen ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>{fuseOpen ? 'F1 ✕' : `F1 · ${IN.fuse} A`}</text>
+        {/* secteur → J1 */}
+        <circle cx={22} cy={150} r={16} className={BOX} strokeWidth={1.4} />
+        <path d="M13 150 q4.5 -9 9 0 t9 0" fill="none" className="stroke-sky-500" strokeWidth={1.6} />
+        <text x={22} y={182} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}>{`${params.vMains} V`}</text>
+        <Term x={34} y={60} />
+        <Term x={34} y={240} />
+        <Ref x={34} y={50} t="J1" a="middle" />
+        <text x={34} y={256} textAnchor="middle" className={`${SUB} text-[7px]`}>L · N</text>
+        {/* fusible F1 */}
+        <rect x={44} y={54} width={24} height={12} rx={6} className={fuseOpen ? 'fill-rose-100 stroke-rose-500' : BOX} strokeWidth={1.3} />
+        {fuseOpen && <line x1={48} y1={66} x2={64} y2={54} className="stroke-rose-600" strokeWidth={1.6} />}
+        <Ref x={56} y={48} t={fuseOpen ? 'F1 ✕' : 'F1'} a="middle" bad={fuseOpen} />
+        <text x={56} y={78} textAnchor="middle" className={`${SUB} text-[7px]`}>{`${IN.fuse} A`}</text>
+        {/* filtre CEM : C_X2 + L1 */}
+        <Cap x={74} y1={60} y2={240} />
+        <Ref x={62} y={140} t="C_X2" a="end" />
+        <text x={62} y={150} textAnchor="end" className={`${SUB} text-[7px]`}>1 µF</text>
+        <Choke x1={78} x2={102} y={60} glow={active} />
+        <Ref x={90} y={46} t="L1" a="middle" />
+        {/* transformateur de courant T1 sur le neutre */}
+        <circle cx={90} cy={240} r={7} fill="none" className="stroke-amber-600" strokeWidth={2} />
+        <Ref x={90} y={262} t="T1" a="middle" />
+        <path d="M90 247 V286 H398 V252" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
         {/* pont */}
         <rect x={104} y={40} width={44} height={220} rx={4} className={BOX} strokeWidth={1.4} />
         {[80, 120, 180, 220].map((y) => (
-          <path key={y} d={`M118 ${y + 6} l8 -12 l8 12 z M116 ${y - 6} h20`} className="fill-stone-500 dark:fill-stone-400 stroke-stone-500" strokeWidth={1} />
+          <path key={y} d={`M114 ${y + 6} l8 -12 l8 12 z M112 ${y - 6} h20`} className="fill-stone-500 dark:fill-stone-400 stroke-stone-500" strokeWidth={1} />
+        ))}
+        {['D1', 'D2', 'D3', 'D4'].map((d, j) => (
+          <Ref key={d} x={134} y={[80, 120, 180, 220][j] + 3} t={d} />
         ))}
         <text x={126} y={274} textAnchor="middle" className={`${SUB} text-[8px]`}>{tr(lang, 'Pont', 'قنطرة', 'Bridge')}</text>
         {/* C_bus */}
         <line x1={182} y1={132} x2={210} y2={132} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.4} />
         <line x1={182} y1={168} x2={210} y2={168} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.4} />
         <line x1={196} y1={132} x2={196} y2={168} stroke="transparent" />
-        <text x={176} y={154} textAnchor="end" className={`${SUB} text-[8px]`}>5 µF</text>
+        <Ref x={176} y={146} t="C_bus" a="end" />
+        <text x={176} y={156} textAnchor="end" className={`${SUB} text-[8px]`}>5 µF</text>
         <text x={204} y={52} textAnchor="middle" className="fill-sky-600 text-[9px] font-bold">{`V_bus ≤ ${v.vPk.toFixed(0)} V`}</text>
 
         {/* casserole */}
@@ -135,13 +155,16 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {[0, 1, 2, 3, 4, 5].map((j) => (
           <path key={j} d={`M224 ${110 + j * 10} q8 -6 16 0`} fill="none" className="stroke-orange-500" strokeWidth={1.6} stroke={hot(Math.abs(iL))} />
         ))}
+        <Term x={232} y={94} />
+        <Term x={232} y={178} />
+        <Ref x={222} y={182} t="J2" a="end" />
         <text x={214} y={142} textAnchor="end" className={`${TXT} text-[9px] font-bold`}>L</text>
         <text x={214} y={154} textAnchor="end" className={`${SUB} text-[8px]`}>{`${(v.l * 1e6).toFixed(0)} µH`}</text>
         {/* C_r */}
         <line x1={274} y1={112} x2={302} y2={112} className={capBad ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.4} />
         <line x1={274} y1={160} x2={302} y2={160} className={capBad ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.4} />
         <line x1={288} y1={112} x2={288} y2={160} stroke="transparent" />
-        <text x={308} y={132} className={`${capBad ? 'fill-rose-600' : TXT} text-[9px] font-bold`}>C_r</text>
+        <Ref x={308} y={132} t="C_r" bad={capBad} />
         <text x={308} y={144} className={`${capBad ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>{`${(v.cr * 1e9).toFixed(0)} nF`}</text>
         {/* IGBT + diode */}
         <rect x={312} y={204} width={36} height={26} rx={3} className={igbtBad ? BAD : BOX} strokeWidth={1.4} />
@@ -149,21 +172,23 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {diode && <rect x={308} y={200} width={44} height={34} rx={6} fill="#10b981" opacity={0.25} />}
         <path d="M322 210 v14 M326 208 v18 M326 212 l12 -6 M326 222 l12 6" fill="none" className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.4} />
         <path d="M340 222 l4 -6 l4 6 z" className="fill-stone-500 dark:fill-stone-400" />
-        <text x={356} y={214} className={`${igbtBad ? 'fill-rose-600' : TXT} text-[9px] font-bold`}>{igbtBad ? 'IGBT ✕' : 'IGBT'}</text>
-        <text x={356} y={226} className={`${SUB} text-[8px]`}>1200 V</text>
+        <Ref x={316} y={244} t={igbtBad ? 'Q1 ✕' : 'Q1'} bad={igbtBad} />
+        <text x={336} y={244} className={`${SUB} text-[7px]`}>IGBT 1200 V</text>
         <text x={256} y={214} textAnchor="end" className="fill-violet-600 text-[9px] font-bold">{`V_CE ${vce.toFixed(0)} V`}</text>
-        <text x={240} y={98} textAnchor="end" className="fill-orange-600 text-[9px] font-bold">{`${iL.toFixed(1)} A`}</text>
+        <text x={248} y={100} className="fill-orange-600 text-[9px] font-bold">{`${iL.toFixed(1)} A`}</text>
         {/* commande + CTN */}
-        <path d="M348 217 H392" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
-        <path d="M330 196 H392" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
+        <path d="M348 217 H356 M380 217 H392" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
+        <Ic x={356} y={207} w={24} h={20} refd="U2" active={on} />
+        <text x={368} y={202} textAnchor="middle" className={`${SUB} text-[7px]`}>DRV</text>
+        <path d="M330 196 H340 V172 H424 V180" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
         <rect x={392} y={180} width={64} height={72} rx={4} className="fill-violet-50 stroke-violet-500 dark:fill-violet-950/40" strokeWidth={1.4} />
-        <text x={424} y={200} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">MCU</text>
+        <text x={424} y={200} textAnchor="middle" className="text-[9px] font-bold"><tspan className="fill-sky-700 dark:fill-sky-300">U1</tspan><tspan className="fill-violet-700 dark:fill-violet-300"> · MCU</tspan></text>
         <text x={424} y={212} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">{active ? `T_on ${(v.ton * 1e6).toFixed(1)} µs` : '—'}</text>
         <text x={424} y={224} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">{active ? `${(v.fSw / 1e3).toFixed(1)} kHz` : ''}</text>
         <text x={424} y={240} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">{`N = ${v.nRing.toFixed(1)}`}</text>
         <rect x={404} y={262} width={40} height={14} rx={3} className={ntcBad ? BAD : BOX} strokeWidth={1.2} />
         <line x1={424} y1={252} x2={424} y2={262} className="stroke-violet-400" strokeWidth={0.9} />
-        <text x={424} y={272} textAnchor="middle" className={`${ntcBad ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>{ntcBad ? 'CTN ∞' : `CTN ${v.tSink.toFixed(0)}°C`}</text>
+        <text x={424} y={272} textAnchor="middle" className={`${ntcBad ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>{ntcBad ? 'RT1 ∞' : `RT1 ${v.tSink.toFixed(0)}°C`}</text>
 
         {/* mini-tracé */}
         <rect x={480} y={40} width={252} height={160} rx={4} className="fill-stone-50 stroke-stone-300 dark:fill-stone-900 dark:stroke-stone-700" strokeWidth={1} />

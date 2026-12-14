@@ -113,12 +113,17 @@ function buildBoard(b: Pcb, p: InvSimParams, sim: InvSimReadout, k: number, side
   }
 
   // ------------------------------------------------------------ redressement et bus 360 V
-  const br = b.dip4('BR1', 65, 30, 'DB107');
-  b.net({ paths: [[tr1.s1, [61.19, tr1.s1[1]], br[4]]], v: vHv * 0.5, ac: true, flow: ppOn ? 0.4 : 0 });
-  b.net({ paths: [[tr1.s2, [61.19, tr1.s2[1]], br[3]]], v: vHv * 0.5, ac: true, flow: ppOn ? 0.4 : 0, rev: true });
+  // pont de 4 diodes ultra-rapides (secondaire à 20–25 kHz : un pont 50 Hz type DB107 y chaufferait)
+  const dg = ppOn ? { color: '#f97316', amount: 0.35 } : undefined;
+  b.diode('D1', 62, 21, -90, { label: 'UF5408', glow: dg });
+  b.diode('D3', 62, 29, -90, { label: 'UF5408', glow: dg });
+  b.diode('D2', 67, 31, -90, { label: 'UF5408', glow: dg });
+  b.diode('D4', 67, 39, -90, { label: 'UF5408', glow: dg });
+  b.net({ paths: [[tr1.s1, [62, tr1.s1[1]]], [[62, 23.4], [62, 26.6]]], v: vHv * 0.5, ac: true, flow: ppOn ? 0.4 : 0 });
+  b.net({ paths: [[tr1.s2, [67, tr1.s2[1]]], [[67, 33.4], [67, 36.6]]], v: vHv * 0.5, ac: true, flow: ppOn ? 0.4 : 0, rev: true });
   const cbus = b.cap('C3', 62, 54, 0, 100e-6, 400, { charge: v.vBus / 400 });
-  b.net({ paths: [[br[1], [70, br[1][1]], [70, HV_P], [92, HV_P]], [[66, HV_P], [70, HV_P]]], v: vHv, flow: hvOn ? 0.4 : 0, bottom: [[cbus.p1, [cbus.p1[0], 44], [66, 44], [66, HV_P]]] });
-  b.net({ paths: [], v: 0, flow: hvOn ? 0.4 : 0, rev: true, bottom: [[br[2], [71, br[2][1]], [71, HV_N], [94.54, HV_N]], [cbus.p2, [cbus.p2[0], HV_N], [71, HV_N]]] });
+  b.net({ paths: [[[62, 18.6], [62, 16], [71, 16], [71, HV_P], [92, HV_P]], [[67, 28.6], [71, 28.6], [71, 16]]], v: vHv, flow: hvOn ? 0.4 : 0, bottom: [[cbus.p1, [57, cbus.p1[1]], [57, HV_P], [71, HV_P]]] });
+  b.net({ paths: [], v: 0, flow: hvOn ? 0.4 : 0, rev: true, bottom: [b.bottomBridge([[62, 31.4], [62, HV_N]]), b.bottomBridge([[67, 41.4], [67, HV_N]]), [[62, HV_N], [94.54, HV_N]], [cbus.p2, [cbus.p2[0], HV_N]]] });
 
   // ------------------------------------------------------------ pont en H
   const tjHb = heatOf(v.tjHb);

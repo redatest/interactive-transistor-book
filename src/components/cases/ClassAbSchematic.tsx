@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { AB, AbSimParams, AbSimReadout, fmtA } from '../../utils/classAbPhysics';
+import { Cap, Ref, Term } from './SchParts';
 
 // Schéma de l'amplificateur (viewBox 760 × 300) : entrée → paire différentielle → VAS → multiplicateur de V_BE
 // → push-pull Q1/Q2 → haut-parleur, avec la contre-réaction R_f/R_g. Le lecteur parcourt une période du signal.
@@ -118,15 +119,19 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={45} y={182} dx={14} className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">{(params.vin * 1000).toFixed(0)} mV</text>
         <Gnd x={45} y={196} />
 
+        <Term x={80} y={150} />
+        <Ref x={80} y={140} t="J4" a="middle" />
         {/* paire différentielle et VAS */}
         <rect x={100} y={112} width={90} height={78} rx={8} className={BOX} strokeWidth={1.5} />
-        <text x={145} y={140} textAnchor="middle" className={`${TXT} text-[11px] font-bold`}>Q3 / Q4</text>
-        <text x={145} y={154} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9px]">{tr(lang, 'paire diff.', 'زوج تفاضلي', 'diff. pair')}</text>
-        <text x={145} y={168} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9px]">BC546</text>
+        <text x={145} y={134} textAnchor="middle" className={`${TXT} text-[11px] font-bold`}>Q3 / Q4</text>
+        <text x={145} y={147} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9px]">{tr(lang, 'paire diff.', 'زوج تفاضلي', 'diff. pair')}</text>
+        <text x={145} y={160} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9px]">BC546</text>
+        <Ref x={145} y={177} t="R_T 2,2 kΩ" a="middle" />
         <rect x={225} y={112} width={75} height={78} rx={8} className={BOX} strokeWidth={1.5} />
         <text x={262} y={140} textAnchor="middle" className={`${TXT} text-[11px] font-bold`}>Q6 VAS</text>
-        <text x={262} y={154} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9px]">C_dom 100 pF</text>
-        <text x={262} y={168} textAnchor="middle" className="fill-sky-700 dark:fill-sky-300 text-[9px] font-bold">T = {sim.v.loop.toFixed(1)}</text>
+        <text x={262} y={154} textAnchor="middle" className="text-[9px] font-bold fill-sky-700 dark:fill-sky-300" style={{ fontFamily: 'ui-monospace, monospace' }}>C_dom</text>
+        <text x={262} y={164} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px]">100 pF</text>
+        <text x={262} y={180} textAnchor="middle" className="fill-sky-700 dark:fill-sky-300 text-[9px] font-bold">T = {sim.v.loop.toFixed(1)}</text>
 
         {/* source de courant + multiplicateur de V_BE */}
         <circle cx={360} cy={30} r={10} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.4} />
@@ -143,6 +148,7 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         />
         <text x={360} y={145} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>Q5</text>
         <text x={360} y={158} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px]">BD139</text>
+        <Ref x={360} y={178} t="VR1" a="middle" bad={bad === 'bias-short'} />
         {bad === 'bias-short' && <line x1={352} y1={104} x2={368} y2={196} stroke="#e11d48" strokeWidth={2.4} />}
         <text x={381} y={146} className={`${bad === 'bias-short' ? 'fill-rose-600' : 'fill-violet-700 dark:fill-violet-300'} text-[10px] font-bold`}>
           {sim.v.vbias.toFixed(2)} V
@@ -157,12 +163,12 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {/* étage de sortie */}
         <Bjt x={450} y={80} glow={runaway ? 1 : ic1 / ipk} bad={bad === 'q-short'} />
         <Bjt x={450} y={220} pnp glow={runaway ? 1 : ic2 / ipk} />
-        <text x={424} y={64} textAnchor="end" className={`${TXT} text-[10px] font-bold`}>Q1</text>
+        <text x={430} y={84} textAnchor="end" className={`${TXT} text-[10px] font-bold`}>Q1</text>
         <text x={424} y={240} textAnchor="end" className={`${TXT} text-[10px] font-bold`}>Q2</text>
         <text x={466} y={26} className="fill-rose-600 text-[10px] font-bold">+{params.vcc} V</text>
         <text x={466} y={274} className="fill-sky-700 dark:fill-sky-300 text-[10px] font-bold">−{params.vcc} V</text>
-        <ResV x={458} y={108} h={20} label="R_E 0,22 Ω" />
-        <ResV x={458} y={172} h={20} label="R_E 0,22 Ω" />
+        <ResV x={458} y={108} h={20} label="R_E1 0,22 Ω" />
+        <ResV x={458} y={172} h={20} label="R_E2 0,22 Ω" />
         <text x={478} y={86} className="fill-orange-600 text-[10px] font-bold">{sim.mode === 'dc' ? fmtA(params.vcc / (params.rl + AB.re)) : fmtA(ic1)}</text>
         <text x={478} y={226} className="fill-sky-700 dark:fill-sky-300 text-[10px] font-bold">{sim.mode === 'dc' ? '0 mA' : fmtA(ic2)}</text>
         <circle cx={458} cy={150} r={3} className="fill-stone-700 dark:fill-stone-200" />
@@ -170,6 +176,20 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
           {(sim.mode === 'dc' ? w.vo[0] : vo).toFixed(2)} V
         </text>
 
+        {/* rails : borniers J1 / J2 et condensateurs C1 / C2 */}
+        <path d="M458 38 H410 M458 262 H444 M404 262 H392 V268" fill="none" className={STROKE} strokeWidth={1.6} />
+        <Cap x={410} y1={38} y2={62} polar />
+        <Gnd x={410} y={62} />
+        <Cap x={262} y1={444} y2={404} horiz />
+        <Gnd x={392} y={268} />
+        <Ref x={398} y={54} t="C1" a="end" />
+        <Ref x={424} y={252} t="C2" a="middle" />
+        <Term x={458} y={44} />
+        <Term x={458} y={258} />
+        <Ref x={446} y={47} t="J1" a="end" />
+        <Ref x={446} y={261} t="J2" a="end" />
+        <Term x={620} y={150} />
+        <Ref x={620} y={140} t="J3" a="middle" />
         {/* haut-parleur */}
         <rect x={632} y={132} width={16} height={36} rx={2} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.5} />
         <path d="M648 136 L668 118 V182 L648 164" fill="none" className={sim.mode === 'dc' ? 'stroke-rose-500' : 'stroke-stone-600 dark:stroke-stone-300'} strokeWidth={1.5} />

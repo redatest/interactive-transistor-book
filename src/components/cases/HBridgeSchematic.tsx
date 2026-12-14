@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { HbSimParams, HbSimReadout } from '../../utils/hbridgePhysics';
+import { Cap, Header, Ic, Ref, Term } from './SchParts';
 
 // Schéma du pont en H (viewBox 760 × 300) avec le chemin du courant surligné phase par phase.
 
@@ -132,6 +133,27 @@ export const HBridgeSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={60} y={164} textAnchor="middle" className="fill-stone-700 dark:fill-stone-200 text-[11px] font-bold">{params.vbus} V</text>
         <line x1={60} y1={120} x2={60} y2={128} className={STROKE} strokeWidth={1.6} />
         <line x1={60} y1={172} x2={60} y2={180} className={STROKE} strokeWidth={1.6} />
+        <Term x={60} y={80} />
+        <Term x={60} y={225} />
+        <Ref x={70} y={83} t="J1" />
+        <Cap x={100} y1={40} y2={270} polar />
+        <Ref x={112} y={147} t="C_bus" />
+        <text x={112} y={158} className="fill-stone-500 dark:fill-stone-400 text-[7px]">1000 µF</text>
+        {/* pilotes, MCU, comparateur */}
+        <path d="M166 140 V95 H204 M166 160 V200 H204 M578 140 V114 H516 M578 160 V186 H516 M330 18 H166 V140 M390 18 H578 V140 M630 237 V200 H690 M710 190 V18 H390" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
+        <Ic x={148} y={140} w={36} h={20} refd="U1" active={!idle} />
+        <Ic x={560} y={140} w={36} h={20} refd="U2" active={!idle} bad={params.fault === 'gate-open'} />
+        <Ic x={330} y={6} w={60} h={24} refd="U3" part="ATtiny85" active={!idle} />
+        <Ic x={690} y={190} w={40} h={20} refd="U4" />
+        <text x={710} y={222} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[7px]">LM393</text>
+        <text x={166} y={172} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[7px]">IR2104</text>
+        <text x={578} y={172} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[7px]">IR2104</text>
+        <Header x={302} y={12} n={2} pitch={10} />
+        <Ref x={292} y={21} t="J3" a="end" />
+        <Term x={290} y={150} />
+        <Term x={430} y={150} />
+        <Ref x={290} y={140} t="J2" a="middle" />
+        <Ref x={360} y={118} t="M1" a="middle" />
         {/* MOSFET */}
         <Mos x={220} y={95} label="Q1" on={swOn('Q1')} diode={dOn('Q1')} hot={hot('Q1')} />
         <Mos x={220} y={200} label="Q2" on={swOn('Q2')} diode={dOn('Q2')} hot={hot('Q2')} />
@@ -149,7 +171,7 @@ export const HBridgeSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         </text>
         {/* shunt */}
         <rect x={600} y={237} width={40} height={16} rx={3} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.6} />
-        <text x={620} y={230} textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[11px] font-bold">R_s 10 mΩ</text>
+        <text x={620} y={230} textAnchor="middle" className="fill-stone-600 dark:fill-stone-300 text-[11px] font-bold"><tspan className="fill-sky-700 dark:fill-sky-300">R_s</tspan> 10 mΩ</text>
         <text x={700} y={290} textAnchor="end" className="fill-stone-500 dark:fill-stone-400 text-[10px]">
           {params.decay === 'slow' ? tr(lang, 'décroissance lente', 'تناقص بطيء', 'slow decay') : tr(lang, 'décroissance rapide', 'تناقص سريع', 'fast decay')}
         </text>

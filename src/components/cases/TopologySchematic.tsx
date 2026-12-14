@@ -48,7 +48,7 @@ function secFly(): Pick<Layout, 'wires' | 'parts'> {
       { k: 'dot', x: 456, y: 204 },
       { k: 'diode', x: 505, y: 90, dir: 'r', label: 'D1', ph: [1] },
       { k: 'cap', x: 640, y: 170, label: 'C_o' },
-      { k: 'res', x: 710, y: 170, label: 'R_L' },
+      { k: 'res', x: 710, y: 170, label: 'J2 → R_L' },
       { k: 'node', x: 640, y: 90 },
       { k: 'node', x: 640, y: 250 },
     ],
@@ -76,7 +76,7 @@ function secFwd(): Pick<Layout, 'wires' | 'parts'> {
       { k: 'diode', x: 540, y: 170, dir: 'u', label: 'D2', ph: [1] },
       { k: 'hcoil', x1: 556, x2: 604, y: 90, label: 'L_o', ph: 'all' },
       { k: 'cap', x: 640, y: 170, label: 'C_o' },
-      { k: 'res', x: 710, y: 170, label: 'R_L' },
+      { k: 'res', x: 710, y: 170, label: 'J2 → R_L' },
       { k: 'node', x: 540, y: 90 },
       { k: 'node', x: 540, y: 250 },
       { k: 'node', x: 640, y: 90 },
@@ -108,7 +108,7 @@ function secCt(): Pick<Layout, 'wires' | 'parts'> {
       { k: 'diode', x: 490, y: 220, dir: 'r', label: 'D2', ph: [1, 2, 3] },
       { k: 'hcoil', x1: 556, x2: 604, y: 80, label: 'L_o', ph: 'all' },
       { k: 'cap', x: 640, y: 170, label: 'C_o' },
-      { k: 'res', x: 710, y: 170, label: 'R_L' },
+      { k: 'res', x: 710, y: 170, label: 'J2 → R_L' },
       { k: 'node', x: 540, y: 80 },
       { k: 'node', x: 445, y: 150 },
       { k: 'node', x: 640, y: 80 },
@@ -137,8 +137,8 @@ function layout(topo: TopoId, vin: string): Layout {
       { d: 'M375 264 V280 H60 V168', ph: [0] },
     ];
     const parts: Part[] = [
-      { k: 'src', x: 60, y: 150, label: vin },
-      { k: 'coil', x: 375, y1: 90, y2: 210, face: 'r', label: 'N_p', ph: [0] },
+      { k: 'src', x: 60, y: 150, label: `J1 · ${vin}` },
+      { k: 'coil', x: 375, y1: 90, y2: 210, face: 'r', label: 'TR1 N_p', ph: [0] },
       { k: 'dot', x: 364, y: 96 },
       { k: 'sw', x: 375, y: 245, label: 'Q1', ph: [0] },
     ];
@@ -189,9 +189,9 @@ function layout(topo: TopoId, vin: string): Layout {
     return {
       wires: [...wires, ...sec.wires],
       parts: [
-        { k: 'src', x: 60, y: 190, label: vin },
+        { k: 'src', x: 60, y: 190, label: `J1 · ${vin}` },
         { k: 'coil', x: 375, y1: 80, y2: 146, face: 'r', ph: [0] },
-        { k: 'coil', x: 375, y1: 154, y2: 220, face: 'r', label: 'N_p', ph: [2] },
+        { k: 'coil', x: 375, y1: 154, y2: 220, face: 'r', label: 'TR1 N_p', ph: [2] },
         { k: 'dot', x: 364, y: 86 },
         { k: 'dot', x: 364, y: 160 },
         { k: 'node', x: 375, y: 150 },
@@ -222,7 +222,7 @@ function layout(topo: TopoId, vin: string): Layout {
     return {
       wires: [...wires, ...sec.wires],
       parts: [
-        { k: 'src', x: 40, y: 160, label: vin },
+        { k: 'src', x: 40, y: 160, label: `J1 · ${vin}` },
         { k: 'sw', x: 170, y: 95, label: 'Q1', ph: [0] },
         { k: 'sw', x: 170, y: 225, label: 'Q2', ph: [2] },
         { k: 'cap', x: 280, y: 70, label: 'C1' },
@@ -233,7 +233,7 @@ function layout(topo: TopoId, vin: string): Layout {
         { k: 'node', x: 170, y: 280 },
         { k: 'text', x: 180, y: 175, t: 'A' },
         { k: 'text', x: 290, y: 175, t: 'V_in/2' },
-        { k: 'coil', x: 375, y1: 120, y2: 210, face: 'r', label: 'N_p', ph: [0, 2] },
+        { k: 'coil', x: 375, y1: 120, y2: 210, face: 'r', label: 'TR1 N_p', ph: [0, 2] },
         { k: 'dot', x: 364, y: 126 },
         ...sec.parts,
       ],
@@ -259,7 +259,7 @@ function layout(topo: TopoId, vin: string): Layout {
   return {
     wires: [...wires, ...sec.wires],
     parts: [
-      { k: 'src', x: 40, y: 160, label: vin },
+      { k: 'src', x: 40, y: 160, label: `J1 · ${vin}` },
       { k: 'sw', x: 150, y: 95, label: 'Q1', ph: [0] },
       { k: 'sw', x: 150, y: 225, label: 'Q2', ph: [2] },
       { k: 'sw', x: 270, y: 95, label: 'Q3', ph: [2] },
@@ -270,7 +270,7 @@ function layout(topo: TopoId, vin: string): Layout {
       { k: 'node', x: 150, y: 280 },
       { k: 'text', x: 160, y: 175, t: 'A' },
       { k: 'text', x: 280, y: 175, t: 'B' },
-      { k: 'coil', x: 375, y1: 120, y2: 210, face: 'r', label: 'N_p', ph: [0, 2] },
+      { k: 'coil', x: 375, y1: 120, y2: 210, face: 'r', label: 'TR1 N_p', ph: [0, 2] },
       { k: 'dot', x: 364, y: 126 },
       ...sec.parts,
     ],
@@ -351,9 +351,11 @@ const Sym: React.FC<{ p: Part; on: boolean }> = ({ p, on }) => {
       return (
         <g>
           <rect x={p.x - 6} y={p.y - 16} width={12} height={32} rx={2} className="fill-white dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-400" strokeWidth={1.6} />
-          <text x={p.x + 10} y={p.y + 4} className="fill-stone-600 dark:fill-stone-300 text-[10px] font-semibold">
-            {p.label}
-          </text>
+          {p.label.split(' → ').map((l, i, a) => (
+            <text key={l} x={p.x + 10} y={p.y + 4 + (i - (a.length - 1) / 2) * 12} className="fill-stone-600 dark:fill-stone-300 text-[10px] font-semibold">
+              {l}
+            </text>
+          ))}
         </g>
       );
     case 'coil':
@@ -361,7 +363,7 @@ const Sym: React.FC<{ p: Part; on: boolean }> = ({ p, on }) => {
         <g>
           <path d={coilPath(p.x, p.y1, p.y2, p.face)} fill="none" className={c} strokeWidth={1.8} />
           {p.label && (
-            <text x={p.face === 'r' ? p.x - 30 : p.x + 18} y={(p.y1 + p.y2) / 2 + 4} className="fill-stone-600 dark:fill-stone-300 text-[10px] font-semibold">
+            <text x={p.face === 'r' ? p.x - 10 : p.x + 18} y={(p.y1 + p.y2) / 2 + 4} textAnchor={p.face === 'r' ? 'end' : 'start'} className="fill-stone-600 dark:fill-stone-300 text-[10px] font-semibold">
               {p.label}
             </text>
           )}
