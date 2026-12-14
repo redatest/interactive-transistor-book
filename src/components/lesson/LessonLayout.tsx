@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, GraduationCap, HelpCircle, ListOrdered, Cpu, PanelLeft, LucideIcon } from 'lucide-react';
 import { RichText } from '../RichText';
 import { BiText, ChapterDef, Lang, tr } from '../../types';
@@ -8,6 +8,7 @@ import { buildLessonSteps, estimateMinutes, plainText, shortTitle, splitHeading,
 import { Kbd, LessonSidebar, LessonStepper } from './LessonNav';
 import { ACCENTS, AccentName } from './accents';
 import { BenchWideContext } from './BenchWide';
+import { IntroExtraContext } from './IntroExtra';
 
 /**
  * Shared chapter layout for every track: contents column (collapsible), lesson header,
@@ -105,6 +106,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       return !o;
     });
   }, []);
+  const introExtra = useContext(IntroExtraContext);
   const wideCtx = useMemo(() => ({ allowWide, wide, toggle: toggleWide }), [allowWide, wide, toggleWide]);
   const [cursor, setCursor] = useState<{ chapterId: number; step: number }>({ chapterId: chapter.id, step: 0 });
   const step = cursor.chapterId === chapter.id ? Math.min(cursor.step, steps.length - 1) : 0;
@@ -203,6 +205,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
                 <RichText text={chapter.analogyText[lang]} />
               </div>
             </div>
+            {introExtra?.(lang, chapterIndex)}
           </>
         );
       case 'theory': {
