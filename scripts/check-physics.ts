@@ -77,6 +77,8 @@ import { BL as blK, computeBlSimulation, createDefaultBlParams, hallCode, hallOf
 import { buildBlParams, BL_CHAPTERS } from '../src/data/bldcChapters';
 import { MP as mpK, computeMpSimulation, createDefaultMpParams } from '../src/utils/mpptPhysics';
 import { buildMpParams, MP_CHAPTERS } from '../src/data/mpptChapters';
+import { LD as ldK, computeLdSimulation, createDefaultLdParams, ledV } from '../src/utils/ledPhysics';
+import { buildLdParams, LD_CHAPTERS } from '../src/data/ledChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1192,6 +1194,57 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
           if (!nums.every((x) => typeof x !== 'number' || Number.isFinite(x)) || !okPhys) badM++;
         }
   check(`MPPT : balayage ${nM} combinaisons sans NaN ni bilan impossible`, badM === 0, `${badM} échecs`);
+}
+
+
+// ------------------------------------------------------------------ cas pratique : driver LED
+{
+  const ld = (o: Partial<Parameters<typeof createDefaultLdParams>[0]> = {}) => computeLdSimulation(createDefaultLdParams(o));
+  check('LED : V_F = 3,15 V à 1 A / 25 °C, 2,67 V à 10 mA, −2 mV/K', Math.abs(ledV(1, 25) - 3.15) < 0.01 && Math.abs(ledV(0.01, 25) - 2.67) < 0.01 && Math.abs(ledV(1, 85) - ledV(1, 25) + 0.12) < 1e-9);
+  const b = ld();
+  check('LED : régulation 1 A ±2 % (100 mV/R_S), crête/creux = seuils ± pente·retard', b.mode === 'reg' && Math.abs(b.v.iOn - 1) < 0.02 && b.v.iPk > b.v.iHi && b.v.iPk < b.v.iHi + 0.06 && b.v.iVal < b.v.iLo && b.v.iVal > b.v.iLo - 0.05, `${b.v.iOn.toFixed(3)} A, ${b.v.iVal.toFixed(3)}…${b.v.iPk.toFixed(3)}`);
+  const su = (24 - b.v.vLed - b.v.iOn * (ldK.rs + ldK.rds + ldK.dcr)) / 68e-6;
+  const sd = (b.v.vLed + ldK.vd + b.v.iOn * (ldK.rdD + ldK.rs + ldK.dcr)) / 68e-6;
+  const fTh = 1 / (b.v.dI / su + b.v.dI / sd);
+  check('LED : f = 1/(ΔI/s_on + ΔI/s_off) à ±5 %, D ≈ t_on/T', Math.abs(b.v.f / fTh - 1) < 0.05 && Math.abs(b.v.d - (b.v.dI / su) * b.v.f) < 0.03, `${(b.v.f / 1e3).toFixed(0)} / ${(fTh / 1e3).toFixed(0)} kHz`);
+  check('LED : bilan P_in = P_LED + pertes, η 89–93 %', Math.abs(b.v.pIn - b.v.pLed - b.v.pLoss) < 1e-9 && b.v.eta > 0.89 && b.v.eta < 0.93, `${(b.v.eta * 100).toFixed(1)} %`);
+  const fs = [12, 18, 24, 30].map((vin) => ld({ vin }));
+  check('LED : courant à ±2 % de 12 à 30 V, fréquence croissante avec V_IN', fs.every((r) => r.mode === 'reg' && Math.abs(r.v.iOn - 1) < 0.02) && fs.every((r, j) => j === 0 || r.v.f > fs[j - 1].v.f), fs.map((r) => (r.v.f / 1e3).toFixed(0)).join(' / ') + ' kHz');
+  const dr = ld({ vin: 9.5 });
+  check('LED : 9,5 V ⇒ décrochage, V_IN = V_LED + I·ΣR', dr.mode === 'dropout' && dr.v.iOn < 0.8 && Math.abs(9.5 - dr.v.vLed - dr.v.iOn * (ldK.rs + ldK.rds + ldK.dcr)) < 0.01, `${dr.v.iOn.toFixed(3)} A`);
+  const l22 = ld({ l: 22e-6 });
+  const l220 = ld({ l: 220e-6 });
+  check('LED : f ∝ 1/L environ, petite L ⇒ moins précis et moins efficace', l22.v.f > 2 * b.v.f && l220.v.f < b.v.f / 2.5 && Math.abs(l22.v.err) > Math.abs(l220.v.err) && l22.v.eta < b.v.eta && l220.v.eta > b.v.eta);
+  const pw = ld({ dim: 0.3 });
+  const an = ld({ dim: 0.3, dimMode: 'analog' });
+  const an5 = ld({ dim: 0.05, dimMode: 'analog' });
+  const pw5 = ld({ dim: 0.05 });
+  check('LED : PWM 30 % ⇒ I_moy = 0,3·I à ±1 %, I_on inchangé', Math.abs(pw.v.iAvg / (0.3 * pw.v.iOn) - 1) < 0.01 && Math.abs(pw.v.iOn - b.v.iOn) < 0.01);
+  check('LED : analogique ⇒ plus de lumens à même consigne, mais +15 % d’erreur à 5 % (PWM < 3 %)', an.v.flux > pw.v.flux && an5.v.err > 0.15 && Math.abs(pw5.v.iAvg / 0.05 - 1) < 0.03, `${an.v.flux.toFixed(0)} vs ${pw.v.flux.toFixed(0)} lm, ${(an5.v.err * 100).toFixed(0)} %`);
+  const h3 = ld({ rth: 3 });
+  const h20 = ld({ rth: 20 });
+  check('LED : T_j = T_a + P_th(R_rad + R_j/3), flux décroissant avec T_j', Math.abs(b.v.tj - (ldK.tAmb + (b.v.pLed * (1 - ldK.lightFrac)) * (6 + ldK.rthJ / 3))) < 0.2 && h3.v.flux > b.v.flux && h20.v.flux < b.v.flux && h20.v.tj > ldK.tjMax && !!h20.warning, `${h3.v.tj.toFixed(0)} / ${b.v.tj.toFixed(0)} / ${h20.v.tj.toFixed(0)} °C`);
+  const sh = ld({ fault: 'led-short' });
+  const rl = ld({ fault: 'rs-low' });
+  const ls = ld({ fault: 'l-sat' });
+  check('LED : pannes : court-circuit ⇒ I inchangé, V −1/3 ; R068 ⇒ ×1,47 ; saturation ⇒ crête et fréquence en hausse', Math.abs(sh.v.iOn - b.v.iOn) < 0.02 && Math.abs(sh.v.vLed / b.v.vLed - 2 / 3) < 0.03 && Math.abs(rl.v.iOn / b.v.iOn - 0.1 / 0.068) < 0.03 && ls.wave.sat && ls.v.iPk > b.v.iPk + 0.05 && ls.v.f > 1.5 * b.v.f && !b.wave.sat);
+  check('LED : arrêts (DIM 0, V_IN < 6 V)', ld({ dim: 0 }).mode === 'off' && ld({ vin: 5 }).mode === 'off' && ld({ vin: 5 }).v.pIn === 0);
+  const lids = LD_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('LED : 5 chapitres, 15 exemples uniques, préréglages cohérents', LD_CHAPTERS.length === 5 && new Set(lids).size === 15 && LD_CHAPTERS.every((c) => c.examples.every((e) => buildLdParams(c.id, e.id).exampleId === e.id)));
+  let nL = 0;
+  let badL = 0;
+  for (const vin of [5, 9, 12, 24, 30])
+    for (const dim of [0, 0.05, 0.5, 1])
+      for (const l of [22e-6, 220e-6])
+        for (const fault of ['none', 'led-short', 'rs-low', 'l-sat'] as const) {
+          nL++;
+          const r = ld({ vin, dim, l, fault, dimMode: nL % 2 ? 'pwm' : 'analog', rth: nL % 3 ? 4 : 18, probe: (['il', 'dim', 'iv', 'temp'] as const)[nL % 4] });
+          const v = r.v;
+          const nums = [...Object.values(v), ...r.plot.traces.flatMap((t) => t.points.flat())];
+          const okPhys = v.pLed <= v.pIn + 1e-9 && v.eta <= 1 && v.tj >= ldK.tAmb - 1e-9 && v.iAvg <= v.iOn + 1e-9 && v.iOn < 2.5;
+          if (!nums.every((x) => Number.isFinite(x)) || !okPhys) badL++;
+        }
+  check(`LED : balayage ${nL} combinaisons sans NaN ni bilan impossible`, badL === 0, `${badL} échecs`);
 }
 
 
