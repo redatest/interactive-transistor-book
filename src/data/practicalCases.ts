@@ -7,10 +7,11 @@ import { AB_CHAPTERS } from './classAbChapters';
 import { DM_CHAPTERS } from './dimmerChapters';
 import { INV_CHAPTERS } from './inverterChapters';
 import { BL_CHAPTERS } from './bldcChapters';
+import { MP_CHAPTERS } from './mpptChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -114,5 +115,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Onduleur triphasé', 'Six-step', 'Capteurs Hall', 'MLI', 'Limitation de courant'],
     prereq: t('Prérequis : MOSFET, Moteurs, Condensateurs', 'المتطلّبات: MOSFET، المحرّكات، المكثّفات', 'Prerequisites: MOSFET, Motors, Capacitors'),
     chapters: BL_CHAPTERS,
+  },
+  {
+    id: 'mppt',
+    title: t('Chargeur solaire MPPT 200 W', 'شاحن شمسي MPPT ‏200 W', '200 W MPPT solar charger'),
+    subtitle: t(
+      'Deux panneaux de 100 W en série chargent une batterie 12 V à travers un abaisseur synchrone (IRF3205, IR2104, 40 kHz). On lit les courbes I-V et P-V, on compare au régulateur PWM, on règle l’algorithme P&O, on limite la charge à 14,4 V, puis on diagnostique l’ombrage et deux pannes.',
+      'لوحان بقدرة 100 W على التسلسل يشحنان بطارية 12 V عبر خافض تزامني (IRF3205 وIR2104 و40 kHz). نقرأ منحنيي I-V وP-V، ونقارن بمنظّم PWM، ونضبط خوارزمية P&O، ونحدّ الشحن عند 14,4 V، ثم نشخّص التظليل وعطلين.',
+      'Two 100 W panels in series charge a 12 V battery through a synchronous buck (IRF3205, IR2104, 40 kHz). Read the I-V and P-V curves, compare with a PWM regulator, tune the P&O algorithm, cap the charge at 14.4 V, then diagnose shading and two faults.'
+    ),
+    level: t('Niveau intermédiaire', 'مستوى متوسّط', 'Intermediate level'),
+    tags: ['MPPT', 'Abaisseur synchrone', 'Photovoltaïque', 'P&O', 'Diodes de dérivation'],
+    prereq: t('Prérequis : MOSFET, Diodes, Bobines', 'المتطلّبات: MOSFET، الدايودات، الوشائع', 'Prerequisites: MOSFET, Diodes, Inductors'),
+    chapters: MP_CHAPTERS,
   },
 ];
