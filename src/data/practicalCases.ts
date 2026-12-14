@@ -9,10 +9,11 @@ import { INV_CHAPTERS } from './inverterChapters';
 import { BL_CHAPTERS } from './bldcChapters';
 import { MP_CHAPTERS } from './mpptChapters';
 import { LD_CHAPTERS } from './ledChapters';
+import { TH_CHAPTERS } from './thermostatChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -142,5 +143,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Courant constant', 'Hystérésis', 'Gradation PWM', 'Thermique LED', 'Diode Schottky'],
     prereq: t('Prérequis : Diodes, MOSFET, Bobines', 'المتطلّبات: الدايودات، MOSFET، الوشائع', 'Prerequisites: Diodes, MOSFET, Inductors'),
     chapters: LD_CHAPTERS,
+  },
+  {
+    id: 'thermostat',
+    title: t('Thermostat à CTN et relais (couveuse 37 °C)', 'منظّم حرارة بـ CTN ومرحّل (حاضنة 37 °C)', 'NTC thermostat with relay (37 °C incubator)'),
+    subtitle: t(
+      'Une CTN 10 kΩ dans un pont, un comparateur LM393 avec hystérésis par R_f, un BC337 qui commande un relais 12 V et une résistance chauffante de 100 W. On linéarise la CTN, on règle l’hystérésis, on protège le transistor par une diode de roue libre, on étudie le cycle thermique, puis on diagnostique trois pannes.',
+      'مقاومة CTN بـ 10 kΩ في قنطرة، ومقارن LM393 مع تخلّف عبر R_f، وترانزستور BC337 يقود مرحّلاً 12 V وسخّاناً بقدرة 100 W. نخطّط CTN، ونضبط التخلّف، ونحمي الترانزستور بدايود العجلة الحرّة، وندرس الدورة الحرارية، ثم نشخّص ثلاثة أعطال.',
+      'A 10 kΩ NTC in a divider, an LM393 comparator with hysteresis set by R_f, a BC337 driving a 12 V relay and a 100 W heater. Linearise the NTC, set the hysteresis, protect the transistor with a freewheel diode, study the thermal cycle, then diagnose three faults.'
+    ),
+    level: t('Niveau débutant à intermédiaire', 'مستوى مبتدئ إلى متوسّط', 'Beginner to intermediate level'),
+    tags: ['CTN', 'Comparateur LM393', 'Hystérésis', 'Relais', 'Diode de roue libre'],
+    prereq: t('Prérequis : Diodes, BJT, Condensateurs', 'المتطلّبات: الدايودات، BJT، المكثّفات', 'Prerequisites: Diodes, BJT, Capacitors'),
+    chapters: TH_CHAPTERS,
   },
 ];

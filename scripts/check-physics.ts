@@ -79,6 +79,8 @@ import { MP as mpK, computeMpSimulation, createDefaultMpParams } from '../src/ut
 import { buildMpParams, MP_CHAPTERS } from '../src/data/mpptChapters';
 import { LD as ldK, computeLdSimulation, createDefaultLdParams, ledV } from '../src/utils/ledPhysics';
 import { buildLdParams, LD_CHAPTERS } from '../src/data/ledChapters';
+import { TH as thK, bridgeV, computeThSimulation, createDefaultThParams, ntcR } from '../src/utils/thermostatPhysics';
+import { buildThParams, TH_CHAPTERS } from '../src/data/thermostatChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1247,6 +1249,34 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   check(`LED : balayage ${nL} combinaisons sans NaN ni bilan impossible`, badL === 0, `${badL} échecs`);
 }
 
+
+{
+  const th = (o: Parameters<typeof createDefaultThParams>[0] = {}) => computeThSimulation(createDefaultThParams(o));
+  check('Thermostat : CTN R(25) = 10 k, R(37) ≈ 5,99 k, pont 7,5 V', Math.abs(ntcR(25) - 10e3) < 1 && Math.abs(ntcR(37) - 5990) < 30 && Math.abs(bridgeV(37) - 7.505) < 0.02, `${ntcR(37).toFixed(0)} Ω, ${bridgeV(37).toFixed(3)} V`);
+  const b = th();
+  const dv = b.v.vOn - b.v.vOff;
+  check('Thermostat : ΔV = V_OH·R_in/(R_in+R_f) à ±10 %, ΔT ≈ ΔV/pente', Math.abs(Math.abs(dv) / ((b.v.vOh * thK.rin) / (thK.rin + 470e3)) - 1) < 0.1 && Math.abs(b.v.hystK - Math.abs(dv) / b.v.slope) / b.v.hystK < 0.1, `${(Math.abs(dv) * 1e3).toFixed(0)} mV, ${b.v.hystK.toFixed(2)} K`);
+  check('Thermostat : régulation autour de 37 °C, rapport cyclique ≈ (T−Ta)/(R_th·P) ±5 %', b.mode === 'regulate' && Math.abs(b.v.tMean - 37) < 0.6 && Math.abs(b.v.duty - (37 - 20) / (thK.rth * 100)) < 0.05 && Math.abs(b.v.tEq - 70) < 0.01, `${b.v.tMean.toFixed(2)} °C, ${(b.v.duty * 100).toFixed(0)} %`);
+  const w = th({ rf: 100e3 }), n = th({ rf: 2.2e6 });
+  check('Thermostat : R_f plus petit ⇒ plus d’hystérésis, moins de cycles', w.v.hystK > b.v.hystK && b.v.hystK > n.v.hystK && w.v.cyclesH < b.v.cyclesH && b.v.cyclesH < n.v.cyclesH, `${w.v.cyclesH.toFixed(0)}/${b.v.cyclesH.toFixed(0)}/${n.v.cyclesH.toFixed(0)} par h`);
+  check('Thermostat : R_f 10 MΩ ⇒ battement du relais', th({ rf: 10e6 }).mode === 'chatter');
+  check('Thermostat : 30 W ⇒ chauffage insuffisant, 200 W ⇒ montée plus rapide', th({ pHeat: 30 }).mode === 'weak' && th({ pHeat: 200 }).v.tFirst < b.v.tFirst);
+  check('Thermostat : consigne sous l’ambiante ⇒ repos', th({ tSet: 15 }).mode === 'idle');
+  const nd = th({ fault: 'no-diode' });
+  const eL = 0.5 * thK.lCoil * b.v.iCoil ** 2;
+  check('Thermostat : sans diode ⇒ 50 V, ½LI² < E < ½LI²·V_av/(V_av−V_cc)', b.v.vSpike < 13.5 && nd.v.vSpike >= thK.vAval - 0.5 && nd.v.eAval > eL && nd.v.eAval <= (eL * thK.vAval) / (thK.vAval - thK.vcc), `${b.v.vSpike.toFixed(1)} / ${nd.v.vSpike.toFixed(1)} V, ${(nd.v.eAval * 1e3).toFixed(3)} mJ`);
+  check('Thermostat : CTN coupée ou contacts soudés ⇒ emballement', th({ fault: 'ntc-open' }).mode === 'runaway' && th({ fault: 'contact-weld' }).mode === 'runaway');
+  const tids = TH_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('Thermostat : 5 chapitres, 15 exemples uniques, préréglages cohérents', TH_CHAPTERS.length === 5 && new Set(tids).size === 15 && TH_CHAPTERS.every((c) => c.examples.every((e) => buildThParams(c.id, e.id).exampleId === e.id)));
+  let badT = 0, nT = 0;
+  for (const tSet of [15, 30, 37, 50, 60]) for (const rf of [100e3, 470e3, 2.2e6, 10e6]) for (const tAmb of [0, 20, 35]) for (const pHeat of [20, 100, 200]) for (const fault of ['none', 'no-diode', 'ntc-open', 'contact-weld'] as const) {
+    nT++;
+    const r = th({ tSet, rf, tAmb, pHeat, fault });
+    const vals = Object.values(r.v) as number[];
+    if (vals.some((x) => typeof x === 'number' && Number.isNaN(x)) || r.v.duty < 0 || r.v.duty > 1) badT++;
+  }
+  check(`Thermostat : balayage ${nT} combinaisons sans NaN`, badT === 0, `${badT} échecs`);
+}
 
 void VS_9V;
 process.exit(failures ? 1 : 0);
