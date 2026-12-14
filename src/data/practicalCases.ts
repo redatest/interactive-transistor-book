@@ -8,10 +8,11 @@ import { DM_CHAPTERS } from './dimmerChapters';
 import { INV_CHAPTERS } from './inverterChapters';
 import { BL_CHAPTERS } from './bldcChapters';
 import { MP_CHAPTERS } from './mpptChapters';
+import { LD_CHAPTERS } from './ledChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -128,5 +129,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['MPPT', 'Abaisseur synchrone', 'Photovoltaïque', 'P&O', 'Diodes de dérivation'],
     prereq: t('Prérequis : MOSFET, Diodes, Bobines', 'المتطلّبات: MOSFET، الدايودات، الوشائع', 'Prerequisites: MOSFET, Diodes, Inductors'),
     chapters: MP_CHAPTERS,
+  },
+  {
+    id: 'led',
+    title: t('Driver LED à courant constant 10 W', 'مشغّل LED بتيار ثابت 10 W', '10 W constant-current LED driver'),
+    subtitle: t(
+      'Trois LED de puissance alimentées en 24 V par un abaisseur à hystérésis (MOSFET intégré, seuils 85/115 mV sur R_S, diode SS34). On comprend pourquoi une LED se pilote en courant, on lit la fourchette d’hystérésis, on compare gradation PWM et analogique, on dimensionne le radiateur, puis on diagnostique trois pannes.',
+      'ثلاثة صمامات للقدرة تُغذّى بـ 24 V عبر خافض بالتخلّف (MOSFET مدمج، عتبتان 85/115 mV على R_S، دايود SS34). نفهم لماذا يُقاد الصمام بالتيار، ونقرأ نطاق التخلّف، ونقارن الإعتام بـ PWM والتناظري، ونحدّد المبدّد، ثم نشخّص ثلاثة أعطال.',
+      'Three power LEDs fed from 24 V by a hysteretic buck (integrated MOSFET, 85/115 mV thresholds on R_S, SS34 diode). Understand why an LED is current-driven, read the hysteresis band, compare PWM and analog dimming, size the heatsink, then diagnose three faults.'
+    ),
+    level: t('Niveau intermédiaire', 'مستوى متوسّط', 'Intermediate level'),
+    tags: ['Courant constant', 'Hystérésis', 'Gradation PWM', 'Thermique LED', 'Diode Schottky'],
+    prereq: t('Prérequis : Diodes, MOSFET, Bobines', 'المتطلّبات: الدايودات، MOSFET، الوشائع', 'Prerequisites: Diodes, MOSFET, Inductors'),
+    chapters: LD_CHAPTERS,
   },
 ];
