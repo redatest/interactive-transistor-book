@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { PcbTopView } from '../pcb/PcbEngine';
 import { AlertTriangle, Cpu, Info, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { WideToggle } from '../lesson/BenchWide';
@@ -8,7 +9,7 @@ import { InductorScope } from '../InductorScope';
 import { InductionSchematic } from './InductionSchematic';
 import { InductionPcbView } from './InductionPcbView';
 
-type StageView = 'pcb' | 'schematic' | 'scope';
+type StageView = 'pcb' | 'pcb2d' | 'schematic' | 'scope';
 
 interface Props {
   params: InSimParams;
@@ -118,6 +119,7 @@ export const InductionBench: React.FC<Props> = ({ params, setParams, sim, onRese
   ];
   const tabs: { id: StageView; t: BiText }[] = [
     { id: 'pcb', t: bi('Carte PCB', 'البطاقة الإلكترونية', 'PCB board') },
+    { id: 'pcb2d', t: bi('PCB 2D (dessus)', 'البطاقة 2D (من الأعلى)', 'PCB 2D (top view)') },
     { id: 'schematic', t: bi('Schéma animé', 'مخطط متحرّك', 'Animated schematic') },
     { id: 'scope', t: bi('Oscilloscope', 'راسم الإشارة', 'Oscilloscope') },
   ];
@@ -174,6 +176,20 @@ export const InductionBench: React.FC<Props> = ({ params, setParams, sim, onRese
         </div>
         <p className="mt-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">{probe.text[lang]}</p>
       </div>
+
+      {stage === 'pcb2d' && (
+
+        <div className="space-y-3">
+
+          <PcbTopView>
+
+            <InductionPcbView params={params} sim={sim} lang={lang} />
+
+          </PcbTopView>
+
+        </div>
+
+      )}
 
       {stage === 'pcb' && (
         <div className="space-y-3">

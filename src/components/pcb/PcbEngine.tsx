@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Lang, tr } from '../../types';
 
 /**
@@ -65,6 +65,16 @@ export function setPcbView(yaw = 0, elev = ELEV0, speed = 1) {
   OY = C0[1] - S * K * ((BW / 2) * SI + (BH / 2) * CO);
   DV = [SI, CO];
   ANIM_SPEED = speed;
+}
+/** Vue 2D de dessus, carte centrée et agrandie au maximum dans le cadre. */
+function setPcbTopView(speed = 1) {
+  setPcbView(16, 90, speed);
+  CO = 1;
+  SI = 0;
+  DV = [0, 1];
+  S = Math.min(S0, (VIEW.w - 60) / BW, (VIEW.h - 40) / BH);
+  OX = (VIEW.w - S * BW) / 2;
+  OY = (VIEW.h - S * BH) / 2;
 }
 export const PCB_VIEW_DEFAULT = { yaw: 0, elev: ELEV0, speed: 1 };
 
@@ -1430,6 +1440,10 @@ function usePcbViewPrefs() {
   return [v, setV] as const;
 }
 
+/** Vue 2D de dessus : même carte, mêmes composants, caméra à la verticale. */
+const PcbTopContext = createContext(false);
+export const PcbTopView: React.FC<{ children: React.ReactNode }> = ({ children }) => <PcbTopContext.Provider value>{children}</PcbTopContext.Provider>;
+
 export interface PcbFrameProps {
   lang: Lang;
   /** Remplit la carte et renvoie la légende. */
@@ -1445,11 +1459,13 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const [showV, setShowV] = useState(true);
   const [showI, setShowI] = useState(true);
   const [view, setView] = usePcbViewPrefs();
+  const top = useContext(PcbTopContext);
+  const [bodies, setBodies] = useState(true);
   const [spin, setSpin] = useState(false);
   const drag = useRef<{ x: number; y: number; yaw: number; elev: number } | null>(null);
   // pivot automatique (plateau tournant), à la vitesse d'animation choisie
   useEffect(() => {
-    if (!spin || view.speed === 0) return;
+    if (top || !spin || view.speed === 0) return;
     let raf = 0;
     let last = performance.now();
     const tick = (t: number) => {
@@ -1462,11 +1478,14 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [spin, view.speed, setView]);
-  setPcbView(view.yaw, view.elev, view.speed);
+  }, [top, spin, view.speed, setView]);
+  // vue de dessus : on annule le pivot par défaut (−16°) et l'œil est à la verticale
+  if (top) setPcbTopView(view.speed);
+  else setPcbView(view.yaw, view.elev, view.speed);
   const sp = view.speed;
   const animStyle = (base: number): React.CSSProperties => (sp > 0 ? { animationDuration: `${(base / sp).toFixed(2)}s` } : { animationPlayState: 'paused' });
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (top) return;
     drag.current = { x: e.clientX, y: e.clientY, yaw: view.yaw, elev: view.elev };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     setSpin(false);
@@ -1502,7 +1521,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
     <div className="pcb-stage rounded-xl border border-slate-800 overflow-hidden">
       <svg
         viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
-        className="w-full cursor-grab active:cursor-grabbing select-none"
+        className={`w-full select-none ${top ? '' : 'cursor-grab active:cursor-grabbing'}`}
         style={{ touchAction: 'none' }}
         direction="ltr"
         role="img"
@@ -1511,7 +1530,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onDoubleClick={() => setView((v) => ({ ...v, yaw: 0, elev: PCB_VIEW_DEFAULT.elev }))}
+        onDoubleClick={() => !top && setView((v) => ({ ...v, yaw: 0, elev: PCB_VIEW_DEFAULT.elev }))}
       >
         <defs>
           <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
@@ -1566,7 +1585,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         </defs>
 
         {/* ombre portée */}
-        <ellipse cx={proj(BW / 2, BH / 2)[0] + 10} cy={proj(BW / 2, BH / 2)[1] + 40} rx={400} ry={95} fill="#000" opacity={0.45} filter={`url(#${gid}-glowS)`} />
+        {!top && <ellipse cx={proj(BW / 2, BH / 2)[0] + 10} cy={proj(BW / 2, BH / 2)[1] + 40} rx={400} ry={95} fill="#000" opacity={0.45} filter={`url(#${gid}-glowS)`} />}
 
         {/* tranche de la carte (1,6 mm) */}
         <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#2f5d3a', top: '#17602d' }} />
@@ -1640,14 +1659,20 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
                   ))
                 : []
             )}
-          {b.silk}
+          {!top && b.silk}
           <text x={4} y={BH - 2.6} fontSize={2.4} fill="#f8fafc" fontWeight={700} fontFamily="ui-monospace, monospace" opacity={0.9}>
             {tag}
           </text>
         </g>
 
-        {parts.map((pp) => pp.el)}
-        {b.glows}
+        {(!top || bodies) && parts.map((pp) => pp.el)}
+        {(!top || bodies) && b.glows}
+        {/* vue de dessus : sérigraphie (contours + repères) au-dessus des boîtiers, cernée pour rester lisible */}
+        {top && (
+          <g transform={flat(0)} stroke="#052e16" strokeWidth={0.5} style={{ paintOrder: 'stroke' }}>
+            {b.silk}
+          </g>
+        )}
 
         {/* bornes d'alimentation : polarité + nature de la tension */}
         {b.sources.map((sm, i) => {
@@ -1705,6 +1730,15 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
       </svg>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-300">
+        {top ? (
+          <>
+            <span className="font-semibold text-slate-200">{tr(lang, 'Vue 2D de dessus — mêmes composants que la carte 3D', 'عرض ثنائي الأبعاد من الأعلى — نفس مكوّنات البطاقة ثلاثية الأبعاد', '2D top view — same parts as the 3D board')}</span>
+            <button type="button" onClick={() => setBodies((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${bodies ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
+              {bodies ? tr(lang, 'Boîtiers visibles', 'الأغلفة ظاهرة', 'Bodies shown') : tr(lang, 'Empreintes seules', 'البصمات فقط', 'Footprints only')}
+            </button>
+          </>
+        ) : (
+          <>
         <label className="flex items-center gap-2">
           <span className="font-semibold text-slate-200">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
           <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer">⟲</button>
@@ -1720,6 +1754,8 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
           {tr(lang, 'Rotation auto', 'دوران تلقائي', 'Auto-rotate')}
         </button>
+          </>
+        )}
         <div className="flex items-center gap-1" role="group" aria-label={tr(lang, "Vitesse de l'animation", 'سرعة الحركة', 'Animation speed')}>
           <span className="font-semibold text-slate-200 me-1">{tr(lang, 'Vitesse', 'السرعة', 'Speed')}</span>
           {SPEEDS.map((v) => (
@@ -1728,9 +1764,9 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => { setSpin(false); setView({ ...PCB_VIEW_DEFAULT }); }} className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+        {!top && <button type="button" onClick={() => { setSpin(false); setView({ ...PCB_VIEW_DEFAULT }); }} className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
           {tr(lang, 'Vue par défaut', 'العرض الافتراضي', 'Reset view')}
-        </button>
+        </button>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-300">
         <div className="flex items-center gap-2">
