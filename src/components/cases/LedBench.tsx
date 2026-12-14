@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Cpu, Info, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
+import { WideToggle } from '../lesson/BenchWide';
 import { LdCard, LdDimMode, LdFault, LdProbe, LdSimParams, LdSimReadout } from '../../utils/ledPhysics';
 import { playRelayClick } from '../../utils/sound';
 import { InductorScope } from '../InductorScope';
@@ -148,6 +149,7 @@ export const LedBench: React.FC<Props> = ({ params, setParams, sim, onReset, lan
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
+          <WideToggle lang={lang} />
         </div>
       </div>
 

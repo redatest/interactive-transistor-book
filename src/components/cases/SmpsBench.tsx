@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Cpu, Info, RotateCcw, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
+import { WideToggle } from '../lesson/BenchWide';
 import { SMPS_COMPS, SMPS_STEPS, SmpsCompId, probeStep } from '../../data/smpsCircuit';
 import { computeSmpsSimulation, SmpsCard, SmpsFault, SmpsSimParams, SmpsSimReadout, vOutSet } from '../../utils/smpsPhysics';
 import { playRelayClick } from '../../utils/sound';
@@ -159,6 +160,7 @@ export const SmpsBench: React.FC<Props> = ({ params, setParams, onReset, lang, m
           >
             {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
+          <WideToggle lang={lang} />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, GraduationCap, HelpCircle, ListOrdered, Cpu, Maximize2, Minimize2, PanelLeft, LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, GraduationCap, HelpCircle, ListOrdered, Cpu, PanelLeft, LucideIcon } from 'lucide-react';
 import { RichText } from '../RichText';
 import { BiText, ChapterDef, Lang, tr } from '../../types';
 import { playPageFlip, playTickSound } from '../../utils/sound';
@@ -7,6 +7,7 @@ import { ExampleOperationBox } from '../ExampleOperationBox';
 import { buildLessonSteps, estimateMinutes, plainText, shortTitle, splitHeading, theoryHeading, useLessonProgress, writeLastLesson } from './lessonSteps';
 import { Kbd, LessonSidebar, LessonStepper } from './LessonNav';
 import { ACCENTS, AccentName } from './accents';
+import { BenchWideContext } from './BenchWide';
 
 /**
  * Shared chapter layout for every track: contents column (collapsible), lesson header,
@@ -104,6 +105,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       return !o;
     });
   }, []);
+  const wideCtx = useMemo(() => ({ allowWide, wide, toggle: toggleWide }), [allowWide, wide, toggleWide]);
   const [cursor, setCursor] = useState<{ chapterId: number; step: number }>({ chapterId: chapter.id, step: 0 });
   const step = cursor.chapterId === chapter.id ? Math.min(cursor.step, steps.length - 1) : 0;
   const current = steps[step];
@@ -488,26 +490,10 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   );
   const benchCol = (
     <div className={`flex flex-col gap-4 min-w-0 order-first ${wide ? '' : 'lg:order-none lg:sticky lg:top-20'}`}>
-      {bench}
+      <BenchWideContext.Provider value={wideCtx}>{bench}</BenchWideContext.Provider>
     </div>
   );
 
-  const wideButton = allowWide && (
-    <button
-      type="button"
-      onClick={toggleWide}
-      aria-pressed={wide}
-      title={tr(lang, 'Vue étendue (touche E)', 'عرض موسّع (المفتاح E)', 'Extended view (E key)')}
-      className={`hidden lg:flex flex-col items-center justify-center gap-1 w-[76px] shrink-0 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors ${
-        wide
-          ? A.chip
-          : 'bg-white dark:bg-stone-900/70 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-200 hover:border-stone-400'
-      }`}
-    >
-      {wide ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-      {wide ? tr(lang, 'Vue normale', 'عرض عادي', 'Normal view') : tr(lang, 'Vue étendue', 'عرض موسّع', 'Extended view')}
-    </button>
-  );
 
   const tocButton = (
     <button
@@ -552,7 +538,6 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       <div className="flex items-stretch gap-3">
         {tocButton}
         <div className="flex-1 min-w-0">{headerEl}</div>
-        {wideButton}
       </div>
 
       <LessonStepper steps={steps} active={step} visited={seen} onSelect={(i) => goTo(chapter.id, i)} lang={lang} accent={A} />
@@ -560,7 +545,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       {wide ? (
         <div className={`grid grid-cols-1 gap-5 items-start ${tocOpen ? 'lg:grid-cols-[240px_minmax(0,1fr)]' : ''}`}>
           {tocOpen && <aside className="hidden lg:flex flex-col lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)]">{sidebarEl}</aside>}
-          <div className="flex flex-col gap-5 min-w-0">
+          <div className="flex flex-col gap-5 min-w-0 w-full lg:w-[85%] lg:mx-auto">
             {benchCol}
             {textCol}
           </div>
