@@ -83,6 +83,8 @@ import { TH as thK, bridgeV, computeThSimulation, createDefaultThParams, ntcR } 
 import { buildThParams, TH_CHAPTERS } from '../src/data/thermostatChapters';
 import { LF as lfK, besselJ0, computeLfSimulation, createDefaultLfParams, magI } from '../src/utils/lfInverterPhysics';
 import { buildLfParams, LF_CHAPTERS } from '../src/data/lfInverterChapters';
+import { BM as bmK, computeBmSimulation, createDefaultBmParams, ocv as bmOcv, BmSimParams } from '../src/utils/bmsPhysics';
+import { buildBmParams, BM_CHAPTERS } from '../src/data/bmsChapters';
 import {
   bldcPoint,
   computeMotorSimulation,
@@ -1313,6 +1315,49 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
     if (vals.some((x) => !Number.isFinite(x)) || (r.running && (r.v.eta <= 0 || r.v.eta >= 1) && pLoad > 0) || r.v.m > lfK.mMax + 1e-9) badF++;
   }
   check(`Onduleur 600 W : balayage ${nF} combinaisons sans NaN ni rendement impossible`, badF === 0, `${badF} échecs`);
+}
+
+// ---------------------------------------------------------------- Cas pratique : BMS 3S / 4S
+{
+  const bm = (o: Partial<BmSimParams>) => computeBmSimulation(createDefaultBmParams(o));
+  const okOcv = [[0, 2.75], [0.2, 3.55], [0.5, 3.74], [0.8, 3.99], [1, 4.2]].every(([s0, v0]) => Math.abs(bmOcv(s0) - v0) < 1e-9);
+  check('BMS : courbe OCV NMC (0 / 20 / 50 / 80 / 100 %)', okOcv);
+  const full = { op: 'discharge' as const, soc0: 1, dSoc: 0 };
+  const c3 = bm({ dSoc: 0 });
+  const c4 = bm({ nS: 4, dSoc: 0 });
+  check('BMS : charge CC-CV complète à n × 4,2 V (3S et 4S)', c3.mode === 'full' && c4.mode === 'full' && Math.abs(c3.v.vPackEnd - 12.6) < 0.01 && Math.abs(c4.v.vPackEnd - 16.8) < 0.01 && c3.v.vEnd.every((x) => x < bmK.ov), `3S ${c3.v.vPackEnd.toFixed(3)} V, 4S ${c4.v.vPackEnd.toFixed(3)} V`);
+  const ov = bm({ balance: false });
+  const bal = bm({});
+  check('BMS : sans équilibrage, OV sur la cellule en avance ; avec, charge complète et plus d’Ah', ov.mode === 'ov' && ov.v.tripCell === 0 && bal.mode === 'full' && bal.v.ah > ov.v.ah && bal.v.ahBal > 0.05, `OV ${ov.v.ah.toFixed(3)} Ah, équilibré ${bal.v.ah.toFixed(3)} Ah, ${(bal.v.ahBal * 1e3).toFixed(0)} mAh dissipés`);
+  const ib0 = 4.1 / bmK.rBal;
+  check('BMS : courant d’équilibrage ≈ V/39 Ω (≈ 105 mA)', Math.abs(bal.v.iBalMax - 4.24 / bmK.rBal) < 0.003 && Math.abs(ib0 - 0.105) < 0.001, `${(bal.v.iBalMax * 1e3).toFixed(1)} mA max`);
+  const uv5 = bm({ ...full, iLoad: 5 });
+  const uv2 = bm({ ...full, iLoad: 2 });
+  const uv10 = bm({ ...full, iLoad: 10 });
+  check('BMS : UV en fin de décharge, capacité utile 95–98 %', uv5.mode === 'uv' && uv5.v.use > 0.95 && uv5.v.use < 0.98 && Math.min(...uv5.v.vEnd) < bmK.uv, `${uv5.v.ah.toFixed(3)} Ah, ${uv5.v.wh.toFixed(1)} Wh`);
+  check('BMS : énergie décroissante avec le courant (2 → 5 → 10 A)', uv2.v.wh > uv5.v.wh && uv5.v.wh > uv10.v.wh && uv10.v.wh / uv2.v.wh > 0.85, `${uv2.v.wh.toFixed(1)} / ${uv5.v.wh.toFixed(1)} / ${uv10.v.wh.toFixed(1)} Wh`);
+  const e4 = bm({ ...full, iLoad: 5, nS: 4 });
+  check('BMS : 4S ≈ 4/3 de l’énergie du 3S, mêmes Ah', Math.abs(e4.v.wh / uv5.v.wh - 4 / 3) < 0.01 && Math.abs(e4.v.ah - uv5.v.ah) < 0.01, `${e4.v.wh.toFixed(2)} / ${uv5.v.wh.toFixed(2)} Wh`);
+  const ocd = bm({ ...full, iLoad: 18 });
+  const scd = bm({ ...full, iLoad: 80 });
+  const okI = bm({ ...full, iLoad: 14 });
+  check('BMS : OCD à 15 A (15 mV sur 1 mΩ), SCD à 60 A', ocd.mode === 'ocd' && scd.mode === 'scd' && okI.mode === 'uv' && Math.abs(bmK.ocd * bmK.rShunt - 0.015) < 1e-12);
+  const weak = bm({ ...full, iLoad: 5, fault: 'cell-weak' });
+  check('BMS : cellule vieillie → UV précoce sur la cellule 2, ≈ 2/3 de capacité', weak.mode === 'uv' && weak.v.tripCell === 1 && weak.v.use > 0.6 && weak.v.use < 0.7, `${(weak.v.use * 100).toFixed(0)} %`);
+  const fet = bm({ fault: 'chg-fet-short', balance: false, dSoc: 0.2 });
+  check('BMS : MOSFET CHG court-circuité → dépassement OV puis fusible à 4,35 V', fet.mode === 'fuse' && Math.max(...fet.v.vEnd) >= bmK.fuseV - 1e-3 && !!fet.warning, `${Math.max(...fet.v.vEnd).toFixed(3)} V`);
+  const stuck = bm({ ...full, iLoad: 2, fault: 'bal-stuck' });
+  check('BMS : équilibrage bloqué → la cellule 3 coupe la première', stuck.mode === 'uv' && stuck.v.tripCell === bmK.stuckCell && stuck.v.ah < uv2.v.ah, `${stuck.v.ah.toFixed(3)} Ah, vide en ${stuck.v.hStuck.toFixed(1)} h au repos`);
+  const bids = BM_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
+  check('BMS : 5 chapitres, 15 exemples uniques, préréglages cohérents', BM_CHAPTERS.length === 5 && new Set(bids).size === 15 && BM_CHAPTERS.every((c) => c.examples.every((e) => buildBmParams(c.id, e.id).exampleId === e.id)));
+  let badB = 0, nB = 0;
+  for (const nS of [3, 4]) for (const op of ['charge', 'discharge'] as const) for (const soc0 of [0.05, 0.5, 1]) for (const dSoc of [0, 0.15, 0.3]) for (const iv of [0.5, 3, 12, 70]) for (const balance of [true, false]) for (const fault of ['none', 'cell-weak', 'chg-fet-short', 'bal-stuck'] as const) {
+    nB++;
+    const r = bm({ nS, op, soc0, dSoc, iChg: Math.min(4, iv), iLoad: Math.max(1, iv), balance, fault });
+    const vals = [...(Object.values(r.v).filter((x) => typeof x === 'number') as number[]), ...r.v.vEnd, ...r.wave.vp, ...r.wave.ip, ...r.wave.v.flat()];
+    if (vals.some((x) => !Number.isFinite(x)) || r.v.ah < -1e-9 || r.v.use > 1.0001 || r.wave.t.length < 1) badB++;
+  }
+  check(`BMS : balayage ${nB} combinaisons sans NaN ni capacité impossible`, badB === 0, `${badB} échecs`);
 }
 
 void VS_9V;

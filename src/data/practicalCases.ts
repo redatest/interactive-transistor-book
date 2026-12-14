@@ -11,10 +11,11 @@ import { MP_CHAPTERS } from './mpptChapters';
 import { LD_CHAPTERS } from './ledChapters';
 import { TH_CHAPTERS } from './thermostatChapters';
 import { LF_CHAPTERS } from './lfInverterChapters';
+import { BM_CHAPTERS } from './bmsChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600' | 'bms';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -170,5 +171,18 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['Pont en H', 'SPWM', 'MOSFET en parallèle', 'Transformateur 50 Hz', 'Batterie 24 V'],
     prereq: t('Prérequis : MOSFET, Bobines, Condensateurs', 'المتطلّبات: MOSFET، الوشائع، المكثّفات', 'Prerequisites: MOSFET, Inductors, Capacitors'),
     chapters: LF_CHAPTERS,
+  },
+  {
+    id: 'bms',
+    title: t('BMS Li-ion 3S / 4S (18650)', 'BMS ليثيوم أيون 3S / 4S ‏(18650)', '3S / 4S Li-ion BMS (18650)'),
+    subtitle: t(
+      'Trois ou quatre cellules 18650 de 3 Ah en série, surveillées par un AFE type BQ76920 : seuils OV/UV par cellule, shunt de 1 mΩ pour la surintensité et le court-circuit, MOSFET CHG et DSG tête-bêche, équilibrage passif par 39 Ω. On lit la courbe OCV, on déclenche chaque protection, on mesure l’effet de l’équilibrage et du courant sur la capacité, puis on diagnostique trois pannes.',
+      'ثلاث أو أربع خلايا 18650 بسعة 3 Ah على التسلسل يراقبها AFE من نوع BQ76920: عتبات OV/UV لكلّ خلية، ومقاومة قياس 1 mΩ لفرط التيار والقصر، وترانزستورا CHG وDSG متعاكسان، وموازنة سلبية عبر 39 Ω. نقرأ منحنى OCV، ونفعّل كلّ حماية، ونقيس أثر الموازنة والتيار على السعة، ثم نشخّص ثلاثة أعطال.',
+      'Three or four 3 Ah 18650 cells in series, monitored by a BQ76920-type AFE: per-cell OV/UV thresholds, a 1 mΩ shunt for overcurrent and short circuit, back-to-back CHG and DSG MOSFETs, passive balancing through 39 Ω. Read the OCV curve, trip each protection, measure how balancing and current affect capacity, then diagnose three faults.'
+    ),
+    level: t('Niveau intermédiaire', 'مستوى متوسّط', 'Intermediate level'),
+    tags: ['BMS', 'Équilibrage passif', 'Protection OV/UV', 'MOSFET tête-bêche', 'Li-ion 18650'],
+    prereq: t('Prérequis : MOSFET, Diodes, Condensateurs', 'المتطلّبات: MOSFET، الدايودات، المكثّفات', 'Prerequisites: MOSFET, Diodes, Capacitors'),
+    chapters: BM_CHAPTERS,
   },
 ];
