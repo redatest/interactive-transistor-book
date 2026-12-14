@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { PcbTopView } from '../pcb/PcbEngine';
 import { AlertTriangle, Cpu, Info, RotateCcw, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { BiText, Lang, tr } from '../../types';
 import { WideToggle } from '../lesson/BenchWide';
@@ -9,7 +10,7 @@ import { InductorScope } from '../InductorScope';
 import { SmpsSchematic } from './SmpsSchematic';
 import { SmpsPcbView } from './SmpsPcbView';
 
-type StageView = 'pcb' | 'schematic' | 'scope' | 'parts';
+type StageView = 'pcb' | 'pcb2d' | 'schematic' | 'scope' | 'parts';
 
 interface Props {
   params: SmpsSimParams;
@@ -126,6 +127,7 @@ export const SmpsBench: React.FC<Props> = ({ params, setParams, onReset, lang, m
 
   const tabs = [
     { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
+    { id: 'pcb2d', fr: 'PCB 2D (dessus)', ar: 'البطاقة 2D (من الأعلى)', en: 'PCB 2D (Top View)' },
     { id: 'schematic', fr: 'Schéma animé', ar: 'مخطط متحرّك', en: 'Animated schematic' },
     { id: 'scope', fr: 'Oscilloscope', ar: 'راسم الإشارة', en: 'Oscilloscope' },
     { id: 'parts', fr: 'Composants', ar: 'المكوّنات', en: 'Components' },
@@ -190,6 +192,20 @@ export const SmpsBench: React.FC<Props> = ({ params, setParams, onReset, lang, m
         </div>
         <p className="mt-2 text-xs text-stone-600 dark:text-stone-300 leading-relaxed">{step.text[lang]}</p>
       </div>
+
+      {stage === 'pcb2d' && (
+
+        <div className="flex flex-col gap-3">
+
+          <PcbTopView>
+
+            <SmpsPcbView params={params} sim={sim} lang={lang} lit={step.comps} />
+
+          </PcbTopView>
+
+        </div>
+
+      )}
 
       {stage === 'pcb' && (
         <div className="flex flex-col gap-3">
