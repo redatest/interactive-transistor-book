@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BookOpen, GraduationCap, Moon, Sun, Languages } from 'lucide-react';
+import { Fragment, useEffect, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { AppView, CourseTrack, Lang, tr } from './types';
 import { CHAPTERS } from './data/chapters';
 import { CATALOG_CIRCUITS } from './data/catalog';
@@ -138,6 +138,7 @@ export default function App() {
     const root = document.documentElement;
     root.lang = lang;
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    root.classList.add('riso-theme');
     root.classList.toggle('dark', dark);
   }, [lang, dark]);
 
@@ -350,400 +351,191 @@ export default function App() {
       : CATALOG_CIRCUITS.length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#fbf8f2] dark:bg-stone-950 text-stone-900 dark:text-stone-100 transition-colors">
-      {/* Strictly 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-stone-200 dark:border-stone-800 bg-[#fbf8f2]/90 dark:bg-stone-950/90 backdrop-blur-md">
-        <div className="max-w-[1620px] mx-auto px-4 sm:px-8 lg:px-10 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand Wordmark */}
-          <button
-            type="button"
-            onClick={goTracks}
-            className="flex items-center gap-2.5 text-start cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <BookOpen
-              className={`w-5 h-5 shrink-0 ${
-                track === 'mosfet'
-                  ? 'text-sky-600 dark:text-sky-400'
-                  : track === 'kirchhoff'
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : track === 'inductor'
-                  ? 'text-violet-600 dark:text-violet-400'
-                  : track === 'zener'
-                  ? 'text-teal-600 dark:text-teal-400'
-                  : track === 'motor'
-                  ? 'text-orange-600 dark:text-orange-400'
-                  : track === 'capacitor'
-                  ? 'text-fuchsia-600 dark:text-fuchsia-400'
-                  : track === 'diode'
-                  ? 'text-indigo-600 dark:text-indigo-400'
-                  : track === 'thyristor'
-                  ? 'text-cyan-600 dark:text-cyan-400'
-                  : track === 'resistor'
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-amber-600 dark:text-amber-400'
-              }`}
-            />
-            <span className="font-bold text-base tracking-tight text-stone-900 dark:text-stone-50">
-              {tr(lang, 'Le Livre Vivant', 'الكتاب الحيّ', 'The Living Book')}
-            </span>
-          </button>
-
-          {/* Zone 2: Primary Navigation Links */}
-          <nav className="flex items-center gap-6 overflow-x-auto min-w-0" aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}>
+    <div className="riso-page-shell min-h-screen flex flex-col transition-colors">
+      <header className="riso-header-shell sticky top-0 z-30">
+          {/* Row 1: Wordmark + Segmented Numbered Tabs + Language / Theme Switchers */}
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 flex items-stretch justify-between gap-4">
             <button
               type="button"
               onClick={goTracks}
-              className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                track === 'home' && !inCases
-                  ? 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
-                  : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
-              }`}
+              className="py-2.5 flex flex-col justify-center text-start cursor-pointer shrink-0 whitespace-nowrap"
             >
-              {tr(lang, 'Filières', 'المسارات', 'Tracks')}
-            </button>
-            <button
-              type="button"
-              onClick={goCases}
-              className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                inCases
-                  ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
-                  : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
-              }`}
-            >
-              {tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases')}
+              <span className="font-extrabold text-[13px] sm:text-sm leading-[0.95] tracking-tight text-[#0078BF] dark:text-sky-300 uppercase">
+                {tr(lang, 'LE LIVRE', 'الكتاب', 'THE LIVING')}
+                <br />
+                {tr(lang, 'VIVANT', 'الحيّ', 'BOOK')}
+                <span className="text-[#00875A] dark:text-emerald-400">.</span>
+              </span>
             </button>
 
-            {inCases ? null : track === 'home' ? (
-              <>
+            <nav
+              className="flex items-stretch overflow-x-auto min-w-0"
+              aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}
+            >
+              {(inCases
+                ? [
+                    { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: false, onClick: goTracks },
+                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases'), active: true, onClick: goCases },
+                  ]
+                : track === 'home'
+                ? [
+                    { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: true, onClick: goTracks },
+                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Cases'), active: false, onClick: goCases },
+                    { num: '03', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors'), active: false, onClick: () => handleEnterTrack('resistor') },
+                    { num: '04', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff'), active: false, onClick: () => handleEnterTrack('kirchhoff') },
+                    { num: '05', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors'), active: false, onClick: () => handleEnterTrack('capacitor') },
+                    { num: '06', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors'), active: false, onClick: () => handleEnterTrack('inductor') },
+                    { num: '07', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes'), active: false, onClick: () => handleEnterTrack('diode') },
+                    { num: '08', label: tr(lang, 'Moteurs', 'المحركات', 'Motors'), active: false, onClick: () => handleEnterTrack('motor') },
+                  ]
+                : [
+                    { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: false, onClick: goTracks },
+                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Cases'), active: false, onClick: goCases },
+                    { num: '03', label: tr(lang, 'Chapitres', 'الفصول', 'Chapters'), active: activeView === 'chapters', onClick: () => setActiveView('chapters') },
+                    {
+                      num: '04',
+                      label: tr(lang, `Catalogue (${currentCatalogCount})`, `دليل الدارات (${currentCatalogCount})`, `Catalog (${currentCatalogCount})`),
+                      active: activeView === 'catalog' || activeView === 'catalog-sim',
+                      onClick: () => {
+                        setTeacherMode(false);
+                        setActiveView('catalog');
+                      },
+                    },
+                    {
+                      num: '05',
+                      label: tr(lang, 'Testeur & Outils', 'أدوات المختبر', 'Tester & Tools'),
+                      active: activeView === 'tools',
+                      onClick: () => {
+                        setTeacherMode(false);
+                        setActiveView('tools');
+                      },
+                    },
+                  ]
+              ).map((tab) => (
                 <button
+                  key={tab.num}
                   type="button"
-                  onClick={() => handleEnterTrack('resistor')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Résistances', 'المقاومات', 'Resistors')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('kirchhoff')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Mailles & Nœuds', 'الحلقات والعقد', 'Kirchhoff KVL/KCL')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('capacitor')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('inductor')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Bobines', 'الوشائع', 'Inductors')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('diode')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Diodes', 'الدايودات', 'Diodes')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('zener')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Zener', 'زينر', 'Zener')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('motor')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Moteurs', 'المحركات', 'Motors')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('bjt')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Cours BJT', 'مسار BJT', 'BJT Course')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('mosfet')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Cours MOSFET', 'مسار MOSFET', 'MOSFET Course')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleEnterTrack('thyristor')}
-                  className="py-2 text-sm font-medium border-b-2 border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {tr(lang, 'Thyristors', 'الثايرستورات', 'Thyristors')}
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('chapters')}
-                  className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activeView === 'chapters'
-                      ? track === 'mosfet'
-                        ? 'border-sky-600 text-stone-950 dark:border-sky-400 dark:text-stone-50'
-                        : track === 'kirchhoff'
-                        ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
-                        : track === 'inductor'
-                        ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
-                        : track === 'zener'
-                        ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
-                        : track === 'motor'
-                        ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
-                        : track === 'capacitor'
-                        ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
-                        : track === 'diode'
-                        ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
-                        : track === 'thyristor'
-                        ? 'border-cyan-600 text-stone-950 dark:border-cyan-400 dark:text-stone-50'
-                        : track === 'resistor'
-                        ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
-                        : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
-                      : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  onClick={tab.onClick}
+                  className={`border-s border-[#0078BF]/55 dark:border-sky-400/40 px-3 sm:px-4 py-2 text-start flex flex-col justify-center cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                    tab.active
+                      ? 'bg-[#0078BF] dark:bg-sky-500 text-[#FAF8F2] dark:text-slate-950'
+                      : 'text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/8 dark:hover:bg-sky-400/10'
                   }`}
                 >
-                  {tr(lang, 'Chapitres', 'الفصول', 'Chapters')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTeacherMode(false);
-                    setActiveView('catalog');
-                  }}
-                  className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activeView === 'catalog' || activeView === 'catalog-sim'
-                      ? track === 'mosfet'
-                        ? 'border-sky-600 text-stone-950 dark:border-sky-400 dark:text-stone-50'
-                        : track === 'kirchhoff'
-                        ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
-                        : track === 'inductor'
-                        ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
-                        : track === 'zener'
-                        ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
-                        : track === 'motor'
-                        ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
-                        : track === 'capacitor'
-                        ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
-                        : track === 'diode'
-                        ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
-                        : track === 'thyristor'
-                        ? 'border-cyan-600 text-stone-950 dark:border-cyan-400 dark:text-stone-50'
-                        : track === 'resistor'
-                        ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
-                        : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
-                      : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
-                  }`}
-                >
-                  {tr(
-                    lang,
-                    `Catalogue (${currentCatalogCount})`,
-                    `دليل الدارات (${currentCatalogCount})`,
-                    `Catalog (${currentCatalogCount})`
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTeacherMode(false);
-                    setActiveView('tools');
-                  }}
-                  className={`py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activeView === 'tools'
-                      ? track === 'mosfet'
-                        ? 'border-sky-600 text-stone-950 dark:border-sky-400 dark:text-stone-50'
-                        : track === 'kirchhoff'
-                        ? 'border-emerald-600 text-stone-950 dark:border-emerald-400 dark:text-stone-50'
-                        : track === 'inductor'
-                        ? 'border-violet-600 text-stone-950 dark:border-violet-400 dark:text-stone-50'
-                        : track === 'zener'
-                        ? 'border-teal-600 text-stone-950 dark:border-teal-400 dark:text-stone-50'
-                        : track === 'motor'
-                        ? 'border-orange-600 text-stone-950 dark:border-orange-400 dark:text-stone-50'
-                        : track === 'capacitor'
-                        ? 'border-fuchsia-600 text-stone-950 dark:border-fuchsia-400 dark:text-stone-50'
-                        : track === 'diode'
-                        ? 'border-indigo-600 text-stone-950 dark:border-indigo-400 dark:text-stone-50'
-                        : track === 'thyristor'
-                        ? 'border-cyan-600 text-stone-950 dark:border-cyan-400 dark:text-stone-50'
-                        : track === 'resistor'
-                        ? 'border-rose-600 text-stone-950 dark:border-rose-400 dark:text-stone-50'
-                        : 'border-amber-600 text-stone-950 dark:border-amber-400 dark:text-stone-50'
-                      : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
-                  }`}
-                >
-                  {tr(lang, 'Testeur & Outils', 'أدوات المختبر', 'Tester & Tools')}
-                </button>
-              </>
-            )}
-          </nav>
-
-          {/* Zone 3: Single Primary Action CTA */}
-          <button
-            type="button"
-            onClick={handleToggleTeacherMode}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              teacherMode
-                ? 'bg-amber-600 text-white hover:bg-amber-700'
-                : 'bg-stone-900 text-stone-50 hover:bg-stone-800 dark:bg-amber-400 dark:text-stone-950 dark:hover:bg-amber-300'
-            }`}
-          >
-            <GraduationCap className="w-4 h-4 shrink-0" />
-            <span>
-              {teacherMode
-                ? tr(lang, 'Quitter Enseignant', 'إنهاء وضع العرض', 'Exit Teacher Mode')
-                : tr(lang, 'Mode Enseignant', 'وضع المعلّم', 'Teacher Mode')}
-            </span>
-          </button>
-        </div>
-      </header>
-
-      {/* Compact Workspace Toolbar (below header) */}
-      <div className="border-b border-stone-200/80 dark:border-stone-800/80 bg-stone-100/60 dark:bg-stone-900/40">
-        <div className="max-w-[1620px] mx-auto px-4 sm:px-8 lg:px-10 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3 font-mono-num text-stone-600 dark:text-stone-400">
-            <span>
-              {inCases
-                ? tr(lang, 'Cas pratiques · Cartes réelles étudiées de bout en bout', 'حالات تطبيقية · بطاقات حقيقية تُدرس من البداية إلى النهاية', 'Practical cases · Real boards studied end to end')
-                : track === 'mosfet'
-                ? tr(lang, 'Filière MOSFET · Effet de Champ & Puissance', 'مسار MOSFET · تأثير المجال والقدرة', 'MOSFET Track · Field-Effect & Power')
-                : track === 'inductor'
-                ? tr(lang, 'Filière Bobines · Inductance, u = L·di/dt, Réactance, Transformateurs, RL & Applications', 'مسار الوشائع · المحاثة، u = L·di/dt، المفاعلة، المحوّلات، RL والتطبيقات', 'Inductor Track · Inductance, u = L·di/dt, Reactance, Transformers, RL & Applications')
-                : track === 'zener'
-                ? tr(lang, 'Filière Zener · Claquage, courbe I-V, régulation, résistance de limitation, puissance & applications', 'مسار زينر · الانهيار، منحنى I-V، التنظيم، مقاومة التحديد، القدرة والتطبيقات', 'Zener Track · Breakdown, I-V Curve, Regulation, Limiting Resistor, Power & Applications')
-                : track === 'diode'
-                ? tr(lang, 'Filière Diodes · Jonction PN, courbe I-V, LED, redressement, filtrage, écrêtage & roue libre', 'مسار الدايودات · الوصلة PN، منحنى I-V، LED، التقويم، الترشيح، القصّ والعجلة الحرّة', 'Diode Track · PN Junction, I-V Curve, LEDs, Rectification, Filtering, Clipping & Freewheeling')
-                : track === 'resistor'
-                ? tr(lang, 'Filière Résistances · Loi d\'Ohm, série/parallèle, puissance, code couleur, technologies, potentiomètres & capteurs', 'مسار المقاومات · قانون أوم، التوالي والتوازي، القدرة، رمز الألوان، التقنيات، المقاومات المتغيرة والحساسات', 'Resistor Track · Ohm\'s Law, Series/Parallel, Power, Color Code, Technologies, Potentiometers & Sensors')
-                : track === 'thyristor'
-                ? tr(lang, 'Filière Thyristors · SCR, caractéristique, DIAC/SIDAC, TRIAC & quadrants, variateur, angle de phase, snubber, optotriac, dissipation & redresseurs commandés', 'مسار الثايرستورات · SCR، المميّزة، DIAC/SIDAC، TRIAC والأرباع، المُخفِّت، زاوية الطور، snubber، المقرنة الضوئية والتبديد والمقوّمات المتحكَّم فيها', 'Thyristor Track · SCR, Characteristic, DIAC/SIDAC, TRIAC & Quadrants, Dimmer, Phase Angle, Snubber, Optotriac, Heatsinking & Controlled Rectifiers')
-                : track === 'capacitor'
-                ? tr(lang, 'Filière Condensateurs · Capacité, énergie, réactance, circuits RC, ESR & applications', 'مسار المكثّفات · السعة، الطاقة، الممانعة، دارات RC، ESR والتطبيقات', 'Capacitor Track · Capacitance, Energy, Reactance, RC Circuits, ESR & Applications')
-                : track === 'motor'
-                ? tr(lang, 'Filière Moteurs · MCC, asynchrone, synchrone, pas à pas, brushless, rendement & variation de vitesse', 'مسار المحركات · التيار المستمر، اللاتزامني، التزامني، الخطوي، بدون فرش، المردود وتغيير السرعة', 'Motor Track · DC, Induction, Synchronous, Stepper, Brushless, Efficiency & Speed Control')
-                : track === 'kirchhoff'
-                ? tr(lang, 'Filière Kirchhoff & Réseaux · Mailles, Diviseurs, Nœuds, Thévenin/Norton, Superposition & RC', 'مسار كيرشوف والشبكات · الحلقات، العقد، ثيفنان ونورتن، التراكب و RC', 'Kirchhoff & Networks Track · KVL/KCL, Thévenin/Norton, Superposition & RC')
-                : track === 'bjt'
-                ? `1-100 Transistor Circuits · Colin Mitchell · ${tr(lang, 'BJT Bipolaire', 'BJT ثنائي القطب', 'BJT Bipolar')}`
-                : tr(lang, 'Électronique Interactive · Résistances, Kirchhoff, Condensateurs, Bobines, Diodes, Zener, Moteurs, BJT, MOSFET & Thyristors', 'الإلكترونيات التفاعلية · المقاومات وكيرشوف والمكثّفات والوشائع والدايودات وزينر والمحركات و BJT و MOSFET والثايرستورات', 'Interactive Electronics · Resistors, Kirchhoff, Capacitors, Inductors, Diodes, Zener, Motors, BJT, MOSFET & Thyristors')}
-            </span>
-
-            {track !== 'home' && !inCases && (
-              <div className="flex flex-wrap items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5">
-                {(
-                  [
-                    { id: 'resistor', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors') },
-                    { id: 'kirchhoff', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff') },
-                    { id: 'capacitor', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors') },
-                    { id: 'inductor', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors') },
-                    { id: 'diode', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes') },
-                    { id: 'zener', label: 'Zener' },
-                    { id: 'motor', label: tr(lang, 'Moteurs', 'المحركات', 'Motors') },
-                    { id: 'bjt', label: 'BJT' },
-                    { id: 'mosfet', label: 'MOSFET' },
-                    { id: 'thyristor', label: tr(lang, 'Thyristors', 'الثايرستورات', 'Thyristors') },
-                  ] as const
-                ).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTrack(t.id)}
-                    className={`px-2 py-0.5 rounded text-[11px] font-bold uppercase cursor-pointer transition-colors ${
-                      track === t.id
-                        ? t.id === 'mosfet'
-                          ? 'bg-sky-600 text-white'
-                          : t.id === 'kirchhoff'
-                          ? 'bg-emerald-700 text-white'
-                          : t.id === 'inductor'
-                          ? 'bg-violet-700 text-white'
-                          : t.id === 'zener'
-                          ? 'bg-teal-700 text-white'
-                          : t.id === 'motor'
-                          ? 'bg-orange-700 text-white'
-                          : t.id === 'capacitor'
-                          ? 'bg-fuchsia-700 text-white'
-                          : t.id === 'diode'
-                          ? 'bg-indigo-700 text-white'
-                          : t.id === 'thyristor'
-                          ? 'bg-cyan-700 text-white'
-                          : t.id === 'resistor'
-                          ? 'bg-rose-700 text-white'
-                          : 'bg-amber-600 text-white'
-                        : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
+                  <span
+                    className={`font-mono-num text-[9px] font-bold leading-none ${
+                      tab.active ? 'text-[#FAF8F2]/85 dark:text-slate-950/80' : 'text-[#00875A] dark:text-emerald-400'
                     }`}
                   >
-                    {t.label}
+                    {tab.num}
+                  </span>
+                  <span className="mt-1 text-xs font-bold leading-tight">{tab.label}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <div
+                className="flex items-center gap-2 font-mono-num text-xs font-bold"
+                role="group"
+                aria-label={tr(lang, 'Langue', 'اللغة', 'Language')}
+              >
+                {(
+                  [
+                    { id: 'fr', label: 'FR' },
+                    { id: 'en', label: 'EN' },
+                    { id: 'ar', label: 'AR' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setLang(item.id)}
+                    className={`py-1 cursor-pointer transition-colors whitespace-nowrap border-b-2 ${
+                      lang === item.id
+                        ? 'border-[#00875A] dark:border-emerald-400 text-[#00875A] dark:text-emerald-400'
+                        : 'border-transparent text-[#0078BF] dark:text-sky-200 hover:text-[#00875A] dark:hover:text-emerald-400'
+                    }`}
+                  >
+                    {item.label}
                   </button>
                 ))}
               </div>
-            )}
-          </div>
 
-          <div className="flex items-center gap-2">
-            <div
-              className="flex items-center rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 p-0.5"
-              role="group"
-              aria-label={tr(lang, 'Langue', 'اللغة', 'Language')}
-            >
-              <Languages className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 mx-1.5 shrink-0" />
-              {(
-                [
-                  { id: 'fr', label: 'FR' },
-                  { id: 'en', label: 'EN' },
-                  { id: 'ar', label: 'العربية' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLang(item.id)}
-                  className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                    lang === item.id
-                      ? 'bg-stone-900 text-white dark:bg-amber-400 dark:text-stone-950'
-                      : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => setDark((d) => !d)}
+                className="p-1.5 border border-[#0078BF]/50 dark:border-sky-400/50 text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/10 dark:hover:bg-sky-400/15 cursor-pointer transition-colors"
+                aria-label={tr(lang, 'Changer le thème', 'تبديل المظهر', 'Toggle theme')}
+                title={dark ? tr(lang, 'Mode clair', 'الوضع الفاتح', 'Light mode') : tr(lang, 'Mode sombre', 'الوضع الداكن', 'Dark mode')}
+              >
+                {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setDark((d) => !d)}
-              className="px-2.5 py-1 rounded-md border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              aria-label={tr(lang, 'Changer le thème', 'تبديل المظهر', 'Toggle theme')}
-            >
-              {dark ? (
-                <>
-                  <Sun className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{tr(lang, 'Clair', 'فاتح', 'Light')}</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-3.5 h-3.5 text-stone-600" />
-                  <span>{tr(lang, 'Sombre', 'داكن', 'Dark')}</span>
-                </>
-              )}
-            </button>
           </div>
-        </div>
-      </div>
+
+          {/* Row 2: Track Strip + Teacher Mode */}
+          <div className="border-t border-b-[1.5px] border-[#0078BF] dark:border-sky-400/50">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-1.5 flex items-center justify-between gap-4 text-[10px] sm:text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#0078BF] dark:text-sky-300">
+              <span className="whitespace-nowrap shrink-0 truncate max-w-[320px]">
+                {inCases
+                  ? tr(lang, 'CAS PRATIQUES · CARTES RÉELLES', 'حالات تطبيقية · بطاقات حقيقية', 'PRACTICAL CASES · REAL BOARDS')
+                  : track === 'home'
+                  ? tr(lang, 'ÉLECTRONIQUE INTERACTIVE', 'الإلكترونيات التفاعلية', 'INTERACTIVE ELECTRONICS')
+                  : `${tr(lang, 'FILIÈRE', 'مسار', 'TRACK')} · ${track.toUpperCase()}`}
+              </span>
+
+              <div className="hidden lg:flex items-center gap-1.5 overflow-x-auto">
+                {(
+                  [
+                    { id: 'resistor', label: tr(lang, 'RÉSISTANCES', 'المقاومات', 'RESISTORS') },
+                    { id: 'kirchhoff', label: 'KIRCHHOFF' },
+                    { id: 'capacitor', label: tr(lang, 'CONDENSATEURS', 'المكثّفات', 'CAPACITORS') },
+                    { id: 'inductor', label: tr(lang, 'BOBINES', 'الوشائع', 'INDUCTORS') },
+                    { id: 'diode', label: tr(lang, 'DIODES', 'الدايودات', 'DIODES') },
+                    { id: 'zener', label: 'ZENER' },
+                    { id: 'motor', label: tr(lang, 'MOTEURS', 'المحركات', 'MOTORS') },
+                    { id: 'bjt', label: 'BJT' },
+                    { id: 'mosfet', label: 'MOSFET' },
+                    { id: 'thyristor', label: tr(lang, 'THYRISTORS', 'الثايرستورات', 'THYRISTORS') },
+                  ] as const
+                ).map((item, idx) => (
+                  <Fragment key={item.id}>
+                    {idx > 0 && <span className="opacity-45">—</span>}
+                    <button
+                      type="button"
+                      onClick={() => handleEnterTrack(item.id)}
+                      className={`cursor-pointer whitespace-nowrap transition-colors ${
+                        track === item.id && !inCases
+                          ? 'text-[#00875A] dark:text-emerald-400 underline underline-offset-4'
+                          : 'hover:text-[#00875A] dark:hover:text-emerald-400'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  </Fragment>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleToggleTeacherMode}
+                className={`cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                  teacherMode
+                    ? 'text-[#00875A] dark:text-emerald-400'
+                    : 'hover:text-[#00875A] dark:hover:text-emerald-400'
+                }`}
+              >
+                {teacherMode
+                  ? tr(lang, 'QUITTER ENSEIGNANT', 'إنهاء وضع المعلّم', 'EXIT TEACHER')
+                  : tr(lang, 'MODE ENSEIGNANT', 'وضع المعلّم', 'TEACHER MODE')}
+              </button>
+            </div>
+          </div>
+        </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-[1620px] w-full mx-auto px-4 sm:px-8 lg:px-10 py-6">
+      <main className="flex-1 w-full mx-auto px-4 sm:px-8 lg:px-10 max-w-[1440px] py-5">
         {inCases ? (
           <PracticalCasesView
             lang={lang}
@@ -1173,7 +965,8 @@ export default function App() {
         )}
       </main>
 
-      {/* Minimal Academic Footer */}
+      {/* Minimal Academic Footer (hidden on Swiss Riso Home which includes its own colophon) */}
+      {!(track === 'home' && !inCases) && (
       <footer className="border-t border-stone-200 dark:border-stone-800 py-4 text-xs text-stone-500 dark:text-stone-400">
         <div className="max-w-[1620px] mx-auto px-4 sm:px-8 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
@@ -1327,6 +1120,7 @@ export default function App() {
           </span>
         </div>
       </footer>
+      )}
     </div>
   );
 }

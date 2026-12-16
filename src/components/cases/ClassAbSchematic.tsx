@@ -38,7 +38,7 @@ const Bjt: React.FC<{ x: number; y: number; pnp?: boolean; glow: number; bad?: b
 
 const ResV: React.FC<{ x: number; y: number; h: number; label: string; right?: boolean }> = ({ x, y, h, label, right = true }) => (
   <g>
-    <rect x={x - 6} y={y} width={12} height={h} rx={2} className="fill-white stroke-stone-500 dark:fill-stone-900" strokeWidth={1.4} />
+    <rect x={x - 6} y={y} width={12} height={h} rx={2} className="fill-white stroke-stone-500 dark:fill-stone-900 dark:stroke-stone-400" strokeWidth={1.4} />
     <text x={right ? x + 10 : x - 10} y={y + h / 2 + 3} textAnchor={right ? 'start' : 'end'} className={`${TXT} text-[9px]`}>
       {label}
     </text>
@@ -114,7 +114,7 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
 
         {/* source d'entrée */}
         <circle cx={45} cy={150} r={18} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.6} />
-        <path d="M35 150 q5 -9 10 0 t10 0" fill="none" className="stroke-violet-600" strokeWidth={1.6} />
+        <path d="M35 150 q5 -9 10 0 t10 0" fill="none" className="stroke-violet-600 dark:stroke-violet-400" strokeWidth={1.6} />
         <text x={45} y={124} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>v_in</text>
         <text x={45} y={182} dx={14} className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold">{(params.vin * 1000).toFixed(0)} mV</text>
         <Gnd x={45} y={196} />
@@ -150,12 +150,12 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={360} y={158} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[8px]">BD139</text>
         <Ref x={360} y={178} t="VR1" a="middle" bad={bad === 'bias-short'} />
         {bad === 'bias-short' && <line x1={352} y1={104} x2={368} y2={196} stroke="#e11d48" strokeWidth={2.4} />}
-        <text x={381} y={146} className={`${bad === 'bias-short' ? 'fill-rose-600' : 'fill-violet-700 dark:fill-violet-300'} text-[10px] font-bold`}>
+        <text x={381} y={146} className={`${bad === 'bias-short' ? 'fill-rose-600 dark:fill-rose-400' : 'fill-violet-700 dark:fill-violet-300'} text-[10px] font-bold`}>
           {sim.v.vbias.toFixed(2)} V
         </text>
         <text x={381} y={158} className="fill-stone-500 dark:fill-stone-400 text-[8px]">V_bias</text>
         {bad === 'thermal' && (
-          <text x={326} y={212} textAnchor="end" className="fill-rose-600 text-[9px] font-bold">
+          <text x={326} y={212} textAnchor="end" className="fill-rose-600 dark:fill-rose-400 text-[9px] font-bold">
             {tr(lang, 'hors radiateur', 'خارج المشتّت', 'off heatsink')}
           </text>
         )}
@@ -165,14 +165,14 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <Bjt x={450} y={220} pnp glow={runaway ? 1 : ic2 / ipk} />
         <text x={430} y={84} textAnchor="end" className={`${TXT} text-[10px] font-bold`}>Q1</text>
         <text x={424} y={240} textAnchor="end" className={`${TXT} text-[10px] font-bold`}>Q2</text>
-        <text x={466} y={26} className="fill-rose-600 text-[10px] font-bold">+{params.vcc} V</text>
+        <text x={466} y={26} className="fill-rose-600 dark:fill-rose-400 text-[10px] font-bold">+{params.vcc} V</text>
         <text x={466} y={274} className="fill-sky-700 dark:fill-sky-300 text-[10px] font-bold">−{params.vcc} V</text>
         <ResV x={458} y={108} h={20} label="R_E1 0,22 Ω" />
         <ResV x={458} y={172} h={20} label="R_E2 0,22 Ω" />
-        <text x={478} y={86} className="fill-orange-600 text-[10px] font-bold">{sim.mode === 'dc' ? fmtA(params.vcc / (params.rl + AB.re)) : fmtA(ic1)}</text>
+        <text x={478} y={86} className="fill-orange-600 dark:fill-orange-400 text-[10px] font-bold">{sim.mode === 'dc' ? fmtA(params.vcc / (params.rl + AB.re)) : fmtA(ic1)}</text>
         <text x={478} y={226} className="fill-sky-700 dark:fill-sky-300 text-[10px] font-bold">{sim.mode === 'dc' ? '0 mA' : fmtA(ic2)}</text>
         <circle cx={458} cy={150} r={3} className="fill-stone-700 dark:fill-stone-200" />
-        <text x={520} y={142} textAnchor="middle" className={`${sim.mode === 'dc' ? 'fill-rose-600' : 'fill-orange-600'} text-[11px] font-bold`}>
+        <text x={520} y={142} textAnchor="middle" className={`${sim.mode === 'dc' ? 'fill-rose-600 dark:fill-rose-400' : 'fill-orange-600 dark:fill-orange-400'} text-[11px] font-bold`}>
           {(sim.mode === 'dc' ? w.vo[0] : vo).toFixed(2)} V
         </text>
 
@@ -198,7 +198,7 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
 
         {/* contre-réaction */}
         <ResV x={600} y={200} h={40} label="R_f 22 kΩ" right={false} />
-        <rect x={95} y={244} width={30} height={12} rx={2} className="fill-white stroke-stone-500 dark:fill-stone-900" strokeWidth={1.4} />
+        <rect x={95} y={244} width={30} height={12} rx={2} className="fill-white stroke-stone-500 dark:fill-stone-900 dark:stroke-stone-400" strokeWidth={1.4} />
         <text x={110} y={240} textAnchor="middle" className={`${TXT} text-[9px]`}>R_g 1 kΩ</text>
         <Gnd x={85} y={256} />
         <text x={372} y={292} textAnchor="middle" className="fill-stone-500 dark:fill-stone-400 text-[9px]">
@@ -206,8 +206,8 @@ export const ClassAbSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         </text>
 
         {/* mini oscillogramme */}
-        <rect x={524} y={14} width={222} height={96} rx={6} className="fill-stone-950/90" />
-        <line x1={530} y1={62} x2={740} y2={62} stroke="#57534e" strokeWidth={0.8} />
+        <rect x={524} y={14} width={222} height={96} rx={6} className="fill-stone-950/90 stroke-stone-700" strokeWidth={1} />
+        <line x1={530} y1={62} x2={740} y2={62} stroke="#94a3b8" strokeOpacity={0.5} strokeWidth={0.8} />
         <path d={trace} fill="none" stroke="#f97316" strokeWidth={1.6} />
         <line x1={px(i % n)} y1={20} x2={px(i % n)} y2={104} stroke="#a855f7" strokeWidth={1.2} />
         <circle cx={px(i % n)} cy={py(w.vo[i % n] ?? 0)} r={3.5} fill="#a855f7" />

@@ -104,7 +104,7 @@ export const MosfetSchematicScope: React.FC<Props> = ({ params, sim, lang }) => 
         <text x={cx + 12 * dir} y={cy + 18} textAnchor={flipX ? 'end' : 'start'} fontSize="8" fontFamily="monospace" fontWeight="700" fill="#64748b">
           {isP ? 'D' : 'S'}
         </text>
-        <text x={cx - 26 * dir} y={cy - 8} textAnchor={flipX ? 'start' : 'end'} fontSize="8" fontFamily="monospace" fontWeight="700" fill="#475569">
+        <text x={cx - 26 * dir} y={cy - 8} textAnchor={flipX ? 'start' : 'end'} fontSize="8" fontFamily="monospace" fontWeight="700" className="fill-slate-600 dark:fill-slate-200">
           {label}
         </text>
       </g>
@@ -201,8 +201,7 @@ export const MosfetSchematicScope: React.FC<Props> = ({ params, sim, lang }) => 
                 width="22"
                 height="34"
                 rx="3"
-                fill={sim.conducting ? '#fef3c7' : 'none'}
-                stroke="#d97706"
+                className={sim.conducting ? 'fill-amber-100/90 dark:fill-amber-500/20 stroke-amber-600 dark:stroke-amber-400' : 'fill-none stroke-amber-600 dark:stroke-amber-400'}
                 strokeWidth="2"
               />
               <text x="172" y="59" fontSize="10" fontFamily="monospace" fill="#64748b">
@@ -266,18 +265,18 @@ export const MosfetSchematicScope: React.FC<Props> = ({ params, sim, lang }) => 
       </div>
 
       {/* Right: Live Characteristic / Oscilloscope */}
-      <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-950 p-4 flex flex-col gap-2 text-stone-100">
+      <div className="rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-950 p-4 flex flex-col gap-2 text-stone-100">
         <div className="flex items-center justify-between text-xs font-mono-num">
           <span className="text-sky-400 font-semibold">{scopeTitle}</span>
           <span className="text-stone-400">SiO₂ · C_iss</span>
         </div>
 
-        <svg viewBox="0 0 240 165" className="w-full h-auto bg-stone-900/80 rounded-lg border border-stone-800" direction="ltr">
+        <svg viewBox="0 0 240 165" className="w-full h-auto bg-stone-900/90 rounded-lg border border-stone-700" direction="ltr">
           {[40, 75, 110, 142].map((y) => (
-            <line key={y} x1="10" y1={y} x2="230" y2={y} stroke="#1e293b" strokeWidth="1" />
+            <line key={y} x1="10" y1={y} x2="230" y2={y} stroke="#293548" strokeWidth="1" />
           ))}
           {[65, 120, 175].map((x) => (
-            <line key={x} x1={x} y1="15" x2={x} y2="150" stroke="#1e293b" strokeWidth="1" />
+            <line key={x} x1={x} y1="15" x2={x} y2="150" stroke="#293548" strokeWidth="1" />
           ))}
 
           <path

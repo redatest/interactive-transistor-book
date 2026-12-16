@@ -15,21 +15,21 @@ interface Props {
 }
 
 const RAIL = '#f87171';
-const GND = '#64748b';
+const GND = '#94a3b8';
 const WIRE = '#94a3b8';
 const ON = '#fbbf24';
 const FW = '#38bdf8';
 const GATE = '#a78bfa';
 const HOT = '#fb7185';
 const TXT = '#e2e8f0';
-const DIM = '#475569';
+const DIM = '#94a3b8';
 
 const fmtW = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
 
 /** MOSFET à enrichissement, drain en haut, source en bas, grille à gauche (ou à droite). */
 const Fet: React.FC<{ x: number; y: number; name: string; type: 'N' | 'P'; on: boolean; right?: boolean; hot?: boolean; sub?: string }> = ({ x, y, name, type, on, right, hot, sub }) => {
   const s = right ? -1 : 1;
-  const col = hot ? HOT : on ? ON : DIM;
+  const col = hot ? HOT : on ? ON : '#7c8ea6';
   return (
     <g>
       <line x1={x} y1={y - 26} x2={x} y2={y - 12} stroke={on ? ON : WIRE} strokeWidth={2} />
@@ -82,7 +82,7 @@ export const Scope: React.FC<{ x: number; y: number; w: number; title: string; r
   const rh = 40;
   return (
     <g>
-      <rect x={x} y={y} width={w} height={rows.length * rh + 26} rx={8} fill="#020617" stroke="#1e293b" />
+      <rect x={x} y={y} width={w} height={rows.length * rh + 26} rx={8} fill="#020617" stroke="#334155" />
       <text x={x + 10} y={y + 16} fill="#cbd5e1" fontSize={10.5} fontWeight={700}>
         {title}
       </text>
@@ -97,7 +97,7 @@ export const Scope: React.FC<{ x: number; y: number; w: number; title: string; r
         });
         return (
           <g key={r.label}>
-            <line x1={x + 64} y1={yy(0)} x2={x + w - 10} y2={yy(0)} stroke="#1e293b" strokeDasharray="2 3" />
+            <line x1={x + 64} y1={yy(0)} x2={x + w - 10} y2={yy(0)} stroke="#2c3a4f" strokeDasharray="2 3" />
             <text x={x + 10} y={top + rh / 2} fill={r.color} fontSize={10} fontFamily="monospace" fontWeight={700}>
               {r.label}
             </text>
@@ -419,7 +419,7 @@ const WaveBox: React.FC<{ x: number; y: number; w: number; title: string; rows: 
   const rh = 46;
   return (
     <g>
-      <rect x={x} y={y} width={w} height={rows.length * rh + 26} rx={8} fill="#020617" stroke="#1e293b" />
+      <rect x={x} y={y} width={w} height={rows.length * rh + 26} rx={8} fill="#020617" stroke="#334155" />
       <text x={x + 10} y={y + 16} fill="#cbd5e1" fontSize={10.5} fontWeight={700}>
         {title}
       </text>
@@ -437,7 +437,7 @@ const WaveBox: React.FC<{ x: number; y: number; w: number; title: string; rows: 
         const d = r.pts.map((q, i) => `${i ? 'L' : 'M'} ${xx(q[0]).toFixed(1)} ${yy(q[1]).toFixed(1)}`).join(' ');
         return (
           <g key={r.label}>
-            <line x1={x + 58} y1={yy(0)} x2={x + w - 8} y2={yy(0)} stroke="#1e293b" strokeDasharray="2 3" />
+            <line x1={x + 58} y1={yy(0)} x2={x + w - 8} y2={yy(0)} stroke="#2c3a4f" strokeDasharray="2 3" />
             <text x={x + 8} y={top + rh / 2 - 2} fill={r.color} fontSize={10} fontFamily="monospace" fontWeight={700}>
               {r.label}
             </text>
@@ -627,16 +627,16 @@ const SoaScene: React.FC<Props> = ({ params: p, sim, lang }) => {
     <svg viewBox="0 0 640 330" className="w-full h-auto" direction="ltr">
       <rect width={640} height={330} fill="#0b1220" rx={12} />
       <Tag x={20} y={26} t={tr(lang, 'Aire de sécurité IRF540N (log-log)', 'منطقة الأمان IRF540N (لوغاريتمي)', 'IRF540N safe operating area (log-log)')} c={TXT} />
-      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#1e293b" />
+      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#334155" />
       {[1, 10, 100, 1000].map((v) => (
         <g key={v}>
-          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y0} stroke="#1e293b" />
+          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y0} stroke="#2c3a4f" />
           <Tag x={lx(v)} y={Y0 + 14} t={`${v} V`} c={DIM} anchor="middle" />
         </g>
       ))}
       {[0.1, 1, 10, 100].map((i) => (
         <g key={i}>
-          <line x1={X0} y1={ly(i)} x2={X1} y2={ly(i)} stroke="#1e293b" />
+          <line x1={X0} y1={ly(i)} x2={X1} y2={ly(i)} stroke="#2c3a4f" />
           <Tag x={X0 - 6} y={ly(i) + 4} t={`${i} A`} c={DIM} anchor="end" />
         </g>
       ))}

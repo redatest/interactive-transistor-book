@@ -312,10 +312,10 @@ const Sym: React.FC<{ p: Part; on: boolean }> = ({ p, on }) => {
         <g>
           <rect x={p.x - 13} y={p.y - 19} width={26} height={38} rx={5} className={on ? 'fill-emerald-500/20 stroke-emerald-500' : 'fill-white dark:fill-stone-900 stroke-stone-500 dark:stroke-stone-400'} strokeWidth={1.6} />
           <line x1={p.x - 22} y1={p.y} x2={p.x - 13} y2={p.y} className={STROKE} strokeWidth={1.6} />
-          <line x1={p.x - 5} y1={p.y - 10} x2={p.x - 5} y2={p.y + 10} className={on ? 'stroke-emerald-600' : STROKE} strokeWidth={2} />
-          <line x1={p.x - 5} y1={p.y - 8} x2={p.x + 6} y2={p.y - 8} className={on ? 'stroke-emerald-600' : STROKE} strokeWidth={1.4} />
-          <line x1={p.x - 5} y1={p.y + 8} x2={p.x + 6} y2={p.y + 8} className={on ? 'stroke-emerald-600' : STROKE} strokeWidth={1.4} />
-          <line x1={p.x + 6} y1={p.y - 8} x2={p.x + 6} y2={p.y + 8} className={on ? 'stroke-emerald-600' : STROKE} strokeWidth={on ? 1.4 : 0} />
+          <line x1={p.x - 5} y1={p.y - 10} x2={p.x - 5} y2={p.y + 10} className={on ? 'stroke-emerald-600 dark:stroke-emerald-400' : STROKE} strokeWidth={2} />
+          <line x1={p.x - 5} y1={p.y - 8} x2={p.x + 6} y2={p.y - 8} className={on ? 'stroke-emerald-600 dark:stroke-emerald-400' : STROKE} strokeWidth={1.4} />
+          <line x1={p.x - 5} y1={p.y + 8} x2={p.x + 6} y2={p.y + 8} className={on ? 'stroke-emerald-600 dark:stroke-emerald-400' : STROKE} strokeWidth={1.4} />
+          <line x1={p.x + 6} y1={p.y - 8} x2={p.x + 6} y2={p.y + 8} className={on ? 'stroke-emerald-600 dark:stroke-emerald-400' : STROKE} strokeWidth={on ? 1.4 : 0} />
           <text x={p.x + 17} y={p.y + 4} className="fill-stone-700 dark:fill-stone-200 text-[11px] font-bold">
             {p.label}
           </text>
@@ -462,7 +462,7 @@ export const TopologySchematic: React.FC<Props> = ({ params, sim, lang }) => {
           {`V_OUT = ${sim.v.vout.toFixed(2)} V`}
         </text>
         {dead && (
-          <text x={200} y={160} textAnchor="middle" className="fill-rose-600 text-[16px] font-bold">
+          <text x={200} y={160} textAnchor="middle" className="fill-rose-600 dark:fill-rose-400 text-[16px] font-bold">
             {tr(lang, 'Interrupteur détruit', 'المفتاح متلف', 'Switch destroyed')}
           </text>
         )}

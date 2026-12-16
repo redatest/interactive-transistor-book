@@ -106,13 +106,13 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
         <svg viewBox="0 0 480 215" className="w-full h-auto" direction="ltr">
           <defs>
             <marker id="arrowAmber" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="#d97706" />
+              <path d="M0,0 L6,3 L0,6 Z" className="fill-amber-600 dark:fill-amber-400" />
             </marker>
             <marker id="arrowSky" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="#0284c7" />
+              <path d="M0,0 L6,3 L0,6 Z" className="fill-sky-600 dark:fill-sky-400" />
             </marker>
             <marker id="arrowEmerald" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="#059669" />
+              <path d="M0,0 L6,3 L0,6 Z" className="fill-emerald-600 dark:fill-emerald-400" />
             </marker>
           </defs>
 
@@ -121,8 +121,8 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
           <line x1="65" y1="125" x2="65" y2="180" stroke="#475569" strokeWidth="2.2" />
           {top === 'norton-equiv' && (params.showNortonCurrentSource ?? true) ? (
             <>
-              <circle cx="65" cy="105" r="20" fill="#ffffff" stroke="#0284c7" strokeWidth="2.2" />
-              <line x1="65" y1="117" x2="65" y2="93" stroke="#0284c7" strokeWidth="2" markerEnd="url(#arrowSky)" />
+              <circle cx="65" cy="105" r="20" className="fill-white dark:fill-slate-900 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2.2" />
+              <line x1="65" y1="117" x2="65" y2="93" className="stroke-sky-600 dark:stroke-sky-400" strokeWidth="2" markerEnd="url(#arrowSky)" />
               <text x="36" y="108" textAnchor="end" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#0369a1">
                 I_N={sim.iNortonMA.toFixed(1)}mA
               </text>
@@ -137,7 +137,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
             </>
           ) : (
             <>
-              <circle cx="65" cy="105" r="20" fill="#ffffff" stroke="#d97706" strokeWidth="2.2" />
+              <circle cx="65" cy="105" r="20" className="fill-white dark:fill-slate-900 stroke-amber-600 dark:stroke-amber-400" strokeWidth="2.2" />
               <text x="65" y="99" textAnchor="middle" fontSize="11" fontWeight="800" fill="#d97706">+</text>
               <text x="65" y="117" textAnchor="middle" fontSize="12" fontWeight="800" fill="#475569">−</text>
               <text x="36" y="108" textAnchor="end" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#b45309">
@@ -171,7 +171,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
               {/* Branch 1: R1 */}
               <circle cx="190" cy="35" r="4" fill="#0284c7" />
               <line x1="190" y1="35" x2="190" y2="76" stroke="#475569" strokeWidth="2.2" />
-              <rect x="178" y="76" width="24" height="58" rx="2" fill="#fffbeb" stroke="#d97706" strokeWidth="2" />
+              <rect x="178" y="76" width="24" height="58" rx="2" className="fill-amber-50 dark:fill-amber-950/90 stroke-amber-600 dark:stroke-amber-400" strokeWidth="2" />
               <text x="208" y="100" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#92400e">
                 R₁ {formatOhm(params.r1)}
               </text>
@@ -183,7 +183,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
               {/* Branch 2: R2 */}
               <circle cx="315" cy="35" r="4" fill="#0284c7" />
               <line x1="315" y1="35" x2="315" y2="76" stroke="#475569" strokeWidth="2.2" />
-              <rect x="303" y="76" width="24" height="58" rx="2" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2" />
+              <rect x="303" y="76" width="24" height="58" rx="2" className="fill-sky-50 dark:fill-sky-950/90 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2" />
               <text x="333" y="100" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#0369a1">
                 R₂ {formatOhm(params.r2)}
               </text>
@@ -197,11 +197,11 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                 <g>
                   <circle cx="405" cy="35" r="4" fill="#0284c7" />
                   <line x1="405" y1="35" x2="405" y2="76" stroke="#475569" strokeWidth="2.2" />
-                  <rect x="393" y="76" width="24" height="58" rx="2" fill="#fff7ed" stroke="#ea580c" strokeWidth="2" />
-                  <text x="423" y="100" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#c2410c">
+                  <rect x="393" y="76" width="24" height="58" rx="2" className="fill-orange-50 dark:fill-orange-950/90 stroke-orange-600 dark:stroke-orange-400" strokeWidth="2" />
+                  <text x="423" y="100" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-orange-700 dark:fill-orange-300">
                     R₃ {formatOhm(params.r3)}
                   </text>
-                  <text x="423" y="114" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#ea580c">
+                  <text x="423" y="114" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-orange-600 dark:fill-orange-400">
                     {sim.i3MA.toFixed(1)}mA
                   </text>
                   <line x1="405" y1="134" x2="405" y2="180" stroke="#475569" strokeWidth="2.2" />
@@ -222,16 +222,16 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                 <>
                   {/* Top rail with R1 and R2 in series */}
                   <line x1="65" y1="35" x2="95" y2="35" stroke="#475569" strokeWidth="2.2" />
-                  <rect x="95" y="25" width="56" height="20" rx="2" fill="#fffbeb" stroke="#d97706" strokeWidth="2" />
-                  <text x="123" y="38" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#92400e">
+                  <rect x="95" y="25" width="56" height="20" rx="2" className="fill-amber-50 dark:fill-amber-950/90 stroke-amber-600 dark:stroke-amber-400" strokeWidth="2" />
+                  <text x="123" y="38" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-amber-900 dark:fill-amber-200">
                     R₁ {formatOhm(params.r1)}
                   </text>
                   <text x="123" y="17" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#0284c7">
                     U₁={sim.u1.toFixed(2)}V
                   </text>
                   <line x1="151" y1="35" x2="182" y2="35" stroke="#475569" strokeWidth="2.2" />
-                  <rect x="182" y="25" width="56" height="20" rx="2" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2" />
-                  <text x="210" y="38" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#0369a1">
+                  <rect x="182" y="25" width="56" height="20" rx="2" className="fill-sky-50 dark:fill-sky-950/90 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2" />
+                  <text x="210" y="38" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-sky-800 dark:fill-sky-200">
                     R₂ {formatOhm(params.r2)}
                   </text>
                   <text x="210" y="17" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#059669">
@@ -247,8 +247,8 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                     <line x1="140" y1="35" x2="200" y2="35" stroke="#475569" strokeWidth="2.2" />
                   ) : (
                     <>
-                      <rect x="140" y="25" width="60" height="20" rx="2" fill="#fffbeb" stroke="#d97706" strokeWidth="2" />
-                      <text x="170" y="38" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#92400e">
+                      <rect x="140" y="25" width="60" height="20" rx="2" className="fill-amber-50 dark:fill-amber-950/90 stroke-amber-600 dark:stroke-amber-400" strokeWidth="2" />
+                      <text x="170" y="38" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-amber-900 dark:fill-amber-200">
                         {top === 'internal-resistance'
                           ? `r_i ${params.rInternal}Ω`
                           : top === 'norton-equiv'
@@ -306,7 +306,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                     const tauX = x0 + (1 / 5.5) * wPlot;
                     return (
                       <g>
-                        <rect x={x0 - 8} y={y0 - hPlot - 18} width={wPlot + 20} height={hPlot + 38} rx="6" fill="#ffffff" fillOpacity="0.82" stroke="#cbd5e1" strokeWidth="1.2" />
+                        <rect x={x0 - 8} y={y0 - hPlot - 18} width={wPlot + 20} height={hPlot + 38} rx="6" className="fill-white/85 dark:fill-slate-900/95 stroke-slate-300 dark:stroke-sky-500/40" strokeWidth="1.2" />
                         <line x1={x0} y1={y0 - hPlot} x2={x0 + wPlot} y2={y0 - hPlot} stroke="#94a3b8" strokeWidth="1" strokeDasharray="3 3" />
                         <line x1={tauX} y1={y0 - hPlot} x2={tauX} y2={y0} stroke="#10b981" strokeWidth="1" strokeDasharray="2 2" />
                         <line x1={x0} y1={y0} x2={x0 + wPlot} y2={y0} stroke="#475569" strokeWidth="1.5" />
@@ -325,7 +325,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
               ) : (
                 <>
                   <line x1="275" y1="35" x2="275" y2="80" stroke="#475569" strokeWidth="2.2" />
-                  <rect x="263" y="80" width="24" height="54" rx="2" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2" />
+                  <rect x="263" y="80" width="24" height="54" rx="2" className="fill-sky-50 dark:fill-sky-950/90 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2" />
                   <text x="295" y="102" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#0369a1">
                     {top === 'two-mesh-millman' || top === 'series-3r' || top === 'superposition-2mesh'
                       ? `R₃ ${formatOhm(params.r3)}`
@@ -360,8 +360,8 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                   <line x1="275" y1="35" x2="410" y2="35" stroke="#475569" strokeWidth="2.2" />
                   {(top === 'two-mesh-millman' || top === 'superposition-2mesh') && (
                     <>
-                      <rect x="315" y="25" width="55" height="20" rx="2" fill="#f0f9ff" stroke="#0284c7" strokeWidth="2" />
-                      <text x="342" y="38" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#0369a1">
+                      <rect x="315" y="25" width="55" height="20" rx="2" className="fill-sky-50 dark:fill-sky-950/90 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2" />
+                      <text x="342" y="38" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-sky-800 dark:fill-sky-200">
                         R₂ {formatOhm(params.r2)}
                       </text>
                     </>
@@ -377,7 +377,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                       </>
                     ) : (
                       <>
-                        <circle cx="410" cy="105" r="20" fill="#ffffff" stroke="#0284c7" strokeWidth="2.2" />
+                        <circle cx="410" cy="105" r="20" className="fill-white dark:fill-slate-900 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2.2" />
                         <text x="410" y="99" textAnchor="middle" fontSize="11" fontWeight="800" fill="#0284c7">
                           {top === 'dual-sources' && !params.secondSourceOpposing ? '−' : '+'}
                         </text>
@@ -391,8 +391,8 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                     )
                   ) : (
                     <>
-                      <rect x="398" y="80" width="24" height="54" rx="2" fill="#fff7ed" stroke="#ea580c" strokeWidth="2" />
-                      <text x="428" y="104" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#c2410c">
+                      <rect x="398" y="80" width="24" height="54" rx="2" className="fill-orange-50 dark:fill-orange-950/90 stroke-orange-600 dark:stroke-orange-400" strokeWidth="2" />
+                      <text x="428" y="104" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-orange-700 dark:fill-orange-300">
                         {top === 'loaded-divider' || top === 'thevenin-equiv' || top === 'norton-equiv'
                           ? 'R_L'
                           : top === 'mixed-series-parallel'
@@ -401,7 +401,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                           ? `B (${sim.vB.toFixed(1)}V)`
                           : `R_br`}
                       </text>
-                      <text x="428" y="117" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#ea580c">
+                      <text x="428" y="117" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-orange-600 dark:fill-orange-400">
                         {top === 'loaded-divider' || top === 'thevenin-equiv' || top === 'norton-equiv'
                           ? `${sim.iLoadMA.toFixed(1)}mA`
                           : top === 'mixed-series-parallel'
@@ -417,7 +417,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
                   <path
                     d="M 320 148 A 26 26 0 1 1 368 148"
                     fill="none"
-                    stroke="#059669"
+                    className="stroke-emerald-600 dark:stroke-emerald-400"
                     strokeWidth="1.6"
                     strokeDasharray="3 3"
                     markerEnd="url(#arrowEmerald)"
@@ -435,7 +435,7 @@ export const KirchhoffSchematicScope: React.FC<Props> = ({ params, sim, lang }) 
               <path
                 d="M 140 135 A 30 30 0 1 1 200 135"
                 fill="none"
-                stroke="#0284c7"
+                className="stroke-sky-600 dark:stroke-sky-400"
                 strokeWidth="1.6"
                 strokeDasharray="3 3"
                 markerEnd="url(#arrowSky)"

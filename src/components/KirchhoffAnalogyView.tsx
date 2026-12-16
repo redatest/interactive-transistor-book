@@ -60,7 +60,7 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
         /* RC CAPACITIVE WATER TANK FILLING/DRAINING */
         <svg viewBox="0 0 460 205" className="w-full h-auto" direction="ltr">
           <rect x="25" y="164" width="410" height="22" rx="4" fill="#0f766e" fillOpacity="0.22" stroke="#14b8a6" strokeWidth="1.6" />
-          <text x="230" y="179" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#0f766e">
+          <text x="230" y="179" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-teal-700 dark:fill-teal-300">
             GND · Niveau 0.00 V
           </text>
 
@@ -76,22 +76,22 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
             stroke="#d97706"
             strokeWidth="2"
           />
-          <text x="77" y="108" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#b45309">
+          <text x="77" y="108" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-amber-700 dark:fill-amber-300">
             {(params.rcPhase ?? 'charge') === 'charge' ? `E₁ = ${params.e1.toFixed(1)}V` : 'Vidange 0V'}
           </text>
 
           {/* Narrow Valve Pipe R1 */}
           <line x1="109" y1="110" x2="255" y2="110" stroke="#fb923c" strokeWidth="8" className={Math.abs(sim.iTotalMA) > 0.08 ? 'flow-pulse-load' : ''} />
-          <rect x="155" y="96" width="58" height="28" rx="4" fill="#fffbeb" stroke="#d97706" strokeWidth="1.8" />
-          <text x="184" y="109" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" fill="#92400e">
+          <rect x="155" y="96" width="58" height="28" rx="4" className="fill-amber-50 dark:fill-slate-900/90 stroke-amber-600 dark:stroke-amber-400" strokeWidth="1.8" />
+          <text x="184" y="109" textAnchor="middle" fontSize="8.5" fontFamily="monospace" fontWeight="700" className="fill-amber-900 dark:fill-amber-200">
             Goulot R₁
           </text>
-          <text x="184" y="120" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" fill="#0284c7">
+          <text x="184" y="120" textAnchor="middle" fontSize="8" fontFamily="monospace" fontWeight="700" className="fill-sky-700 dark:fill-sky-300">
             {sim.iTotalMA.toFixed(1)}mA
           </text>
 
           {/* Right Capacitor Tank C */}
-          <rect x="260" y="46" width="130" height="118" rx="6" fill="#ffffff" fillOpacity="0.45" stroke="#0284c7" strokeWidth="2.2" />
+          <rect x="260" y="46" width="130" height="118" rx="6" className="fill-white/45 dark:fill-slate-900/75 stroke-sky-600 dark:stroke-sky-400" strokeWidth="2.2" />
           <rect
             x="262"
             y={164 - Math.max(4, ((sim.chargePct ?? 0) / 100) * 116)}
@@ -101,13 +101,13 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
             fill="#0ea5e9"
             fillOpacity="0.42"
           />
-          <text x="325" y="38" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#0369a1">
+          <text x="325" y="38" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-sky-700 dark:fill-sky-300">
             Réservoir C ({params.capacitanceUF ?? 470} µF)
           </text>
-          <text x="325" y="112" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="800" fill="#0f172a">
+          <text x="325" y="112" textAnchor="middle" fontSize="11" fontFamily="monospace" fontWeight="800" className="fill-slate-900 dark:fill-white">
             u_C = {sim.u2.toFixed(2)} V
           </text>
-          <text x="325" y="128" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#0369a1">
+          <text x="325" y="128" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-sky-700 dark:fill-sky-300">
             ({(sim.chargePct ?? 0).toFixed(1)} % · t={(params.timeRatioTau ?? 1).toFixed(1)}τ)
           </text>
         </svg>
@@ -116,16 +116,16 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
         <svg viewBox="0 0 460 205" className="w-full h-auto" direction="ltr">
           {/* Ground Sump Basin (0V) */}
           <rect x="25" y="162" width="410" height="24" rx="4" fill="#0f766e" fillOpacity="0.25" stroke="#14b8a6" strokeWidth="1.8" />
-          <text x="230" y="178" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#0f766e">
+          <text x="230" y="178" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" className="fill-teal-700 dark:fill-teal-300">
             GND · Bassin 0.00 m (0.00 V)
           </text>
 
           {/* Left Pump Column (+E1) */}
           <rect x="45" y={162 - vTopH} width="54" height={vTopH} rx="6" fill="#f59e0b" fillOpacity="0.25" stroke="#d97706" strokeWidth="2" />
-          <text x="72" y={162 - vTopH / 2} textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#b45309">
+          <text x="72" y={162 - vTopH / 2} textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" className="fill-amber-700 dark:fill-amber-300">
             {isNorton ? 'Pompe I_N' : 'Pompe E₁'}
           </text>
-          <text x="72" y={162 - vTopH / 2 + 14} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#d97706">
+          <text x="72" y={162 - vTopH / 2 + 14} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-amber-600 dark:fill-amber-400">
             +{(isNorton || isThevenin ? sim.eTh : params.e1).toFixed(1)}m
           </text>
 
@@ -142,19 +142,19 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
 
           {/* First Waterfall Drop U1 */}
           <rect x="195" y={162 - vTopH} width="12" height={Math.max(10, vTopH - vAH)} fill="#fb923c" />
-          <text x="201" y={162 - vTopH - 6} textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" fill="#c2410c">
+          <text x="201" y={162 - vTopH - 6} textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="700" className="fill-orange-700 dark:fill-orange-300">
             −U₁ ({(isNorton || isThevenin ? sim.u3 : sim.u1).toFixed(2)}V)
           </text>
 
           {/* Intermediate Terrace V_A */}
-          <rect x="207" y={162 - vAH} width="105" height={vAH} rx="5" fill="#0284c7" fillOpacity="0.22" stroke="#0284c7" strokeWidth="2" />
-          <text x="259" y={162 - vAH - 6} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#0369a1">
+          <rect x="207" y={162 - vAH} width="105" height={vAH} rx="5" fill="#0284c7" fillOpacity="0.22" stroke="#38bdf8" strokeWidth="2" />
+          <text x="259" y={162 - vAH - 6} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-sky-700 dark:fill-sky-300">
             Palier V_A = {sim.vA.toFixed(2)}V
           </text>
 
           {/* Second Waterfall Drop U2 back to 0 */}
           <rect x="312" y={162 - vAH} width="12" height={vAH} fill="#38bdf8" />
-          <text x="372" y={162 - vAH / 2} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#0284c7">
+          <text x="372" y={162 - vAH / 2} textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-sky-700 dark:fill-sky-300">
             −U₂ ({(isNorton || isThevenin ? sim.uLoad : sim.u2).toFixed(2)}V)
           </text>
         </svg>
@@ -172,7 +172,7 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
             strokeLinecap="round"
             className="flow-pulse-high"
           />
-          <text x="95" y="72" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" fill="#b45309">
+          <text x="95" y="72" textAnchor="middle" fontSize="10" fontFamily="monospace" fontWeight="700" className="fill-amber-700 dark:fill-amber-300">
             I_in = {(params.topology === 'two-mesh-millman' || params.topology === 'superposition-2mesh' ? sim.i1MA : sim.iTotalMA).toFixed(1)} mA
           </text>
 
@@ -194,7 +194,7 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
             strokeLinecap="round"
             className={Math.abs(sim.i1MA) > 0.05 ? 'flow-pulse-load' : ''}
           />
-          <text x="355" y="40" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#c2410c">
+          <text x="355" y="40" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-orange-700 dark:fill-orange-300">
             Branche 1 : {(params.topology === 'loaded-divider' || params.topology === 'mixed-series-parallel' ? sim.i2MA : sim.i1MA).toFixed(1)} mA
           </text>
 
@@ -207,12 +207,12 @@ export const KirchhoffAnalogyView: React.FC<Props> = ({ params, sim, lang }) => 
             strokeLinecap="round"
             className={Math.abs(sim.i2MA) > 0.05 || Math.abs(sim.iLoadMA) > 0.05 || Math.abs(sim.i3MA) > 0.05 ? 'flow-pulse-ctrl' : ''}
           />
-          <text x="355" y="166" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#0369a1">
+          <text x="355" y="166" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-sky-700 dark:fill-sky-300">
             Branche 2 : {(params.topology === 'loaded-divider' ? sim.iLoadMA : params.topology === 'mixed-series-parallel' ? sim.i3MA : sim.i2MA).toFixed(1)} mA
           </text>
 
           {/* KCL conservation caption */}
-          <text x="230" y="192" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" fill="#047857">
+          <text x="230" y="192" textAnchor="middle" fontSize="9.5" fontFamily="monospace" fontWeight="700" className="fill-emerald-700 dark:fill-emerald-400">
             ∑ Débit entrant = ∑ Débits sortants (aucune fuite au raccord !)
           </text>
         </svg>

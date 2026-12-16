@@ -310,7 +310,7 @@ function partFootprints(parts: Part[]): Rect[] {
  * est déplacé vers la place libre la plus proche (11 mm au plus). Les signes d'un caractère
  * (+, ▸…) restent où ils sont : ils marquent la pièce qu'ils touchent.
  */
-function placeSilk(texts: SilkText[], parts: Part[], fixed: Rect[]): SilkText[] {
+export function placeSilk(texts: SilkText[], parts: Part[], fixed: Rect[]): SilkText[] {
   const obst = [...partFootprints(parts), ...fixed];
   const done: Rect[] = [];
   const res = texts.map((t) => ({ ...t }));
@@ -1914,4 +1914,240 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
     </div>
   );
 };
+
+export interface PcbStaticSvgProps {
+  /** Remplit la carte et renvoie la légende (aria-label). */
+  build: (b: Pcb) => string;
+  /** Marquage sérigraphié du coin de la carte. */
+  tag: string;
+  /** Angle de pivot relatif à la vue cours par défaut (0° = -16°). */
+  yaw?: number;
+  /** Inclinaison en degrés (35.45° par défaut). */
+  elev?: number;
+  /** Emprise SVG personnalisée. */
+  viewBox?: string;
+  /** Opacité de l'ombre portée sous la carte. */
+  shadowOpacity?: number;
+  /** Éléments SVG additionnels projetés (ex. guides éclatés) au-dessus des pistes / sous les boîtiers. */
+  renderUnderParts?: (b: Pcb) => React.ReactNode;
+  className?: string;
+}
+
+/**
+ * Rendu vectoriel 2,5D fidèle aux cartes des cours, sans fond sombre ni barre d'outils :
+ * idéal pour une illustration figée sur fond transparent.
+ */
+export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
+  build,
+  tag,
+  yaw = 0,
+  elev = ELEV0,
+  viewBox = `0 0 ${VIEW.w} ${VIEW.h}`,
+  shadowOpacity = 0.16,
+  renderUnderParts,
+  className = 'w-full h-auto select-none block',
+}) => {
+  const gid = `pcbs${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  setPcbView(yaw, elev, 0);
+  const b = new Pcb(gid);
+  const caption = build(b);
+  const parts = [...b.parts].sort((a, c) => a.d - c.d);
+  const tagRect: Rect = [3.6, BH - 5.2, 4 + 0.62 * 2.4 * tag.length, BH - 2];
+  const holeRects: Rect[] = [3.5, BW - 3.5].flatMap((hx) => [3.5, BH - 3.5].map((hy): Rect => [hx - 2.7, hy - 2.7, hx + 2.7, hy + 2.7]));
+  const silkText = placeSilk(b.texts, b.parts, [tagRect, ...holeRects, ...b.keepout]).map((t, i) => (
+    <text key={`st${i}`} x={t.x} y={t.y} fontSize={t.size} textAnchor={t.anchor} fill={t.color} fontWeight={700} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" opacity={0.92}>
+      {t.t}
+    </text>
+  ));
+  const boardCorners: Pt[] = [
+    [0, 0],
+    [BW, 0],
+    [BW, BH],
+    [0, BH],
+  ];
+  const holes: Pt[] = [
+    [3.5, 3.5],
+    [BW - 3.5, 3.5],
+    [3.5, BH - 3.5],
+    [BW - 3.5, BH - 3.5],
+  ];
+  const dPath = (a: Pt[]) => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+
+  return (
+    <svg viewBox={viewBox} className={className} direction="ltr" role="img" aria-label={caption}>
+      <defs>
+        <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1f7a3a" />
+          <stop offset="0.55" stopColor="#17602d" />
+          <stop offset="1" stopColor="#114a23" />
+        </linearGradient>
+        <linearGradient id={`${gid}-gold`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fde68a" />
+          <stop offset="0.5" stopColor="#d4a440" />
+          <stop offset="1" stopColor="#a87b23" />
+        </linearGradient>
+        <radialGradient id={`${gid}-alu`} cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#f8fafc" />
+          <stop offset="0.6" stopColor="#cbd5e1" />
+          <stop offset="1" stopColor="#64748b" />
+        </radialGradient>
+        <linearGradient id={`${gid}-sleeveBlue`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#0b1633" />
+          <stop offset="0.3" stopColor="#2c4a94" />
+          <stop offset="0.55" stopColor="#13285e" />
+          <stop offset="1" stopColor="#060c1d" />
+        </linearGradient>
+        <linearGradient id={`${gid}-sleeveBlack`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#050505" />
+          <stop offset="0.3" stopColor="#3f3f46" />
+          <stop offset="0.55" stopColor="#18181b" />
+          <stop offset="1" stopColor="#020202" />
+        </linearGradient>
+        <linearGradient id={`${gid}-copper`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#451a03" />
+          <stop offset="0.3" stopColor="#d97706" />
+          <stop offset="0.55" stopColor="#92400e" />
+          <stop offset="1" stopColor="#2a1002" />
+        </linearGradient>
+        <linearGradient id={`${gid}-steel`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#334155" />
+          <stop offset="0.3" stopColor="#e2e8f0" />
+          <stop offset="0.6" stopColor="#94a3b8" />
+          <stop offset="1" stopColor="#1e293b" />
+        </linearGradient>
+        <filter id={`${gid}-glowS`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" />
+        </filter>
+        <filter id={`${gid}-glowF`} filterUnits="userSpaceOnUse" x={-10} y={-10} width={BW + 20} height={BH + 20}>
+          <feGaussianBlur stdDeviation="0.5" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {shadowOpacity > 0 && (
+        <ellipse
+          cx={proj(BW / 2, BH / 2)[0] + 10}
+          cy={proj(BW / 2, BH / 2)[1] + 36}
+          rx={395}
+          ry={92}
+          fill="#052e16"
+          opacity={shadowOpacity}
+          filter={`url(#${gid}-glowS)`}
+        />
+      )}
+
+      {/* tranche de la carte (1,6 mm) */}
+      <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#2f5d3a', top: '#17602d' }} />
+
+      {/* plan de la carte */}
+      <g transform={flat(0)}>
+        <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} />
+        {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#0f3f1d" strokeWidth={1.4} strokeLinecap="round" />))}
+        <rect x={2} y={56} width={BW - 4} height={6} fill="#1a6c33" opacity={0.55} rx={1} />
+        {b.nets.flatMap((n, i) =>
+          n.paths.map((a, k) => (
+            <g key={`n${i}-${k}`}>
+              <path d={dPath(a)} fill="none" stroke="#0e3d1b" strokeWidth={(n.w ?? 1.3) + 0.5} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={dPath(a)} fill="none" stroke="#3c9a52" strokeWidth={n.w ?? 1.3} strokeLinecap="round" strokeLinejoin="round" />
+            </g>
+          ))
+        )}
+        {b.nets.flatMap((n, i) =>
+          [...n.paths, ...(n.bottom ?? [])].map((a, k) => (
+            <path
+              key={`v${i}-${k}`}
+              d={dPath(a)}
+              fill="none"
+              stroke={voltColor(n.v)}
+              strokeWidth={(n.w ?? 1.3) * 0.85}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.82}
+              filter={`url(#${gid}-glowF)`}
+            />
+          ))
+        )}
+        {holes.map(([x, y]) => (
+          <g key={`h${x}${y}`}>
+            <circle cx={x} cy={y} r={2.6} fill={`url(#${gid}-gold)`} />
+            <circle cx={x} cy={y} r={1.6} fill="#020617" fillOpacity={0.88} />
+          </g>
+        ))}
+        {b.pads}
+        {b.vias.map(([x, y]) => (
+          <g key={`via${x}${y}`}>
+            <circle cx={x} cy={y} r={0.75} fill={`url(#${gid}-gold)`} />
+            <circle cx={x} cy={y} r={0.3} fill="#020617" />
+          </g>
+        ))}
+        {b.silk}
+        {silkText}
+        <text x={4} y={BH - 2.6} fontSize={2.4} fill="#f8fafc" fontWeight={700} fontFamily="ui-monospace, monospace" opacity={0.9}>
+          {tag}
+        </text>
+      </g>
+
+      {renderUnderParts?.(b)}
+      {parts.map((pp) => pp.el)}
+      {b.glows}
+
+      {/* bornes d'alimentation */}
+      {b.sources.map((sm, i) => {
+        const [cx, cy] = proj(sm.at[0], sm.at[1], sm.at[2]);
+        const ac = sm.kind !== 'dc';
+        const sTag = `${sm.kind === 'ac' ? 'AC ∿' : sm.kind === 'mix' ? 'DC+AC' : 'DC ⎓'}${sm.label ? ` ${sm.label}` : ''}`;
+        const w = 18 + sTag.length * 8.6;
+        return (
+          <g key={`s${i}`} pointerEvents="none">
+            <rect x={cx - w / 2} y={sm.below ? cy + 22 : cy - 50} width={w} height={24} rx={12} fill={ac ? '#451a03' : '#0b1220'} fillOpacity={0.9} stroke={ac ? '#f59e0b' : '#38bdf8'} strokeWidth={1.1} />
+            <text x={cx} y={sm.below ? cy + 39 : cy - 33} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={ac ? '#fde68a' : '#e0f2fe'} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+              {sTag}
+            </text>
+            {sm.pins.map((pn, k) => {
+              const [qx, qy] = proj(pn.at[0], pn.at[1], pn.at[2]);
+              const px = sm.small ? qx - 22 - (sm.pins.length - 1 - k) * 16 : qx;
+              const py = sm.small ? cy - 8 + (k - (sm.pins.length - 1) / 2) * 4 : qy;
+              const pos = pn.txt === '+';
+              const neg = pn.txt === '−' || pn.txt === '-';
+              const fill = pos ? '#dc2626' : neg ? '#0f172a' : ac ? '#b45309' : '#334155';
+              return (
+                <g key={k}>
+                  {sm.small && <line x1={px} y1={py} x2={qx} y2={qy} stroke="#fde68a" strokeWidth={0.9} opacity={0.8} />}
+                  <circle cx={px} cy={py} r={sm.small ? 6.5 : 9.5} fill={fill} stroke="#f8fafc" strokeWidth={1.6} />
+                  <text x={px} y={py + (sm.small ? 3.4 : pos || neg ? 6 : 4.6)} textAnchor="middle" fontSize={sm.small ? 9.5 : pos || neg ? 18 : 12.5} fontWeight={800} fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
+                    {pn.txt}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+
+      {/* étiquettes de mesure */}
+      {b.callouts.map((c, i) => {
+        const [ax, ay] = proj(c.at[0], c.at[1], c.at[2]);
+        const tx = clamp(ax + c.dx, 8, VIEW.w - 8);
+        const ty = clamp(ay + c.dy, 14, VIEW.h - 14);
+        const w = 14 + c.text.length * 7.1;
+        const left = c.dx < 0;
+        const rx = clamp(left ? tx - w : tx, 4, VIEW.w - w - 4);
+        return (
+          <g key={`c${i}`}>
+            <line x1={ax} y1={ay} x2={left ? rx + w : rx} y2={ty} stroke="#475569" strokeWidth={1} opacity={0.7} />
+            <circle cx={ax} cy={ay} r={2.6} fill={c.color} stroke="#0f172a" strokeWidth={1} />
+            <rect x={rx} y={ty - 12} width={w} height={24} rx={12} fill="#0b1220" fillOpacity={0.88} stroke={c.color} strokeWidth={1.2} />
+            <text x={rx + w / 2} y={ty + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} fill="#f8fafc" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+              {c.text}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+
 

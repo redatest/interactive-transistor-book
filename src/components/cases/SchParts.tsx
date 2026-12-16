@@ -12,7 +12,7 @@ type Anchor = 'start' | 'middle' | 'end';
 
 /** Repère de composant, identique à la sérigraphie de la carte. */
 export const Ref: React.FC<{ x: number; y: number; t: string; a?: Anchor; bad?: boolean }> = ({ x, y, t, a = 'start', bad }) => (
-  <text x={x} y={y} textAnchor={a} className={`${bad ? 'fill-rose-600' : 'fill-sky-700 dark:fill-sky-300'} text-[8px] font-bold`} style={{ fontFamily: 'ui-monospace, monospace' }}>
+  <text x={x} y={y} textAnchor={a} className={`${bad ? 'fill-rose-600 dark:fill-rose-400' : 'fill-sky-700 dark:fill-sky-300'} text-[8px] font-bold`} style={{ fontFamily: 'ui-monospace, monospace' }}>
     {t}
   </text>
 );
@@ -20,15 +20,15 @@ export const Ref: React.FC<{ x: number; y: number; t: string; a?: Anchor; bad?: 
 /** Borne d'un bornier à vis posée sur un fil (carré + vis). */
 export const Term: React.FC<{ x: number; y: number }> = ({ x, y }) => (
   <g>
-    <rect x={x - 5} y={y - 5} width={10} height={10} rx={1.5} className="fill-sky-100 stroke-sky-600 dark:fill-sky-950/60" strokeWidth={1.1} />
-    <circle cx={x} cy={y} r={2.2} className="fill-stone-300 stroke-stone-600" strokeWidth={0.7} />
+    <rect x={x - 5} y={y - 5} width={10} height={10} rx={1.5} className="fill-sky-100 stroke-sky-600 dark:fill-sky-950/60 dark:stroke-sky-400" strokeWidth={1.1} />
+    <circle cx={x} cy={y} r={2.2} className="fill-stone-300 stroke-stone-600 dark:fill-stone-600 dark:stroke-stone-300" strokeWidth={0.7} />
   </g>
 );
 
 /** Connecteur à broches (header) vertical : renvoie rien, les broches sont à x, y + i·pitch. */
 export const Header: React.FC<{ x: number; y: number; n: number; pitch?: number; labels?: string[]; side?: 'left' | 'right' }> = ({ x, y, n, pitch = 12, labels, side = 'right' }) => (
   <g>
-    <rect x={x - 5} y={y - 6} width={10} height={(n - 1) * pitch + 12} rx={1.5} className="fill-stone-800 stroke-stone-600" strokeWidth={0.8} />
+    <rect x={x - 5} y={y - 6} width={10} height={(n - 1) * pitch + 12} rx={1.5} className="fill-stone-800 stroke-stone-600 dark:fill-stone-700 dark:stroke-stone-400" strokeWidth={0.8} />
     {Array.from({ length: n }, (_, i) => (
       <g key={i}>
         <rect x={x - 2} y={y + i * pitch - 2} width={4} height={4} className="fill-amber-300" />
@@ -52,7 +52,7 @@ export const Cap: React.FC<{ x: number; y1: number; y2: number; horiz?: boolean;
         <path d={`M${y1} ${x} H${m - 3} M${m + 3} ${x} H${y2}`} fill="none" className={WIRE} strokeWidth={1.6} />
         <line x1={m - 3} y1={x - 9} x2={m - 3} y2={x + 9} className={plate} strokeWidth={2.2} />
         <line x1={m + 3} y1={x - 9} x2={m + 3} y2={x + 9} className={plate} strokeWidth={2.2} />
-        {polar && <text x={m - 8} y={x - 5} className="fill-stone-500 text-[8px]">+</text>}
+        {polar && <text x={m - 8} y={x - 5} className="fill-stone-500 dark:fill-stone-300 text-[8px]">+</text>}
       </g>
     );
   return (
@@ -60,7 +60,7 @@ export const Cap: React.FC<{ x: number; y1: number; y2: number; horiz?: boolean;
       <path d={`M${x} ${y1} V${m - 3} M${x} ${m + 3} V${y2}`} fill="none" className={WIRE} strokeWidth={1.6} />
       <line x1={x - 9} y1={m - 3} x2={x + 9} y2={m - 3} className={plate} strokeWidth={2.2} />
       <line x1={x - 9} y1={m + 3} x2={x + 9} y2={m + 3} className={plate} strokeWidth={2.2} />
-      {polar && <text x={x + 5} y={m - 6} className="fill-stone-500 text-[8px]">+</text>}
+      {polar && <text x={x + 5} y={m - 6} className="fill-stone-500 dark:fill-stone-300 text-[8px]">+</text>}
     </g>
   );
 };

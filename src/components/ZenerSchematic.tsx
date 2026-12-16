@@ -10,7 +10,7 @@ interface Props {
 
 const WIRE = '#cbd5e1';
 const ZEN = '#2dd4bf';
-const OFF = '#64748b';
+const OFF = '#94a3b8';
 const FWD = '#34d399';
 const HOT = '#f43f5e';
 

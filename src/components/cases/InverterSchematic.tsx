@@ -21,7 +21,7 @@ const Fet: React.FC<{ x: number; y: number; label: string; on: boolean; hot?: bo
     <rect x={x - 12} y={y - 15} width={24} height={30} rx={3} className={hot ? BAD : BOX} strokeWidth={1.4} />
     <line x1={x - 4} y1={y - 9} x2={x - 4} y2={y + 9} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.6} />
     <line x1={x} y1={y - 9} x2={x} y2={y + 9} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.6} strokeDasharray="4 2" />
-    <text x={x + 16} y={y + 3} className={`${hot ? 'fill-rose-600' : TXT} text-[9px] font-bold`}>
+    <text x={x + 16} y={y + 3} className={`${hot ? 'fill-rose-600 dark:fill-rose-400' : TXT} text-[9px] font-bold`}>
       {label}
     </text>
   </g>
@@ -96,7 +96,7 @@ export const InverterSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <line x1={30} y1={143} x2={50} y2={143} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.4} />
         <line x1={34} y1={152} x2={46} y2={152} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.4} />
         <text x={40} y={122} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}>{params.vbat.toFixed(1)} V</text>
-        <text x={40} y={186} textAnchor="middle" className="fill-amber-600 text-[9px] font-bold">{fmtA(v.iIn)}</text>
+        <text x={40} y={186} textAnchor="middle" className="fill-amber-600 dark:fill-amber-400 text-[9px] font-bold">{fmtA(v.iIn)}</text>
         <text x={64} y={145} className={`${SUB} text-[8px]`}>+</text>
         <Term x={80} y={150} />
         <Term x={40} y={205} />
@@ -106,7 +106,7 @@ export const InverterSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {ppOn && side === 'A' && <rect x={98} y={51} width={60} height={38} rx={5} fill="#f97316" opacity={0.18} />}
         <text x={128} y={67} textAnchor="middle" className={`${TXT} text-[8px] font-bold`}>{groupLabel('A')}</text>
         <text x={128} y={79} textAnchor="middle" className={`${SUB} text-[8px]`}>{npar} × IRF3205</text>
-        {fault === 'fet-open' && <text x={128} y={98} textAnchor="middle" className="fill-rose-600 text-[8px] font-bold">{npar > 1 ? `Q${npar}A : G ✕` : 'Q1A : G ✕'}</text>}
+        {fault === 'fet-open' && <text x={128} y={98} textAnchor="middle" className="fill-rose-600 dark:fill-rose-400 text-[8px] font-bold">{npar > 1 ? `Q${npar}A : G ✕` : 'Q1A : G ✕'}</text>}
         <rect x={100} y={213} width={56} height={34} rx={4} className={BOX} strokeWidth={1.4} />
         {ppOn && side === 'B' && <rect x={98} y={211} width={60} height={38} rx={5} fill="#f97316" opacity={0.18} />}
         <text x={128} y={227} textAnchor="middle" className={`${TXT} text-[8px] font-bold`}>{groupLabel('B')}</text>
@@ -119,12 +119,12 @@ export const InverterSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         {[{ y: 30, yw: 70 }, { y: 250, yw: 230 }].map((c, j) => (
           <g key={j}>
             <line x1={176} y1={c.yw} x2={176} y2={c.y + (j ? 0 : 14)} className={STROKE} strokeWidth={1.2} />
-            <rect x={146} y={c.y} width={60} height={14} rx={2} className={fault === 'no-clamp' ? BAD : 'fill-white stroke-stone-500 dark:fill-stone-900'} strokeWidth={1.2} />
-            <text x={176} y={c.y + 10} textAnchor="middle" className={`${fault === 'no-clamp' ? 'fill-rose-600' : SUB} text-[7px] font-bold`}>{j ? 'D6 · C2 · R2' : 'D5 · C1 · R1'}</text>
+            <rect x={146} y={c.y} width={60} height={14} rx={2} className={fault === 'no-clamp' ? BAD : 'fill-white stroke-stone-500 dark:fill-stone-900 dark:stroke-stone-400'} strokeWidth={1.2} />
+            <text x={176} y={c.y + 10} textAnchor="middle" className={`${fault === 'no-clamp' ? 'fill-rose-600 dark:fill-rose-400' : SUB} text-[7px] font-bold`}>{j ? 'D6 · C2 · R2' : 'D5 · C1 · R1'}</text>
             {fault === 'no-clamp' && <line x1={146} y1={c.y + 16} x2={206} y2={c.y - 2} stroke="#e11d48" strokeWidth={2} />}
           </g>
         ))}
-        <text x={176} y={22} textAnchor="middle" className={`${fault === 'no-clamp' ? 'fill-rose-600' : 'fill-rose-500'} text-[9px] font-bold`}>V_DS {v.vdsPk.toFixed(0)} V</text>
+        <text x={176} y={22} textAnchor="middle" className={`${fault === 'no-clamp' ? 'fill-rose-600 dark:fill-rose-400' : 'fill-rose-500 dark:fill-rose-400'} text-[9px] font-bold`}>V_DS {v.vdsPk.toFixed(0)} V</text>
         {/* transformateur */}
         <path d="M200 70 q-12 10 0 20 q-12 10 0 20 q-12 10 0 20 q-12 10 0 20 q-12 10 0 20 q-12 10 0 20 q-12 10 0 20 q-12 10 0 20" fill="none" className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={1.8} />
         <path d="M190 70 H200 M190 150 H200 M190 230 H200" fill="none" className={STROKE} strokeWidth={1.8} />
@@ -163,26 +163,26 @@ export const InverterSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <line x1={562} y1={190} x2={562} y2={210} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.2} />
         <line x1={578} y1={190} x2={578} y2={210} className="stroke-stone-700 dark:stroke-stone-200" strokeWidth={2.2} />
         <text x={570} y={225} textAnchor="middle" className={`${TXT} text-[9px]`}><tspan className="fill-sky-700 dark:fill-sky-300 font-bold">C5</tspan> 2,2 µF</text>
-        <rect x={560} y={100} width={40} height={20} rx={3} className={loadOn ? 'fill-amber-50 stroke-amber-600 dark:fill-amber-950/40' : 'fill-white stroke-stone-400 dark:fill-stone-900'} strokeWidth={1.4} />
+        <rect x={560} y={100} width={40} height={20} rx={3} className={loadOn ? 'fill-amber-50 stroke-amber-600 dark:fill-amber-950/40 dark:stroke-amber-400' : 'fill-white stroke-stone-400 dark:fill-stone-900 dark:stroke-stone-500'} strokeWidth={1.4} />
         <text x={580} y={114} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}>{params.pload} W</text>
-        <text x={580} y={93} textAnchor="middle" className="fill-sky-600 text-[10px] font-bold">v_out {vo.toFixed(0)} V</text>
-        <text x={485} y={140} textAnchor="middle" className="fill-orange-600 text-[10px] font-bold">v_AB {vab.toFixed(0)} V</text>
-        <text x={485} y={232} textAnchor="middle" className="fill-orange-600 text-[9px]">i_L {fmtA(iL)}</text>
+        <text x={580} y={93} textAnchor="middle" className="fill-sky-600 dark:fill-sky-300 text-[10px] font-bold">v_out {vo.toFixed(0)} V</text>
+        <text x={485} y={140} textAnchor="middle" className="fill-orange-600 dark:fill-orange-400 text-[10px] font-bold">v_AB {vab.toFixed(0)} V</text>
+        <text x={485} y={232} textAnchor="middle" className="fill-orange-600 dark:fill-orange-400 text-[9px]">i_L {fmtA(iL)}</text>
         <Term x={546} y={110} />
         <Term x={614} y={110} />
         <Ref x={546} y={128} t="J2" a="middle" />
         {/* mini oscillogramme */}
-        <rect x={662} y={200} width={94} height={72} rx={6} className="fill-stone-950/90" />
-        <line x1={668} y1={236} x2={754} y2={236} stroke="#57534e" strokeWidth={0.8} />
-        <path d={path} fill="none" stroke="#0ea5e9" strokeWidth={1.5} />
+        <rect x={662} y={200} width={94} height={72} rx={6} className="fill-stone-950/90 stroke-stone-700" strokeWidth={1} />
+        <line x1={668} y1={236} x2={754} y2={236} stroke="#94a3b8" strokeOpacity={0.5} strokeWidth={0.8} />
+        <path d={path} fill="none" stroke="#38bdf8" strokeWidth={1.5} />
         <line x1={px(i)} y1={204} x2={px(i)} y2={268} stroke="#a855f7" strokeWidth={1.2} />
         <text x={668} y={210} className="fill-stone-300 text-[8px]">v_out</text>
         <text x={700} y={66} className={`${TXT} text-[9px]`}>m = {v.m.toFixed(2)}</text>
         <text x={700} y={80} className={`${SUB} text-[9px]`}>ref {ref.toFixed(2)}</text>
-        <text x={700} y={100} className={`${hot.tj > 120 ? 'fill-rose-600' : SUB} text-[9px]`}>T_j {hot.name} {hot.tj.toFixed(0)} °C</text>
-        <text x={700} y={114} className={`${v.tjHb > 120 ? 'fill-rose-600' : SUB} text-[9px]`}>T_j pont {v.tjHb.toFixed(0)} °C</text>
+        <text x={700} y={100} className={`${hot.tj > 120 ? 'fill-rose-600 dark:fill-rose-400' : SUB} text-[9px]`}>T_j {hot.name} {hot.tj.toFixed(0)} °C</text>
+        <text x={700} y={114} className={`${v.tjHb > 120 ? 'fill-rose-600 dark:fill-rose-400' : SUB} text-[9px]`}>T_j pont {v.tjHb.toFixed(0)} °C</text>
         {!running && (
-          <text x={535} y={290} textAnchor="middle" className="fill-rose-600 text-[11px] font-bold">
+          <text x={535} y={290} textAnchor="middle" className="fill-rose-600 dark:fill-rose-400 text-[11px] font-bold">
             {tr(lang, 'ONDULEUR À L’ARRÊT', 'العاكس متوقّف', 'INVERTER STOPPED')}
           </text>
         )}

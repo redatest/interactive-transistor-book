@@ -449,7 +449,7 @@ const HoistScene: React.FC<Props> = ({ params, sim, lang }) => {
 
 // ---------------------------------------------------------------- étages de puissance (ch. 11)
 type SwState = 'on' | 'pwm' | 'pwmN' | 'off';
-const SW_COL: Record<SwState, string> = { on: '#34d399', pwm: '#fbbf24', pwmN: '#38bdf8', off: '#475569' };
+const SW_COL: Record<SwState, string> = { on: '#34d399', pwm: '#fbbf24', pwmN: '#38bdf8', off: '#94a3b8' };
 
 /** MOSFET N stylisé (vertical) : drain en haut (y1), source en bas (y2). */
 const Fet: React.FC<{ x: number; y1: number; y2: number; name: string; state: SwState; lang: Lang; left?: boolean }> = ({ x, y1, y2, name, state, lang, left }) => {
@@ -519,7 +519,7 @@ const StageScene: React.FC<Props> = ({ params, sim, lang }) => {
   const rails = (
     <g>
       <line x1={40} y1={top} x2={520} y2={top} stroke="#f87171" strokeWidth={2.5} />
-      <line x1={40} y1={bot} x2={520} y2={bot} stroke="#64748b" strokeWidth={2.5} />
+      <line x1={40} y1={bot} x2={520} y2={bot} stroke="#94a3b8" strokeWidth={2.5} />
       <Txt x={44} y={top - 8} color="#f87171" size={12} bold>
         +U = {sim.labels.U}
       </Txt>
@@ -695,18 +695,18 @@ const PrincipleScene: React.FC<Props> = ({ params, sim, lang }) => {
       </Txt>
       {[80, 120, 180, 220].map((y) => (
         <g key={y}>
-          <line x1={112} y1={y} x2={446} y2={y} stroke="#64748b" strokeWidth={1} strokeDasharray="6 6" className="ind-flow" style={{ animationDuration: '3s' }} />
-          <polygon points={`446,${y} 438,${y - 4} 438,${y + 4}`} fill="#64748b" />
+          <line x1={112} y1={y} x2={446} y2={y} stroke="#94a3b8" strokeWidth={1.2} strokeDasharray="6 6" className="ind-flow" style={{ animationDuration: '3s' }} />
+          <polygon points={`446,${y} 438,${y - 4} 438,${y + 4}`} fill="#94a3b8" />
         </g>
       ))}
-      <Txt x={280} y={44} anchor="middle" color="#94a3b8" size={11}>
+      <Txt x={280} y={44} anchor="middle" color="#cbd5e1" size={11}>
         B = {params.fieldT} T →
       </Txt>
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#334155" strokeWidth={1} strokeDasharray="3 5" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="#475569" strokeWidth={1.2} strokeDasharray="3 5" />
       {Array.from({ length: coils }, (_, k) => {
         if (k === fed) return null;
         const o = coilAt(k);
-        return <line key={k} x1={o.x1} y1={o.y1} x2={o.x2} y2={o.y2} stroke="#475569" strokeWidth={3} />;
+        return <line key={k} x1={o.x1} y1={o.y1} x2={o.x2} y2={o.y2} stroke="#64748b" strokeWidth={3} />;
       })}
       <line x1={c.x1} y1={c.y1} x2={c.x2} y2={c.y2} stroke={ORANGE} strokeWidth={4} />
       {/* conductors: ⊙ (out) and ⊗ (in) */}

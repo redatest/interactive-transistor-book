@@ -270,7 +270,7 @@ const PlateScene: React.FC<Props> = ({ params, sim, lang }) => {
           {params.layers > 1.5 && (
             <g>
               {Array.from({ length: 5 }, (_, i) => (
-                <rect key={i} x={xR + 22 + i * 3} y={yB - 40 + i * 6} width={60} height={3} fill={i % 2 ? '#64748b' : '#94a3b8'} />
+                <rect key={i} x={xR + 22 + i * 3} y={yB - 40 + i * 6} width={60} height={3} fill={i % 2 ? '#94a3b8' : '#cbd5e1'} />
               ))}
               <Txt x={xR + 100} y={yB - 22} color="#94a3b8" size={10}>
                 {`× ${Math.round(params.layers)}`}
@@ -432,7 +432,7 @@ const RealScene: React.FC<Props> = ({ sim, lang }) => {
   const y = 120;
   return (
     <g>
-      <rect x={40} y={36} width={480} height={170} rx={14} fill="none" stroke="#475569" strokeDasharray="6 6" />
+      <rect x={40} y={36} width={480} height={170} rx={14} fill="none" stroke="#64748b" strokeDasharray="6 6" />
       <Txt x={52} y={28} color="#94a3b8" size={10}>
         {tr(lang, 'modèle équivalent d’un condensateur réel', 'النموذج المكافئ لمكثّف حقيقي', 'equivalent model of a real capacitor')}
       </Txt>
@@ -512,7 +512,7 @@ const SmoothingScene: React.FC<Props> = ({ sim, lang }) => {
       <Txt x={20} y={top - 14} color="#94a3b8" size={10}>
         {sim.labels.src}
       </Txt>
-      <polygon points={`${T[0]},${T[1]} ${R[0]},${R[1]} ${B[0]},${B[1]} ${L[0]},${L[1]}`} fill="none" stroke="#475569" strokeWidth={2} />
+      <polygon points={`${T[0]},${T[1]} ${R[0]},${R[1]} ${B[0]},${B[1]} ${L[0]},${L[1]}`} fill="none" stroke="#64748b" strokeWidth={2} />
       <BridgeDiode ax={L[0]} ay={L[1]} kx={T[0]} ky={T[1]} />
       <BridgeDiode ax={R[0]} ay={R[1]} kx={T[0]} ky={T[1]} />
       <BridgeDiode ax={B[0]} ay={B[1]} kx={L[0]} ky={L[1]} />

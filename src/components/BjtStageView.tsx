@@ -17,14 +17,14 @@ interface Props {
 
 const RAIL = '#f87171';
 const NEG = '#60a5fa';
-const GND = '#64748b';
+const GND = '#94a3b8';
 const WIRE = '#94a3b8';
 const ON = '#fbbf24';
 const BASE = '#a78bfa';
 const HOT = '#fb7185';
 const OK = '#4ade80';
 const TXT = '#e2e8f0';
-const DIM = '#475569';
+const DIM = '#94a3b8';
 const SKY = '#7dd3fc';
 
 const fW = (w: number) => (Math.abs(w) < 1 ? `${(w * 1000).toFixed(0)} mW` : `${w.toFixed(2)} W`);
@@ -36,7 +36,7 @@ const fV = (v: number) => `${v.toFixed(2)} V`;
  */
 const Bjt: React.FC<{ x: number; y: number; name: string; type: 'N' | 'P'; on: boolean; emTop?: boolean; right?: boolean; hot?: boolean; sub?: string }> = ({ x, y, name, type, on, emTop, right, hot, sub }) => {
   const s = right ? -1 : 1;
-  const col = hot ? HOT : on ? ON : DIM;
+  const col = hot ? HOT : on ? ON : '#7c8ea6';
   const bx = x - 8 * s;
   const ey = emTop ? -1 : 1; // sens de la patte d’émetteur
   // patte d’émetteur : de (bx, y + 6·ey) à (x, y + 14·ey)
@@ -353,11 +353,11 @@ const PushScene: React.FC<Props> = ({ params: p, sim, lang }) => {
       <Tag x={20} y={60} t={ab ? tr(lang, 'Classe AB', 'الصنف AB', 'Class AB') : tr(lang, 'Classe B : bases reliées', 'الصنف B: قاعدتان موصولتان', 'Class B: bases tied')} c={ab ? OK : HOT} />
       <Tag x={20} y={75} t={ab ? tr(lang, `I_repos = ${(st.iqMA ?? 0).toFixed(1)} mA`, `تيار الراحة = ${(st.iqMA ?? 0).toFixed(1)} mA`, `idle = ${(st.iqMA ?? 0).toFixed(1)} mA`) : tr(lang, 'zone morte ±0,6 V', 'منطقة ميتة ±0.6 V', '±0.6 V dead zone')} c={ab ? OK : HOT} />
       {/* oscillogramme */}
-      <rect x={gx - 6} y={gy - 30} width={gw + 12} height={gh + 40} rx={8} fill="#020617" stroke="#1e293b" />
+      <rect x={gx - 6} y={gy - 30} width={gw + 12} height={gh + 40} rx={8} fill="#020617" stroke="#334155" />
       <text x={gx} y={gy - 14} fill="#cbd5e1" fontSize={10.5} fontWeight={700}>
         {tr(lang, 'Entrée et sortie', 'الدخل والخرج', 'Input and output')}
       </text>
-      <line x1={gx} y1={Y(0)} x2={gx + gw} y2={Y(0)} stroke="#1e293b" strokeDasharray="2 3" />
+      <line x1={gx} y1={Y(0)} x2={gx + gw} y2={Y(0)} stroke="#2c3a4f" strokeDasharray="2 3" />
       <path d={path(vin)} fill="none" stroke={BASE} strokeWidth={1.5} strokeDasharray="4 3" />
       <path d={path(vout)} fill="none" stroke={ON} strokeWidth={2} />
       <Tag x={gx} y={gy + gh + 4} t="— V_in" c={BASE} />
@@ -551,10 +551,10 @@ const RegScene: React.FC<Props> = ({ params: p, sim, lang }) => {
       <Tag x={430} y={lim ? 128 : 114} t={`P_Q1 = ${fW(r.pQ)} · T_j ≈ ${st.tj.toFixed(0)} °C`} c={hot ? HOT : ON} />
       <Tag x={430} y={lim ? 143 : 129} t={tr(lang, `η = ${r.eff.toFixed(0)} % · radiateur ${REG_RSA} K/W`, `η = ${r.eff.toFixed(0)} % · مبدّد ${REG_RSA} K/W`, `η = ${r.eff.toFixed(0)} % · ${REG_RSA} K/W heatsink`)} c={DIM} />
       <Tag x={430} y={192} t={tr(lang, 'V_out selon I (R_L de 200 Ω à 0)', 'V_out بدلالة I (R_L من 200 Ω إلى 0)', 'V_out vs I (R_L from 200 Ω to 0)')} c="#cbd5e1" />
-      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#1e293b" />
+      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#334155" />
       {[1, 2].map((i) => (i < iMax ? <Tag key={i} x={gx(i)} y={Y0 + 12} t={`${i} A`} c={DIM} anchor="middle" /> : null))}
       <Tag x={X0 + 4} y={gy(5) - 4} t="5 V" c={DIM} />
-      <line x1={X0} y1={gy(5)} x2={X1} y2={gy(5)} stroke="#1e293b" />
+      <line x1={X0} y1={gy(5)} x2={X1} y2={gy(5)} stroke="#2c3a4f" />
       <polyline points={pts} fill="none" stroke={SKY} strokeWidth={2} />
       <circle cx={gx(r.i)} cy={gy(r.vout)} r={5} fill={r.limited ? HOT : OK} stroke="#0b1220" strokeWidth={2} />
     </Frame>
@@ -650,16 +650,16 @@ const BjtSoaScene: React.FC<Props> = ({ params: p, sim, lang }) => {
   return (
     <Frame>
       <Tag x={20} y={26} t={tr(lang, 'Aire de sécurité TIP41C en continu (log-log)', 'منطقة الأمان TIP41C المستمرة (لوغاريتمي)', 'TIP41C DC safe operating area (log-log)')} c={TXT} />
-      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#1e293b" />
+      <rect x={X0} y={Y1} width={X1 - X0} height={Y0 - Y1} fill="#020617" stroke="#334155" />
       {[1, 10, 100].map((v) => (
         <g key={v}>
-          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y0} stroke="#1e293b" />
+          <line x1={lx(v)} y1={Y1} x2={lx(v)} y2={Y0} stroke="#2c3a4f" />
           <Tag x={lx(v)} y={Y0 + 14} t={`${v} V`} c={DIM} anchor="middle" />
         </g>
       ))}
       {[0.01, 0.1, 1, 10].map((i) => (
         <g key={i}>
-          <line x1={X0} y1={ly(i)} x2={X1} y2={ly(i)} stroke="#1e293b" />
+          <line x1={X0} y1={ly(i)} x2={X1} y2={ly(i)} stroke="#2c3a4f" />
           <Tag x={X0 - 6} y={ly(i) + 4} t={`${i} A`} c={DIM} anchor="end" />
         </g>
       ))}

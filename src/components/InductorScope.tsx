@@ -50,6 +50,19 @@ function fmtTick(v: number, log: boolean): string {
   return `${+v.toPrecision(3)}`;
 }
 
+const SCOPE_COLOR_MAP: Record<string, string> = {
+  '#64748b': '#94a3b8',
+  '#475569': '#cbd5e1',
+  '#8b5cf6': '#a78bfa',
+  '#7c3aed': '#c4b5fd',
+  '#e11d48': '#fb7185',
+  '#dc2626': '#f87171',
+  '#0284c7': '#38bdf8',
+  '#059669': '#34d399',
+  '#d97706': '#fbbf24',
+};
+const scopeColor = (c: string) => SCOPE_COLOR_MAP[c.toLowerCase()] ?? c;
+
 interface Axis {
   unit: string;
   min: number;
@@ -128,24 +141,27 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
   };
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-slate-200">
+    <div className="rounded-xl border border-slate-700/80 bg-slate-950 p-3 text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <span className="text-xs font-semibold">{plot.title[lang]}</span>
         <div className="flex flex-wrap gap-3 text-[11px] font-mono-num" dir="ltr">
-          {plot.traces.map((t) => (
-            <span key={t.label} className="flex items-center gap-1.5">
-              <span className="inline-block w-4 h-0.5" style={{ background: t.color, borderTop: t.dashed ? `1px dashed ${t.color}` : undefined }} />
-              {t.label}
-            </span>
-          ))}
+          {plot.traces.map((t) => {
+            const c = scopeColor(t.color);
+            return (
+              <span key={t.label} className="flex items-center gap-1.5">
+                <span className="inline-block w-4 h-0.5" style={{ background: c, borderTop: t.dashed ? `1px dashed ${c}` : undefined }} />
+                {t.label}
+              </span>
+            );
+          })}
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full mt-1" direction="ltr" role="img" aria-label={plot.title[lang]}>
-        <rect x={PAD.l} y={PAD.t} width={iw} height={ih} fill="#020617" stroke="#1e293b" />
+        <rect x={PAD.l} y={PAD.t} width={iw} height={ih} fill="#020617" stroke="#334155" />
         {xt.map((v) => (
           <g key={`x${v}`}>
-            <line x1={sx(v)} x2={sx(v)} y1={PAD.t} y2={PAD.t + ih} stroke="#1e293b" />
-            <text x={sx(v)} y={H - PAD.b + 14} fontSize="10" textAnchor="middle" fill="#94a3b8" className="font-mono-num">
+            <line x1={sx(v)} x2={sx(v)} y1={PAD.t} y2={PAD.t + ih} stroke="#293548" />
+            <text x={sx(v)} y={H - PAD.b + 14} fontSize="10" textAnchor="middle" fill="#cbd5e1" className="font-mono-num">
               {fmtTick(v, !!plot.xLog)}
             </text>
           </g>
@@ -153,29 +169,29 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
         {left &&
           yt.map((v) => (
             <g key={`y${v}`}>
-              <line x1={PAD.l} x2={PAD.l + iw} y1={syFor(left)(v)} y2={syFor(left)(v)} stroke={v === 0 ? '#475569' : '#1e293b'} />
-              <text x={PAD.l - 6} y={syFor(left)(v) + 3} fontSize="10" textAnchor="end" fill={left.traces[0].color} className="font-mono-num">
+              <line x1={PAD.l} x2={PAD.l + iw} y1={syFor(left)(v)} y2={syFor(left)(v)} stroke={v === 0 ? '#64748b' : '#293548'} />
+              <text x={PAD.l - 6} y={syFor(left)(v) + 3} fontSize="10" textAnchor="end" fill={scopeColor(left.traces[0].color)} className="font-mono-num">
                 {fmtTick(v, !!plot.yLog)}
               </text>
             </g>
           ))}
         {right &&
           ytR.map((v) => (
-            <text key={`r${v}`} x={PAD.l + iw + 6} y={syFor(right)(v) + 3} fontSize="10" textAnchor="start" fill={right.traces[0].color} className="font-mono-num">
+            <text key={`r${v}`} x={PAD.l + iw + 6} y={syFor(right)(v) + 3} fontSize="10" textAnchor="start" fill={scopeColor(right.traces[0].color)} className="font-mono-num">
               {fmtTick(v, !!plot.yLog)}
             </text>
           ))}
         {left && (
-          <text x={6} y={PAD.t - 4} fontSize="10" fill={left.traces[0].color} className="font-mono-num">
+          <text x={6} y={PAD.t - 4} fontSize="10" fill={scopeColor(left.traces[0].color)} className="font-mono-num">
             {left.unit}
           </text>
         )}
         {right && (
-          <text x={W - 6} y={PAD.t - 4} fontSize="10" textAnchor="end" fill={right.traces[0].color} className="font-mono-num">
+          <text x={W - 6} y={PAD.t - 4} fontSize="10" textAnchor="end" fill={scopeColor(right.traces[0].color)} className="font-mono-num">
             {right.unit}
           </text>
         )}
-        <text x={PAD.l + iw / 2} y={H - 4} fontSize="10" textAnchor="middle" fill="#cbd5e1">
+        <text x={PAD.l + iw / 2} y={H - 4} fontSize="10" textAnchor="middle" fill="#e2e8f0">
           {plot.xLabel[lang]}
           {plot.xUnit ? ` (${plot.xUnit})` : ''}
         </text>
@@ -191,8 +207,8 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
                 key={t.label}
                 d={pathFor(t, a)}
                 fill="none"
-                stroke={t.color}
-                strokeWidth={t.dashed ? 1.4 : 2.2}
+                stroke={scopeColor(t.color)}
+                strokeWidth={t.dashed ? 1.5 : 2.3}
                 strokeDasharray={t.dashed ? '5 4' : undefined}
                 strokeLinejoin="round"
               />
@@ -200,16 +216,16 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
           )}
           {plot.markerX !== undefined && plot.markerX >= xMin && plot.markerX <= xMax && (
             <>
-              <line x1={sx(plot.markerX)} x2={sx(plot.markerX)} y1={PAD.t} y2={PAD.t + ih} stroke="#e879f9" strokeDasharray="3 3" />
+              <line x1={sx(plot.markerX)} x2={sx(plot.markerX)} y1={PAD.t} y2={PAD.t + ih} stroke="#f0abfc" strokeDasharray="3 3" />
               {axes[0]?.traces[0] &&
                 (() => {
                   if (plot.markerY !== undefined && Number.isFinite(plot.markerY))
-                    return <circle cx={sx(plot.markerX!)} cy={syFor(axes[0])(plot.markerY)} r={4.5} fill="#e879f9" stroke="#020617" strokeWidth={1.5} />;
+                    return <circle cx={sx(plot.markerX!)} cy={syFor(axes[0])(plot.markerY)} r={4.5} fill="#f0abfc" stroke="#020617" strokeWidth={1.5} />;
                   const t = axes[0].traces[0];
                   const pts = t.points;
                   let best = pts[0];
                   for (const p of pts) if (Math.abs(p[0] - plot.markerX!) < Math.abs(best[0] - plot.markerX!)) best = p;
-                  return <circle cx={sx(best[0])} cy={syFor(axes[0])(best[1])} r={4.5} fill="#e879f9" stroke="#020617" strokeWidth={1.5} />;
+                  return <circle cx={sx(best[0])} cy={syFor(axes[0])(best[1])} r={4.5} fill="#f0abfc" stroke="#020617" strokeWidth={1.5} />;
                 })()}
             </>
           )}

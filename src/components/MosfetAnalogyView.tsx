@@ -83,17 +83,17 @@ export const MosfetAnalogyView: React.FC<Props> = ({ params, sim, lang }) => {
         </text>
 
         {/* Gate Chamber Below */}
-        <rect x="218" y="150" width="64" height="58" rx="6" fill={pressurePsi > 15 ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.12)'} stroke="#0284c7" strokeWidth="2" />
-        <line x1="120" y1="184" x2="218" y2="184" stroke="#0284c7" strokeWidth="14" />
-        <text x="72" y="188" textAnchor="middle" fill="#0284c7" fontSize="11" fontFamily="monospace" fontWeight="700">
+        <rect x="218" y="150" width="64" height="58" rx="6" fill={pressurePsi > 15 ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.12)'} className="stroke-sky-600 dark:stroke-sky-400" strokeWidth="2" />
+        <line x1="120" y1="184" x2="218" y2="184" className="stroke-sky-600 dark:stroke-sky-400" strokeWidth="14" />
+        <text x="72" y="188" textAnchor="middle" className="fill-sky-700 dark:fill-sky-400" fontSize="11" fontFamily="monospace" fontWeight="700">
           GATE ({sim.vgs.toFixed(1)}V)
         </text>
 
         {/* 1 MOhm Bleed Bypass Pipe */}
         {params.pullDown1M && (
           <g>
-            <line x1="170" y1="184" x2="170" y2="220" stroke="#64748b" strokeWidth="6" />
-            <text x="170" y="231" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="monospace" fontWeight="700">
+            <line x1="170" y1="184" x2="170" y2="220" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="6" />
+            <text x="170" y="231" textAnchor="middle" className="fill-slate-600 dark:fill-slate-300" fontSize="9" fontFamily="monospace" fontWeight="700">
               1MΩ BLEED
             </text>
           </g>
@@ -101,21 +101,21 @@ export const MosfetAnalogyView: React.FC<Props> = ({ params, sim, lang }) => {
 
         {/* Body Diode One-Way Flapper Valve */}
         <g>
-          <path d="M 335 70 V 30 H 420 V 92" fill="none" stroke="#64748b" strokeWidth="10" strokeLinejoin="round" />
+          <path d="M 335 70 V 30 H 420 V 92" fill="none" className="stroke-slate-500 dark:stroke-slate-400" strokeWidth="10" strokeLinejoin="round" />
           <polygon
             points="375,20 390,30 375,40"
-            fill={sim.bodyDiodeActive ? '#f43f5e' : '#94a3b8'}
+            fill={sim.bodyDiodeActive ? '#fb7185' : '#94a3b8'}
           />
-          <text x="378" y="18" textAnchor="middle" fill={sim.bodyDiodeActive ? '#f43f5e' : '#64748b'} fontSize="9.5" fontFamily="monospace" fontWeight="700">
+          <text x="378" y="18" textAnchor="middle" className={sim.bodyDiodeActive ? 'fill-rose-500 dark:fill-rose-400' : 'fill-slate-600 dark:fill-slate-300'} fontSize="9.5" fontFamily="monospace" fontWeight="700">
             BODY DIODE (S→D)
           </text>
         </g>
 
         {/* Labels */}
-        <text x="64" y="42" fill="#0284c7" fontSize="11" fontFamily="monospace" fontWeight="700">
+        <text x="64" y="42" className="fill-sky-700 dark:fill-sky-400" fontSize="11" fontFamily="monospace" fontWeight="700">
           DRAIN (+{params.vdd.toFixed(0)}V)
         </text>
-        <text x="435" y="148" fill="#64748b" fontSize="11" fontFamily="monospace" fontWeight="700">
+        <text x="435" y="148" className="fill-slate-600 dark:fill-slate-300" fontSize="11" fontFamily="monospace" fontWeight="700">
           SOURCE ({sim.idA.toFixed(2)} A)
         </text>
       </svg>

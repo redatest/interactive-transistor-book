@@ -15,8 +15,8 @@ const SUB = 'fill-stone-500 dark:fill-stone-400';
 
 const ResH: React.FC<{ x: number; y: number; w: number; label: string; bad?: boolean; below?: boolean }> = ({ x, y, w, label, bad, below }) => (
   <g>
-    <rect x={x} y={y - 6} width={w} height={12} rx={2} className={bad ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/50' : 'fill-white stroke-stone-500 dark:fill-stone-900'} strokeWidth={1.4} />
-    <text x={x + w / 2} y={below ? y + 19 : y - 10} textAnchor="middle" className={`${bad ? 'fill-rose-600' : TXT} text-[9px]`}>
+    <rect x={x} y={y - 6} width={w} height={12} rx={2} className={bad ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/50' : 'fill-white stroke-stone-500 dark:fill-stone-900 dark:stroke-stone-400'} strokeWidth={1.4} />
+    <text x={x + w / 2} y={below ? y + 19 : y - 10} textAnchor="middle" className={`${bad ? 'fill-rose-600 dark:fill-rose-400' : TXT} text-[9px]`}>
       {label}
     </text>
   </g>
@@ -27,7 +27,7 @@ const CapV: React.FC<{ x: number; y: number; label: string; bad?: boolean; left?
     <rect x={x - 10} y={y - 5} width={20} height={10} className="fill-white dark:fill-stone-900" />
     <line x1={x - 10} y1={y - 3} x2={x + 10} y2={y - 3} className={bad ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.2} />
     <line x1={x - 10} y1={y + 3} x2={x + 10} y2={y + 3} className={bad ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.2} />
-    <text x={left ? x - 14 : x + 14} y={y + 3} textAnchor={left ? 'end' : 'start'} className={`${bad ? 'fill-rose-600' : TXT} text-[9px]`}>
+    <text x={left ? x - 14 : x + 14} y={y + 3} textAnchor={left ? 'end' : 'start'} className={`${bad ? 'fill-rose-600 dark:fill-rose-400' : TXT} text-[9px]`}>
       {label}
     </text>
   </g>
@@ -87,7 +87,7 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
 
         {/* source */}
         <circle cx={45} cy={150} r={22} className="fill-white stroke-stone-600 dark:fill-stone-900 dark:stroke-stone-300" strokeWidth={1.6} />
-        <path d="M33 150 q6 -11 12 0 t12 0" fill="none" className="stroke-amber-600" strokeWidth={1.6} />
+        <path d="M33 150 q6 -11 12 0 t12 0" fill="none" className="stroke-amber-600 dark:stroke-amber-400" strokeWidth={1.6} />
         <text x={100} y={120} className={`${TXT} text-[11px] font-bold`}>{params.vrms} V~</text>
         <text x={100} y={134} className={`${SUB} text-[9px]`}>50 Hz</text>
         <text x={18} y={36} className={`${SUB} text-[9px]`}>L</text>
@@ -119,7 +119,7 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={416} y={24} className={`${TXT} text-[10px] font-bold`}>
           {fan ? tr(lang, 'Ventilateur', 'مروحة', 'Fan') : tr(lang, 'Lampe', 'مصباح', 'Lamp')} {params.power} W
         </text>
-        <text x={416} y={64} className="fill-orange-600 text-[10px] font-bold">{(w.vl[i] ?? 0).toFixed(0)} V · {fmtA(cur)}</text>
+        <text x={416} y={64} className="fill-orange-600 dark:fill-orange-400 text-[10px] font-bold">{(w.vl[i] ?? 0).toFixed(0)} V · {fmtA(cur)}</text>
 
         {/* triac */}
         <g>
@@ -135,13 +135,13 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
           <text x={650} y={204} className={`${SUB} text-[8px]`}>MT1</text>
           <text x={590} y={168} textAnchor="end" className={`${SUB} text-[8px]`}>G</text>
           <text x={620} y={226} textAnchor="middle" className={`${TXT} text-[10px] font-bold`}><tspan className="fill-sky-700 dark:fill-sky-300">Q1</tspan> · BTA16-600</text>
-          <text x={560} y={222} textAnchor="end" className="fill-rose-600 text-[10px] font-bold">v_T {vt.toFixed(vt > -10 && vt < 10 ? 1 : 0)} V</text>
+          <text x={560} y={222} textAnchor="end" className="fill-rose-600 dark:fill-rose-400 text-[10px] font-bold">v_T {vt.toFixed(vt > -10 && vt < 10 ? 1 : 0)} V</text>
         </g>
 
         {/* snubber */}
-        <rect x={694} y={112} width={12} height={26} rx={2} className={fault === 'snub-open' ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/50' : 'fill-white stroke-stone-500 dark:fill-stone-900'} strokeWidth={1.4} />
+        <rect x={694} y={112} width={12} height={26} rx={2} className={fault === 'snub-open' ? 'fill-rose-50 stroke-rose-500 dark:fill-rose-950/50' : 'fill-white stroke-stone-500 dark:fill-stone-900 dark:stroke-stone-400'} strokeWidth={1.4} />
         {fault === 'snub-open' && <line x1={690} y1={130} x2={710} y2={120} stroke="#e11d48" strokeWidth={2.2} />}
-        <text x={712} y={128} className={`${fault === 'snub-open' ? 'fill-rose-600' : TXT} text-[9px]`}>R_s</text>
+        <text x={712} y={128} className={`${fault === 'snub-open' ? 'fill-rose-600 dark:fill-rose-400' : TXT} text-[9px]`}>R_s</text>
         <CapV x={700} y={170} label="C_s" />
         <text x={700} y={226} textAnchor="middle" className={`${SUB} text-[8px]`}>snubber</text>
 
@@ -157,9 +157,9 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
           <path d="M340 130 H400" className={STROKE} strokeWidth={1.3} strokeDasharray="3 3" />
         )}
         <g>
-          <polygon points="478,122 478,138 500,130" className="fill-none stroke-violet-600" strokeWidth={1.4} />
-          <polygon points="522,122 522,138 500,130" className="fill-none stroke-violet-600" strokeWidth={1.4} />
-          <line x1={500} y1={120} x2={500} y2={140} className="stroke-violet-600" strokeWidth={1.6} />
+          <polygon points="478,122 478,138 500,130" className="fill-none stroke-violet-600 dark:stroke-violet-400" strokeWidth={1.4} />
+          <polygon points="522,122 522,138 500,130" className="fill-none stroke-violet-600 dark:stroke-violet-400" strokeWidth={1.4} />
+          <line x1={500} y1={120} x2={500} y2={140} className="stroke-violet-600 dark:stroke-violet-400" strokeWidth={1.6} />
           <line x1={470} y1={130} x2={478} y2={130} className={STROKE} strokeWidth={1.3} />
           <line x1={522} y1={130} x2={530} y2={130} className={STROKE} strokeWidth={1.3} />
           <text x={500} y={114} textAnchor="middle" className="fill-violet-700 dark:fill-violet-300 text-[9px] font-bold"><tspan className="fill-sky-700 dark:fill-sky-300">D1</tspan> · DB3</text>
@@ -169,8 +169,8 @@ export const DimmerSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={452} y={213} className={`${SUB} text-[9px]`}>α = {fmtDeg(sim.v.alpha)}</text>
 
         {/* mini oscillogramme */}
-        <rect x={98} y={162} width={178} height={88} rx={6} className="fill-stone-950/90" />
-        <line x1={104} y1={205} x2={270} y2={205} stroke="#57534e" strokeWidth={0.8} />
+        <rect x={98} y={162} width={178} height={88} rx={6} className="fill-stone-950/90 stroke-stone-700" strokeWidth={1} />
+        <line x1={104} y1={205} x2={270} y2={205} stroke="#94a3b8" strokeOpacity={0.5} strokeWidth={0.8} />
         <path d={path(w.v)} fill="none" stroke="#a8a29e" strokeWidth={1} strokeDasharray="3 2" />
         <path d={path(w.vl)} fill="none" stroke="#f97316" strokeWidth={1.6} />
         <line x1={px(i % n)} y1={164} x2={px(i % n)} y2={246} stroke="#a855f7" strokeWidth={1.2} />

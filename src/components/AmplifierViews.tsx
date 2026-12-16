@@ -473,8 +473,8 @@ export const AmplifierAnalogy: React.FC<ViewProps & { analogyTitle: string; anal
           <circle cx={inPt} cy="0" r="7" fill="#38bdf8" />
           <circle cx={outPt} cy="0" r="9" fill={amp.clipped ? '#ef4444' : '#f59e0b'} />
         </g>
-        <text x={pivotX + inPt - 6} y="176" fontSize="11" fill="#0284c7" textAnchor="middle">{tr(lang, 'entrée', 'الدخل', 'input')}</text>
-        <text x={pivotX + outPt} y="176" fontSize="11" fill="#b45309" textAnchor="middle">{tr(lang, 'sortie', 'الخرج', 'output')}</text>
+        <text x={pivotX + inPt - 6} y="176" fontSize="11" className="fill-sky-700 dark:fill-sky-400" textAnchor="middle">{tr(lang, 'entrée', 'الدخل', 'input')}</text>
+        <text x={pivotX + outPt} y="176" fontSize="11" className="fill-amber-700 dark:fill-amber-400" textAnchor="middle">{tr(lang, 'sortie', 'الخرج', 'output')}</text>
         <text x="410" y="20" fontSize="12" textAnchor="end" fill="currentColor" fontWeight="700">
           A_v = {inverted ? '−' : '+'}{Math.abs(amp.avMeasured).toFixed(1)}
         </text>

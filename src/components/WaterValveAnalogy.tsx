@@ -957,7 +957,7 @@ export const WaterValveAnalogy: React.FC<Props> = ({
         <div className="text-sm text-stone-600 dark:text-stone-300 mt-1 leading-relaxed"><RichText text={analogyText} /></div>
       </div>
 
-      <div className="bg-stone-50 dark:bg-stone-950/60 rounded-lg border border-stone-200/80 dark:border-stone-800 p-4" dir="ltr">
+      <div className="water-analogy-stage bg-stone-50 dark:bg-stone-950/60 rounded-lg border border-stone-200/80 dark:border-stone-800 p-4" dir="ltr">
         {renderAnalogyVisual()}
       </div>
     </div>

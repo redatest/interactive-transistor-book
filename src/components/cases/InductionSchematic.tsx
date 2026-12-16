@@ -109,8 +109,8 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <Ref x={34} y={50} t="J1" a="middle" />
         <text x={34} y={256} textAnchor="middle" className={`${SUB} text-[7px]`}>L · N</text>
         {/* fusible F1 */}
-        <rect x={44} y={54} width={24} height={12} rx={6} className={fuseOpen ? 'fill-rose-100 stroke-rose-500' : BOX} strokeWidth={1.3} />
-        {fuseOpen && <line x1={48} y1={66} x2={64} y2={54} className="stroke-rose-600" strokeWidth={1.6} />}
+        <rect x={44} y={54} width={24} height={12} rx={6} className={fuseOpen ? 'fill-rose-100 stroke-rose-500 dark:fill-rose-950/50' : BOX} strokeWidth={1.3} />
+        {fuseOpen && <line x1={48} y1={66} x2={64} y2={54} className="stroke-rose-600 dark:stroke-rose-400" strokeWidth={1.6} />}
         <Ref x={56} y={48} t={fuseOpen ? 'F1 ✕' : 'F1'} a="middle" bad={fuseOpen} />
         <text x={56} y={78} textAnchor="middle" className={`${SUB} text-[7px]`}>{`${IN.fuse} A`}</text>
         {/* filtre CEM : C_X2 + L1 */}
@@ -120,13 +120,13 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <Choke x1={78} x2={102} y={60} glow={active} />
         <Ref x={90} y={46} t="L1" a="middle" />
         {/* transformateur de courant T1 sur le neutre */}
-        <circle cx={90} cy={240} r={7} fill="none" className="stroke-amber-600" strokeWidth={2} />
+        <circle cx={90} cy={240} r={7} fill="none" className="stroke-amber-600 dark:stroke-amber-400" strokeWidth={2} />
         <Ref x={90} y={262} t="T1" a="middle" />
         <path d="M90 247 V286 H398 V252" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
         {/* pont */}
         <rect x={104} y={40} width={44} height={220} rx={4} className={BOX} strokeWidth={1.4} />
         {[80, 120, 180, 220].map((y) => (
-          <path key={y} d={`M114 ${y + 6} l8 -12 l8 12 z M112 ${y - 6} h20`} className="fill-stone-500 dark:fill-stone-400 stroke-stone-500" strokeWidth={1} />
+          <path key={y} d={`M114 ${y + 6} l8 -12 l8 12 z M112 ${y - 6} h20`} className="fill-stone-500 dark:fill-stone-400 stroke-stone-500 dark:stroke-stone-400" strokeWidth={1} />
         ))}
         {['D1', 'D2', 'D3', 'D4'].map((d, j) => (
           <Ref key={d} x={134} y={[80, 120, 180, 220][j] + 3} t={d} />
@@ -138,7 +138,7 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <line x1={196} y1={132} x2={196} y2={168} stroke="transparent" />
         <Ref x={176} y={146} t="C_bus" a="end" />
         <text x={176} y={156} textAnchor="end" className={`${SUB} text-[8px]`}>5 µF</text>
-        <text x={204} y={52} textAnchor="middle" className="fill-sky-600 text-[9px] font-bold">{`V_bus ≤ ${v.vPk.toFixed(0)} V`}</text>
+        <text x={204} y={52} textAnchor="middle" className="fill-sky-600 dark:fill-sky-300 text-[9px] font-bold">{`V_bus ≤ ${v.vPk.toFixed(0)} V`}</text>
 
         {/* casserole */}
         {params.pan !== 'none' && (
@@ -147,8 +147,8 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
             {heating && <rect x={206} y={2} width={108} height={14} rx={4} fill="#f97316" opacity={0.18} />}
           </g>
         )}
-        <text x={326} y={14} className={`${heating ? 'fill-orange-600 font-bold' : SUB} text-[8px]`}>{PAN_LBL[params.pan][lang]}</text>
-        <line x1={204} y1={22} x2={316} y2={22} className="stroke-sky-300 dark:stroke-sky-700" strokeWidth={2} />
+        <text x={326} y={14} className={`${heating ? 'fill-orange-600 dark:fill-orange-400 font-bold' : SUB} text-[8px]`}>{PAN_LBL[params.pan][lang]}</text>
+        <line x1={204} y1={22} x2={316} y2={22} className="stroke-sky-300 dark:stroke-sky-500" strokeWidth={2} />
         <text x={326} y={26} className={`${SUB} text-[7px]`}>{tr(lang, 'vitrocéramique', 'زجاج خزفي', 'glass-ceramic')}</text>
         {/* bobine plate (spirale) */}
         <rect x={222} y={104} width={20} height={68} rx={3} className={BOX} strokeWidth={1.3} />
@@ -165,7 +165,7 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <line x1={274} y1={160} x2={302} y2={160} className={capBad ? 'stroke-rose-500' : 'stroke-stone-700 dark:stroke-stone-200'} strokeWidth={2.4} />
         <line x1={288} y1={112} x2={288} y2={160} stroke="transparent" />
         <Ref x={308} y={132} t="C_r" bad={capBad} />
-        <text x={308} y={144} className={`${capBad ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>{`${(v.cr * 1e9).toFixed(0)} nF`}</text>
+        <text x={308} y={144} className={`${capBad ? 'fill-rose-600 dark:fill-rose-400 font-bold' : SUB} text-[8px]`}>{`${(v.cr * 1e9).toFixed(0)} nF`}</text>
         {/* IGBT + diode */}
         <rect x={312} y={204} width={36} height={26} rx={3} className={igbtBad ? BAD : BOX} strokeWidth={1.4} />
         {on && <rect x={308} y={200} width={44} height={34} rx={6} fill="#f97316" opacity={0.22} />}
@@ -174,8 +174,8 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <path d="M340 222 l4 -6 l4 6 z" className="fill-stone-500 dark:fill-stone-400" />
         <Ref x={316} y={244} t={igbtBad ? 'Q1 ✕' : 'Q1'} bad={igbtBad} />
         <text x={336} y={244} className={`${SUB} text-[7px]`}>IGBT 1200 V</text>
-        <text x={256} y={214} textAnchor="end" className="fill-violet-600 text-[9px] font-bold">{`V_CE ${vce.toFixed(0)} V`}</text>
-        <text x={248} y={100} className="fill-orange-600 text-[9px] font-bold">{`${iL.toFixed(1)} A`}</text>
+        <text x={256} y={214} textAnchor="end" className="fill-violet-600 dark:fill-violet-400 text-[9px] font-bold">{`V_CE ${vce.toFixed(0)} V`}</text>
+        <text x={248} y={100} className="fill-orange-600 dark:fill-orange-400 text-[9px] font-bold">{`${iL.toFixed(1)} A`}</text>
         {/* commande + CTN */}
         <path d="M348 217 H356 M380 217 H392" fill="none" className="stroke-violet-400" strokeWidth={0.9} strokeDasharray="3 2" />
         <Ic x={356} y={207} w={24} h={20} refd="U2" active={on} />
@@ -188,29 +188,29 @@ export const InductionSchematic: React.FC<Props> = ({ params, sim, lang }) => {
         <text x={424} y={240} textAnchor="middle" className="fill-violet-600 dark:fill-violet-400 text-[8px]">{`N = ${v.nRing.toFixed(1)}`}</text>
         <rect x={404} y={262} width={40} height={14} rx={3} className={ntcBad ? BAD : BOX} strokeWidth={1.2} />
         <line x1={424} y1={252} x2={424} y2={262} className="stroke-violet-400" strokeWidth={0.9} />
-        <text x={424} y={272} textAnchor="middle" className={`${ntcBad ? 'fill-rose-600 font-bold' : SUB} text-[8px]`}>{ntcBad ? 'RT1 ∞' : `RT1 ${v.tSink.toFixed(0)}°C`}</text>
+        <text x={424} y={272} textAnchor="middle" className={`${ntcBad ? 'fill-rose-600 dark:fill-rose-400 font-bold' : SUB} text-[8px]`}>{ntcBad ? 'RT1 ∞' : `RT1 ${v.tSink.toFixed(0)}°C`}</text>
 
         {/* mini-tracé */}
         <rect x={480} y={40} width={252} height={160} rx={4} className="fill-stone-50 stroke-stone-300 dark:fill-stone-900 dark:stroke-stone-700" strokeWidth={1} />
-        <line x1={488} y1={vy(IN.vceLim)} x2={724} y2={vy(IN.vceLim)} stroke="#e11d48" strokeWidth={0.7} strokeDasharray="4 3" />
-        <line x1={488} y1={iy(0)} x2={724} y2={iy(0)} className="stroke-stone-300 dark:stroke-stone-600" strokeWidth={0.6} />
-        {active && <path d={vPath} fill="none" stroke="#8b5cf6" strokeWidth={1.4} />}
-        {active && <path d={iPath} fill="none" stroke="#f97316" strokeWidth={1.4} />}
+        <line x1={488} y1={vy(IN.vceLim)} x2={724} y2={vy(IN.vceLim)} className="stroke-rose-600 dark:stroke-rose-400" strokeWidth={0.8} strokeDasharray="4 3" />
+        <line x1={488} y1={iy(0)} x2={724} y2={iy(0)} className="stroke-stone-300 dark:stroke-stone-500" strokeWidth={0.7} />
+        {active && <path d={vPath} fill="none" className="stroke-violet-600 dark:stroke-violet-400" strokeWidth={1.5} />}
+        {active && <path d={iPath} fill="none" className="stroke-orange-500 dark:stroke-orange-400" strokeWidth={1.5} />}
         {active && <line x1={px(W.tc[kk] ?? 0)} y1={44} x2={px(W.tc[kk] ?? 0)} y2={196} className="stroke-stone-400" strokeWidth={0.8} />}
-        <text x={488} y={vy(IN.vceLim) - 3} className="fill-rose-600 text-[8px] font-bold">{`${IN.vceLim} V`}</text>
-        <text x={724} y={52} textAnchor="end" className="fill-violet-600 text-[8px] font-bold">V_CE</text>
-        <text x={724} y={64} textAnchor="end" className="fill-orange-600 text-[8px] font-bold">i_L</text>
+        <text x={488} y={vy(IN.vceLim) - 3} className="fill-rose-600 dark:fill-rose-400 text-[8px] font-bold">{`${IN.vceLim} V`}</text>
+        <text x={724} y={52} textAnchor="end" className="fill-violet-600 dark:fill-violet-400 text-[8px] font-bold">V_CE</text>
+        <text x={724} y={64} textAnchor="end" className="fill-orange-600 dark:fill-orange-400 text-[8px] font-bold">i_L</text>
         <text x={724} y={194} textAnchor="end" className={`${SUB} text-[8px]`}>{active ? `${(W.tc[kk] ?? 0).toFixed(1)} / ${tEnd.toFixed(1)} µs` : tr(lang, 'à l’arrêt', 'متوقّف', 'stopped')}</text>
         <text x={606} y={216} textAnchor="middle" className={`${TXT} text-[9px] font-bold`}>
           {active ? `${v.pPan.toFixed(0)} W · η ${(v.eta * 100).toFixed(1)} %` : '0 W'}
         </text>
         {mode === 'burst' && (
-          <text x={606} y={230} textAnchor="middle" className="fill-amber-600 text-[8px] font-bold">
+          <text x={606} y={230} textAnchor="middle" className="fill-amber-600 dark:fill-amber-400 text-[8px] font-bold">
             {tr(lang, `intermittent ${(v.burstDuty * 100).toFixed(0)} %`, `متقطّع ${(v.burstDuty * 100).toFixed(0)} %`, `burst ${(v.burstDuty * 100).toFixed(0)} %`)}
           </text>
         )}
         {mode === 'vlimit' && (
-          <text x={606} y={230} textAnchor="middle" className="fill-rose-600 text-[8px] font-bold">
+          <text x={606} y={230} textAnchor="middle" className="fill-rose-600 dark:fill-rose-400 text-[8px] font-bold">
             {tr(lang, 'limité par V_CE', 'محدود بـ V_CE', 'limited by V_CE')}
           </text>
         )}

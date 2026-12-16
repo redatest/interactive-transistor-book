@@ -13,7 +13,7 @@ const AMB = '#fbbf24';
 const CYAN = '#22d3ee';
 const SKY = '#7dd3fc';
 const ORANGE = '#fb923c';
-const DIM = '#64748b';
+const DIM = '#94a3b8';
 
 const Wire: React.FC<{ d: string; color?: string }> = ({ d, color = WIRE }) => <path d={d} fill="none" stroke={color} strokeWidth={2} />;
 const Dot: React.FC<{ x: number; y: number }> = ({ x, y }) => <circle cx={x} cy={y} r={3.5} fill="#e2e8f0" />;
@@ -271,8 +271,8 @@ export const ThyristorSchematic: React.FC<Props> = ({ params: p, sim, lang }) =>
         <Wire d={`M${xl},124 L${xl},134`} />
         <rect x={xl - 9} y={134} width={18} height={40} fill="#0f172a" stroke={ORANGE} strokeWidth={2.5} />
         <Wire d={`M${xl},174 L${xl},196`} />
-        <circle cx={xl} cy={216} r={20} fill="#0f172a" stroke={v.E !== 0 ? '#86efac' : '#475569'} strokeWidth={2.5} />
-        <Txt x={xl} y={221} anchor="middle" size={14} bold color={v.E !== 0 ? '#86efac' : '#475569'}>
+        <circle cx={xl} cy={216} r={20} fill="#0f172a" stroke={v.E !== 0 ? '#86efac' : '#64748b'} strokeWidth={2.5} />
+        <Txt x={xl} y={221} anchor="middle" size={14} bold color={v.E !== 0 ? '#86efac' : '#94a3b8'}>
           E
         </Txt>
         <Wire d={`M${xl},236 L${xl},${by}`} />

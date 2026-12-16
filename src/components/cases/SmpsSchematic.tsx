@@ -316,6 +316,7 @@ const CSS = `
 .smps-schem .wire{fill:none;stroke:#78716c;stroke-width:2;stroke-linejoin:round}
 .dark .smps-schem .wire{stroke:#a8a29e}
 .smps-schem .wire.live.hv{stroke:#e11d48}.smps-schem .wire.live.lv{stroke:#0284c7}.smps-schem .wire.live.fb{stroke:#9333ea}
+.dark .smps-schem .wire.live.hv{stroke:#fb7185}.dark .smps-schem .wire.live.lv{stroke:#38bdf8}.dark .smps-schem .wire.live.fb{stroke:#c084fc}
 .smps-schem.run .wire.live{stroke-width:3;stroke-dasharray:7 7;animation:smpsflow var(--spd,0.9s) linear infinite}
 @keyframes smpsflow{to{stroke-dashoffset:-14}}
 .smps-schem .lead,.smps-schem .plate{fill:none;stroke:#292524;stroke-width:2}
@@ -333,11 +334,13 @@ const CSS = `
 .smps-schem .comp{cursor:pointer;outline:none}
 .smps-schem .hit{fill:transparent;stroke:none;rx:6}
 .smps-schem .comp:hover .hit,.smps-schem .comp:focus-visible .hit{fill:rgba(249,115,22,.12);stroke:#f97316;stroke-width:1.5;stroke-dasharray:4 3}
+.dark .smps-schem .comp:hover .hit,.dark .smps-schem .comp:focus-visible .hit{fill:rgba(251,146,60,.16);stroke:#fb923c}
 .smps-schem .comp.lit .lead,.smps-schem .comp.lit .plate,.smps-schem .comp.lit .body{stroke:#ea580c}
 .smps-schem .comp.lit .fill{fill:#ea580c}.smps-schem .comp.lit .lbl{fill:#c2410c}
 .dark .smps-schem .comp.lit .lead,.dark .smps-schem .comp.lit .plate,.dark .smps-schem .comp.lit .body{stroke:#fb923c}
 .dark .smps-schem .comp.lit .fill{fill:#fb923c}.dark .smps-schem .comp.lit .lbl{fill:#fdba74}
 .smps-schem .comp.sel .hit{fill:rgba(249,115,22,.18);stroke:#ea580c;stroke-width:2;stroke-dasharray:none}
+.dark .smps-schem .comp.sel .hit{fill:rgba(251,146,60,.22);stroke:#fb923c}
 .smps-schem .ray{stroke:#f59e0b}
 `;
 

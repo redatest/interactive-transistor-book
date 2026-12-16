@@ -1,74 +1,135 @@
-/* How It's Wired-inspired visual system: immersive dark workbench, crisp technical typography. */
+/* Swiss Grid × Risographie visual system & dark-mode lab contrast tuning */
 :root {
   color-scheme: light;
-  --hw-bg: #0a111a;
-  --hw-panel: rgba(17, 28, 42, .88);
-  --hw-panel-soft: rgba(22, 36, 52, .76);
-  --hw-line: rgba(148, 180, 204, .18);
-  --hw-cyan: #57d5e8;
-  --hw-amber: #f6b84b;
-  --hw-muted: #9aafc2;
+  --hw-bg: #08121d;
+  --hw-panel: rgba(13, 27, 44, 0.92);
+  --hw-panel-soft: rgba(18, 35, 56, 0.82);
+  --hw-line: rgba(56, 189, 248, 0.24);
+  --hw-cyan: #38bdf8;
+  --hw-amber: #fbbf24;
+  --hw-muted: #a7bccb;
+
+  --riso-paper: #FAF8F2;
+  --riso-blue: #0078BF;
+  --riso-blue-deep: #005892;
+  --riso-green: #00875A;
+  --riso-grid: rgba(0, 120, 191, 0.10);
 }
-html.dark { color-scheme: dark; }
+
+html.dark {
+  color-scheme: dark;
+  --riso-paper: #09131f;
+  --riso-blue: #38bdf8;
+  --riso-blue-deep: #0c2640;
+  --riso-green: #34d399;
+  --riso-grid: rgba(56, 189, 248, 0.08);
+}
+
 html.dark body {
-  background:
-    radial-gradient(ellipse at 50% -20%, rgba(34, 105, 135, .24), transparent 48%),
-    radial-gradient(ellipse at 100% 70%, rgba(30, 75, 100, .12), transparent 42%),
-    var(--hw-bg) !important;
+  background-color: #09131f !important;
   color: #e8f1f7;
 }
+
 html.dark #root { min-height: 100vh; }
-html.dark header.sticky {
-  background: rgba(8, 16, 26, .88) !important;
-  border-color: var(--hw-line) !important;
-  box-shadow: 0 8px 28px rgba(0,0,0,.18);
-}
-html.dark header.sticky > div { min-height: 68px; }
 html.dark main { max-width: 1720px; }
 html.dark footer { border-color: var(--hw-line) !important; }
+
 html.dark .workbench-mat {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: #101e2b !important;
+  background-color: #091828 !important;
   background-image:
-    radial-gradient(ellipse at 50% 45%, rgba(50, 147, 171, .18), transparent 58%),
-    linear-gradient(rgba(112, 177, 197, .12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(112, 177, 197, .12) 1px, transparent 1px),
-    linear-gradient(rgba(112, 177, 197, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(112, 177, 197, .045) 1px, transparent 1px) !important;
+    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.16), transparent 58%),
+    linear-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px) !important;
   background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), inset 0 -24px 70px rgba(0,0,0,.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), inset 0 -24px 70px rgba(0, 0, 0, 0.22);
 }
+
 html.dark .schematic-grid {
-  background-color: #0e1924 !important;
+  background-color: #081421 !important;
   background-image:
-    radial-gradient(rgba(117, 171, 195, .19) 1px, transparent 1px) !important;
-  background-size: 18px 18px !important;
+    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(56, 189, 248, 0.22) 1px, transparent 1px) !important;
+  background-size: 36px 36px, 36px 36px, 18px 18px !important;
 }
+
+/* Lab SVG dark-mode contrast lift for schematic wires, ground lines, and colored labels */
+html.dark .schematic-grid svg [stroke="#475569"],
+html.dark .water-analogy-stage svg [stroke="#475569"] {
+  stroke: #94a3b8;
+}
+html.dark .schematic-grid svg [stroke="#64748b"],
+html.dark .water-analogy-stage svg [stroke="#64748b"] {
+  stroke: #cbd5e1;
+}
+html.dark .schematic-grid svg [stroke="#0284c7"],
+html.dark .water-analogy-stage svg [stroke="#0284c7"] {
+  stroke: #38bdf8;
+}
+html.dark .schematic-grid svg [fill="#475569"],
+html.dark .water-analogy-stage svg [fill="#475569"],
+html.dark .schematic-grid svg [fill="#64748b"],
+html.dark .water-analogy-stage svg [fill="#64748b"] {
+  fill: #cbd5e1;
+}
+html.dark .schematic-grid svg [fill="#0284c7"],
+html.dark .water-analogy-stage svg [fill="#0284c7"] {
+  fill: #38bdf8;
+}
+html.dark .schematic-grid svg [fill="#0369a1"],
+html.dark .water-analogy-stage svg [fill="#0369a1"] {
+  fill: #7dd3fc;
+}
+html.dark .schematic-grid svg [fill="#0f766e"],
+html.dark .water-analogy-stage svg [fill="#0f766e"] {
+  fill: #5eead4;
+}
+html.dark .schematic-grid svg [fill="#059669"],
+html.dark .water-analogy-stage svg [fill="#059669"] {
+  fill: #34d399;
+}
+html.dark .schematic-grid svg [fill="#d97706"],
+html.dark .water-analogy-stage svg [fill="#d97706"] {
+  fill: #fbbf24;
+}
+html.dark .schematic-grid svg [fill="#b45309"],
+html.dark .water-analogy-stage svg [fill="#b45309"] {
+  fill: #fcd34d;
+}
+html.dark .schematic-grid svg [fill="#92400e"],
+html.dark .water-analogy-stage svg [fill="#92400e"] {
+  fill: #fde68a;
+}
+
 html.dark .border-stone-200,
 html.dark .border-stone-200\/70,
 html.dark .border-stone-300,
 html.dark .border-stone-800 {
   border-color: var(--hw-line) !important;
 }
-html.dark .bg-stone-950 { background-color: #080f17 !important; }
-html.dark .bg-stone-900 { background-color: #111d2a !important; }
+html.dark .bg-stone-950 { background-color: #071019 !important; }
+html.dark .bg-stone-900 { background-color: #0e1b2a !important; }
 html.dark .bg-stone-900\/70,
 html.dark .bg-stone-900\/60,
 html.dark .bg-stone-900\/40 { background-color: var(--hw-panel) !important; }
-html.dark .bg-stone-800 { background-color: #1b2b3b !important; }
-html.dark .bg-stone-800\/80 { background-color: rgba(27,43,59,.86) !important; }
+html.dark .bg-stone-800 { background-color: #172a3e !important; }
+html.dark .bg-stone-800\/80 { background-color: rgba(23, 42, 62, 0.88) !important; }
 html.dark .bg-stone-100,
 html.dark .bg-stone-100\/50,
-html.dark .bg-stone-100\/60 { background-color: rgba(24, 39, 55, .72) !important; }
-html.dark .bg-white { background-color: rgba(17, 29, 43, .94) !important; }
+html.dark .bg-stone-100\/60 { background-color: rgba(20, 38, 56, 0.78) !important; }
+html.dark .bg-white { background-color: rgba(13, 27, 44, 0.94) !important; }
 html.dark .text-stone-50 { color: #f2f8fb !important; }
 html.dark .text-stone-100 { color: #eaf3f8 !important; }
 html.dark .text-stone-200 { color: #d7e5ed !important; }
-html.dark .text-stone-300 { color: #bdcfda !important; }
-html.dark .text-stone-400 { color: #91a9bb !important; }
-html.dark .text-stone-500 { color: #7892a6 !important; }
+html.dark .text-stone-300 { color: #c4d6e2 !important; }
+html.dark .text-stone-400 { color: #a7bccb !important; }
+html.dark .text-stone-500 { color: #93a9ba !important; }
+
 html.dark button,
 html.dark input,
 html.dark select { -webkit-tap-highlight-color: transparent; }
@@ -80,108 +141,40 @@ html.dark select:focus-visible {
   outline-offset: 3px;
 }
 html.dark button:not(:disabled):active { transform: translateY(1px); }
-html.dark input[type="range"] { accent-color: var(--hw-cyan); }
+html.dark input[type="range"] { accent-color: #34d399; }
 html.dark input:not([type="range"]),
 html.dark select,
 html.dark textarea {
-  border-color: var(--hw-line);
-  background-color: #0c1722;
-  color: #e8f1f7;
+  border-color: rgba(56, 189, 248, 0.45);
+  background-color: #0b1929;
+  color: #e2f1fc;
+  border-radius: 2px;
 }
 html.dark .rounded-xl.border,
 html.dark .rounded-2xl.border {
-  box-shadow: 0 12px 34px rgba(0,0,0,.13), inset 0 1px 0 rgba(255,255,255,.025);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 html.dark .flow-active,
-html.dark .flow-active-rev { filter: drop-shadow(0 0 3px rgba(87,213,232,.3)); }
+html.dark .flow-active-rev { filter: drop-shadow(0 0 3px rgba(56, 189, 248, 0.4)); }
 @media (max-width: 760px) {
-  html.dark header.sticky > div { gap: 12px; }
   html.dark main { padding-inline: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.dark button { transition: none; }
 }
 
-
-/* Light laboratory redesign — default presentation */
+/* Light presentation base helpers */
 html:not(.dark) {
   color-scheme: light;
-  --hw-light-bg: #f3f6f8;
+  --hw-light-bg: #FAF8F2;
   --hw-light-panel: #ffffff;
-  --hw-light-line: #dce5eb;
-  --hw-light-ink: #142433;
-  --hw-light-muted: #607487;
-  --hw-light-accent: #087f9b;
-}
-html:not(.dark) body {
-  background:
-    radial-gradient(ellipse at 8% 0%, rgba(14, 165, 190, .10), transparent 32%),
-    radial-gradient(ellipse at 92% 12%, rgba(245, 158, 11, .08), transparent 28%),
-    linear-gradient(180deg, #f8fafb 0%, #eef3f6 100%) !important;
-  color: var(--hw-light-ink);
-}
-html:not(.dark) header.sticky {
-  background: rgba(250, 252, 253, .94) !important;
-  border-color: #dce5eb !important;
-  box-shadow: 0 5px 24px rgba(26, 52, 69, .07);
-  backdrop-filter: blur(18px);
-}
-html:not(.dark) header.sticky > div { min-height: 74px; }
-html:not(.dark) header.sticky button:first-child > svg {
-  width: 34px;
-  height: 34px;
-  padding: 7px;
-  border-radius: 11px;
-  background: #e0f2f5;
-}
-html:not(.dark) header.sticky nav button {
-  border-radius: 9px 9px 0 0;
-  letter-spacing: .01em;
+  --hw-light-line: rgba(0, 120, 191, 0.45);
+  --hw-light-ink: #005d99;
+  --hw-light-muted: #52738c;
+  --hw-light-accent: #0078BF;
 }
 html:not(.dark) main { max-width: 1720px; }
 html:not(.dark) main > div { animation: hw-rise-in .45s ease both; }
-html:not(.dark) main article.rounded-2xl {
-  border-color: #dce5eb !important;
-  border-radius: 19px;
-  box-shadow: 0 10px 30px rgba(30, 55, 72, .055);
-  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
-}
-html:not(.dark) main article.rounded-2xl:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 38px rgba(30, 55, 72, .11);
-}
-html:not(.dark) main article .workbench-mat {
-  border-bottom-color: rgba(255,255,255,.15) !important;
-  min-height: 150px;
-}
-html:not(.dark) .rounded-xl.border,
-html:not(.dark) .rounded-2xl.border {
-  border-color: var(--hw-light-line);
-  box-shadow: 0 5px 18px rgba(25, 50, 66, .045);
-}
-html:not(.dark) .workbench-mat {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background-color: #2b5c73 !important;
-  background-image:
-    radial-gradient(ellipse at 50% 42%, rgba(125, 211, 252, .20), transparent 60%),
-    linear-gradient(rgba(186, 230, 253, .17) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(186, 230, 253, .17) 1px, transparent 1px),
-    linear-gradient(rgba(186, 230, 253, .06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(186, 230, 253, .06) 1px, transparent 1px) !important;
-  background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -22px 50px rgba(25, 87, 105, .08);
-}
-html:not(.dark) .schematic-grid {
-  background-color: #f8fbfc !important;
-  background-image:
-    linear-gradient(rgba(35, 93, 115, .055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(35, 93, 115, .055) 1px, transparent 1px),
-    radial-gradient(rgba(35, 93, 115, .16) 1px, transparent 1px) !important;
-  background-size: 36px 36px, 36px 36px, 18px 18px !important;
-}
-html:not(.dark) input[type="range"] { accent-color: #0786a2; }
 html:not(.dark) button {
   -webkit-tap-highlight-color: transparent;
   transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease;
@@ -189,211 +182,41 @@ html:not(.dark) button {
 html:not(.dark) button:focus-visible,
 html:not(.dark) input:focus-visible,
 html:not(.dark) select:focus-visible {
-  outline: 2px solid #0891b2;
+  outline: 2px solid #0078BF;
   outline-offset: 3px;
 }
 html:not(.dark) button:not(:disabled):active { transform: translateY(1px); }
-html:not(.dark) .bg-white { background-color: #fff; }
-html:not(.dark) .border-stone-200,
-html:not(.dark) .border-stone-200\/70,
-html:not(.dark) .border-stone-300 { border-color: #dce5eb; }
-html:not(.dark) .text-stone-500 { color: #667b8d; }
-html:not(.dark) .text-stone-600 { color: #536a7c; }
-html:not(.dark) .text-stone-700 { color: #354d5f; }
-html:not(.dark) .text-stone-900 { color: #142433; }
-html:not(.dark) .bg-stone-100\/60 { background-color: rgba(230, 238, 242, .78); }
-html:not(.dark) .bg-stone-200\/75 { background-color: #e6eef2; }
-html:not(.dark) input:not([type="range"]),
-html:not(.dark) select,
-html:not(.dark) textarea {
-  border-color: #ccd9e1;
-  background: #fff;
-  color: #142433;
-}
 html:not(.dark) .flow-active,
-html:not(.dark) .flow-active-rev { filter: drop-shadow(0 0 2px rgba(8,127,155,.24)); }
+html:not(.dark) .flow-active-rev { filter: drop-shadow(0 0 2px rgba(0, 120, 191, 0.24)); }
 @keyframes hw-rise-in {
   from { opacity: 0; transform: translateY(9px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 760px) {
-  html:not(.dark) header.sticky > div { gap: 12px; }
   html:not(.dark) main { padding-inline: 14px; }
-  html:not(.dark) main article.rounded-2xl:hover { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:not(.dark) main > div { animation: none; }
   html:not(.dark) button { transition: none; }
 }
 
-
-/* Landing-page instrument panel */
-.hw-lab-hero {
-  min-height: 310px;
-  color: #f8fafc;
-  background:
-    radial-gradient(ellipse at 85% 15%, rgba(8,145,178,.32), transparent 36%),
-    radial-gradient(ellipse at 10% 100%, rgba(14,116,144,.28), transparent 42%),
-    linear-gradient(118deg, #102334 0%, #142f42 52%, #10283b 100%);
-  box-shadow: 0 22px 55px rgba(20, 48, 66, .16), inset 0 1px 0 rgba(255,255,255,.12);
-}
-.hw-lab-hero:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: .18;
-  background-image: linear-gradient(rgba(148,210,225,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(148,210,225,.2) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: linear-gradient(90deg, black, transparent 92%);
-  pointer-events: none;
-}
-.hw-hero-instrument {
-  position: relative;
-  padding: 18px;
-  border: 1px solid rgba(148,210,225,.24);
-  border-radius: 18px;
-  background: rgba(5, 20, 32, .56);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 16px 36px rgba(0,0,0,.16);
-  backdrop-filter: blur(10px);
-}
-.hw-hero-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 11px;
-  border: 1px solid rgba(148,210,225,.23);
-  border-radius: 999px;
-  background: rgba(255,255,255,.07);
-  color: #d9edf4;
-  font-size: 11px;
-  font-weight: 600;
-}
-.hw-live-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #4ade80;
-  box-shadow: 0 0 0 4px rgba(74,222,128,.13), 0 0 12px rgba(74,222,128,.75);
-  animation: hw-live-pulse 1.8s ease-in-out infinite;
-}
-.hw-signal-trace { stroke-dasharray: 8 7; animation: hw-signal-move 2.8s linear infinite; }
-.hw-hero-orbit {
-  position: absolute;
-  width: 340px;
-  height: 340px;
-  right: -190px;
-  top: -220px;
-  border: 1px solid rgba(103,232,249,.18);
-  border-radius: 50%;
-  box-shadow: 0 0 0 34px rgba(103,232,249,.025), 0 0 0 70px rgba(103,232,249,.02);
-  pointer-events: none;
-}
-@keyframes hw-live-pulse { 50% { opacity: .55; box-shadow: 0 0 0 7px rgba(74,222,128,.06), 0 0 18px rgba(74,222,128,.8); } }
-@keyframes hw-signal-move { to { stroke-dashoffset: -60; } }
-@media (prefers-reduced-motion: reduce) {
-  .hw-live-dot, .hw-signal-trace { animation: none; }
-}
-
-/* Home · lesson timeline drawn as a copper PCB trace from via to via */
-@media (min-width: 1024px) {
-  .hw-trace > li:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    inset-inline-start: 1.375rem;
-    top: calc(1.375rem - 1.5px);
-    width: calc(100% + 1rem);
-    height: 3px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, #b45309, #f59e0b);
-    opacity: 0.55;
-    pointer-events: none;
-  }
-}
-
 /* Fond de la vue « Carte PCB » (toutes les filières) */
 .pcb-stage {
-  background: radial-gradient(ellipse at 50% 35%, #1e293b 0%, #0b1120 55%, #020617 100%);
+  background: radial-gradient(ellipse at 50% 35%, #162436 0%, #0a1524 58%, #040b14 100%);
 }
 html:not(.dark) .pcb-stage {
-  background-color: #2b5c73;
+  background-color: #005892;
   background-image:
-    radial-gradient(ellipse at 50% 40%, rgba(125, 211, 252, .20), transparent 60%),
-    linear-gradient(rgba(186, 230, 253, .13) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(186, 230, 253, .13) 1px, transparent 1px),
-    linear-gradient(rgba(186, 230, 253, .05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(186, 230, 253, .05) 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 40%, rgba(52, 211, 153, 0.16), transparent 60%),
+    linear-gradient(rgba(186, 230, 253, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(186, 230, 253, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, 0.05) 1px, transparent 1px);
   background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px;
-  border-color: rgba(43, 92, 115, .5);
+  border-color: #0078BF;
 }
 
-/* ===== Home · kinetic high-colour layer ===== */
-.hk-hero {
-  background:
-    radial-gradient(ellipse at 92% 8%, rgba(236,72,153,.22), transparent 34%),
-    radial-gradient(ellipse at 70% 100%, rgba(34,211,238,.20), transparent 40%),
-    radial-gradient(ellipse at 0% 100%, rgba(249,115,22,.20), transparent 38%),
-    linear-gradient(118deg, #0b1d2c 0%, #10293b 52%, #0c2234 100%);
-}
-.hk-grad-text {
-  background: linear-gradient(90deg, #fb923c, #facc15, #4ade80, #22d3ee, #a78bfa, #fb923c);
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: hk-shift 9s linear infinite;
-}
-@keyframes hk-shift { to { background-position: 250% 0; } }
-.hk-cta {
-  background: linear-gradient(100deg, #fb923c, #facc15);
-  box-shadow: 0 10px 28px rgba(249,115,22,.35), inset 0 1px 0 rgba(255,255,255,.5);
-  transition: transform .18s ease, box-shadow .18s ease;
-}
-.hk-cta:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(249,115,22,.5), inset 0 1px 0 rgba(255,255,255,.5); }
-.hk-bench {
-  position: relative;
-  padding: 20px;
-  border: 1px solid rgba(148,210,225,.24);
-  border-radius: 22px;
-  background: linear-gradient(160deg, rgba(5,20,32,.78), rgba(10,28,44,.62));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 22px 50px rgba(0,0,0,.28), 0 0 0 1px rgba(250,204,21,.06);
-  backdrop-filter: blur(10px);
-}
-.hk-screw {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fde68a, #ca8a04);
-  box-shadow: 0 0 6px rgba(250,204,21,.55);
-}
-.hk-card {
-  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
-}
-.hk-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--hk);
-  box-shadow: 0 16px 36px color-mix(in srgb, var(--hk) 28%, transparent);
-}
-.hk-method {
-  background:
-    radial-gradient(ellipse at 0% 0%, rgba(249,115,22,.18), transparent 40%),
-    radial-gradient(ellipse at 100% 100%, rgba(6,182,212,.18), transparent 42%),
-    linear-gradient(120deg, #0c1a2a, #13233a 55%, #0e1d30);
-  box-shadow: 0 20px 48px rgba(12,26,42,.22), inset 0 1px 0 rgba(255,255,255,.06);
-}
-@media (min-width: 1024px) {
-  .hk-method.hw-trace > li:not(:last-child)::after {
-    background: linear-gradient(90deg, #f97316, #3b82f6, #d946ef, #22c55e, #06b6d4, #ef4444);
-    background-size: 600% 100%;
-    opacity: .7;
-  }
-  .hk-method.hw-trace > li:nth-child(1)::after { background-position: 0% 0; }
-  .hk-method.hw-trace > li:nth-child(2)::after { background-position: 20% 0; }
-  .hk-method.hw-trace > li:nth-child(3)::after { background-position: 40% 0; }
-  .hk-method.hw-trace > li:nth-child(4)::after { background-position: 60% 0; }
-  .hk-method.hw-trace > li:nth-child(5)::after { background-position: 80% 0; }
-}
+/* Marquee & waveform animations used by RisoHomeView */
 .hk-ticker {
   overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
@@ -405,165 +228,227 @@ html:not(.dark) .pcb-stage {
 }
 .hk-ticker:hover .hk-ticker-track { animation-play-state: paused; }
 @keyframes hk-marquee { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) {
-  .hk-grad-text, .hk-ticker-track { animation: none; }
-  .hk-card:hover, .hk-cta:hover { transform: none; }
-}
-
-/* ===== Home · Vivid Kinetic Electronics Studio ===== */
-.hw-home-canvas {
-  position: relative;
-}
-
-.hw-vivid-hero {
-  position: relative;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  background:
-    radial-gradient(ellipse at 12% 14%, rgba(245, 158, 11, 0.24), transparent 42%),
-    radial-gradient(ellipse at 86% 18%, rgba(6, 182, 212, 0.32), transparent 46%),
-    radial-gradient(ellipse at 52% 96%, rgba(16, 185, 129, 0.20), transparent 45%),
-    linear-gradient(128deg, #061020 0%, #0b1c36 52%, #071929 100%);
-  box-shadow:
-    0 26px 65px rgba(6, 18, 38, 0.32),
-    inset 0 1px 0 rgba(186, 230, 253, 0.22);
-  color: #f8fafc;
-}
-
-.hw-vivid-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(56, 189, 248, 0.11) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.11) 1px, transparent 1px),
-    linear-gradient(rgba(251, 191, 36, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(251, 191, 36, 0.04) 1px, transparent 1px);
-  background-size: 48px 48px, 48px 48px, 12px 12px, 12px 12px;
-  mask-image: radial-gradient(ellipse at center, black 45%, transparent 98%);
-  pointer-events: none;
-}
-
-.hw-hero-gradient-text {
-  background: linear-gradient(95deg, #fbbf24 0%, #fb923c 38%, #22d3ee 75%, #34d399 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.hw-vivid-cta {
-  background: linear-gradient(100deg, #ff7a00 0%, #f59e0b 55%, #fbbf24 100%);
-  color: #160c02;
-  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
-}
-
-.hw-vivid-cta:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow: 0 14px 36px rgba(245, 158, 11, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
-.hw-pcb-board {
-  position: relative;
-  border: 1px solid rgba(34, 211, 238, 0.42);
-  border-radius: 20px;
-  background:
-    radial-gradient(ellipse at 18% 12%, rgba(251, 146, 60, 0.16), transparent 44%),
-    radial-gradient(ellipse at 85% 84%, rgba(34, 211, 238, 0.18), transparent 48%),
-    linear-gradient(148deg, #071320 0%, #0b1c2d 55%, #06111c 100%);
-  box-shadow:
-    0 24px 54px rgba(2, 10, 22, 0.55),
-    0 0 32px rgba(6, 182, 212, 0.14),
-    inset 0 1px 0 rgba(125, 211, 252, 0.2);
-  color: #f0f9ff;
-}
-
-.hw-pcb-screw {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fde68a 0%, #f59e0b 65%, #92400e 100%);
-  box-shadow: 0 0 0 2px #162b3d, 0 0 8px rgba(245, 158, 11, 0.4);
-  pointer-events: none;
-}
-
-.hw-oled-cell {
-  border: 1px solid rgba(56, 189, 248, 0.25);
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(6, 16, 28, 0.96), rgba(9, 24, 38, 0.9));
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 0 12px rgba(6, 182, 212, 0.08);
-}
-
-.hw-signal-tile {
-  position: relative;
-  border: 1px solid #d5e2ee;
-  background: linear-gradient(145deg, #ffffff 0%, #f4f8fc 100%);
-  box-shadow: 0 8px 24px rgba(14, 42, 71, 0.07);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.hw-signal-tile:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 34px rgba(6, 182, 212, 0.16);
-}
-
-html.dark .hw-signal-tile {
-  border-color: rgba(56, 189, 248, 0.24);
-  background: linear-gradient(145deg, rgba(13, 27, 46, 0.92) 0%, rgba(9, 20, 35, 0.96) 100%);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-}
-
-html.dark .hw-signal-tile:hover {
-  border-color: rgba(34, 211, 238, 0.55);
-  box-shadow: 0 16px 38px rgba(6, 182, 212, 0.22);
-}
-
-.hw-vivid-card {
-  position: relative;
-  border: 1px solid #d7e2ec;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(15, 35, 58, 0.06);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-}
-
-.hw-vivid-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 42px -12px var(--track-glow, rgba(6, 182, 212, 0.28));
-}
-
-html.dark .hw-vivid-card {
-  border-color: rgba(125, 180, 215, 0.2);
-  background: linear-gradient(160deg, rgba(14, 27, 44, 0.94), rgba(10, 20, 34, 0.96));
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
-}
-
-html.dark .hw-vivid-card:hover {
-  box-shadow: 0 20px 46px -10px var(--track-glow, rgba(56, 189, 248, 0.38));
-}
-
-.hw-method-deck {
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  background:
-    radial-gradient(ellipse at 10% 0%, rgba(245, 158, 11, 0.16), transparent 40%),
-    radial-gradient(ellipse at 90% 100%, rgba(6, 182, 212, 0.18), transparent 42%),
-    linear-gradient(135deg, #09172a 0%, #0d213a 100%);
-  box-shadow: 0 22px 48px rgba(7, 19, 36, 0.25);
-  color: #f1f5f9;
-}
 
 @keyframes hwWaveScroll {
   from { transform: translateX(0); }
   to { transform: translateX(-160px); }
 }
-
 .hw-wave-scroll {
   animation: hwWaveScroll 5.5s linear infinite;
 }
-
 @media (prefers-reduced-motion: reduce) {
+  .hk-ticker-track,
   .hw-wave-scroll {
     animation: none;
   }
 }
 
+/* ===== Swiss Grid × Risographie System ===== */
+.riso-page-shell {
+  background-color: var(--riso-paper);
+  color: var(--riso-blue);
+  background-image: linear-gradient(
+    to right,
+    var(--riso-grid) 1px,
+    transparent 1px
+  );
+  background-size: calc(100% / 12) 100%;
+  background-position: 0 0;
+}
+
+html.riso-theme:not(.dark) body {
+  background-color: #FAF8F2 !important;
+  background-image: linear-gradient(
+    to right,
+    rgba(0, 120, 191, 0.085) 1px,
+    transparent 1px
+  ) !important;
+  background-size: calc(100% / 12) 100% !important;
+  color: #005d99;
+}
+
+html.riso-theme.dark body {
+  background-color: #09131f !important;
+  background-image: linear-gradient(
+    to right,
+    rgba(56, 189, 248, 0.07) 1px,
+    transparent 1px
+  ) !important;
+  background-size: calc(100% / 12) 100% !important;
+}
+
+.riso-header-shell {
+  background-color: rgba(250, 248, 242, 0.96);
+  color: #0078BF;
+  border-color: #0078BF;
+  backdrop-filter: blur(8px);
+}
+
+html.dark .riso-header-shell {
+  background-color: rgba(9, 19, 31, 0.95);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.riso-halftone {
+  background-image: radial-gradient(circle, var(--riso-green) 2.2px, transparent 2.4px);
+  background-size: 9px 9px;
+  mask-image: radial-gradient(circle at 60% 38%, rgba(0, 0, 0, 0.75) 10%, rgba(0, 0, 0, 0.25) 54%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 60% 38%, rgba(0, 0, 0, 0.75) 10%, rgba(0, 0, 0, 0.25) 54%, transparent 78%);
+}
+
+.riso-card {
+  border: 1.5px solid #0078BF;
+  background-color: #ffffff;
+  color: #0078BF;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark .riso-card {
+  border-color: rgba(56, 189, 248, 0.55);
+  background-color: #0d1b2c;
+  color: #e0f2fe;
+}
+
+.riso-shadow-green { box-shadow: 5px 5px 0 #00875A; }
+.riso-shadow-green:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 #00875A; }
+.riso-shadow-blue { box-shadow: 5px 5px 0 #0078BF; }
+.riso-shadow-blue:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 #0078BF; }
+
+html.dark .riso-shadow-green { box-shadow: 5px 5px 0 #34d399; }
+html.dark .riso-shadow-green:hover { box-shadow: 7px 7px 0 #34d399; }
+html.dark .riso-shadow-blue { box-shadow: 5px 5px 0 #38bdf8; }
+html.dark .riso-shadow-blue:hover { box-shadow: 7px 7px 0 #38bdf8; }
+
+.riso-blueprint-dark {
+  background-color: #005892;
+  color: #FAF8F2;
+  border: 1.5px solid #0078BF;
+}
+
+html.dark .riso-blueprint-dark {
+  background-color: #081e33;
+  color: #e2f1fc;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.riso-pcb-frame {
+  background: linear-gradient(165deg, #107e59 0%, #0b6043 62%, #074631 100%);
+}
+
+html.dark .riso-pcb-frame {
+  background: linear-gradient(165deg, #094a34 0%, #063525 65%, #042419 100%);
+}
+
+/* Light mode Riso surfaces */
+html.riso-theme:not(.dark) .pcb-stage,
+html.riso-theme:not(.dark) .workbench-mat {
+  background-color: #005892 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(52, 211, 153, 0.16), transparent 62%),
+    linear-gradient(rgba(186, 230, 253, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, 0.16) 1px, transparent 1px),
+    linear-gradient(rgba(186, 230, 253, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(186, 230, 253, 0.06) 1px, transparent 1px) !important;
+  background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
+  border-color: #0078BF !important;
+}
+
+html.riso-theme:not(.dark) .schematic-grid {
+  background-color: #FAF8F2 !important;
+  background-image:
+    linear-gradient(rgba(0, 120, 191, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(0, 120, 191, 0.2) 1px, transparent 1px) !important;
+  background-size: 36px 36px, 36px 36px, 18px 18px !important;
+}
+
+html.riso-theme:not(.dark) main .bg-white:not(.pcb-stage),
+html.riso-theme:not(.dark) main .bg-stone-50:not(.pcb-stage),
+html.riso-theme:not(.dark) main .bg-\[\#fbf8f2\] {
+  background-color: #ffffff;
+  border-color: rgba(0, 120, 191, 0.45);
+}
+
+html.riso-theme:not(.dark) main .rounded-xl.border,
+html.riso-theme:not(.dark) main .rounded-2xl.border {
+  border-radius: 2px;
+  border-color: rgba(0, 120, 191, 0.55);
+  box-shadow: 4px 4px 0 rgba(0, 120, 191, 0.22);
+}
+
+html.riso-theme:not(.dark) main article.rounded-2xl {
+  border-radius: 2px !important;
+  border-color: #0078BF !important;
+  background-color: #ffffff !important;
+  box-shadow: 5px 5px 0 #00875A !important;
+}
+
+html.riso-theme:not(.dark) main article.rounded-2xl:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 7px 7px 0 #00875A !important;
+}
+
+html.riso-theme:not(.dark) main h1,
+html.riso-theme:not(.dark) main h2,
+html.riso-theme:not(.dark) main h3,
+html.riso-theme:not(.dark) main h4 {
+  color: #0078BF;
+}
+
+html.riso-theme:not(.dark) input[type="range"] {
+  accent-color: #00875A;
+}
+
+html.riso-theme:not(.dark) input:not([type="range"]),
+html.riso-theme:not(.dark) select,
+html.riso-theme:not(.dark) textarea {
+  border-color: #0078BF;
+  background-color: #ffffff;
+  color: #005d99;
+  border-radius: 2px;
+}
+
+html.riso-theme:not(.dark) footer {
+  background-color: rgba(250, 248, 242, 0.94);
+  border-color: #0078BF !important;
+  color: #0078BF;
+}
+
+/* Dark mode Riso surfaces */
+html.riso-theme.dark .pcb-stage,
+html.riso-theme.dark .workbench-mat {
+  background-color: #071626 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 42%, rgba(52, 211, 153, 0.12), transparent 62%),
+    linear-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px) !important;
+  background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
+  border-color: rgba(56, 189, 248, 0.5) !important;
+}
+
+html.riso-theme.dark main .rounded-xl.border,
+html.riso-theme.dark main .rounded-2xl.border {
+  border-radius: 2px;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+html.riso-theme.dark main article.rounded-2xl {
+  border-radius: 2px !important;
+  border-color: rgba(56, 189, 248, 0.5) !important;
+  background-color: #0d1b2c !important;
+  box-shadow: 5px 5px 0 #34d399 !important;
+}
+
+html.riso-theme.dark main article.rounded-2xl:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 7px 7px 0 #34d399 !important;
+}
+
+html.riso-theme.dark footer {
+  background-color: rgba(9, 19, 31, 0.94);
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  color: #93c5fd;
+}
