@@ -38,6 +38,12 @@ export function buildDiodeParams(chapterId: number, exampleId?: string): DiodeSi
       return ex === 'with-diode'
         ? d({ topology: 'flyback', flyback: 'diode', diode: '1N4148', sourceV: 12, coilmH: 500, coilOhm: 240 })
         : d({ exampleId: ex || 'no-diode', topology: 'flyback', flyback: 'none', diode: '1N4148', sourceV: 12, coilmH: 500, coilOhm: 240 });
+    case 9:
+      return ex === 'rectifier-lowv'
+        ? d({ topology: 'rectifier', rectMode: 'bridge', diode: '1N5819', amplitudeV: 6, loadOhm: 22, capUF: 1000, freqHz: 50 })
+        : ex === 'hot-leakage'
+        ? d({ topology: 'dc', diode: '1N5819', sourceV: -30, resistanceOhm: 1000, tempC: 100 })
+        : d({ exampleId: ex || 'drop-vs-silicon', topology: 'dc', plotMode: 'alt', diode: '1N5819', sourceV: 5, resistanceOhm: 4.7 });
     default:
       return d({});
   }
@@ -57,6 +63,7 @@ export const DIODE_CATALOG_PRESETS: Record<string, { chapterId: number; exampleI
   'dio-dc-restorer': { chapterId: 7, exampleId: 'clamper' },
   'dio-relay-flyback': { chapterId: 8, exampleId: 'with-diode' },
   'dio-fast-release': { chapterId: 8, exampleId: 'with-diode', overrides: { flyback: 'zener' } },
+  'dio-smps-output': { chapterId: 9, exampleId: 'rectifier-lowv' },
 };
 
 export function buildDiodeCatalogParams(circuitId: string): DiodeSimParams {
@@ -330,6 +337,27 @@ export const DIODE_CATALOG: CatalogCircuit[] = [
       fr: 'La boucle de dérivation contient une vanne tarée : l’eau s’arrête plus vite, sans coup de bélier.',
       ar: 'تحتوي حلقة التحويل صماماً معايَراً: يتوقف الماء أسرع دون مطرقة مائية.',
       en: 'The bypass loop has a pressure-set valve: the water stops faster, with no hammer.',
+    }
+  ),
+  c(
+    'dio-smps-output',
+    9,
+    'Switch-Mode Supply Output Rectifier',
+    { fr: 'Redresseur de sortie d’une alimentation à découpage', ar: 'مقوّم خرج مصدر تغذية بالتقطيع', en: 'Switch-Mode Supply Output Rectifier' },
+    'power',
+    ['Schottky', '1N5819'],
+    '6 V crête',
+    ['4 × 1N5819', 'C = 1000 µF', 'Charge 22 Ω'],
+    {
+      fr: 'Sur un secondaire de $6\\,\\text{V}$ crête, un pont de Schottky rend $\\approx 4{,}4\\,\\text{V}$ là où un pont de 1N4007 n’en rend que $\\approx 3{,}5\\,\\text{V}$ : deux seuils de $\\approx 0{,}45\\,\\text{V}$ au lieu de deux de $\\approx 0{,}9\\,\\text{V}$. À haute fréquence elle commute en plus sans recouvrement.',
+      ar: 'على ثانوي ذروته $6\\,\\text{V}$ تعطي قنطرة شوتكي $\\approx 4.4\\,\\text{V}$ بينما لا تعطي قنطرة 1N4007 إلا $\\approx 3.5\\,\\text{V}$: عتبتان بـ $\\approx 0.45\\,\\text{V}$ بدل عتبتين بـ $\\approx 0.9\\,\\text{V}$. وعند التردد العالي تبدّل أيضاً دون استرداد.',
+      en: 'On a $6\\,\\text{V}$-peak secondary, a Schottky bridge delivers $\\approx 4.4\\,\\text{V}$ where a 1N4007 bridge only gives $\\approx 3.5\\,\\text{V}$: two thresholds of $\\approx 0.45\\,\\text{V}$ instead of two of $\\approx 0.9\\,\\text{V}$. At high frequency it also switches with no recovery.',
+    },
+    { fr: 'Deux portillons légers', ar: 'بوّابتان خفيفتان', en: 'Two Light Gates' },
+    {
+      fr: 'Le courant franchit deux portillons en série : plus ils sont légers, plus il reste de pression à la sortie.',
+      ar: 'يعبر التيار بوّابتين على التوالي: وكلما خفّتا بقي ضغط أكبر عند الخرج.',
+      en: 'The current goes through two gates in series: the lighter they are, the more pressure is left at the output.',
     }
   ),
 ];

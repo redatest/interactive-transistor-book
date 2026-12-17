@@ -58,6 +58,14 @@ export function diodeVoltage(d: DiodeSpec, i: number, tempC = 25): number {
   return d.n * VT * Math.log1p(i / satCurrent(d)) + d.rs * i + TC_VF * (tempC - 25);
 }
 
+/**
+ * Courant de fuite inverse à la température T. Ordre de grandeur classique : il double environ
+ * tous les 10 K (valeur de la fiche donnée à 25 °C). Sert à montrer l'emballement d'une Schottky à chaud.
+ */
+export function leakAt(d: DiodeSpec, tempC = 25): number {
+  return d.ir * Math.pow(2, (tempC - 25) / 10);
+}
+
 /** Courant pour une tension directe V (≥ 0), par dichotomie sur le modèle complet. */
 export function diodeCurrent(d: DiodeSpec, v: number, tempC = 25): number {
   if (v <= 0) return 0;
@@ -80,7 +88,7 @@ export function diodeDynamicResistance(d: DiodeSpec, i: number): number {
 /** Point de fonctionnement de « E → R → diode » (E > 0 : sens direct). */
 export function solveSeries(d: DiodeSpec, e: number, r: number, tempC = 25): { i: number; vd: number } {
   if (e <= 0) {
-    const i = -Math.min(d.ir, Math.abs(e) / r);
+    const i = -Math.min(leakAt(d, tempC), Math.abs(e) / r);
     return { i, vd: e - r * i };
   }
   let lo = 0;
@@ -219,6 +227,7 @@ function simDc(p: DiodeSimParams): DiodeSimReadout {
   const E = p.sourceV;
   const R = p.resistanceOhm;
   const { i, vd } = solveSeries(d, E, R, p.tempC);
+  const irT = leakAt(d, p.tempC);
   const fwd = i > 1e-6;
   const pd = Math.abs(vd * i);
   const pr = i * i * R;
@@ -232,16 +241,21 @@ function simDc(p: DiodeSimParams): DiodeSimReadout {
       .map((x) => [diodeVoltage(DIODES[k], x, t), mA(x)] as [number, number])
       .filter(([v]) => v < 4);
   let plot: ScopePlot;
-  if (p.chapterId === 3 && p.plotMode === 'alt') {
+  if ((p.chapterId === 3 || p.chapterId === 9) && p.plotMode === 'alt') {
+    const schottky = p.chapterId === 9;
+    const fam: DiodeKind[] = schottky ? ['1N5819', '1N4007', '1N4148'] : ['OA90', '1N5819', '1N4148', 'LED-red', 'LED-blue'];
+    const famColors = schottky ? ['#f59e0b', '#38bdf8', '#818cf8'] : ['#a3a3a3', '#f59e0b', '#818cf8', '#ef4444', '#3b82f6'];
     plot = {
-      title: bi('Familles de diodes : où commence la conduction ?', 'عائلات الدايودات: أين يبدأ التوصيل؟', 'Diode families: where does conduction start?'),
+      title: schottky
+        ? bi('Schottky contre silicium : le même courant coûte moins de tension', 'شوتكي مقابل سيليسيوم: التيار نفسه يكلّف جهداً أقل', 'Schottky vs silicon: the same current costs less voltage')
+        : bi('Familles de diodes : où commence la conduction ?', 'عائلات الدايودات: أين يبدأ التوصيل؟', 'Diode families: where does conduction start?'),
       xLabel: bi('Tension directe V_F', 'الجهد المباشر V_F', 'Forward voltage V_F'),
       xUnit: 'V',
-      traces: (['OA90', '1N5819', '1N4148', 'LED-red', 'LED-blue'] as DiodeKind[]).map((k, j) => ({
+      traces: fam.map((k, j) => ({
         label: `${k} (mA)`,
-        color: ['#a3a3a3', '#f59e0b', '#818cf8', '#ef4444', '#3b82f6'][j],
+        color: famColors[j],
         unit: 'mA',
-        points: logspace(1e-7, 0.03, 70).map((x) => [diodeVoltage(DIODES[k], x, 25), mA(x)] as [number, number]),
+        points: logspace(1e-7, schottky ? 1.5 : 0.03, 70).map((x) => [diodeVoltage(DIODES[k], x, 25), mA(x)] as [number, number]),
       })),
       markerX: fwd ? vd : undefined,
       markerY: mA(i),
@@ -271,7 +285,7 @@ function simDc(p: DiodeSimParams): DiodeSimReadout {
           label: 'I_D (mA)',
           color: '#818cf8',
           unit: 'mA',
-          points: [[-Math.max(2, Math.abs(Math.min(E, 0)) + 1), -mA(d.ir)] as [number, number], [0, 0] as [number, number], ...curve(p.diode).filter(([v, y]) => v <= vmax && y <= lim)],
+          points: [[-Math.max(2, Math.abs(Math.min(E, 0)) + 1), -mA(irT)] as [number, number], [0, 0] as [number, number], ...curve(p.diode).filter(([v, y]) => v <= vmax && y <= lim)],
         },
         ...(p.tempC !== 25 ? [{ label: 'I_D 25 °C (mA)', color: '#94a3b8', unit: 'mA', dashed: true, points: curve(p.diode, 25).filter(([v, y]) => v <= vmax && y <= lim) }] : []),
         ...(E > 0
@@ -300,10 +314,20 @@ function simDc(p: DiodeSimParams): DiodeSimReadout {
         { label: bi('Puissances', 'القدرات', 'Powers'), formula: 'P_D = V_F·I · P_R = R·I²', substitution: `${f2(vd)} × ${fmtA(i)} · ${fmtOhm(R)} × ${fmtA(i)}²`, result: `${fmtW(pd)} · ${fmtW(pr)}`, tone: 'rose' },
       ]
     : [
-        { label: bi('Diode bloquée (polarisation inverse)', 'دايود محجوب (انحياز عكسي)', 'Diode blocked (reverse bias)'), formula: 'I ≈ −I_R ≈ 0', substitution: `I_R ≈ ${fmtA(d.ir)}`, result: fmtA(i), tone: 'sky' },
+        { label: bi('Diode bloquée (polarisation inverse)', 'دايود محجوب (انحياز عكسي)', 'Diode blocked (reverse bias)'), formula: 'I ≈ −I_R ≈ 0', substitution: `I_R ≈ ${fmtA(irT)}`, result: fmtA(i), tone: 'sky' },
         { label: bi('Toute la tension sur la diode', 'كل الجهد على الدايود', 'All the voltage across the diode'), formula: 'V_AK = E − R·I ≈ E', substitution: `${f2(E)} − ${fmtOhm(R)} × ${fmtA(i)}`, result: fmtV(vd), tone: 'emerald' },
         { label: bi('Tenue en tension inverse', 'تحمّل الجهد العكسي', 'Reverse voltage rating'), formula: '|V_AK| < V_RRM', substitution: `${f2(Math.abs(vd))} V < ${d.vrrm} V ?`, result: Math.abs(vd) < d.vrrm ? 'OK' : '✗', tone: Math.abs(vd) < d.vrrm ? 'emerald' : 'rose' },
       ];
+
+  if (!fwd && p.chapterId === 9) {
+    steps.push({
+      label: bi('Puissance dissipée par la fuite', 'القدرة المبدّدة بسبب التسرّب', 'Power dissipated by the leakage'),
+      formula: 'P_R = V_AK · I_R',
+      substitution: `${f2(Math.abs(vd))} V × ${fmtA(Math.abs(i))}`,
+      result: fmtW(Math.abs(vd * i)),
+      tone: 'rose',
+    });
+  }
 
   const status = fwd
     ? bi(
@@ -313,9 +337,9 @@ function simDc(p: DiodeSimParams): DiodeSimReadout {
       )
     : E <= 0
     ? bi(
-        `Sens inverse : la diode bloque, seul un courant de fuite de ${fmtA(d.ir)} circule ; la charge est protégée.`,
-        `الاتجاه العكسي: الدايود يحجب ولا يمرّ إلا تيار تسرّب ${fmtA(d.ir)}؛ فالحمل محميّ.`,
-        `Reverse: the diode blocks, only a ${fmtA(d.ir)} leakage current flows; the load is protected.`
+        `Sens inverse : la diode bloque, seul un courant de fuite de ${fmtA(irT)} circule ; la charge est protégée.`,
+        `الاتجاه العكسي: الدايود يحجب ولا يمرّ إلا تيار تسرّب ${fmtA(irT)}؛ فالحمل محميّ.`,
+        `Reverse: the diode blocks, only a ${fmtA(irT)} leakage current flows; the load is protected.`
       )
     : bi(`Tension trop faible pour franchir le seuil de la diode.`, `الجهد أضعف من عتبة الدايود.`, `Voltage too low to overcome the diode threshold.`);
 
