@@ -259,7 +259,7 @@ export const DiodeBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
           {top === 'dc' && (
             <>
               {diodePicker(['1N4148', '1N4007', '1N5819', 'OA90', 'LED-red', 'LED-green', 'LED-blue', 'LED-white'])}
-              {params.chapterId === 3
+              {params.chapterId === 3 || params.chapterId === 9
                 ? plotToggle({ fr: 'Courbe + droite de charge', ar: 'المنحنى + خط الحمل', en: 'Curve + load line' }, { fr: 'Comparer les familles', ar: 'مقارنة العائلات', en: 'Compare families' })
                 : plotToggle({ fr: 'Échelle linéaire', ar: 'سلّم خطّي', en: 'Linear scale' }, { fr: 'Échelle log + 25 °C', ar: 'سلّم لوغاريتمي + 25 °C', en: 'Log scale + 25 °C' })}
               <button

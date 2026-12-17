@@ -50,6 +50,7 @@ import {
   diodeCurrent,
   diodeVoltage,
   DIODES,
+  leakAt,
   nextE12,
   simulateFlyback,
   simulateRectifier,
@@ -673,7 +674,21 @@ for (const model of ['irf540n', 'irlz44n', '2n7000'] as MosfetModelId[]) {
   }
   check(`Diodes : ${all.length} préréglages × 2 graphes sans NaN`, bad === 0, bad ? `${bad} échec(s)` : '');
   const ids = DIODE_CHAPTERS.flatMap((c) => c.examples.map((e) => e.id));
-  check('Diodes : 8 chapitres, 16 exemples uniques, 12 montages', DIODE_CHAPTERS.length === 8 && new Set(ids).size === 16 && DIODE_CATALOG.length === 12);
+  check('Diodes : 9 chapitres, 19 exemples uniques, 13 montages', DIODE_CHAPTERS.length === 9 && new Set(ids).size === 19 && DIODE_CATALOG.length === 13);
+
+  // Chapitre 9 : valeurs annoncées dans le texte de la leçon
+  const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+  const sch = solveSeries(DIODES['1N5819'], 5, 4.7);
+  const si7 = solveSeries(DIODES['1N4007'], 5, 4.7);
+  check('Ch. 9 : 5 V / 4,7 Ω : 1N5819 ≈ 0,45 V · 0,43 W', near(sch.vd, 0.45, 0.01) && near(sch.vd * sch.i, 0.43, 0.01), `${sch.vd.toFixed(3)} V, ${(sch.vd * sch.i).toFixed(3)} W`);
+  check('Ch. 9 : 5 V / 4,7 Ω : 1N4007 ≈ 0,92 V · 0,80 W', near(si7.vd, 0.92, 0.01) && near(si7.vd * si7.i, 0.8, 0.01), `${si7.vd.toFixed(3)} V, ${(si7.vd * si7.i).toFixed(3)} W`);
+  const leak = (t: number) => Math.abs(solveSeries(DIODES['1N5819'], -30, 1000, t).i);
+  check('Ch. 9 : fuite ×2 tous les 10 K (25 → 35 °C)', near(leak(35) / leak(25), 2, 1e-9));
+  check('Ch. 9 : −30 V / 1 kΩ à 100 °C ≈ 1,8 mA · 51 mW', near(leak(100), 1.81e-3, 0.02e-3) && near(leak(100) * (30 - 1000 * leak(100)), 0.051, 0.002), `${(leak(100) * 1e3).toFixed(2)} mA`);
+  check('Ch. 9 : leakAt(25 °C) = I_R de la fiche', leakAt(DIODES['1N5819'], 25) === DIODES['1N5819'].ir);
+  const bSch = simulateRectifier('bridge', 6, 50, 22, 1000e-6, '1N5819');
+  const bSi = simulateRectifier('bridge', 6, 50, 22, 1000e-6, '1N4007');
+  check('Ch. 9 : pont 6 V crête : Schottky ≈ 4,4 V vs silicium ≈ 3,5 V', near(bSch.vdc, 4.37, 0.05) && near(bSi.vdc, 3.52, 0.05), `${bSch.vdc.toFixed(2)} V vs ${bSi.vdc.toFixed(2)} V`);
 }
 
 // Filière Résistances : valeurs annoncées dans les chapitres
