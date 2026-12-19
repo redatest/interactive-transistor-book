@@ -7,7 +7,7 @@
   --hw-line: rgba(56, 189, 248, 0.24);
   --hw-cyan: #38bdf8;
   --hw-amber: #fbbf24;
-  --hw-muted: #a7bccb;
+  --hw-muted: #bdd0dc;
 
   --riso-paper: #FAF8F2;
   --riso-blue: #0078BF;
@@ -27,7 +27,7 @@ html.dark {
 
 html.dark body {
   background-color: #09131f !important;
-  color: #e8f1f7;
+  color: #eef5fa;
 }
 
 html.dark #root { min-height: 100vh; }
@@ -123,12 +123,17 @@ html.dark .bg-stone-100,
 html.dark .bg-stone-100\/50,
 html.dark .bg-stone-100\/60 { background-color: rgba(20, 38, 56, 0.78) !important; }
 html.dark .bg-white { background-color: rgba(13, 27, 44, 0.94) !important; }
-html.dark .text-stone-50 { color: #f2f8fb !important; }
-html.dark .text-stone-100 { color: #eaf3f8 !important; }
-html.dark .text-stone-200 { color: #d7e5ed !important; }
-html.dark .text-stone-300 { color: #c4d6e2 !important; }
-html.dark .text-stone-400 { color: #a7bccb !important; }
-html.dark .text-stone-500 { color: #93a9ba !important; }
+html.dark .text-stone-50 { color: #f7fbfd !important; }
+html.dark .text-stone-100 { color: #eef5fa !important; }
+html.dark .text-stone-200 { color: #e2edf4 !important; }
+html.dark .text-stone-300,
+html.dark .dark\:text-stone-300 { color: #d4e3ed !important; }
+html.dark .text-stone-400,
+html.dark .dark\:text-stone-400 { color: #bdd0dc !important; }
+html.dark .text-stone-500,
+html.dark .dark\:text-stone-500 { color: #a9becc !important; }
+html.dark .text-stone-600,
+html.dark .dark\:text-stone-600 { color: #9cb4c5 !important; }
 
 html.dark button,
 html.dark input,
@@ -145,9 +150,9 @@ html.dark input[type="range"] { accent-color: #34d399; }
 html.dark input:not([type="range"]),
 html.dark select,
 html.dark textarea {
-  border-color: rgba(56, 189, 248, 0.45);
+  border-color: rgba(56, 189, 248, 0.48);
   background-color: #0b1929;
-  color: #e2f1fc;
+  color: #edf6fd;
   border-radius: 2px;
 }
 html.dark .rounded-xl.border,
@@ -169,9 +174,9 @@ html:not(.dark) {
   --hw-light-bg: #FAF8F2;
   --hw-light-panel: #ffffff;
   --hw-light-line: rgba(0, 120, 191, 0.45);
-  --hw-light-ink: #005d99;
-  --hw-light-muted: #52738c;
-  --hw-light-accent: #0078BF;
+  --hw-light-ink: #004e82;
+  --hw-light-muted: #3b5972;
+  --hw-light-accent: #0066a6;
 }
 html:not(.dark) main { max-width: 1720px; }
 html:not(.dark) main > div { animation: hw-rise-in .45s ease both; }
@@ -264,7 +269,7 @@ html.riso-theme:not(.dark) body {
     transparent 1px
   ) !important;
   background-size: calc(100% / 12) 100% !important;
-  color: #005d99;
+  color: #004e82;
 }
 
 html.riso-theme.dark body {
@@ -393,7 +398,21 @@ html.riso-theme:not(.dark) main h1,
 html.riso-theme:not(.dark) main h2,
 html.riso-theme:not(.dark) main h3,
 html.riso-theme:not(.dark) main h4 {
-  color: #0078BF;
+  color: #005e9c;
+}
+
+/* Gentle light-mode contrast lift for neutral body & label copy outside dark embedded panels */
+html.riso-theme:not(.dark) main .text-stone-400:not(.pcb-stage *, .workbench-mat *, .riso-blueprint-dark *, .bg-slate-950 *, .bg-stone-950 *, .bg-stone-900 *) {
+  color: #615c56;
+}
+html.riso-theme:not(.dark) main .text-stone-500:not(.pcb-stage *, .workbench-mat *, .riso-blueprint-dark *, .bg-slate-950 *, .bg-stone-950 *, .bg-stone-900 *) {
+  color: #4c4742;
+}
+html.riso-theme:not(.dark) main .text-stone-600:not(.pcb-stage *, .workbench-mat *, .riso-blueprint-dark *, .bg-slate-950 *, .bg-stone-950 *, .bg-stone-900 *) {
+  color: #3a3632;
+}
+html.riso-theme:not(.dark) main .text-stone-700:not(.pcb-stage *, .workbench-mat *, .riso-blueprint-dark *, .bg-slate-950 *, .bg-stone-950 *, .bg-stone-900 *) {
+  color: #292623;
 }
 
 html.riso-theme:not(.dark) input[type="range"] {
@@ -405,14 +424,14 @@ html.riso-theme:not(.dark) select,
 html.riso-theme:not(.dark) textarea {
   border-color: #0078BF;
   background-color: #ffffff;
-  color: #005d99;
+  color: #004e82;
   border-radius: 2px;
 }
 
 html.riso-theme:not(.dark) footer {
   background-color: rgba(250, 248, 242, 0.94);
   border-color: #0078BF !important;
-  color: #0078BF;
+  color: #005892;
 }
 
 /* Dark mode Riso surfaces */
@@ -450,5 +469,5 @@ html.riso-theme.dark main article.rounded-2xl:hover {
 html.riso-theme.dark footer {
   background-color: rgba(9, 19, 31, 0.94);
   border-color: rgba(56, 189, 248, 0.45) !important;
-  color: #93c5fd;
+  color: #a8d4fe;
 }

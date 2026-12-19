@@ -100,7 +100,7 @@ const Slider: React.FC<{ spec: SliderSpec; value: number; lang: Lang; onChange: 
   return (
     <label className="flex flex-col gap-1 text-xs">
       <div className="flex justify-between gap-2 font-mono-num">
-        <span className="text-stone-600 dark:text-stone-400">{spec.label[lang]}</span>
+        <span className="text-stone-700 dark:text-stone-300">{spec.label[lang]}</span>
         <span className="font-bold text-stone-900 dark:text-stone-100" dir="ltr">
           {spec.fmt(value)}
         </span>
@@ -123,7 +123,7 @@ const Toggle: React.FC<{ active: boolean; onClick: () => void; children: React.R
     type="button"
     onClick={onClick}
     className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-      active ? 'bg-indigo-600 text-white' : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-white'
+      active ? 'bg-indigo-600 text-white' : 'text-stone-700 dark:text-stone-200 hover:text-stone-950 dark:hover:text-white'
     }`}
   >
     {children}
@@ -132,7 +132,7 @@ const Toggle: React.FC<{ active: boolean; onClick: () => void; children: React.R
 
 const Segmented: React.FC<{ children: React.ReactNode; label?: string }> = ({ children, label }) => (
   <div className="flex flex-wrap items-center gap-1 rounded-lg border border-stone-300 dark:border-stone-700 p-0.5 bg-stone-100 dark:bg-stone-900">
-    {label && <span className="px-1.5 text-[11px] text-stone-500 dark:text-stone-400">{label}</span>}
+    {label && <span className="px-1.5 text-[11px] text-stone-700 dark:text-stone-300">{label}</span>}
     {children}
   </div>
 );
@@ -202,7 +202,7 @@ export const DiodeBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
               type="button"
               onClick={() => setStage(tab.id)}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                stage === tab.id ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs' : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                stage === tab.id ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs' : 'text-stone-700 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'
               }`}
             >
               {tab[lang]}
@@ -245,8 +245,8 @@ export const DiodeBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
       {stage === 'analogy' && <DiodeAnalogyView params={params} sim={sim} lang={lang} analogyTitle={analogyTitle} analogyText={analogyText} />}
 
       <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
-          <Cpu className="w-3.5 h-3.5 text-indigo-600" />
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300 mb-3">
+          <Cpu className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           <span>{tr(lang, 'Banc de réglage en direct', 'لوحة التحكم الحية', 'Live Parameter Controls')}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -357,7 +357,7 @@ export const DiodeBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {sim.cards.map((c, i) => (
           <div key={i} className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3">
-            <div className="text-[11px] text-stone-500 dark:text-stone-400">{c.label[lang]}</div>
+            <div className="text-[11px] text-stone-700 dark:text-stone-300">{c.label[lang]}</div>
             <div className={`font-mono-num text-base sm:text-lg font-bold mt-0.5 ${toneClass[c.tone]}`} dir={c.valueBi ? undefined : 'ltr'}>
               {c.valueBi ? c.valueBi[lang] : c.value}
             </div>
@@ -366,7 +366,7 @@ export const DiodeBench: React.FC<Props> = ({ params, setParams, onReset, lang, 
       </div>
 
       <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-3 text-xs text-stone-700 dark:text-stone-200 flex items-start gap-2">
-        <Info className="w-4 h-4 shrink-0 mt-0.5 text-indigo-600" />
+        <Info className="w-4 h-4 shrink-0 mt-0.5 text-indigo-600 dark:text-indigo-400" />
         <span>{sim.status[lang]}</span>
       </div>
       {sim.warning && (

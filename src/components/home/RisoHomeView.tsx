@@ -84,7 +84,7 @@ const SectionHeading: React.FC<{
       {title}
     </h2>
     {lead && (
-      <p className="max-w-2xl text-sm sm:text-[15px] leading-relaxed text-[#0078BF]/85 dark:text-sky-200/80">
+      <p className="max-w-2xl text-sm sm:text-[15px] leading-relaxed text-[#005892] dark:text-sky-100/90">
         {lead}
       </p>
     )}
@@ -347,7 +347,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
 
           {/* Sub-split: intro paragraph + stacked dual-action box */}
           <div className="grid grid-cols-1 sm:grid-cols-[1.08fr_0.92fr] gap-5 items-end pt-1">
-            <p className="text-sm sm:text-[15px] leading-relaxed text-[#0078BF] dark:text-sky-200/90 font-medium">
+            <p className="text-sm sm:text-[15px] leading-relaxed text-[#005288] dark:text-sky-100 font-medium">
               {tr(
                 lang,
                 'Des bases essentielles — loi d’Ohm, lois de Kirchhoff, condensateurs et bobines — jusqu’à l’électronique de puissance, aux transformateurs et aux alimentations à découpage : réglez chaque composant et observez tensions, courants et oscillogrammes en direct.',
@@ -501,7 +501,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                   <div className="mt-4 text-base font-extrabold text-[#0078BF] dark:text-sky-100 leading-snug">
                     {card.title}
                   </div>
-                  <div className="mt-1 font-mono-num text-xs font-medium text-[#0078BF]/80 dark:text-sky-300/80" dir="ltr">
+                  <div className="mt-1 font-mono-num text-xs font-medium text-[#005892] dark:text-sky-200" dir="ltr">
                     {card.formula}
                   </div>
                 </div>
@@ -619,7 +619,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                       </h3>
                     </div>
                   </div>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#0078BF]/85 dark:text-sky-200/80">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#005892] dark:text-sky-100/90">
                     {L(lv.aim)}
                   </p>
                 </div>
@@ -655,14 +655,14 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                             </div>
                           </div>
 
-                          <p className="text-sm leading-relaxed text-[#0078BF]/90 dark:text-sky-200/85">
+                          <p className="text-sm leading-relaxed text-[#005288] dark:text-sky-100/95">
                             <span className="font-bold text-[#0078BF] dark:text-sky-100">
                               {tr(lang, 'Objectif : ', 'الهدف: ', 'Goal: ')}
                             </span>
                             {L(t.goal)}
                           </p>
 
-                          <div className="mt-auto pt-1 text-[11px] font-mono-num font-semibold text-[#0078BF]/80 dark:text-sky-300/80">
+                          <div className="mt-auto pt-1 text-[11px] font-mono-num font-semibold text-[#005892] dark:text-sky-200">
                             {t.prereq.length === 0 ? (
                               <span className="text-[#00875A] dark:text-emerald-400 font-bold">
                                 {tr(lang, '★ Point de départ recommandé', '★ نقطة البداية الموصى بها', '★ Recommended starting point')}
@@ -694,7 +694,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                             ))}
                           </div>
                           <div className="flex items-center justify-between gap-3">
-                            <span className="font-mono-num font-medium text-[#0078BF]/85 dark:text-sky-200/85">
+                            <span className="font-mono-num font-medium text-[#005892] dark:text-sky-100/90">
                               {started
                                 ? tr(
                                     lang,
@@ -772,15 +772,15 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                   {pc.title[lang]}
                 </h3>
 
-                <p className="text-sm leading-relaxed text-[#0078BF]/85 dark:text-sky-200/85 line-clamp-3">
+                <p className="text-sm leading-relaxed text-[#005288] dark:text-sky-100/95 line-clamp-3">
                   {pc.subtitle[lang]}
                 </p>
 
-                <div className="text-[11px] font-mono-num font-semibold text-[#0078BF]/80 dark:text-sky-300/80">
+                <div className="text-[11px] font-mono-num font-semibold text-[#005892] dark:text-sky-200">
                   {pc.tags.join(' / ')}
                 </div>
 
-                <p className="text-xs text-[#0078BF]/70 dark:text-sky-300/70">{pc.prereq[lang]}</p>
+                <p className="text-xs text-[#005892]/90 dark:text-sky-200/90">{pc.prereq[lang]}</p>
 
                 <div className="mt-auto pt-2 border-t border-[#0078BF]/30 dark:border-sky-400/25 flex items-center gap-3">
                   <div className="flex-1 h-1.5 bg-[#0078BF]/20 dark:bg-sky-400/20 overflow-hidden">
@@ -836,7 +836,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
           ))}
         </ol>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono-num text-[#0078BF]/85 dark:text-sky-300/85">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono-num text-[#005892] dark:text-sky-200">
           <span className="inline-flex items-center gap-1.5">
             <PanelLeft className="w-4 h-4 text-[#00875A] dark:text-emerald-400" />
             {tr(lang, 'Sommaire repliable à gauche', 'فهرس قابل للطيّ على الجانب', 'Collapsible contents')}
@@ -861,7 +861,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
               <span className="mt-0.5 shrink-0">{x.icon}</span>
               <div>
                 <div className="text-sm font-extrabold text-[#0078BF] dark:text-sky-100">{x.title}</div>
-                <p className="mt-1 text-xs leading-relaxed text-[#0078BF]/80 dark:text-sky-200/80">{x.text}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#005892] dark:text-sky-100/90">{x.text}</p>
               </div>
             </div>
           ))}
@@ -908,7 +908,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                 <div className="mt-2.5 font-mono-num text-[15px] font-bold text-[#0078BF] dark:text-white" dir="ltr">
                   {k.f}
                 </div>
-                <div className="mt-1 text-[11px] font-mono-num text-[#0078BF]/70 dark:text-sky-300/75" dir="ltr">
+                <div className="mt-1 text-[11px] font-mono-num text-[#005892]/90 dark:text-sky-200/90" dir="ltr">
                   {k.units}
                 </div>
               </button>
@@ -938,7 +938,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                 <th className="py-2.5 text-start font-bold uppercase">{tr(lang, 'Outils du labo', 'أدوات المختبر', 'Lab tools')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#0078BF]/20 dark:divide-sky-400/20 text-[#0078BF]/90 dark:text-sky-200">
+            <tbody className="divide-y divide-[#0078BF]/20 dark:divide-sky-400/20 text-[#005288] dark:text-sky-100">
               {HOME_TRACKS.map((t, idx) => (
                 <tr key={t.id} className="hover:bg-[#0078BF]/[0.05] dark:hover:bg-sky-400/10 transition-colors">
                   <td className="py-2.5 pe-4 whitespace-nowrap">
@@ -970,7 +970,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
       {/* 9 · Swiss Grid × Risographie Colophon Strip */}
       <div className="border-t-[2px] border-[#0078BF] dark:border-sky-400/60 pt-3 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#0078BF] dark:text-sky-300">
         <span>LE LIVRE VIVANT — SWISS GRID × RISOGRAPHIE</span>
-        <span className="text-[#0078BF]/85 dark:text-sky-200/80">
+        <span className="text-[#005892] dark:text-sky-200">
           VERT PCB #00875A · BLEU RISO #0078BF · PAPIER #FAF8F2
         </span>
         <span>12 COLONNES · SURIMPRESSION MULTIPLY</span>

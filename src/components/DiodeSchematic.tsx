@@ -367,7 +367,7 @@ export const DiodeSchematic: React.FC<Props> = ({ params: p, sim, lang }) => {
       <svg viewBox="0 0 580 290" className="w-full" direction="ltr" role="img" aria-label={caption}>
         {body}
       </svg>
-      <div className="mt-1 text-[11px] text-slate-400 text-center">{caption}</div>
+      <div className="mt-1 text-[11px] text-slate-300 text-center">{caption}</div>
     </div>
   );
 };
