@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Search, Sun } from 'lucide-react';
 import { AppView, CourseTrack, Lang, tr } from './types';
 import { CHAPTERS } from './data/chapters';
 import { CATALOG_CIRCUITS } from './data/catalog';
@@ -55,12 +55,17 @@ import { ThyristorCatalogLabView } from './components/ThyristorCatalogLabView';
 import { ThyristorToolsView } from './components/ThyristorToolsView';
 import { PracticalCasesView } from './components/cases/PracticalCasesView';
 import { PracticalCaseId } from './data/practicalCases';
+import { TroubleshootingView } from './components/TroubleshootingView';
+import { QuickSearchModal } from './components/QuickSearchModal';
 
 export default function App() {
   const [track, setTrack] = useState<CourseTrack>('home');
-  const [section, setSection] = useState<'courses' | 'cases'>('courses');
+  const [section, setSection] = useState<'courses' | 'cases' | 'troubleshooting'>('courses');
   const [openCase, setOpenCase] = useState<PracticalCaseId | null>(null);
+  const [faultCaseId, setFaultCaseId] = useState<string | undefined>(undefined);
+  const [searchOpen, setSearchOpen] = useState(false);
   const inCases = section === 'cases';
+  const inTroubleshooting = section === 'troubleshooting';
   const goTracks = () => {
     setSection('courses');
     setTrack('home');
@@ -68,6 +73,11 @@ export default function App() {
   const goCases = () => {
     setSection('cases');
     setOpenCase(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const goTroubleshooting = (caseId?: string) => {
+    setFaultCaseId(caseId);
+    setSection('troubleshooting');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const [bjtView, setBjtView] = useState<AppView>('chapters');
@@ -141,6 +151,17 @@ export default function App() {
     root.classList.add('riso-theme');
     root.classList.toggle('dark', dark);
   }, [lang, dark]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const activeView =
     track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : track === 'thyristor' ? thyristorView : bjtView;
@@ -372,28 +393,30 @@ export default function App() {
               className="flex items-stretch overflow-x-auto min-w-0"
               aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}
             >
-              {(inCases
+              {(inCases || inTroubleshooting
                 ? [
                     { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: false, onClick: goTracks },
-                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases'), active: true, onClick: goCases },
+                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases'), active: inCases, onClick: goCases },
+                    { num: '03', label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Troubleshooting'), active: inTroubleshooting, onClick: () => goTroubleshooting() },
                   ]
                 : track === 'home'
                 ? [
                     { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: true, onClick: goTracks },
                     { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Cases'), active: false, onClick: goCases },
-                    { num: '03', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors'), active: false, onClick: () => handleEnterTrack('resistor') },
-                    { num: '04', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff'), active: false, onClick: () => handleEnterTrack('kirchhoff') },
-                    { num: '05', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors'), active: false, onClick: () => handleEnterTrack('capacitor') },
-                    { num: '06', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors'), active: false, onClick: () => handleEnterTrack('inductor') },
-                    { num: '07', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes'), active: false, onClick: () => handleEnterTrack('diode') },
-                    { num: '08', label: tr(lang, 'Moteurs', 'المحركات', 'Motors'), active: false, onClick: () => handleEnterTrack('motor') },
+                    { num: '03', label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Faults'), active: false, onClick: () => goTroubleshooting() },
+                    { num: '04', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors'), active: false, onClick: () => handleEnterTrack('resistor') },
+                    { num: '05', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff'), active: false, onClick: () => handleEnterTrack('kirchhoff') },
+                    { num: '06', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors'), active: false, onClick: () => handleEnterTrack('capacitor') },
+                    { num: '07', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors'), active: false, onClick: () => handleEnterTrack('inductor') },
+                    { num: '08', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes'), active: false, onClick: () => handleEnterTrack('diode') },
                   ]
                 : [
                     { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: false, onClick: goTracks },
                     { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Cases'), active: false, onClick: goCases },
-                    { num: '03', label: tr(lang, 'Chapitres', 'الفصول', 'Chapters'), active: activeView === 'chapters', onClick: () => setActiveView('chapters') },
+                    { num: '03', label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Faults'), active: false, onClick: () => goTroubleshooting() },
+                    { num: '04', label: tr(lang, 'Chapitres', 'الفصول', 'Chapters'), active: activeView === 'chapters', onClick: () => setActiveView('chapters') },
                     {
-                      num: '04',
+                      num: '05',
                       label: tr(lang, `Catalogue (${currentCatalogCount})`, `دليل الدارات (${currentCatalogCount})`, `Catalog (${currentCatalogCount})`),
                       active: activeView === 'catalog' || activeView === 'catalog-sim',
                       onClick: () => {
@@ -402,7 +425,7 @@ export default function App() {
                       },
                     },
                     {
-                      num: '05',
+                      num: '06',
                       label: tr(lang, 'Testeur & Outils', 'أدوات المختبر', 'Tester & Tools'),
                       active: activeView === 'tools',
                       onClick: () => {
@@ -464,6 +487,17 @@ export default function App() {
 
               <button
                 type="button"
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2 py-1 border border-[#0078BF]/50 dark:border-sky-400/50 text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/10 dark:hover:bg-sky-400/15 cursor-pointer transition-colors text-[11px] font-mono-num font-bold"
+                aria-label={tr(lang, 'Recherche rapide (Ctrl+K)', 'بحث سريع (Ctrl+K)', 'Quick search (Ctrl+K)')}
+                title={tr(lang, 'Recherche rapide (Ctrl+K)', 'بحث سريع (Ctrl+K)', 'Quick search (Ctrl+K)')}
+              >
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline" dir="ltr">Ctrl+K</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setDark((d) => !d)}
                 className="p-1.5 border border-[#0078BF]/50 dark:border-sky-400/50 text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/10 dark:hover:bg-sky-400/15 cursor-pointer transition-colors"
                 aria-label={tr(lang, 'Changer le thème', 'تبديل المظهر', 'Toggle theme')}
@@ -478,7 +512,9 @@ export default function App() {
           <div className="border-t border-b-[1.5px] border-[#0078BF] dark:border-sky-400/50">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-1.5 flex items-center justify-between gap-4 text-[10px] sm:text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#0078BF] dark:text-sky-300">
               <span className="whitespace-nowrap shrink-0 truncate max-w-[320px]">
-                {inCases
+                {inTroubleshooting
+                  ? tr(lang, 'DÉPANNAGE · SONDE DMM INTERACTIVE', 'تشخيص الأعطال · مسبار DMM', 'TROUBLESHOOTING · LIVE DMM PROBE')
+                  : inCases
                   ? tr(lang, 'CAS PRATIQUES · CARTES RÉELLES', 'حالات تطبيقية · بطاقات حقيقية', 'PRACTICAL CASES · REAL BOARDS')
                   : track === 'home'
                   ? tr(lang, 'ÉLECTRONIQUE INTERACTIVE', 'الإلكترونيات التفاعلية', 'INTERACTIVE ELECTRONICS')
@@ -536,7 +572,9 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 w-full mx-auto px-4 sm:px-8 lg:px-10 max-w-[1440px] py-5">
-        {inCases ? (
+        {inTroubleshooting ? (
+          <TroubleshootingView key={faultCaseId ?? 'default'} lang={lang} initialCaseId={faultCaseId} />
+        ) : inCases ? (
           <PracticalCasesView
             lang={lang}
             teacherMode={teacherMode}
@@ -1121,6 +1159,74 @@ export default function App() {
         </div>
       </footer>
       )}
+
+      <QuickSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        lang={lang}
+        trackChapters={{
+          resistor: RESISTOR_CHAPTERS,
+          kirchhoff: KIRCHHOFF_CHAPTERS,
+          capacitor: CAP_CHAPTERS,
+          inductor: INDUCTOR_CHAPTERS,
+          diode: DIODE_CHAPTERS,
+          zener: ZENER_CHAPTERS,
+          motor: MOTOR_CHAPTERS,
+          bjt: CHAPTERS,
+          mosfet: MOSFET_CHAPTERS,
+          thyristor: THYRISTOR_CHAPTERS,
+        }}
+        trackCatalogs={{
+          resistor: RESISTOR_CATALOG,
+          kirchhoff: KIRCHHOFF_CATALOG,
+          capacitor: CAP_CATALOG,
+          inductor: INDUCTOR_CATALOG,
+          diode: DIODE_CATALOG,
+          zener: ZENER_CATALOG,
+          motor: MOTOR_CATALOG,
+          bjt: CATALOG_CIRCUITS,
+          mosfet: MOSFET_CATALOG,
+          thyristor: THYRISTOR_CATALOG,
+        }}
+        onSelectTrack={(id) => handleEnterTrack(id)}
+        onSelectChapter={(id, chId) => handleResumeLesson(id, chId)}
+        onSelectCircuit={(id, circuitId) => {
+          setSection('courses');
+          setTrack(id);
+          if (id === 'bjt') handleLaunchBjtCatalogSim(circuitId);
+          else if (id === 'mosfet') handleLaunchMosfetCatalogSim(circuitId);
+          else if (id === 'kirchhoff') handleLaunchKirchhoffCatalogSim(circuitId);
+          else if (id === 'inductor') handleLaunchInductorCatalogSim(circuitId);
+          else if (id === 'zener') handleLaunchZenerCatalogSim(circuitId);
+          else if (id === 'motor') handleLaunchMotorCatalogSim(circuitId);
+          else if (id === 'capacitor') handleLaunchCapCatalogSim(circuitId);
+          else if (id === 'diode') handleLaunchDiodeCatalogSim(circuitId);
+          else if (id === 'resistor') handleLaunchResistorCatalogSim(circuitId);
+          else if (id === 'thyristor') handleLaunchThyristorCatalogSim(circuitId);
+        }}
+        onOpenTools={(id) => {
+          setTeacherMode(false);
+          setSection('courses');
+          setTrack(id);
+          if (id === 'bjt') setBjtView('tools');
+          else if (id === 'mosfet') setMosfetView('tools');
+          else if (id === 'kirchhoff') setKirchhoffView('tools');
+          else if (id === 'inductor') setInductorView('tools');
+          else if (id === 'zener') setZenerView('tools');
+          else if (id === 'motor') setMotorView('tools');
+          else if (id === 'capacitor') setCapacitorView('tools');
+          else if (id === 'diode') setDiodeView('tools');
+          else if (id === 'resistor') setResistorView('tools');
+          else if (id === 'thyristor') setThyristorView('tools');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenCase={(id) => {
+          setOpenCase(id);
+          setSection('cases');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenTroubleshooting={(caseId) => goTroubleshooting(caseId)}
+      />
     </div>
   );
 }

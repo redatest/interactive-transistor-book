@@ -71,7 +71,9 @@ function buildBoard(b: Pcb, p: BmSimParams, sim: BmSimReadout, k: number, lang: 
   b.net({ paths: [[[42, 26], [46.3, 26]]], v: 0.15, flow: 0.1 });
 
   // ------------------------------------------------------------ chemin de puissance
-  const f1 = b.res('F1', 68, 5, 0, fuseOpen ? '✕' : 'SCP');
+  const f1 = b.fuse('F1', 68, 5, 0, { blown: fuseOpen, glow: fl * 0.25 });
+  const socLvl = clamp((vPack - 3 * n) / (1.2 * n), 0, 1);
+  b.bargraph('SOC', 84, 14, 0, socLvl);
   b.net({ paths: [[j1.p1, [12, j1.p1[1]], [12, 5], f1.p1], [pinOf(n), [12, pinOf(n)[1]]]], v: vn, flow: fl, rev });
   const shunt = b.res('R9', 50, 57, 0, 'R001');
   const dsg = b.soic8('Q8', 68, 52, 'DSG');

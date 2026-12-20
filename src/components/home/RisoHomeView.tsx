@@ -23,6 +23,7 @@ import { HOME_TRACKS, HomeTrackId, KEY_FORMULAS, LEVELS } from './homeData';
 import { TRACK_EMBLEMS } from './TrackEmblems';
 import { PRACTICAL_CASES, PracticalCaseId } from '../../data/practicalCases';
 import { HeroCoursePcbFigure } from './HeroCoursePcbFigure';
+import { CASE_EMBLEMS } from '../cases/CaseEmblems';
 
 export interface HomeViewProps {
   lang: Lang;
@@ -650,8 +651,12 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                                 {L(t.title)}
                               </h4>
                             </div>
-                            <div className="border border-[#0078BF] dark:border-sky-400/50 bg-[#005892] dark:bg-slate-950 p-1 shrink-0 group-hover:scale-105 transition-transform">
-                              {TRACK_EMBLEMS[t.id]('w-11 h-11 shrink-0')}
+                            <div className={`track-emblem shrink-0 overflow-hidden rounded-[2px] border p-0.5 transition-transform group-hover:scale-105 ${
+                              greenAccent
+                                ? 'border-[#00875A]/30 bg-white dark:border-emerald-400/50 dark:bg-[#eef4f8]'
+                                : 'border-[#0078BF]/30 bg-white dark:border-sky-400/50 dark:bg-[#eef4f8]'
+                            }`}>
+                              {TRACK_EMBLEMS[t.id]('w-14 h-14 shrink-0')}
                             </div>
                           </div>
 
@@ -758,19 +763,20 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
                   greenCard ? 'riso-shadow-green' : 'riso-shadow-blue'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#00875A] dark:text-emerald-400">
-                  <span className="inline-flex items-center gap-1.5">
-                    <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-                    <span>{pc.level[lang]} · {pc.chapters.length} {tr(lang, 'chapitres', 'فصول', 'chapters')}</span>
-                  </span>
-                  <span className="text-[#0078BF] dark:text-sky-300">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 flex flex-col gap-2">
+                    <div className="flex items-center gap-2 text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#00875A] dark:text-emerald-400">
+                      <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+                      <span>{String(idx + 1).padStart(2, '0')} · {pc.level[lang]} · {pc.chapters.length} {tr(lang, 'ch.', 'ف.', 'ch.')}</span>
+                    </div>
+                    <h3 className="text-xl font-extrabold text-[#0078BF] dark:text-sky-100 leading-snug">
+                      {pc.title[lang]}
+                    </h3>
+                  </div>
+                  <div className="w-16 h-16 shrink-0 rounded-md bg-white dark:bg-[#eef4f8] border border-[#0078BF]/25 dark:border-sky-400/30 p-1.5 grid place-items-center overflow-hidden">
+                    {CASE_EMBLEMS[pc.id]('w-full h-full')}
+                  </div>
                 </div>
-
-                <h3 className="text-xl font-extrabold text-[#0078BF] dark:text-sky-100 leading-snug">
-                  {pc.title[lang]}
-                </h3>
 
                 <p className="text-sm leading-relaxed text-[#005288] dark:text-sky-100/95 line-clamp-3">
                   {pc.subtitle[lang]}

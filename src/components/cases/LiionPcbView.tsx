@@ -30,6 +30,8 @@ function buildBoard(b: Pcb, p: LiSimParams, sim: LiSimReadout, st: LiState, soc:
 
   // ------------------------------------------------------------ entrée USB
   const j1 = b.terminal('J1', 5, 32, 90, `USB ${p.vusb} V`, ['+', '−'], 'dc');
+  b.usbc('USB1', 8, 9, 0);
+  b.bargraph('SOC', 68, 10, 0, clamp(soc, 0, 1));
   const cin = b.cap('C1', 16, 26, 90, 10e-6, 10, { charge: vIn });
   b.net({ paths: [[j1.p1, [10, j1.p1[1]], [10, VCC], [28, VCC]], [cin.p1, [16, VCC]], [[28, VCC], [28, 27], [43.095, 27], [43.095, 31]]], v: vIn, flow, bottom: [[[28, VCC + 2], [28, 42], [46.905, 42], [46.905, 37]]] });
   b.net({ paths: [[j1.p2, [10, j1.p2[1]], [10, GND], [92, GND]], [cin.p2, [16, GND]]], v: 0, flow });

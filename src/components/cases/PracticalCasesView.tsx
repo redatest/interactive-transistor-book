@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, FlaskConical, Hammer, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FlaskConical, Hammer } from 'lucide-react';
 import { Lang, tr } from '../../types';
 import { PRACTICAL_CASES, PracticalCaseId } from '../../data/practicalCases';
 import { trackProgress } from '../lesson/lessonSteps';
@@ -19,6 +19,7 @@ import { InductionWorkspace } from './InductionWorkspace';
 import { EquipmentCard } from './EquipmentCard';
 import { CASE_EQUIPMENT } from '../../data/caseEquipment';
 import { IntroExtraContext } from '../lesson/IntroExtra';
+import { CASE_EMBLEMS } from './CaseEmblems';
 
 const WORKSPACES: Record<PracticalCaseId, typeof SmpsWorkspace> = {
   smps: SmpsWorkspace,
@@ -122,9 +123,9 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
               className="group text-start rounded-2xl border border-orange-200 dark:border-orange-900/60 bg-white dark:bg-stone-900 p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer flex flex-col gap-3"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="w-10 h-10 rounded-xl bg-orange-500 text-white grid place-items-center">
-                  <Zap className="w-5 h-5" />
-                </span>
+                <div className="w-16 h-16 shrink-0 rounded-md bg-white dark:bg-[#eef4f8] border border-orange-200/80 dark:border-orange-400/30 p-1.5 grid place-items-center overflow-hidden">
+                  {CASE_EMBLEMS[pc.id]('w-full h-full')}
+                </div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">{pc.level[lang]}</span>
               </div>
               <h2 className="text-lg font-bold text-stone-900 dark:text-stone-50">{pc.title[lang]}</h2>

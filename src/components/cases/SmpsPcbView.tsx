@@ -40,16 +40,17 @@ function buildBoard(b: Pcb, p: SmpsSimParams, sim: SmpsSimReadout, lang: Lang, l
   b.text(3, 3, 'HV', 2.4, 'start', '#fda4af');
   b.text(97, 3, 'LV', 2.4, 'end', '#93c5fd');
 
-  // ------------------------------------------------------------ entrée secteur, fusible, pont
+  // ------------------------------------------------------------ entrée secteur, fusible, varistance, pont
   const j1 = b.terminal('J1', 5, 30, 90, `${p.vac.toFixed(0)} V~`, ['L', 'N'], 'ac');
-  const f1 = b.axial('F1', 13, 6, 0, ['#e5e7eb'], { body: '#e5e7eb', label: f === 'snubber-open' && sim.mode === 'broken' ? '✕' : 'T1A' });
+  const f1 = b.fuse('F1', 13, 6, 0, { blown: f === 'snubber-open' && sim.mode === 'broken', glow: flow * 0.25 });
+  const rv1 = b.mov('RV1', 13, 15, 0, { label: '275V' });
   const d1 = b.diode('D1', 22, 20, 270, { label: '4007', glow: focus('BR'), size: 1 });
   const d3 = b.diode('D3', 22, 32, 270, { label: '4007', glow: focus('BR') });
   const d2 = b.diode('D2', 29, 20, 270, { label: '4007', glow: focus('BR') });
   const d4 = b.diode('D4', 29, 32, 270, { label: '4007', glow: focus('BR') });
   b.net({ paths: [[j1.p1, [5, 6], f1.p1]], v: 1, ac: true, flow });
-  b.net({ paths: [[f1.p2, [18.08, 26], [22, 26]], [d1.p1, d3.p2]], v: 0.8, ac: true, flow });
-  b.net({ paths: [[d2.p1, d4.p2]], v: 0.2, ac: true, flow, bottom: [[j1.p2, [12, j1.p2[1]], [12, 26], [29, 26]]] });
+  b.net({ paths: [[f1.p2, [18.08, 26], [22, 26]], [d1.p1, d3.p2], [rv1.p2, [18.08, 15]]], v: 0.8, ac: true, flow });
+  b.net({ paths: [[d2.p1, d4.p2]], v: 0.2, ac: true, flow, bottom: [[j1.p2, [12, j1.p2[1]], [12, 26], [29, 26]], [rv1.p1, [10.5, 26]]] });
 
   // ------------------------------------------------------------ C2 et rail HV
   const c2 = b.cap('C2', 37, 34, 90, p.c2, 400, { charge: vb, alarm: f === 'c2-dry', heat: f === 'c2-dry' ? 0.3 : 0 });

@@ -166,14 +166,15 @@ export function Box3D({ b, gid }: { b: BoxSpec; gid: string }) {
     nx /= nl;
     ny /= nl;
     if (nx * DV[0] + ny * DV[1] <= 0.001) continue;
-    const lum = 0.5 + 0.38 * Math.max(0, nx * LIGHT[0] + ny * LIGHT[1]);
-    faces.push(<polygon key={i} points={pts([proj(a[0], a[1], z), proj(d[0], d[1], z), proj(d[0], d[1], z + b.h), proj(a[0], a[1], z + b.h)])} fill={shade(b.side, lum)} stroke="rgba(0,0,0,0.25)" strokeWidth={0.5} />);
+    const lit = nx * LIGHT[0] + ny * LIGHT[1];
+    const lum = lit > 0.15 ? 0.96 : lit > -0.25 ? 0.8 : 0.66;
+    faces.push(<polygon key={i} points={pts([proj(a[0], a[1], z), proj(d[0], d[1], z), proj(d[0], d[1], z + b.h), proj(a[0], a[1], z + b.h)])} fill={shade(b.side, lum)} className="pcb-ink" />);
   }
   const top = c.map(([x, y]) => proj(x, y, z + b.h));
   return (
     <g opacity={b.opacity ?? 1}>
       {faces}
-      <polygon points={pts(top)} fill={b.top} stroke="rgba(255,255,255,0.10)" strokeWidth={0.6} />
+      <polygon points={pts(top)} fill={b.top} className="pcb-ink" />
       {b.detail && <g transform={`${flat(z + b.h)} translate(${b.x} ${b.y}) rotate(${rot})`}>{b.detail}</g>}
       {b.glow && b.glow.amount > 0.02 && <polygon points={pts(top)} fill={b.glow.color} opacity={Math.min(0.85, b.glow.amount)} filter={`url(#${gid}-glowS)`} />}
     </g>
@@ -216,13 +217,13 @@ export function Cyl3D({ c, gid }: { c: CylSpec; gid: string }) {
       const a = a0 - 0.32 + (0.64 * i) / M;
       band.push(proj(c.x + c.r * Math.cos(a), c.y + c.r * Math.sin(a), z + c.h - 0.3));
     }
-    stripe = <polygon points={pts(band)} fill={c.stripe} opacity={0.85} />;
+    stripe = <polygon points={pts(band)} fill={c.stripe} opacity={0.92} />;
   }
   return (
     <g>
-      <polygon points={pts(hull([...bot, ...top]))} fill={c.sideFill} stroke="rgba(0,0,0,0.35)" strokeWidth={0.6} />
+      <polygon points={pts(hull([...bot, ...top]))} fill={c.sideFill} className="pcb-ink" />
       {stripe}
-      <polygon points={pts(top)} fill={c.topFill} stroke="rgba(255,255,255,0.25)" strokeWidth={0.6} />
+      <polygon points={pts(top)} fill={c.topFill} className="pcb-ink" />
       {c.detail && <g transform={`${flat(z + c.h)} translate(${c.x} ${c.y})`}>{c.detail}</g>}
       {c.glow && c.glow.amount > 0.02 && <polygon points={pts(top)} fill={c.glow.color} opacity={Math.min(0.8, c.glow.amount)} filter={`url(#${gid}-glowS)`} />}
     </g>
@@ -376,13 +377,13 @@ export class Pcb {
     this.callouts.push({ at: [x, y, h], text, color, dx, dy });
   }
   padRect(x: number, y: number, w: number, l: number, rot = 0) {
-    this.pads.push(<rect key={this.key()} x={-w / 2} y={-l / 2} width={w} height={l} rx={0.25} fill={`url(#${this.gid}-gold)`} transform={`translate(${x} ${y}) rotate(${rot})`} />);
+    this.pads.push(<rect key={this.key()} x={-w / 2} y={-l / 2} width={w} height={l} rx={0.25} fill={`url(#${this.gid}-gold)`} stroke="#0f2d46" strokeWidth={0.14} transform={`translate(${x} ${y}) rotate(${rot})`} />);
   }
   padTht(x: number, y: number, r = 1.1) {
     this.pads.push(
       <g key={this.key()}>
-        <circle cx={x} cy={y} r={r} fill={`url(#${this.gid}-gold)`} />
-        <circle cx={x} cy={y} r={r * 0.45} fill="#0b0f0c" />
+        <circle cx={x} cy={y} r={r} fill={`url(#${this.gid}-gold)`} stroke="#0f2d46" strokeWidth={0.16} />
+        <circle cx={x} cy={y} r={r * 0.45} fill="#0f2d46" />
       </g>
     );
   }
@@ -1475,6 +1476,388 @@ export class Pcb {
     return pts0;
   }
 
+  /** Fusible en verre sur clips laiton (filament visible, rougeoyant ou claqué). */
+  fuse(ref: string, x: number, y: number, rot = 0, opts: { blown?: boolean; glow?: number } = {}) {
+    const p1 = rotL(x, y, rot, -5.8, 0);
+    const p2 = rotL(x, y, rot, 5.8, 0);
+    this.padTht(p1[0], p1[1], 1.15);
+    this.padTht(p2[0], p2[1], 1.15);
+    this.outline(x, y, 13.5, 4.4, rot);
+    const filament = opts.blown ? (
+      <g>
+        <line x1={-3.6} y1={0} x2={-1.1} y2={0.6} stroke="#475569" strokeWidth={0.28} />
+        <line x1={1.1} y1={-0.6} x2={3.6} y2={0} stroke="#475569" strokeWidth={0.28} />
+      </g>
+    ) : (
+      <line x1={-3.6} y1={0} x2={3.6} y2={0} stroke={(opts.glow ?? 0) > 0.15 ? '#f97316' : '#d97706'} strokeWidth={0.32} />
+    );
+    const c1 = rotL(x, y, rot, -5.3, 0);
+    const c2 = rotL(x, y, rot, 5.3, 0);
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Box3D gid={this.gid} b={{ x: c1[0], y: c1[1], w: 2.2, l: 4.1, h: 3.4, rot, side: '#d4a440', top: '#fde68a' }} />
+        <Box3D gid={this.gid} b={{ x: c2[0], y: c2[1], w: 2.2, l: 4.1, h: 3.4, rot, side: '#d4a440', top: '#fde68a' }} />
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 8.6,
+            l: 3.2,
+            h: 2.6,
+            z: 0.4,
+            rot,
+            side: '#bae6fd',
+            top: '#e0f2fe',
+            opacity: 0.72,
+            detail: filament,
+            glow: opts.glow && opts.glow > 0.05 ? { color: '#fb923c', amount: opts.glow * 0.55 } : undefined,
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 3.6, ref, 2, 'middle');
+    return { p1, p2 };
+  }
+
+  /** Varistance MOV (disque céramique bleu de protection surtension). */
+  mov(ref: string, x: number, y: number, rot = 0, opts: { color?: string; label?: string } = {}) {
+    const p1 = rotL(x, y, rot, -2.5, 0);
+    const p2 = rotL(x, y, rot, 2.5, 0);
+    this.padTht(p1[0], p1[1], 0.95);
+    this.padTht(p2[0], p2[1], 0.95);
+    this.outline(x, y, 7.6, 3.2, rot);
+    const col = opts.color ?? '#0284c7';
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Box3D gid={this.gid} b={{ x: p1[0], y: p1[1], w: 0.45, l: 0.45, h: 2.1, rot, side: '#94a3b8', top: '#e2e8f0' }} />
+        <Box3D gid={this.gid} b={{ x: p2[0], y: p2[1], w: 0.45, l: 0.45, h: 2.1, rot, side: '#94a3b8', top: '#e2e8f0' }} />
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 7.4,
+            l: 2.4,
+            h: 6.8,
+            z: 1.8,
+            rot,
+            side: col,
+            top: '#38bdf8',
+            detail: opts.label ? <text x={0} y={0.5} fontSize={1.3} textAnchor="middle" fill="#ffffff" fontWeight={700}>{opts.label}</text> : undefined,
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 3.2, ref, 2, 'middle');
+    return { p1, p2 };
+  }
+
+  /** Pont de diodes moulé 4 broches (KBP / DB) avec marquages + − ~ ~. */
+  bridge(ref: string, x: number, y: number, rot = 0, opts: { label?: string; glow?: number } = {}) {
+    const offsets: [number, number][] = [
+      [-4.2, 2.8],
+      [-1.4, 2.8],
+      [1.4, 2.8],
+      [4.2, 2.8],
+    ];
+    const pins = offsets.map(([lx, ly]) => rotL(x, y, rot, lx, ly));
+    pins.forEach((p) => this.padTht(p[0], p[1], 0.9));
+    this.outline(x, y, 11.4, 4.6, rot);
+    const Marks = () => (
+      <g fontSize={1.9} fontWeight={800} textAnchor="middle" fontFamily="ui-monospace, monospace">
+        <text x={-4.2} y={0.7} fill="#fca5a5">+</text>
+        <text x={-1.4} y={0.7} fill="#cbd5e1">~</text>
+        <text x={1.4} y={0.7} fill="#cbd5e1">~</text>
+        <text x={4.2} y={0.7} fill="#93c5fd">−</text>
+        {opts.label && <text x={0} y={-1.1} fontSize={1.2} fill="#e2e8f0">{opts.label}</text>}
+      </g>
+    );
+    this.addPart(
+      x,
+      y,
+      <g>
+        {pins.map((p, i) => (
+          <Box3D key={i} gid={this.gid} b={{ x: p[0], y: p[1], w: 0.65, l: 0.35, h: 1.8, rot, side: '#94a3b8', top: '#e2e8f0' }} />
+        ))}
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 11.2,
+            l: 4.2,
+            h: 5.4,
+            z: 1.2,
+            rot,
+            side: '#334155',
+            top: '#475569',
+            detail: <Marks />,
+            glow: opts.glow && opts.glow > 0.05 ? { color: '#fb923c', amount: opts.glow * 0.4 } : undefined,
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 3.6, ref, 2, 'middle');
+    return { pos: pins[0], ac1: pins[1], ac2: pins[2], neg: pins[3] };
+  }
+
+  /** Afficheur 7 segments LED (0–9, A–F ou éteint). */
+  seg7(ref: string, x: number, y: number, rot = 0, digit = '8', color = '#ef4444') {
+    const MAP: Record<string, string> = {
+      '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
+      '5': 'afgcd', '6': 'afgcde', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
+      A: 'abcefg', b: 'cdefg', C: 'adef', d: 'bcdeg', E: 'adefg', F: 'aefg', '-': 'g',
+    };
+    const on = new Set((MAP[digit] ?? '').split(''));
+    const offCol = '#334155';
+    const segs: { id: string; x: number; y: number; w: number; h: number }[] = [
+      { id: 'a', x: -1.8, y: -3.8, w: 3.6, h: 0.75 },
+      { id: 'b', x: 1.5, y: -3.2, w: 0.75, h: 2.9 },
+      { id: 'c', x: 1.5, y: 0.3, w: 0.75, h: 2.9 },
+      { id: 'd', x: -1.8, y: 3.05, w: 3.6, h: 0.75 },
+      { id: 'e', x: -2.25, y: 0.3, w: 0.75, h: 2.9 },
+      { id: 'f', x: -2.25, y: -3.2, w: 0.75, h: 2.9 },
+      { id: 'g', x: -1.8, y: -0.38, w: 3.6, h: 0.75 },
+    ];
+    this.outline(x, y, 9.6, 12.6, rot);
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 9.2,
+          l: 12.2,
+          h: 4.2,
+          rot,
+          side: '#cbd5e1',
+          top: '#1e293b',
+          detail: (
+            <g>
+              <rect x={-4.1} y={-5.6} width={8.2} height={11.2} rx={0.4} fill="#0f172a" />
+              {segs.map((s) => (
+                <rect key={s.id} x={s.x} y={s.y} width={s.w} height={s.h} rx={0.25} fill={on.has(s.id) ? color : offCol} />
+              ))}
+              <circle cx={3.05} cy={3.45} r={0.42} fill={offCol} />
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 7.6, ref, 2, 'middle');
+  }
+
+  /** Bargraphe LED 10 segments (vert → ambre → rouge). */
+  bargraph(ref: string, x: number, y: number, rot = 0, level = 0.7) {
+    const lit = Math.round(clamp(level, 0, 1) * 10);
+    this.outline(x, y, 17.6, 6.6, rot);
+    this.addPart(
+      x,
+      y,
+      <Box3D
+        gid={this.gid}
+        b={{
+          x,
+          y,
+          w: 17.2,
+          l: 6.2,
+          h: 3.6,
+          rot,
+          side: '#cbd5e1',
+          top: '#e2e8f0',
+          detail: (
+            <g>
+              {Array.from({ length: 10 }, (_, i) => {
+                const col = i < 6 ? '#22c55e' : i < 8 ? '#f59e0b' : '#ef4444';
+                return <rect key={i} x={-7.4 + i * 1.52} y={-2.1} width={1.08} height={4.2} rx={0.2} fill={i < lit ? col : '#475569'} />;
+              })}
+            </g>
+          ),
+        }}
+      />
+    );
+    this.text(x, y - 4.4, ref, 2, 'middle');
+  }
+
+  /** Interrupteur à bascule métallique (ON/OFF). */
+  toggle(ref: string, x: number, y: number, rot = 0, on = false) {
+    const p1 = rotL(x, y, rot, -3, 0);
+    const p2 = rotL(x, y, rot, 3, 0);
+    this.padTht(p1[0], p1[1], 0.9);
+    this.padTht(p2[0], p2[1], 0.9);
+    this.outline(x, y, 8.6, 6.2, rot);
+    const tip = rotL(x, y, rot, on ? 2.4 : -2.4, 0);
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Box3D gid={this.gid} b={{ x, y, w: 8.2, l: 5.6, h: 3.4, rot, side: '#0284c7', top: '#38bdf8' }} />
+        <Cyl3D gid={this.gid} c={{ x, y, r: 1.9, h: 1.8, z: 3.4, sideFill: '#94a3b8', topFill: '#e2e8f0' }} />
+        <line x1={proj(x, y, 5)[0]} y1={proj(x, y, 5)[1]} x2={proj(tip[0], tip[1], 9.8)[0]} y2={proj(tip[0], tip[1], 9.8)[1]} stroke="#0f2d46" strokeWidth={5.2} strokeLinecap="round" />
+        <line x1={proj(x, y, 5)[0]} y1={proj(x, y, 5)[1]} x2={proj(tip[0], tip[1], 9.8)[0]} y2={proj(tip[0], tip[1], 9.8)[1]} stroke="#e2e8f0" strokeWidth={3.2} strokeLinecap="round" />
+      </g>
+    );
+    this.text(x, y - 4.4, ref, 2, 'middle');
+    return { p1, p2 };
+  }
+
+  /** Connecteur USB-C CMS métallique. */
+  usbc(ref: string, x: number, y: number, rot = 0) {
+    this.outline(x, y, 9.6, 8.2, rot);
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 9.2,
+            l: 7.4,
+            h: 3.3,
+            rot,
+            side: '#94a3b8',
+            top: '#e2e8f0',
+            detail: <rect x={-3.4} y={2.5} width={6.8} height={1.1} rx={0.4} fill="#0f172a" />,
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 5.2, ref, 2, 'middle');
+  }
+
+  /** Quartz HC-49 en boîtier métallique brossé. */
+  crystal(ref: string, x: number, y: number, rot = 0, label = '16MHz') {
+    const p1 = rotL(x, y, rot, -2.5, 0);
+    const p2 = rotL(x, y, rot, 2.5, 0);
+    this.padTht(p1[0], p1[1], 0.85);
+    this.padTht(p2[0], p2[1], 0.85);
+    this.outline(x, y, 10.6, 4.6, rot);
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Box3D gid={this.gid} b={{ x, y, w: 10.4, l: 4.4, h: 0.7, rot, side: '#94a3b8', top: '#cbd5e1' }} />
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 9.2,
+            l: 3.4,
+            h: 3.2,
+            z: 0.7,
+            rot,
+            side: '#94a3b8',
+            top: '#f1f5f9',
+            detail: <text x={0} y={0.65} fontSize={1.55} textAnchor="middle" fill="#0f2d46" fontWeight={700} fontFamily="ui-monospace, monospace">{label}</text>,
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 3.6, ref, 2, 'middle');
+    return { p1, p2 };
+  }
+
+  /** Potentiomètre trimmer multitours bleu avec vis de réglage laiton. */
+  trimmer(ref: string, x: number, y: number, rot = 0, frac = 0.5, label?: string) {
+    const p1 = rotL(x, y, rot, -2.5, 0);
+    const p2 = rotL(x, y, rot, 0, 0);
+    const p3 = rotL(x, y, rot, 2.5, 0);
+    [p1, p2, p3].forEach((p) => this.padTht(p[0], p[1], 0.8));
+    this.outline(x, y, 9.6, 5.2, rot);
+    const ang = frac * 360;
+    const screw = rotL(x, y, rot, 3.1, -1.0);
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Box3D
+          gid={this.gid}
+          b={{
+            x,
+            y,
+            w: 9.2,
+            l: 4.8,
+            h: 6.4,
+            rot,
+            side: '#0284c7',
+            top: '#38bdf8',
+            detail: label ? <text x={-0.8} y={0.6} fontSize={1.4} textAnchor="middle" fill="#ffffff" fontWeight={700} fontFamily="ui-monospace, monospace">{label}</text> : undefined,
+          }}
+        />
+        <Cyl3D
+          gid={this.gid}
+          c={{
+            x: screw[0],
+            y: screw[1],
+            r: 1.15,
+            h: 0.9,
+            z: 6.4,
+            sideFill: '#d4a440',
+            topFill: '#fde68a',
+            detail: (
+              <line
+                x1={-0.85 * Math.cos((ang * Math.PI) / 180)}
+                y1={-0.85 * Math.sin((ang * Math.PI) / 180)}
+                x2={0.85 * Math.cos((ang * Math.PI) / 180)}
+                y2={0.85 * Math.sin((ang * Math.PI) / 180)}
+                stroke="#0f2d46"
+                strokeWidth={0.28}
+              />
+            ),
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 3.8, ref, 2, 'middle');
+    return { p1, p2, p3 };
+  }
+
+  /** Buzzer piézo cylindrique avec ouverture centrale et ondes sonores animées. */
+  buzzer(ref: string, x: number, y: number, rot = 0, active = 0) {
+    const p1 = rotL(x, y, rot, -3.5, 0);
+    const p2 = rotL(x, y, rot, 3.5, 0);
+    this.padTht(p1[0], p1[1], 0.9);
+    this.padTht(p2[0], p2[1], 0.9);
+    this.outline(x, y, 12.2, 12.2, rot, true);
+    this.addPart(
+      x,
+      y,
+      <g>
+        <Cyl3D
+          gid={this.gid}
+          c={{
+            x,
+            y,
+            r: 5.8,
+            h: 5.2,
+            sideFill: '#334155',
+            topFill: '#475569',
+            detail: (
+              <g>
+                <circle r={4.6} fill="none" stroke="#94a3b8" strokeWidth={0.2} />
+                <circle r={1.8} fill="#0f172a" stroke="#e2e8f0" strokeWidth={0.25} />
+                <text x={3.2} y={-2.6} fontSize={1.8} fill="#f8fafc" fontWeight={700} textAnchor="middle">+</text>
+                {active > 0.05 && <circle r={6.6} fill="none" stroke="#38bdf8" strokeWidth={0.35} opacity={Math.min(0.9, active)} className="ind-glow" />}
+              </g>
+            ),
+          }}
+        />
+      </g>
+    );
+    this.text(x, y - 7.4, ref, 2, 'middle');
+    return { p1, p2 };
+  }
+
 }
 
 // ---------------------------------------------------------------- layouts
@@ -1497,6 +1880,179 @@ export function rCode(r: number) {
   return `${m}${e}`;
 }
 
+
+/** Finitions de vernis épargne PCB partagées par toutes les cartes. */
+export type PcbFinish = 'green' | 'black' | 'blue';
+const PCB_FINISHES: Record<
+  PcbFinish,
+  {
+    maskTop: string;
+    maskMid: string;
+    maskBot: string;
+    fr4Side: string;
+    bottomTrace: string;
+    plane: string;
+    traceBorder: string;
+    traceCopper: string;
+    swatch: string;
+    label: { fr: string; ar: string; en: string };
+  }
+> = {
+  green: {
+    maskTop: '#2fa067',
+    maskMid: '#258d59',
+    maskBot: '#1e754a',
+    fr4Side: '#b7cbb0',
+    bottomTrace: '#165e3a',
+    plane: '#218050',
+    traceBorder: '#124a2e',
+    traceCopper: '#47b87e',
+    swatch: '#258d59',
+    label: { fr: 'Vert', ar: 'أخضر', en: 'Green' },
+  },
+  black: {
+    maskTop: '#2a2f36',
+    maskMid: '#1e2228',
+    maskBot: '#15181c',
+    fr4Side: '#c9b88c',
+    bottomTrace: '#363d47',
+    plane: '#262b32',
+    traceBorder: '#0d0f12',
+    traceCopper: '#b89440',
+    swatch: '#1e2228',
+    label: { fr: 'Noir ENIG', ar: 'أسود ENIG', en: 'Black ENIG' },
+  },
+  blue: {
+    maskTop: '#1d75b8',
+    maskMid: '#155d96',
+    maskBot: '#104978',
+    fr4Side: '#c0cfdc',
+    bottomTrace: '#0f4775',
+    plane: '#1864a0',
+    traceBorder: '#0c3558',
+    traceCopper: '#4da3e3',
+    swatch: '#155d96',
+    label: { fr: 'Blueprint', ar: 'أزرق', en: 'Blueprint' },
+  },
+};
+
+const FINISH_KEY = 'pcb-finish-v1';
+const finishListeners = new Set<(f: PcbFinish) => void>();
+function readFinish(): PcbFinish {
+  try {
+    const f = localStorage.getItem(FINISH_KEY);
+    if (f === 'green' || f === 'black' || f === 'blue') return f;
+  } catch {
+    /* stockage indisponible */
+  }
+  return 'green';
+}
+function usePcbFinish(): [PcbFinish, (f: PcbFinish) => void] {
+  const [finish, setFinishState] = useState<PcbFinish>(() => readFinish());
+  useEffect(() => {
+    const onChange = (next: PcbFinish) => setFinishState(next);
+    finishListeners.add(onChange);
+    return () => {
+      finishListeners.delete(onChange);
+    };
+  }, []);
+  const setFinish = (next: PcbFinish) => {
+    try {
+      localStorage.setItem(FINISH_KEY, next);
+    } catch {
+      /* stockage indisponible */
+    }
+    finishListeners.forEach((fn) => fn(next));
+  };
+  return [finish, setFinish];
+}
+
+/** Distance point ↔ segment en mm (pour la sonde multimètre). */
+function distToSeg(px: number, py: number, a: Pt, b: Pt): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(px - a[0], py - a[1]);
+  const t = clamp(((px - a[0]) * dx + (py - a[1]) * dy) / len2, 0, 1);
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+
+function fmtProbeVoltage(v: number, ac: boolean): string {
+  const abs = Math.abs(v);
+  const str = abs >= 100 ? v.toFixed(0) : abs >= 10 ? v.toFixed(1) : v.toFixed(2);
+  return `${str} V${ac ? '~' : ''}`;
+}
+
+/** Exporte le SVG PCB autonome (styles CSS intégrés) en SVG ou PNG HiDPI. */
+function exportPcbSvgOrPng(svgEl: SVGSVGElement | null, tag: string, format: 'svg' | 'png') {
+  if (!svgEl) return;
+  const clone = svgEl.cloneNode(true) as SVGSVGElement;
+  const isDark = document.documentElement.classList.contains('dark');
+  const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  styleEl.textContent = `
+    .pcb-ink { stroke: ${isDark ? '#071525' : '#0f2d46'}; stroke-width: 0.95; stroke-linejoin: round; stroke-linecap: round; }
+    .pcb-drop-shadow { fill: ${isDark ? '#020b16' : '#005892'}; opacity: ${isDark ? 0.45 : 0.14}; }
+    .pcb-leader { stroke: ${isDark ? '#bae6fd' : '#0f2d46'}; stroke-width: 1.15; opacity: 0.75; }
+    .pcb-callout-box { fill: ${isDark ? '#0d2238' : '#ffffff'}; fill-opacity: 0.96; }
+    .pcb-callout-text { fill: ${isDark ? '#f8fafc' : '#0f2d46'}; }
+    .pcb-source-pill-dc { fill: ${isDark ? '#0d2238' : '#ffffff'}; fill-opacity: 0.96; stroke: ${isDark ? '#38bdf8' : '#0078bf'}; }
+    .pcb-source-text-dc { fill: ${isDark ? '#e0f2fe' : '#004e82'}; }
+    .pcb-source-pill-ac { fill: ${isDark ? '#3b1c06' : '#fffbeb'}; fill-opacity: 0.96; stroke: ${isDark ? '#f59e0b' : '#d97706'}; }
+    .pcb-source-text-ac { fill: ${isDark ? '#fde68a' : '#92400e'}; }
+  `;
+  clone.insertBefore(styleEl, clone.firstChild);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('width', String(VIEW.w));
+  clone.setAttribute('height', String(VIEW.h));
+  // Fond discret autonome pour lisibilité sur papier/diapositive
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('x', '0');
+  bg.setAttribute('y', '0');
+  bg.setAttribute('width', String(VIEW.w));
+  bg.setAttribute('height', String(VIEW.h));
+  bg.setAttribute('fill', isDark ? '#102438' : '#edf4f7');
+  clone.insertBefore(bg, styleEl.nextSibling);
+
+  const safeName = (tag || 'pcb-board').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'pcb-board';
+  const serialized = new XMLSerializer().serializeToString(clone);
+  const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  if (format === 'svg') {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+
+  const img = new Image();
+  img.onload = () => {
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = VIEW.w * scale;
+    canvas.height = VIEW.h * scale;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = isDark ? '#102438' : '#edf4f7';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) return;
+        const pUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement('a');
+        a.href = pUrl;
+        a.download = `${safeName}.png`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(pUrl), 1000);
+      }, 'image/png');
+    }
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => URL.revokeObjectURL(url);
+  img.src = url;
+}
 
 // ---------------------------------------------------------------- component
 const ELEV_MIN = 15;
@@ -1533,6 +2089,19 @@ function usePcbViewPrefs() {
 const PcbTopContext = createContext(false);
 export const PcbTopView: React.FC<{ children: React.ReactNode }> = ({ children }) => <PcbTopContext.Provider value>{children}</PcbTopContext.Provider>;
 
+type ProbeReading = {
+  sx: number;
+  sy: number;
+  kind: 'net' | 'callout';
+  voltage?: number;
+  vNorm?: number;
+  ac?: boolean;
+  flow?: number;
+  rev?: boolean;
+  label?: string;
+  color: string;
+};
+
 export interface PcbFrameProps {
   lang: Lang;
   /** Remplit la carte et renvoie la légende. */
@@ -1541,17 +2110,38 @@ export interface PcbFrameProps {
   umax: string;
   /** Marquage sérigraphié du coin de la carte. */
   tag: string;
+  /** Active la sonde multimètre par défaut (utile en mode Dépannage). */
+  defaultProbe?: boolean;
 }
 
-export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) => {
+export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defaultProbe = false }) => {
   const gid = `pcb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const svgRef = useRef<SVGSVGElement | null>(null);
   const [showV, setShowV] = useState(true);
   const [showI, setShowI] = useState(true);
   const [view, setView] = usePcbViewPrefs();
+  const [finish, setFinish] = usePcbFinish();
+  const pal = PCB_FINISHES[finish];
   const top = useContext(PcbTopContext);
   const [bodies, setBodies] = useState(true);
   const [spin, setSpin] = useState(false);
+  const [probeOn, setProbeOn] = useState(defaultProbe);
+  const [probeLock, setProbeLock] = useState<ProbeReading | null>(null);
+  const [probeHover, setProbeHover] = useState<ProbeReading | null>(null);
   const drag = useRef<{ x: number; y: number; yaw: number; elev: number } | null>(null);
+  const uMaxNum = Math.abs(parseSi(umax)) || 1;
+  const activeProbe = probeLock ?? probeHover;
+
+  // Escape libère la mesure figée
+  useEffect(() => {
+    if (!probeOn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProbeLock(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [probeOn]);
+
   // pivot automatique (plateau tournant), à la vitesse d'animation choisie
   useEffect(() => {
     if (top || !spin || view.speed === 0) return;
@@ -1568,18 +2158,80 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [top, spin, view.speed, setView]);
+
   // vue de dessus : on annule le pivot par défaut (−16°) et l'œil est à la verticale
   if (top) setPcbTopView(view.speed);
   else setPcbView(view.yaw, view.elev, view.speed);
   const sp = view.speed;
   const animStyle = (base: number): React.CSSProperties => (sp > 0 ? { animationDuration: `${(base / sp).toFixed(2)}s` } : { animationPlayState: 'paused' });
+
+  const b = new Pcb(gid);
+  const caption = build(b);
+
+  const sampleProbe = (clientX: number, clientY: number, el: SVGSVGElement): ProbeReading | null => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return null;
+    const sx = ((clientX - r.left) / r.width) * VIEW.w;
+    const sy = ((clientY - r.top) / r.height) * VIEW.h;
+    // 1. Priorité aux points de mesure (callouts)
+    let bestCo: { dist: number; item: ProbeReading } | null = null;
+    for (const c of b.callouts) {
+      const [ax, ay] = proj(c.at[0], c.at[1], c.at[2]);
+      const d = Math.hypot(sx - ax, sy - ay);
+      if (d < 22 && (!bestCo || d < bestCo.dist)) {
+        bestCo = { dist: d, item: { sx: ax, sy: ay, kind: 'callout', label: c.text, color: c.color } };
+      }
+    }
+    if (bestCo) return bestCo.item;
+    // 2. Sinon projection inverse (écran → plan PCB z=0) et recherche de piste
+    const u = (sx - OX) / S;
+    const v = (sy - OY) / (S * K);
+    const bx = u * CO + v * SI;
+    const by = -u * SI + v * CO;
+    let bestNet: { dist: number; item: ProbeReading } | null = null;
+    for (const n of b.nets) {
+      for (const poly of [...n.paths, ...(n.bottom ?? [])]) {
+        for (let i = 0; i < poly.length - 1; i++) {
+          const d = distToSeg(bx, by, poly[i], poly[i + 1]);
+          if (d < 3.6 && (!bestNet || d < bestNet.dist)) {
+            bestNet = {
+              dist: d,
+              item: {
+                sx,
+                sy,
+                kind: 'net',
+                voltage: n.v * uMaxNum,
+                vNorm: clamp(n.v, 0, 1),
+                ac: Boolean(n.ac),
+                flow: clamp(n.flow ?? 0, 0, 1),
+                rev: Boolean(n.rev),
+                color: voltColor(n.v),
+              },
+            };
+          }
+        }
+      }
+    }
+    return bestNet ? bestNet.item : null;
+  };
+
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (probeOn) {
+      const hit = sampleProbe(e.clientX, e.clientY, e.currentTarget);
+      if (hit) setProbeLock((prev) => (prev && Math.hypot(prev.sx - hit.sx, prev.sy - hit.sy) < 10 ? null : hit));
+      else setProbeLock(null);
+      return;
+    }
     if (top) return;
     drag.current = { x: e.clientX, y: e.clientY, yaw: view.yaw, elev: view.elev };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     setSpin(false);
   };
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (probeOn) {
+      setProbeHover(sampleProbe(e.clientX, e.clientY, e.currentTarget));
+      return;
+    }
     const d = drag.current;
     if (!d) return;
     const r = (e.currentTarget as Element).getBoundingClientRect();
@@ -1589,13 +2241,10 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const onPointerUp = () => {
     drag.current = null;
   };
-  const b = new Pcb(gid);
-  const caption = build(b);
+
   const parts = [...b.parts].sort((a, c) => a.d - c.d);
   const tagRect: Rect = [3.6, BH - 5.2, 4 + 0.62 * 2.4 * tag.length, BH - 2];
   const holeRects: Rect[] = [3.5, BW - 3.5].flatMap((hx) => [3.5, BH - 3.5].map((hy): Rect => [hx - 2.7, hy - 2.7, hx + 2.7, hy + 2.7]));
-  // vue de dessus : les bulles de mesure et de bornier (dessinées en pixels) masquent la
-  // sérigraphie ; on les convertit en mm pour que les repères les évitent aussi
   const bubbles: Rect[] = [];
   if (top) {
     const mm = (x0: number, y0: number, x1: number, y1: number): Rect => [(x0 - OX) / S, (y0 - OY) / S, (x1 - OX) / S, (y1 - OY) / S];
@@ -1639,10 +2288,62 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const dPath = (a: Pt[]) => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
   return (
-    <div className="pcb-stage rounded-xl border border-slate-300 dark:border-sky-400/40 overflow-hidden">
+    <div className="pcb-stage relative rounded-xl border border-slate-300 dark:border-sky-400/40 overflow-hidden">
+      {/* Lecture flottante de la sonde multimètre */}
+      {probeOn && (
+        <div
+          className="absolute top-3 end-3 z-10 min-w-[200px] max-w-[260px] rounded border border-[#0f2d46]/30 dark:border-sky-400/45 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-3 py-2 shadow-sm text-[11px] font-mono-num"
+          dir="ltr"
+        >
+          <div className="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-slate-200 dark:border-slate-700">
+            <span className="font-bold text-[#004e82] dark:text-sky-300 uppercase tracking-wider">
+              {tr(lang, 'Sonde DMM', 'مسبار DMM', 'DMM Probe')}
+            </span>
+            <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              {probeLock ? tr(lang, 'FIGÉ', 'مجمّد', 'HOLD') : tr(lang, 'LIVE', 'مباشر', 'LIVE')}
+            </span>
+          </div>
+          {activeProbe ? (
+            activeProbe.kind === 'callout' ? (
+              <div className="flex flex-col gap-1">
+                <div className="text-xs font-extrabold text-slate-900 dark:text-slate-100">{activeProbe.label}</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  {probeLock
+                    ? tr(lang, 'Clic ou Échap pour libérer', 'انقر أو Esc للتحرير', 'Click or Esc to release')
+                    : tr(lang, 'Cliquer pour figer la mesure', 'انقر لتجميد القياس', 'Click to hold reading')}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-base font-extrabold tabular-nums" style={{ color: activeProbe.color }}>
+                    {fmtProbeVoltage(activeProbe.voltage ?? 0, Boolean(activeProbe.ac))}
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                    {activeProbe.ac ? 'AC ∿' : 'DC ⎓'} · {Math.round((activeProbe.vNorm ?? 0) * 100)}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] text-slate-600 dark:text-slate-300">
+                  <span>I</span>
+                  <div className="flex-1 h-1.5 bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div className="h-full bg-amber-500" style={{ width: `${Math.round((activeProbe.flow ?? 0) * 100)}%` }} />
+                  </div>
+                  <span>{activeProbe.ac ? '∿' : (activeProbe.flow ?? 0) < 0.02 ? '0' : activeProbe.rev ? '←' : '→'}</span>
+                </div>
+              </div>
+            )
+          ) : (
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
+              {tr(lang, 'Survolez une piste ou un point de mesure.', 'مرّر فوق مسار أو نقطة قياس.', 'Hover any trace or test point.')}
+            </div>
+          )}
+        </div>
+      )}
+
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
-        className={`w-full select-none ${top ? '' : 'cursor-grab active:cursor-grabbing'}`}
+        className={`w-full select-none ${probeOn ? 'cursor-crosshair' : top ? '' : 'cursor-grab active:cursor-grabbing'}`}
         style={{ touchAction: 'none' }}
         direction="ltr"
         role="img"
@@ -1651,13 +2352,14 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onDoubleClick={() => !top && setView((v) => ({ ...v, yaw: 0, elev: PCB_VIEW_DEFAULT.elev }))}
+        onPointerLeave={() => probeOn && setProbeHover(null)}
+        onDoubleClick={() => !top && !probeOn && setView((v) => ({ ...v, yaw: 0, elev: PCB_VIEW_DEFAULT.elev }))}
       >
         <defs>
           <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#269349" />
-            <stop offset="0.55" stopColor="#1b7338" />
-            <stop offset="1" stopColor="#14582b" />
+            <stop offset="0" stopColor={pal.maskTop} />
+            <stop offset="0.55" stopColor={pal.maskMid} />
+            <stop offset="1" stopColor={pal.maskBot} />
           </linearGradient>
           <linearGradient id={`${gid}-gold`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#fde68a" />
@@ -1705,25 +2407,25 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           </filter>
         </defs>
 
-        {/* ombre portée */}
-        {!top && <ellipse cx={proj(BW / 2, BH / 2)[0] + 10} cy={proj(BW / 2, BH / 2)[1] + 40} rx={400} ry={95} fill="#0f2940" opacity={0.28} filter={`url(#${gid}-glowS)`} />}
+        {/* ombre portée nette (style manuel technique / Riso) */}
+        {!top && <polygon points={pts(boardCorners.map(([x, y]) => { const q = proj(x, y, -1.6); return [q[0] + 10, q[1] + 14] as Pt; }))} className="pcb-drop-shadow" />}
 
-        {/* tranche de la carte (1,6 mm) */}
-        <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#356c44', top: '#1b7338' }} />
+        {/* tranche de la carte FR-4 (1,6 mm) */}
+        <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: pal.fr4Side, top: pal.maskTop }} />
 
         {/* plan de la carte */}
         <g transform={flat(0)}>
-          <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} />
+          <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} stroke="#0f2d46" strokeWidth={0.28} />
           {/* pistes du dessous (vues à travers le vernis) */}
-          {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#124f25" strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 0" />))}
+          {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke={pal.bottomTrace} strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 0" />))}
           {/* plan de masse hachuré discret */}
-          <rect x={2} y={56} width={BW - 4} height={6} fill="#208040" opacity={0.62} rx={1} />
+          <rect x={2} y={56} width={BW - 4} height={6} fill={pal.plane} opacity={0.55} rx={0.6} />
           {/* cuivre sous vernis */}
           {b.nets.flatMap((n, i) =>
             n.paths.map((a, k) => (
               <g key={`n${i}-${k}`}>
-                <path d={dPath(a)} fill="none" stroke="#0e3d1b" strokeWidth={(n.w ?? 1.3) + 0.5} strokeLinecap="round" strokeLinejoin="round" />
-                <path d={dPath(a)} fill="none" stroke="#3c9a52" strokeWidth={n.w ?? 1.3} strokeLinecap="round" strokeLinejoin="round" />
+                <path d={dPath(a)} fill="none" stroke={pal.traceBorder} strokeWidth={(n.w ?? 1.3) + 0.5} strokeLinecap="round" strokeLinejoin="round" />
+                <path d={dPath(a)} fill="none" stroke={pal.traceCopper} strokeWidth={n.w ?? 1.3} strokeLinecap="round" strokeLinejoin="round" />
               </g>
             ))
           )}
@@ -1749,15 +2451,15 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           {/* trous de fixation */}
           {holes.map(([x, y]) => (
             <g key={`h${x}${y}`}>
-              <circle cx={x} cy={y} r={2.6} fill={`url(#${gid}-gold)`} />
-              <circle cx={x} cy={y} r={1.6} fill="#020617" />
+              <circle cx={x} cy={y} r={2.6} fill={`url(#${gid}-gold)`} stroke="#0f2d46" strokeWidth={0.22} />
+              <circle cx={x} cy={y} r={1.6} fill="#0f2d46" />
             </g>
           ))}
           {b.pads}
           {b.vias.map(([x, y]) => (
             <g key={`via${x}${y}`}>
-              <circle cx={x} cy={y} r={0.75} fill={`url(#${gid}-gold)`} />
-              <circle cx={x} cy={y} r={0.3} fill="#020617" />
+              <circle cx={x} cy={y} r={0.75} fill={`url(#${gid}-gold)`} stroke="#0f2d46" strokeWidth={0.14} />
+              <circle cx={x} cy={y} r={0.3} fill="#0f2d46" />
             </g>
           ))}
           {/* courant : impulsions animées */}
@@ -1801,25 +2503,24 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         {b.sources.map((sm, i) => {
           const [cx, cy] = proj(sm.at[0], sm.at[1], sm.at[2]);
           const ac = sm.kind !== 'dc';
-          const tag = `${sm.kind === 'ac' ? 'AC ∿' : sm.kind === 'mix' ? 'DC+AC' : 'DC ⎓'}${sm.label ? ` ${sm.label}` : ''}`;
-          const w = 18 + tag.length * 8.6;
+          const sTag = `${sm.kind === 'ac' ? 'AC ∿' : sm.kind === 'mix' ? 'DC+AC' : 'DC ⎓'}${sm.label ? ` ${sm.label}` : ''}`;
+          const w = 18 + sTag.length * 8.6;
           return (
             <g key={`s${i}`} pointerEvents="none">
-              <rect x={cx - w / 2} y={sm.below ? cy + 22 : cy - 50} width={w} height={24} rx={12} fill={ac ? '#451a03' : '#0b1220'} fillOpacity={0.92} stroke={ac ? '#f59e0b' : '#38bdf8'} strokeWidth={1.1} />
-              <text x={cx} y={sm.below ? cy + 39 : cy - 33} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={ac ? '#fde68a' : '#e0f2fe'} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
-                {tag}
+              <rect x={cx - w / 2} y={sm.below ? cy + 22 : cy - 50} width={w} height={24} rx={3} className={ac ? 'pcb-source-pill-ac' : 'pcb-source-pill-dc'} strokeWidth={1.5} />
+              <text x={cx} y={sm.below ? cy + 39 : cy - 33} textAnchor="middle" fontSize={14.5} fontWeight={700} className={ac ? 'pcb-source-text-ac' : 'pcb-source-text-dc'} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+                {sTag}
               </text>
               {sm.pins.map((pn, k) => {
                 const [qx, qy] = proj(pn.at[0], pn.at[1], pn.at[2]);
-                // broches serrées (barrette) : pastilles en éventail à gauche, reliées par un trait
                 const px = sm.small ? qx - 22 - (sm.pins.length - 1 - k) * 16 : qx;
                 const py = sm.small ? cy - 8 + (k - (sm.pins.length - 1) / 2) * 4 : qy;
                 const pos = pn.txt === '+';
                 const neg = pn.txt === '−' || pn.txt === '-';
-                const fill = pos ? '#dc2626' : neg ? '#0f172a' : ac ? '#b45309' : '#334155';
+                const fill = pos ? '#dc2626' : neg ? '#0f2d46' : ac ? '#b45309' : '#334155';
                 return (
                   <g key={k}>
-                    {sm.small && <line x1={px} y1={py} x2={qx} y2={qy} stroke="#fde68a" strokeWidth={0.9} opacity={0.8} />}
+                    {sm.small && <line x1={px} y1={py} x2={qx} y2={qy} stroke="#0f2d46" strokeWidth={1} opacity={0.8} />}
                     <circle cx={px} cy={py} r={sm.small ? 6.5 : 9.5} fill={fill} stroke="#f8fafc" strokeWidth={1.6} />
                     <text x={px} y={py + (sm.small ? 3.4 : pos || neg ? 6 : 4.6)} textAnchor="middle" fontSize={sm.small ? 9.5 : pos || neg ? 18 : 12.5} fontWeight={800} fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
                       {pn.txt}
@@ -1841,15 +2542,25 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           const rx = clamp(left ? tx - w : tx, 4, VIEW.w - w - 4);
           return (
             <g key={`c${i}`}>
-              <line x1={ax} y1={ay} x2={left ? rx + w : rx} y2={ty} stroke="#e2e8f0" strokeWidth={1} opacity={0.7} />
-              <circle cx={ax} cy={ay} r={2.6} fill={c.color} stroke="#0f172a" strokeWidth={1} />
-              <rect x={rx} y={ty - 12} width={w} height={24} rx={12} fill="#0b1220" fillOpacity={0.88} stroke={c.color} strokeWidth={1.2} />
-              <text x={rx + w / 2} y={ty + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} fill="#f8fafc" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+              <line x1={ax} y1={ay} x2={left ? rx + w : rx} y2={ty} className="pcb-leader" />
+              <circle cx={ax} cy={ay} r={2.8} fill={c.color} stroke="#0f2d46" strokeWidth={1.1} />
+              <rect x={rx} y={ty - 12} width={w} height={24} rx={3} className="pcb-callout-box" stroke={c.color} strokeWidth={1.6} />
+              <text x={rx + w / 2} y={ty + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} className="pcb-callout-text" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
                 {c.text}
               </text>
             </g>
           );
         })}
+
+        {/* pointe de touche de la sonde multimètre */}
+        {probeOn && activeProbe && (
+          <g pointerEvents="none">
+            <circle cx={activeProbe.sx} cy={activeProbe.sy} r={10} fill="none" stroke="#ef4444" strokeWidth={2} opacity={0.9} />
+            <circle cx={activeProbe.sx} cy={activeProbe.sy} r={3.5} fill="#ef4444" stroke="#ffffff" strokeWidth={1.2} />
+            <line x1={activeProbe.sx + 2} y1={activeProbe.sy - 2} x2={activeProbe.sx + 26} y2={activeProbe.sy - 30} stroke="#0f2d46" strokeWidth={5} strokeLinecap="round" />
+            <line x1={activeProbe.sx + 2} y1={activeProbe.sy - 2} x2={activeProbe.sx + 26} y2={activeProbe.sy - 30} stroke="#dc2626" strokeWidth={3} strokeLinecap="round" />
+          </g>
+        )}
       </svg>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-300/80 bg-white/90 text-[11px] text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200">
@@ -1862,21 +2573,21 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           </>
         ) : (
           <>
-        <label className="flex items-center gap-2">
-          <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
-          <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟲</button>
-          <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-28 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
-          <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟳</button>
-          <span className="w-10 tabular-nums text-end" dir="ltr">{Math.round(view.yaw)}°</span>
-        </label>
-        <label className="flex items-center gap-2">
-          <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
-          <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
-          <span className="w-8 tabular-nums" dir="ltr">{Math.round(view.elev)}°</span>
-        </label>
-        <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
-          {tr(lang, 'Rotation auto', 'دوران تلقائي', 'Auto-rotate')}
-        </button>
+            <label className="flex items-center gap-2">
+              <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
+              <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟲</button>
+              <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-28 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
+              <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟳</button>
+              <span className="w-10 tabular-nums text-end" dir="ltr">{Math.round(view.yaw)}°</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
+              <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
+              <span className="w-8 tabular-nums" dir="ltr">{Math.round(view.elev)}°</span>
+            </label>
+            <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
+              {tr(lang, 'Rotation auto', 'دوران تلقائي', 'Auto-rotate')}
+            </button>
           </>
         )}
         <div className="flex items-center gap-1" role="group" aria-label={tr(lang, "Vitesse de l'animation", 'سرعة الحركة', 'Animation speed')}>
@@ -1891,23 +2602,71 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           {tr(lang, 'Vue par défaut', 'العرض الافتراضي', 'Reset view')}
         </button>}
       </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-300/80 bg-white/90 text-[11px] text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
             {tr(lang, 'Tension', 'الجهد', 'Voltage')}
           </button>
           <button type="button" onClick={() => setShowI((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showI ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
             {tr(lang, 'Courant', 'التيار', 'Current')}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setProbeOn((on) => {
+                if (on) {
+                  setProbeLock(null);
+                  setProbeHover(null);
+                }
+                return !on;
+              });
+            }}
+            className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${probeOn ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}
+          >
+            {tr(lang, 'Sonde DMM', 'مسبار DMM', 'DMM Probe')}
+          </button>
+
+          {/* Sélecteur de finition vernis épargne */}
+          <div className="flex items-center gap-1 ms-1 ps-2 border-s border-slate-300 dark:border-slate-700" role="group" aria-label={tr(lang, 'Finition PCB', 'لون طلاء PCB', 'PCB finish')}>
+            {(['green', 'black', 'blue'] as PcbFinish[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFinish(f)}
+                title={PCB_FINISHES[f].label[lang]}
+                aria-label={PCB_FINISHES[f].label[lang]}
+                className={`inline-flex items-center gap-1 px-1.5 py-1 rounded cursor-pointer border text-[10px] font-semibold ${finish === f ? 'border-[#0078BF] dark:border-sky-400 bg-sky-50 dark:bg-sky-900/40 text-slate-900 dark:text-white' : 'border-slate-300/70 dark:border-slate-700 bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              >
+                <span className="w-2.5 h-2.5 rounded-sm border border-black/25 shrink-0" style={{ backgroundColor: PCB_FINISHES[f].swatch }} />
+                <span className="hidden sm:inline">{PCB_FINISHES[f].label[lang]}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="flex items-center gap-2" dir="ltr">
+
+        <div className="flex flex-wrap items-center gap-2" dir="ltr">
           <span>0 V</span>
-          <span className="inline-block w-28 h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${voltColor(0)}, ${voltColor(0.33)}, ${voltColor(0.66)}, ${voltColor(1)})` }} />
+          <span className="inline-block w-24 h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${voltColor(0)}, ${voltColor(0.33)}, ${voltColor(0.66)}, ${voltColor(1)})` }} />
           <span>{umax}</span>
-          <span className="inline-flex items-center gap-1 ms-3">
-            <span className="inline-block w-2 h-2 rounded-full bg-amber-400 border border-amber-600/60 shadow-[0_0_5px_rgba(245,158,11,0.5)] dark:bg-yellow-200 dark:border-transparent dark:shadow-[0_0_6px_#fef08a]" />
-            {tr(lang, 'courant (sens conventionnel)', 'التيار (الاتجاه الاصطلاحي)', 'current (conventional direction)')}
-          </span>
+          <div className="flex items-center gap-1 ms-2 ps-2 border-s border-slate-300 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => exportPcbSvgOrPng(svgRef.current, tag, 'svg')}
+              title={tr(lang, 'Télécharger la carte en SVG vectoriel', 'تنزيل البطاقة بصيغة SVG', 'Download board as vector SVG')}
+              className="px-2 py-0.5 rounded border border-slate-300/80 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
+            >
+              SVG
+            </button>
+            <button
+              type="button"
+              onClick={() => exportPcbSvgOrPng(svgRef.current, tag, 'png')}
+              title={tr(lang, 'Télécharger la carte en PNG haute résolution', 'تنزيل البطاقة بصيغة PNG عالية الدقة', 'Download board as high-res PNG')}
+              className="px-2 py-0.5 rounded border border-slate-300/80 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
+            >
+              PNG
+            </button>
+          </div>
         </div>
       </div>
       <div className="text-center text-[11px] text-[#004e82] pb-2 bg-white/90 dark:text-slate-200 dark:bg-slate-900/80">{caption}</div>
@@ -1948,6 +2707,8 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
   className = 'w-full h-auto select-none block',
 }) => {
   const gid = `pcbs${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const [finish] = usePcbFinish();
+  const pal = PCB_FINISHES[finish];
   setPcbView(yaw, elev, 0);
   const b = new Pcb(gid);
   const caption = build(b);
@@ -1977,9 +2738,9 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
     <svg viewBox={viewBox} className={className} direction="ltr" role="img" aria-label={caption}>
       <defs>
         <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#269349" />
-          <stop offset="0.55" stopColor="#1b7338" />
-          <stop offset="1" stopColor="#14582b" />
+          <stop offset="0" stopColor={pal.maskTop} />
+          <stop offset="0.55" stopColor={pal.maskMid} />
+          <stop offset="1" stopColor={pal.maskBot} />
         </linearGradient>
         <linearGradient id={`${gid}-gold`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fde68a" />
@@ -2028,30 +2789,22 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
       </defs>
 
       {shadowOpacity > 0 && (
-        <ellipse
-          cx={proj(BW / 2, BH / 2)[0] + 10}
-          cy={proj(BW / 2, BH / 2)[1] + 36}
-          rx={395}
-          ry={92}
-          fill="#052e16"
-          opacity={shadowOpacity}
-          filter={`url(#${gid}-glowS)`}
-        />
+        <polygon points={pts(boardCorners.map(([x, y]) => { const q = proj(x, y, -1.6); return [q[0] + 10, q[1] + 14] as Pt; }))} className="pcb-drop-shadow" />
       )}
 
-      {/* tranche de la carte (1,6 mm) */}
-      <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#356c44', top: '#1b7338' }} />
+      {/* tranche de la carte FR-4 (1,6 mm) */}
+      <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: pal.fr4Side, top: pal.maskTop }} />
 
       {/* plan de la carte */}
       <g transform={flat(0)}>
-        <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} />
-        {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#124f25" strokeWidth={1.4} strokeLinecap="round" />))}
-        <rect x={2} y={56} width={BW - 4} height={6} fill="#208040" opacity={0.58} rx={1} />
+        <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} stroke="#0f2d46" strokeWidth={0.28} />
+        {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke={pal.bottomTrace} strokeWidth={1.4} strokeLinecap="round" />))}
+        <rect x={2} y={56} width={BW - 4} height={6} fill={pal.plane} opacity={0.55} rx={0.6} />
         {b.nets.flatMap((n, i) =>
           n.paths.map((a, k) => (
             <g key={`n${i}-${k}`}>
-              <path d={dPath(a)} fill="none" stroke="#0e3d1b" strokeWidth={(n.w ?? 1.3) + 0.5} strokeLinecap="round" strokeLinejoin="round" />
-              <path d={dPath(a)} fill="none" stroke="#3c9a52" strokeWidth={n.w ?? 1.3} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={dPath(a)} fill="none" stroke={pal.traceBorder} strokeWidth={(n.w ?? 1.3) + 0.5} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={dPath(a)} fill="none" stroke={pal.traceCopper} strokeWidth={n.w ?? 1.3} strokeLinecap="round" strokeLinejoin="round" />
             </g>
           ))
         )}
@@ -2065,22 +2818,22 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
               strokeWidth={(n.w ?? 1.3) * 0.85}
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity={0.82}
+              opacity={0.85}
               filter={`url(#${gid}-glowF)`}
             />
           ))
         )}
         {holes.map(([x, y]) => (
           <g key={`h${x}${y}`}>
-            <circle cx={x} cy={y} r={2.6} fill={`url(#${gid}-gold)`} />
-            <circle cx={x} cy={y} r={1.6} fill="#020617" fillOpacity={0.88} />
+            <circle cx={x} cy={y} r={2.6} fill={`url(#${gid}-gold)`} stroke="#0f2d46" strokeWidth={0.22} />
+            <circle cx={x} cy={y} r={1.6} fill="#0f2d46" />
           </g>
         ))}
         {b.pads}
         {b.vias.map(([x, y]) => (
           <g key={`via${x}${y}`}>
-            <circle cx={x} cy={y} r={0.75} fill={`url(#${gid}-gold)`} />
-            <circle cx={x} cy={y} r={0.3} fill="#020617" />
+            <circle cx={x} cy={y} r={0.75} fill={`url(#${gid}-gold)`} stroke="#0f2d46" strokeWidth={0.14} />
+            <circle cx={x} cy={y} r={0.3} fill="#0f2d46" />
           </g>
         ))}
         {b.silk}
@@ -2102,8 +2855,8 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
         const w = 18 + sTag.length * 8.6;
         return (
           <g key={`s${i}`} pointerEvents="none">
-            <rect x={cx - w / 2} y={sm.below ? cy + 22 : cy - 50} width={w} height={24} rx={12} fill={ac ? '#451a03' : '#0b1220'} fillOpacity={0.9} stroke={ac ? '#f59e0b' : '#38bdf8'} strokeWidth={1.1} />
-            <text x={cx} y={sm.below ? cy + 39 : cy - 33} textAnchor="middle" fontSize={14.5} fontWeight={700} fill={ac ? '#fde68a' : '#e0f2fe'} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+            <rect x={cx - w / 2} y={sm.below ? cy + 22 : cy - 50} width={w} height={24} rx={3} className={ac ? 'pcb-source-pill-ac' : 'pcb-source-pill-dc'} strokeWidth={1.5} />
+            <text x={cx} y={sm.below ? cy + 39 : cy - 33} textAnchor="middle" fontSize={14.5} fontWeight={700} className={ac ? 'pcb-source-text-ac' : 'pcb-source-text-dc'} fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
               {sTag}
             </text>
             {sm.pins.map((pn, k) => {
@@ -2112,10 +2865,10 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
               const py = sm.small ? cy - 8 + (k - (sm.pins.length - 1) / 2) * 4 : qy;
               const pos = pn.txt === '+';
               const neg = pn.txt === '−' || pn.txt === '-';
-              const fill = pos ? '#dc2626' : neg ? '#0f172a' : ac ? '#b45309' : '#334155';
+              const fill = pos ? '#dc2626' : neg ? '#0f2d46' : ac ? '#b45309' : '#334155';
               return (
                 <g key={k}>
-                  {sm.small && <line x1={px} y1={py} x2={qx} y2={qy} stroke="#fde68a" strokeWidth={0.9} opacity={0.8} />}
+                  {sm.small && <line x1={px} y1={py} x2={qx} y2={qy} stroke="#0f2d46" strokeWidth={1} opacity={0.8} />}
                   <circle cx={px} cy={py} r={sm.small ? 6.5 : 9.5} fill={fill} stroke="#f8fafc" strokeWidth={1.6} />
                   <text x={px} y={py + (sm.small ? 3.4 : pos || neg ? 6 : 4.6)} textAnchor="middle" fontSize={sm.small ? 9.5 : pos || neg ? 18 : 12.5} fontWeight={800} fill="#fff" fontFamily="ui-sans-serif, system-ui, sans-serif">
                     {pn.txt}
@@ -2137,10 +2890,10 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
         const rx = clamp(left ? tx - w : tx, 4, VIEW.w - w - 4);
         return (
           <g key={`c${i}`}>
-            <line x1={ax} y1={ay} x2={left ? rx + w : rx} y2={ty} stroke="#475569" strokeWidth={1} opacity={0.7} />
-            <circle cx={ax} cy={ay} r={2.6} fill={c.color} stroke="#0f172a" strokeWidth={1} />
-            <rect x={rx} y={ty - 12} width={w} height={24} rx={12} fill="#0b1220" fillOpacity={0.88} stroke={c.color} strokeWidth={1.2} />
-            <text x={rx + w / 2} y={ty + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} fill="#f8fafc" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
+            <line x1={ax} y1={ay} x2={left ? rx + w : rx} y2={ty} className="pcb-leader" />
+            <circle cx={ax} cy={ay} r={2.8} fill={c.color} stroke="#0f2d46" strokeWidth={1.1} />
+            <rect x={rx} y={ty - 12} width={w} height={24} rx={3} className="pcb-callout-box" stroke={c.color} strokeWidth={1.6} />
+            <text x={rx + w / 2} y={ty + 4.5} textAnchor="middle" fontSize={12.5} fontWeight={700} className="pcb-callout-text" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
               {c.text}
             </text>
           </g>
@@ -2149,5 +2902,6 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
     </svg>
   );
 };
+
 
 

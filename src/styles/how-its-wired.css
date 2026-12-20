@@ -756,3 +756,83 @@ html.dark .lab-diagram-stage .text-stone-400 {
   color: #cbd5e1 !important;
 }
 
+/* =====================================================================
+   Vectoriel isométrique (Riso / manuel technique) — cartes PCB 3D
+   ===================================================================== */
+.pcb-ink {
+  stroke: #0f2d46;
+  stroke-width: 0.95;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pcb-drop-shadow {
+  fill: #005892;
+  opacity: 0.14;
+}
+.pcb-leader {
+  stroke: #0f2d46;
+  stroke-width: 1.15;
+  opacity: 0.75;
+}
+.pcb-callout-box {
+  fill: #ffffff;
+  fill-opacity: 0.96;
+}
+.pcb-callout-text {
+  fill: #0f2d46;
+}
+.pcb-source-pill-dc {
+  fill: #ffffff;
+  fill-opacity: 0.96;
+  stroke: #0078bf;
+}
+.pcb-source-text-dc {
+  fill: #004e82;
+}
+.pcb-source-pill-ac {
+  fill: #fffbeb;
+  fill-opacity: 0.96;
+  stroke: #d97706;
+}
+.pcb-source-text-ac {
+  fill: #92400e;
+}
+
+html.dark .pcb-ink {
+  stroke: #071525;
+  stroke-width: 1;
+}
+html.dark .pcb-drop-shadow {
+  fill: #020b16;
+  opacity: 0.45;
+}
+html.dark .pcb-leader {
+  stroke: #bae6fd;
+  opacity: 0.75;
+}
+html.dark .pcb-callout-box {
+  fill: #0d2238;
+  fill-opacity: 0.92;
+}
+html.dark .pcb-callout-text {
+  fill: #f8fafc;
+}
+html.dark .pcb-source-pill-dc {
+  fill: #0d2238;
+  fill-opacity: 0.92;
+  stroke: #38bdf8;
+}
+html.dark .pcb-source-text-dc {
+  fill: #e0f2fe;
+}
+html.dark .pcb-source-pill-ac {
+  fill: #3b1c06;
+  fill-opacity: 0.92;
+  stroke: #f59e0b;
+}
+html.dark .pcb-source-text-ac {
+  fill: #fde68a;
+}
+
+
+

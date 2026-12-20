@@ -82,8 +82,9 @@ function buildBoard(b: Pcb, p: ThSimParams, sim: ThSimReadout, heatReq: boolean,
   b.net({ paths: [[k1.c2, [73, VCC]]], v: 1, flow: out ? 0.5 : 0 });
   if (p.fault !== 'no-diode') b.net({ paths: [], v: 1, flow: 0, bottom: [b.bottomBridge([d1.p2, [80.4, 24], [73, 24]])] });
 
-  // ------------------------------------------------------------ charge 230 V
+  // ------------------------------------------------------------ charge 230 V + buzzer alarme
   const j3 = b.terminal('J3', 95, 30, 90, '230 V~', ['L', '→'], 'ac');
+  b.buzzer('BZ1', 89, 53, 0, open ? 0.9 : weld ? 0.85 : 0);
   b.net({ paths: [[k1.no, [82, 22], [95, 22], j3.p1]], v: contact ? 0.9 : 0, flow: contact ? 0.6 : 0, ac: true });
   b.net({ paths: [[k1.com, [91, 32], [91, j3.p2[1]], j3.p2]], v: 0.9, flow: contact ? 0.6 : 0, ac: true });
 

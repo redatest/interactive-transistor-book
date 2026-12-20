@@ -1,0 +1,272 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, CircuitBoard, CornerDownLeft, FlaskConical, Search, Wrench, X } from 'lucide-react';
+import { ChapterDef, CatalogCircuit, Lang, tr } from '../types';
+import { PRACTICAL_CASES, PracticalCaseId } from '../data/practicalCases';
+import { FAULT_CASES } from '../data/troubleshootingCases';
+import { HomeTrackId } from './home/homeData';
+
+export interface QuickSearchProps {
+  open: boolean;
+  onClose: () => void;
+  lang: Lang;
+  trackChapters: Record<HomeTrackId, ChapterDef[]>;
+  trackCatalogs: Record<HomeTrackId, CatalogCircuit[]>;
+  onSelectTrack: (track: HomeTrackId) => void;
+  onSelectChapter: (track: HomeTrackId, chapterId: number) => void;
+  onSelectCircuit: (track: HomeTrackId, circuitId: string) => void;
+  onOpenTools: (track: HomeTrackId) => void;
+  onOpenCase: (id: PracticalCaseId) => void;
+  onOpenTroubleshooting: (caseId?: string) => void;
+}
+
+type SearchItem = {
+  key: string;
+  kind: 'track' | 'chapter' | 'catalog' | 'case' | 'fault' | 'tool';
+  title: string;
+  subtitle: string;
+  haystack: string;
+  action: () => void;
+};
+
+const TRACK_LABELS: Record<HomeTrackId, { fr: string; ar: string; en: string }> = {
+  resistor: { fr: 'Résistances', ar: 'المقاومات', en: 'Resistors' },
+  kirchhoff: { fr: 'Mailles, Nœuds & Thévenin', ar: 'كيرشوف وثيفينين', en: 'Kirchhoff & Thévenin' },
+  capacitor: { fr: 'Condensateurs', ar: 'المكثّفات', en: 'Capacitors' },
+  inductor: { fr: 'Bobines', ar: 'الوشائع', en: 'Inductors' },
+  diode: { fr: 'Diodes', ar: 'الدايودات', en: 'Diodes' },
+  zener: { fr: 'Diodes Zener', ar: 'دايود زينر', en: 'Zener Diodes' },
+  motor: { fr: 'Moteurs', ar: 'المحرّكات', en: 'Motors' },
+  bjt: { fr: 'Transistors BJT', ar: 'ترانزستورات BJT', en: 'BJT Transistors' },
+  mosfet: { fr: 'Transistors MOSFET', ar: 'ترانزستورات MOSFET', en: 'MOSFET Transistors' },
+  thyristor: { fr: 'Thyristors & Triacs', ar: 'الثايرستور والترياك', en: 'Thyristors & Triacs' },
+};
+
+export const QuickSearchModal: React.FC<QuickSearchProps> = ({
+  open,
+  onClose,
+  lang,
+  trackChapters,
+  trackCatalogs,
+  onSelectTrack,
+  onSelectChapter,
+  onSelectCircuit,
+  onOpenTools,
+  onOpenCase,
+  onOpenTroubleshooting,
+}) => {
+  const [query, setQuery] = useState('');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const items = useMemo<SearchItem[]>(() => {
+    const out: SearchItem[] = [];
+    const trackIds = Object.keys(trackChapters) as HomeTrackId[];
+
+    // Tracks & tools
+    for (const id of trackIds) {
+      const lbl = TRACK_LABELS[id];
+      out.push({
+        key: `tr-${id}`,
+        kind: 'track',
+        title: lbl[lang],
+        subtitle: tr(lang, `Filière · ${trackChapters[id].length} chapitres`, `مسار · ${trackChapters[id].length} فصول`, `Track · ${trackChapters[id].length} chapters`),
+        haystack: `${lbl.fr} ${lbl.en} ${lbl.ar} ${id}`.toLowerCase(),
+        action: () => onSelectTrack(id),
+      });
+      out.push({
+        key: `tool-${id}`,
+        kind: 'tool',
+        title: `${lbl[lang]} — ${tr(lang, 'Testeur & Outils', 'أدوات المختبر', 'Tester & Tools')}`,
+        subtitle: tr(lang, 'Calculateurs & banc de test', 'حاسبات ومنصة اختبار', 'Calculators & test bench'),
+        haystack: `outil tool testeur calculator ${lbl.fr} ${lbl.en} ${lbl.ar}`.toLowerCase(),
+        action: () => onOpenTools(id),
+      });
+    }
+
+    // Troubleshooting faults
+    for (const fc of FAULT_CASES) {
+      out.push({
+        key: `fault-${fc.id}`,
+        kind: 'fault',
+        title: fc.title[lang],
+        subtitle: `${tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Troubleshooting')} · ${fc.difficulty[lang]}`,
+        haystack: `panne fault depannage diagnostic dmm ${fc.title.fr} ${fc.title.en} ${fc.title.ar} ${fc.symptom.fr} ${fc.tag}`.toLowerCase(),
+        action: () => onOpenTroubleshooting(fc.id),
+      });
+    }
+
+    // Practical cases
+    for (const pc of PRACTICAL_CASES) {
+      out.push({
+        key: `case-${pc.id}`,
+        kind: 'case',
+        title: pc.title[lang],
+        subtitle: `${tr(lang, 'Cas pratique', 'حالة تطبيقية', 'Practical case')} · ${pc.tags.slice(0, 3).join(' / ')}`,
+        haystack: `${pc.title.fr} ${pc.title.en} ${pc.title.ar} ${pc.tags.join(' ')} ${pc.subtitle.fr} ${pc.subtitle.en}`.toLowerCase(),
+        action: () => onOpenCase(pc.id),
+      });
+    }
+
+    // Chapters
+    for (const id of trackIds) {
+      const lbl = TRACK_LABELS[id][lang];
+      for (const ch of trackChapters[id]) {
+        out.push({
+          key: `ch-${id}-${ch.id}`,
+          kind: 'chapter',
+          title: ch.title[lang],
+          subtitle: `${lbl} · ${tr(lang, 'Ch.', 'ف.', 'Ch.')} ${ch.id}${ch.formula ? ` · ${ch.formula}` : ''}`,
+          haystack: `${ch.title.fr} ${ch.title.en} ${ch.title.ar} ${ch.formula} ${ch.slug} ${lbl}`.toLowerCase(),
+          action: () => onSelectChapter(id, ch.id),
+        });
+      }
+    }
+
+    // Catalog circuits
+    for (const id of trackIds) {
+      const lbl = TRACK_LABELS[id][lang];
+      for (const c of trackCatalogs[id]) {
+        out.push({
+          key: `cat-${id}-${c.id}`,
+          kind: 'catalog',
+          title: c.titleBi[lang] || c.title,
+          subtitle: `${lbl} · ${tr(lang, 'Catalogue', 'دليل الدارات', 'Catalog')} · ${c.supply}`,
+          haystack: `${c.title} ${c.titleBi.fr} ${c.titleBi.en} ${c.titleBi.ar} ${c.parts.join(' ')} ${c.category} ${lbl}`.toLowerCase(),
+          action: () => onSelectCircuit(id, c.id),
+        });
+      }
+    }
+
+    return out;
+  }, [lang, trackChapters, trackCatalogs, onSelectTrack, onSelectChapter, onSelectCircuit, onOpenTools, onOpenCase, onOpenTroubleshooting]);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items.slice(0, 14);
+    const terms = q.split(/\s+/).filter(Boolean);
+    return items.filter((it) => terms.every((term) => it.haystack.includes(term))).slice(0, 24);
+  }, [items, query]);
+
+  useEffect(() => {
+    if (open) {
+      setQuery('');
+      setActiveIdx(0);
+      setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIdx(0);
+  }, [query]);
+
+  if (!open) return null;
+
+  const iconFor = (kind: SearchItem['kind']) => {
+    switch (kind) {
+      case 'chapter':
+        return <BookOpen className="w-4 h-4 text-[#0078BF] dark:text-sky-400 shrink-0" />;
+      case 'case':
+        return <FlaskConical className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />;
+      case 'fault':
+        return <Wrench className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />;
+      default:
+        return <CircuitBoard className="w-4 h-4 text-[#00875A] dark:text-emerald-400 shrink-0" />;
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIdx((i) => (results.length ? (i + 1) % results.length : 0));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIdx((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+    } else if (e.key === 'Enter' && results[activeIdx]) {
+      e.preventDefault();
+      results[activeIdx].action();
+      onClose();
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4 bg-slate-950/45 backdrop-blur-xs"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={tr(lang, 'Recherche rapide', 'بحث سريع', 'Quick search')}
+    >
+      <div
+        className="w-full max-w-2xl border-[1.5px] border-[#0078BF] dark:border-sky-400 bg-[#FAF8F2] dark:bg-[#0d1b2c] shadow-[6px_6px_0_#00875A] dark:shadow-[6px_6px_0_#34d399] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleKeyDown}
+      >
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-[#0078BF]/40 dark:border-sky-400/35 bg-white dark:bg-[#091524]">
+          <Search className="w-4 h-4 text-[#0078BF] dark:text-sky-400 shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={tr(
+              lang,
+              'Rechercher un cours, circuit, formule, panne, cas pratique…',
+              'ابحث عن درس أو دارة أو صيغة أو عطل أو حالة تطبيقية…',
+              'Search chapters, circuits, formulas, faults, practical cases…'
+            )}
+            className="flex-1 bg-transparent border-0 outline-none focus:outline-none text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={tr(lang, 'Fermer', 'إغلاق', 'Close')}
+            className="p-1 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="max-h-[56vh] overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800">
+          {results.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              {tr(lang, 'Aucun résultat trouvé.', 'لا توجد نتائج مطابقة.', 'No matching results.')}
+            </div>
+          ) : (
+            results.map((it, idx) => {
+              const active = idx === activeIdx;
+              return (
+                <button
+                  key={it.key}
+                  type="button"
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={() => {
+                    it.action();
+                    onClose();
+                  }}
+                  className={`w-full px-4 py-2.5 flex items-center gap-3 text-start cursor-pointer transition-colors ${
+                    active ? 'bg-[#0078BF]/12 dark:bg-sky-400/15' : 'bg-transparent hover:bg-[#0078BF]/6'
+                  }`}
+                >
+                  {iconFor(it.kind)}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{it.title}</div>
+                    <div className="text-[11px] font-mono-num text-slate-600 dark:text-slate-300 truncate">{it.subtitle}</div>
+                  </div>
+                  {active && <CornerDownLeft className="w-3.5 h-3.5 text-[#0078BF] dark:text-sky-400 shrink-0" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="px-4 py-2 border-t border-[#0078BF]/25 dark:border-sky-400/25 flex items-center justify-between text-[10px] font-mono-num text-slate-500 dark:text-slate-400">
+          <span>↑↓ {tr(lang, 'Naviguer', 'التنقل', 'Navigate')} · ↵ {tr(lang, 'Ouvrir', 'فتح', 'Open')}</span>
+          <span>Esc {tr(lang, 'Fermer', 'إغلاق', 'Close')}</span>
+        </div>
+      </div>
+    </div>
+  );
+};

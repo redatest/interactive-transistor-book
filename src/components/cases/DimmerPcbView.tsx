@@ -44,6 +44,7 @@ function buildBoard(b: Pcb, p: DmSimParams, sim: DmSimReadout, k: number, lang: 
   // ------------------------------------------------------------ entrée secteur + filtre
   const j1 = b.terminal('J1', 5, 30, 90, `${p.vrms} V~`, ['L', 'N'], 'ac');
   const cx = b.cap('C_X2', 15, 30, 90, 100e-9, 275, { x2: true });
+  b.mov('RV1', 15, 46, 0, { label: '275V' });
   const l1 = b.inductor('L1', 28, 16, 0, 'drum', '1mH', { glow: fl > 0.05 ? { color: '#f97316', amount: 0.15 + 0.3 * fl } : undefined });
   b.net({ paths: [[j1.p1, [10, j1.p1[1]], [10, L_ROW], [15, L_ROW]], [cx.p1, [15, L_ROW]], [[15, L_ROW], [20, L_ROW], [20, l1.p1[1]], l1.p1]], v: vn(v), flow: fl, rev, ac: true });
   b.net({ paths: [[j1.p2, [10, j1.p2[1]], [10, N_ROW], [92, N_ROW]], [cx.p2, [15, N_ROW]]], v: 0, flow: fl, rev: !rev, ac: true });
