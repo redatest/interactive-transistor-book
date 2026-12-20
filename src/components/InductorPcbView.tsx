@@ -116,7 +116,7 @@ function buildBoard(b: Pcb, p: InductorSimParams, sim: InductorSimReadout, lang:
         const xs = n === 2 ? [50, 74] : [40, 60, 80];
         const cs = xs.map((x, i) => b.inductor(lab[i], x, 33, 90, 'smd', `${ls[i]} mH`));
         b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [xs[n - 1], top]], ...xs.map((x, i) => [[x, top], cs[i].p1] as Pt[])], v: 1, flow });
-        b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [xs[n - 1], bot]], ...xs.map((x, i) => [[x, bot], cs[i].p2] as Pt[])], v: 0, flow });
+        b.net({ paths: [[[xs[n - 1], bot], [16, bot], [16, j.p2[1]], j.p2], ...xs.map((x, i) => [cs[i].p2, [x, bot]] as Pt[])], v: 0, flow });
         xs.forEach((x, i) => b.co(x, 33, 4.5, `${lab[i]} = ${L[`L${i + 1}`]}`, PINK, 50 + i * 15, -120 + i * 45));
       }
       b.co(16, bot, 0.2, `L_eq = ${L.Leq}`, SKY, -20, 55);
@@ -177,7 +177,7 @@ function buildBoard(b: Pcb, p: InductorSimParams, sim: InductorSimReadout, lang:
       b.net({ paths: [[q[1], [q[1][0], 30], [40, 30], [40, 24], c.p1], [[40, 30], d.p2]], v: clamp(sim.pressure, 0.1, 1), ac: true, flow });
       b.net({ paths: [[q[0], [q[0][0], 27], [24, 27], [24, 36], [u[8][0], 36], u[8]]], v: 0.5, ac: true, flow: 0.2, w: 0.6 });
       b.net({ paths: [[c.p2, [76, 24], co.p1], [[76, 24], [88, 24], rl.p1]], v: clamp(vout / Math.max(1e-6, vin), 0, 1), flow });
-      b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [88, bot], [88, rl.p2[1]], rl.p2], [[76, bot], co.p2], [[40, bot], d.p1], [[u[4][0], bot], u[4]]], v: 0, flow });
+      b.net({ paths: [[rl.p2, [88, rl.p2[1]], [88, bot], [16, bot], [16, j.p2[1]], j.p2], [co.p2, [76, bot]], [d.p1, [40, bot]], [u[4], [u[4][0], bot]]], v: 0, flow });
       b.co(32, 22, 1.1, `f = ${L.f}`, AMBER, -60, -95);
       b.co(60, 24, 4.5, `L = ${L.L}`, PINK, 20, -110);
       b.co(88, 24, 0.2, `V_out = ${L.Vout}`, SKY, 20, -60);

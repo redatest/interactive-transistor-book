@@ -69,7 +69,7 @@ function buildBoard(b: Pcb, p: ZenerSimParams, sim: ZenerSimReadout, lang: Lang)
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [52, top], q[1]], [[30, top], r.p1]], v: 1, flow });
     b.net({ paths: [[r.p2, d.p2], [[30, 36.5], [49.46, 36.5], q[0]]], v: vn(p.vz), flow: flow * 0.3, w: 1 });
     b.net({ paths: [[q[2], [54.54, top + 8], [76, top + 8], rl.p1], [[76, top + 8], [86, top + 8], [86, j2.p1[1]], j2.p1]], v: vn(vout), flow });
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [86, bot], [86, j2.p2[1]], j2.p2], [[30, bot], d.p1], [[76, bot], rl.p2]], v: 0, flow });
+    b.net({ paths: [[j2.p2, [86, j2.p2[1]], [86, bot], [16, bot], [16, j.p2[1]], j.p2], [d.p1, [30, bot]], [rl.p2, [76, bot]]], v: 0, flow });
     b.co(30, 44, 2, `V_Z = ${L.Vz} · I_Z = ${L.Iz}`, PINK, -60, 75);
     b.co(52, 25, 15, `Q1 ${L.beta}`, ORANGE, -40, -70);
     b.co(86, top + 8, 0.2, `V_out = ${L.Vout}`, SKY, -30, -90);
@@ -106,7 +106,7 @@ function buildBoard(b: Pcb, p: ZenerSimParams, sim: ZenerSimReadout, lang: Lang)
       b.co(60, 26, 2, `V_Z1 = ${L.Vz1}`, PINK, 70, -50);
       b.co(60, 40, 2, p.assoc === 'zener-diode' ? `V_F ≈ 0,7 V · T = ${L.T}` : `V_Z2 = ${L.Vz2}`, PINK, 80, 40);
     }
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [80, bot]]], v: 0, flow });
+    b.net({ paths: [[[80, bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow });
     b.co(32, top, 0.7, `R = ${L.R}`, SKY, -30, -50);
     b.co(60, top, 0.2, `V = ${L.V}${L.I ? ` · I = ${L.I}` : ''}`, AMBER, 60, -60);
     return tr(lang, 'Association de diodes Zener sur la même carte', 'تركيب ثنائيات زينر على نفس البطاقة', 'Zener diodes combined on one board');
@@ -126,14 +126,14 @@ function buildBoard(b: Pcb, p: ZenerSimParams, sim: ZenerSimReadout, lang: Lang)
     b.net({ paths: [[[52, top], [84, top], [84, j2.p1[1]], j2.p1], [[70, top], [70, 18], [68.73, 18], [68.73, 22]]], v: vNode, flow });
     b.net({ paths: [[[71.27, 22], [71.27, 26], [70, 26], rl.p1]], v: loadOn ? vNode : 0, flow: lf, w: 1 });
     b.net({ paths: [[rl.p2, [70, bot]]], v: 0, flow: lf });
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [84, bot], [84, j2.p2[1]], j2.p2]], v: 0, flow });
+    b.net({ paths: [[j2.p2, [84, j2.p2[1]], [84, bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow });
     b.co(32, top, 0.7, `R = ${L.R}${L.Ir ? ` · I_R = ${L.Ir}` : ''}`, SKY, -40, -55);
     b.co(52, 36, 2, `I_Z = ${L.Iz}`, sim.hot === 'zener' ? RED : PINK, -40, 75);
     b.co(70, 33, 0.7, `R_L = ${L.RL}${L.Il ? ` · I_L = ${L.Il}` : ''}`, ORANGE, 40, 85);
     b.co(84, top, 0.2, `V_out = ${L.Vout}${L.T ? ` · T_j = ${L.T}` : ''}`, AMBER, -60, -70);
     return tr(lang, 'Régulateur shunt : R1 en série, D1 absorbe l’excès, charge R2 via JP1', 'منظّم تفرّعي: R1 على التسلسل وD1 تمتص الزائد والحمل R2 عبر JP1', 'Shunt regulator: series R1, D1 sinks the excess, load R2 via JP1');
   }
-  b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [60, bot]]], v: 0, flow });
+  b.net({ paths: [[[60, bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow });
   if (L.R) b.co(32, top, 0.7, `R = ${L.R}`, SKY, -30, -50);
   b.co(52, 33, 2, `V_Z = ${L.Vz}${L.ref ? ` · ${L.ref}` : ''}`, PINK, 90, -60);
   if (L.V) b.co(52, top, 0.2, `V = ${L.V}`, AMBER, 70, -40);

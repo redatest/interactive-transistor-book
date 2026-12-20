@@ -100,11 +100,11 @@ function buildBoard(b: Pcb, p: CapSimParams, sim: CapSimReadout, lang: Lang): st
       );
       if (p.combo === 'parallel') {
         b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [80, top]], ...xs.map((x, i) => [[x, top], caps[i].p1] as Pt[])], v: 1, flow });
-        b.net({ paths: [[j.p2, [16, j.p2[1]], [16, 52], [80, 52]], ...xs.map((x, i) => [[x, 52], caps[i].p2] as Pt[])], v: 0, flow });
+        b.net({ paths: [[[80, 52], [16, 52], [16, j.p2[1]], j.p2], ...xs.map((x, i) => [caps[i].p2, [x, 52]] as Pt[])], v: 0, flow });
       } else {
         b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], caps[0].p1]], v: 1, flow });
         b.net({ paths: [[caps[0].p2, [80, top]], [[60, top], caps[1].p1], [[80, top], caps[2].p1]], v: r.us[1] / U, flow });
-        b.net({ paths: [[j.p2, [16, j.p2[1]], [16, 52], [80, 52]], [[60, 52], caps[1].p2], [[80, 52], caps[2].p2]], v: 0, flow });
+        b.net({ paths: [[[80, 52], [16, 52], [16, j.p2[1]], j.p2], [caps[1].p2, [60, 52]], [caps[2].p2, [80, 52]]], v: 0, flow });
       }
       xs.forEach((x, i) => b.co(x, i === 0 && p.combo === 'mixed' ? top : 34, 10, `${lab[i]} · ${L[`C${i + 1}`]} · ${L[`U${i + 1}`]}${al[i] ? ' ⚠' : ''}`, al[i] ? '#f87171' : pink, 60 + i * 20, -120 + i * 40));
     }
@@ -154,7 +154,7 @@ function buildBoard(b: Pcb, p: CapSimParams, sim: CapSimReadout, lang: Lang): st
       flow,
     });
     b.net({ paths: [[led.p2, rl.p1]], v: 0.25 });
-    b.net({ paths: [[d3.p1, [36, 22], [36, 48], d4.p1], [[36, 48], [36, 52], [62, 52], c.p2], [[62, 52], [92, 52], [92, jo.p2[1] + 2], jo.p2], [rl.p2, [78, 52]]], v: 0, flow });
+    b.net({ paths: [[d3.p1, [36, 22], [36, 48], d4.p1], [c.p2, [62, 52], [36, 52], [36, 48]], [jo.p2, [92, jo.p2[1] + 2], [92, 52], [62, 52]], [rl.p2, [78, 52]]], v: 0, flow });
     b.co(30, 14, 2, tr(lang, 'Pont D1–D4', 'الجسر D1–D4', 'Bridge D1–D4'), '#86efac', -10, -70);
     b.co(62, 32, c.h, `C1 = ${L.C}`, pink, 120, -80);
     b.co(92, 14, 0, `⟨u⟩ = ${L.U}`, '#fca5a5', 30, -40);

@@ -50,7 +50,7 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
     // q[0] = K / MT1, q[1] = A / MT2, q[2] = G
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, TOP], [lamp.p1[0], TOP], lamp.p1], [[16, TOP], [84.75, TOP], [84.75, 30]]], v: 1, flow });
     b.net({ paths: [[lamp.p2, [q[1][0], lamp.p2[1]], q[1]]], v: on ? 0.1 : 1, flow });
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, BOT], [q[0][0], BOT], q[0]]], v: 0, flow });
+    b.net({ paths: [[q[0], [q[0][0], BOT], [16, BOT], [16, j.p2[1]], j.p2]], v: 0, flow });
     const rg = b.axial('RG', 80, 44, 0, bands(1000), { body: BEIGE });
     b.net({ paths: [[q[2], [q[2][0], 44], rg.p1]], v: 0.06, flow: p.ig > 0 ? 0.2 : 0 });
     if (scr) {
@@ -117,7 +117,7 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
       const h = b.header('J2', 92, 30, ['OUT']);
       b.net({ paths: [[[76, 28], [88, 28], [88, h[0][1]], h[0]]], v: 0.1, flow: 0 });
     }
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, BOT], [90, BOT]], [c.p2, [46, BOT]]], v: 0, flow });
+    b.net({ paths: [[[90, BOT], [16, BOT], [16, j.p2[1]], j.p2], [c.p2, [46, BOT]]], v: 0, flow });
     b.co(32, TOP + 8, 3, `R = ${fmtOhm(p.rTrig)}`, AMBER, -30, -55);
     b.co(46, 38, 8, `v_C → ${v.vbo} V`, PINK, -60, 40);
     b.co(62, 28, 4, v.osc ? `f = ${v.f < 1 ? v.f.toFixed(2) : v.f.toFixed(0)} Hz` : tr(lang, 'Pas d’oscillation', 'لا تذبذب', 'No oscillation'), CYAN, 40, -70);
@@ -155,7 +155,7 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
     if (t2) plus.push([t2[0], [t2[0][0], TOP]]);
     b.net({ paths: plus, v: 1, flow: live });
     b.net({ paths: [[tor.p2, [74, 26], [70, 26], rl.p1]], v: 0.9, flow: live });
-    const minus: Pt[][] = aBot.map((q) => [q, [q[0], BOT]]);
+    const minus: Pt[][] = aBot.map((q) => [[q[0], BOT], q]);
     const motor = v.E !== 0;
     if (motor) {
       const m = b.motor('M1', 84, 41, Math.min(3000, 60 * Math.abs(v.iAvg) + 200), `E = ${fmtV(v.E)}`, { r: 5 });
@@ -164,7 +164,7 @@ function buildBoard(b: Pcb, p: ThyristorSimParams, sim: ThyristorSimReadout, lan
     } else {
       minus.push([rl.p2, [97, 30], [97, BOT], [k === 'half' ? 16 : XA - 2.54, BOT]]);
     }
-    if (k === 'half') minus.push([j.p2, [16, j.p2[1]], [16, BOT]]);
+    if (k === 'half') minus.push([[16, BOT], [16, j.p2[1]], j.p2]);
     b.net({ paths: minus, v: 0, flow: live });
     if (k === 'half' && p.freewheel) {
       const dr = b.diode('D3', 54, 33, 90, { label: '6A10', size: 1.4, glow: v.cont ? { color: '#22d3ee', amount: 0.3 } : undefined });

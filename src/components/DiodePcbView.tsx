@@ -44,7 +44,7 @@ function buildBoard(b: Pcb, p: DiodeSimParams, sim: DiodeSimReadout, lang: Lang)
     const vA = rev ? clamp((Math.abs(E) - Math.abs(vd)) / vMax, 0, 1) : clamp(vd / vMax, 0, 1);
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, TOP], r.p1]], v: vTop, flow, rev });
     b.net({ paths: [[r.p2, [56, TOP], d.p1]], v: rev ? 0 : vA, flow, rev });
-    b.net({ paths: [[d.p2, [56, BOT]], [j.p2, [16, j.p2[1]], [16, BOT], [56, BOT]]], v: vBot, flow, rev });
+    b.net({ paths: [[d.p2, [56, BOT], [16, BOT], [16, j.p2[1]], j.p2]], v: vBot, flow, rev });
     b.co(34, TOP, 0.7, `R = ${fmtOhm(p.resistanceOhm)} · U_R = ${fmtV(Math.abs(v.i) * p.resistanceOhm)}`, SKY, -30, -55);
     b.co(56, 33, 1.5, `V_D = ${fmtV(vd)} · I = ${fmtA(Math.abs(v.i))}`, sim.conducting ? PINK : ORANGE, 90, -60);
     if (p.tempC !== 25) b.co(56, 36, 1, `T = ${p.tempC} °C`, ORANGE, 90, 50);
@@ -70,7 +70,7 @@ function buildBoard(b: Pcb, p: DiodeSimParams, sim: DiodeSimReadout, lang: Lang)
     const j2 = b.terminal('J2', 94, 32, 90, `${v.vdc.toFixed(1)} V`, ['+', '−']);
     const rl = b.res('R1', xl, 33, 90, rCode(p.loadOhm));
     plus.push([[xl, TOP], rl.p1]);
-    const minus: Pt[][] = [[[xc, BOT], [88, BOT], [88, 34.54], j2.p2], [rl.p2, [xl, BOT]]];
+    const minus: Pt[][] = [[j2.p2, [88, 34.54], [88, BOT], [xc, BOT]], [rl.p2, [xl, BOT]]];
     if (cF > 0) {
       const c = b.cap('C1', xc, 33, 90, cF, Math.max(16, Math.ceil(A * 1.5)), { charge: vo });
       plus.push([[xc, TOP], c.p1]);
@@ -84,7 +84,7 @@ function buildBoard(b: Pcb, p: DiodeSimParams, sim: DiodeSimReadout, lang: Lang)
       const d = dk('D1', 44, TOP, 0);
       b.net({ paths: [[t.s1, [36, t.s1[1]], [36, TOP], d.p1]], v: 1, ac: true, flow });
       b.net({ paths: [[d.p2, [xc, TOP]], ...plus], v: vo, flow });
-      b.net({ paths: [[t.s2, [36, t.s2[1]], [36, BOT], [xc, BOT]], ...minus], v: 0, flow });
+      b.net({ paths: [[[xc, BOT], [36, BOT], [36, t.s2[1]], t.s2], ...minus], v: 0, flow });
       b.co(44, TOP, 1.5, `D1 · PIV = ${fmtV(v.piv)}`, PINK, -40, -55);
     } else if (p.rectMode === 'bridge') {
       const d1 = dk('D1', 44, 21, -90); // anode bas (A), cathode haut (+)
@@ -94,7 +94,7 @@ function buildBoard(b: Pcb, p: DiodeSimParams, sim: DiodeSimReadout, lang: Lang)
       b.net({ paths: [[t.s1, [44, t.s1[1]]], [d1.p1, d3.p2]], v: 1, ac: true, flow: flow * 0.5 });
       b.net({ paths: [[t.s2, [38, t.s2[1]], [38, 44]], [[49, 44], [49, 29], [54, 29]], [d2.p1, d4.p2]], bottom: [b.bottomBridge([[38, 44], [49, 44]])], v: 0, ac: true, flow: flow * 0.5 });
       b.net({ paths: [[d1.p2, [44, TOP], [xc, TOP]], [d2.p2, [54, TOP]], ...plus], v: vo, flow });
-      b.net({ paths: [[d3.p1, [44, BOT], [xc, BOT]], [d4.p1, [54, BOT]], ...minus], v: 0, flow });
+      b.net({ paths: [[[xc, BOT], [44, BOT], d3.p1], [[54, BOT], d4.p1], ...minus], v: 0, flow });
       b.co(49, 21, 1.5, tr(lang, 'pont D1–D4', 'جسر D1–D4', 'bridge D1–D4'), PINK, -60, -70);
     } else {
       const d1 = dk('D1', 44, 27, 0);
@@ -104,7 +104,7 @@ function buildBoard(b: Pcb, p: DiodeSimParams, sim: DiodeSimReadout, lang: Lang)
       b.net({ paths: [[t.s1, d1.p1]], v: 1, ac: true, flow: flow * 0.5 });
       b.net({ paths: [[t.s2, d2.p1]], v: 1, ac: true, flow: flow * 0.5 });
       b.net({ paths: [[d1.p2, [50, 27], [50, TOP], [xc, TOP]], [d2.p2, [50, 37], [50, 27]], ...plus], v: vo, flow });
-      b.net({ paths: [[[38, BOT], [xc, BOT]], ...minus], bottom: [b.bottomBridge([[33, 32], [38, 32], [38, BOT]])], v: 0, flow });
+      b.net({ paths: [[[xc, BOT], [38, BOT]], ...minus], bottom: [b.bottomBridge([[38, BOT], [38, 32], [33, 32]])], v: 0, flow });
       b.co(44, 32, 1.5, `PIV = ${fmtV(v.piv)}`, PINK, -40, -90);
     }
     if (cF > 0) b.co(xc, 33, 8, `C = ${p.capUF} µF · ΔV = ${fmtV(v.ripple)}`, AMBER, -30, 90);
@@ -199,7 +199,7 @@ function buildBoard(b: Pcb, p: DiodeSimParams, sim: DiodeSimReadout, lang: Lang)
   }
   b.net({ paths: plus, v: vn(V), flow: on ? flow : fb, rev: !on });
   b.net({ paths: coll, v: vc, flow: on ? flow : fb });
-  b.net({ paths: [[j.p2, [16, j.p2[1]], [16, BOT], [q.e[0], BOT]], [q.e, [q.e[0], BOT]], [hdr[1], [27, hdr[1][1]], [27, BOT]]], v: 0, flow: on ? flow : 0 });
+  b.net({ paths: [[q.e, [q.e[0], BOT], [16, BOT], [16, j.p2[1]], j.p2], [hdr[1], [27, hdr[1][1]], [27, BOT]]], v: 0, flow: on ? flow : 0 });
   b.co(24, 38.73, 3, on ? tr(lang, 'IN = 5 V : Q1 passant', 'IN = 5 V: Q1 مارّ', 'IN = 5 V: Q1 on') : tr(lang, 'IN = 0 V : Q1 bloqué', 'IN = 0 V: Q1 محجوب', 'IN = 0 V: Q1 off'), SKY, -40, -80);
   b.co(82, 28, 8, `L = ${p.coilmH >= 1000 ? `${(p.coilmH / 1000).toFixed(2)} H` : `${p.coilmH} mH`} · I₀ = ${fmtA(v.i0)}`, AMBER, 30, -80);
   b.co(54, 34, 0.2, on ? 'v_CE ≈ 0,1 V' : `v_CE max = ${fmtV(v.vPeak)}`, p.flyback === 'none' ? RED : ORANGE, 70, 80);

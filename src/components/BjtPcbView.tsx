@@ -95,7 +95,7 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
   };
   const J1 = (label = `${V} V`, pins: [string, string] = ['+', '−']) => b.terminal('J1', 8, 32, 90, label, pins);
   const plus = (j: { p1: Pt }, xEnd: number, extra: Pt[][] = [], flow = fc, v = 1) => b.net({ paths: [[j.p1, [16, j.p1[1]], [16, TOP], [xEnd, TOP]], ...extra], v, flow });
-  const gnd = (j: { p2: Pt }, xEnd: number, extra: Pt[][] = [], flow = fc, v = 0) => b.net({ paths: [[j.p2, [16, j.p2[1]], [16, BOT], [xEnd, BOT]], ...extra], v, flow });
+  const gnd = (j: { p2: Pt }, xEnd: number, extra: Pt[][] = [], flow = fc, v = 0) => b.net({ paths: [[[xEnd, BOT], [16, BOT], [16, j.p2[1]], j.p2], ...extra], v, flow, rev: v > 0 });
   const ledRes = (refR: string, refD: string, x: number, yR: number, yD: number, code: string, lit: number, color = '#ef4444') => {
     const r = b.res(refR, x, yR, 90, code);
     const d = b.led(refD, x, yD, 90, lit, color);
@@ -611,7 +611,7 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
     b.net({ paths: [[pv.p1, [86, pv.p1[1]], [86, k.com[1]], k.com]], v: 1, flow: 0.7 });
     // contact travail NO → résistance de délestage (face du dessous)
     b.net({ paths: [[[80, 47], rd.p2]], bottom: [b.bottomBridge([k.no, [80, k.no[1]], [80, 47]])], v: div ? 1 : 0, flow: div ? 0.7 : 0 });
-    b.net({ paths: [[bat.p2, [16, bat.p2[1]], [16, BOT], [90, BOT], [90, pv.p2[1]], pv.p2], [q.e, [q.e[0], BOT]], [rv[0], [rv[0][0], BOT]], [rd.p1, [rd.p1[0], BOT]]], v: 0, flow: 0.6 });
+    b.net({ paths: [[pv.p2, [90, pv.p2[1]], [90, BOT], [16, BOT], [16, bat.p2[1]], bat.p2], [q.e, [q.e[0], BOT]], [rv[0], [rv[0][0], BOT]], [rd.p1, [rd.p1[0], BOT]]], v: 0, flow: 0.6 });
     b.co(28, 40, 11, tr(lang, 'seuils 13,7 V / 12,5 V', 'عتبات 13.7 / 12.5 V', 'thresholds 13.7 V / 12.5 V'), AMBER, -20, -110);
     b.co(64, 47, 7.5, div ? 'P = 3,24 W' : tr(lang, 'délestage inactif', 'التفريغ غير نشط', 'dump idle'), div ? RED : SKY, 60, 60);
     b.co(64, 24, 15, div ? tr(lang, 'panneau → délestage', 'اللوح ← التفريغ', 'panel → dump') : tr(lang, 'panneau → batterie', 'اللوح ← البطارية', 'panel → battery'), div ? ORANGE : GREEN, -20, -140);
@@ -788,7 +788,7 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
       const re2 = b.res('R_E2', 63, 39, 90, 'R47');
       const sp = b.speaker('LS1', 80, 26, act ? clamp(vout / 10, 0.1, 1) : 0, '8Ω', 7);
       b.net({ paths: [[jp[0], [14, jp[0][1]], [14, TOP], [q1[1][0], TOP], q1[1]]], v: 1, flow: fa });
-      b.net({ paths: [[jp[2], [14, jp[2][1]], [14, BOT], [q2[1][0], BOT], q2[1]]], v: 0, flow: fa });
+      b.net({ paths: [[q2[1], [q2[1][0], BOT], [14, BOT], [14, jp[2][1]], jp[2]]], v: 0, flow: fa });
       b.net({ paths: [[q1[2], [q1[2][0], re1.p1[1]], re1.p1]], v: 0.5 + vout / 24, flow: fa, ac: true });
       b.net({ paths: [[q2[2], [q2[2][0], re2.p2[1]], re2.p2]], v: 0.5 - vout / 24, flow: fa, ac: true });
       b.net({ paths: [[re1.p2, re2.p1], [[63, 33], [sp.p1[0], 33], sp.p1]], v: 0.5, flow: fa, ac: true });

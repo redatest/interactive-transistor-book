@@ -101,7 +101,7 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
     b.net({ paths: [[h[0], [22, h[0][1]], [22, 19], [u[8][0], 19], u[8]]], v: 0.4, ac: true, flow: 0.4, w: 0.7 });
     b.net({ paths: [[h[1], [20, h[1][1]], [20, 17], [u[7][0], 17], u[7]]], v: 0.4, flow: 0, w: 0.7 });
     b.net({ paths: [[j.p1, [90, j.p1[1]], [90, 9], [u[6][0], 9], u[6]]], v: 1, flow });
-    b.net({ paths: [[j.p2, [88, j.p2[1]], [88, 11], [39.5, 11], [39.5, 19.5], [u[5][0], 19.5], u[5]]], v: 0, flow });
+    b.net({ paths: [[u[5], [u[5][0], 19.5], [39.5, 19.5], [39.5, 11], [88, 11], [88, j.p2[1]], j.p2]], v: 0, flow });
     fanout(b, [u[1], u[2], u[3], u[4]], m.pins, flow, 40.5, [0.9, 0.1, 0.9, 0.1]);
     if (kind) b.co(70, 24, 15, L.kind ?? kind, PINK, 90, -40);
     else {
@@ -118,7 +118,7 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
     const u = b.qfn('U1', 30, 32, 'ESC');
     const m = b.motor('M1', 68, 26, rpm, `${p.kv} KV`, { r: 10, pins: 3, blades: true, heat });
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [26.3, top], [26.3, 29.8]]], v: 1, flow });
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [26.3, bot], [26.3, 34.2]]], v: 0, flow });
+    b.net({ paths: [[[26.3, 34.2], [26.3, bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow });
     phases(b, [[33.7, 29.8], [33.7, 32], [33.7, 34.2]], m.pins, flow, 38, 41.5);
     b.co(68, 26, 15, `n = ${L.n ?? fmtRpm(rpm)} · ${L.kv ?? ''}`, PINK, 110, -40);
     b.co(30, 32, 1, `${L.sector ?? ''}`, AMBER, 20, 110);
@@ -144,7 +144,7 @@ function buildBoard(b: Pcb, p: MotorSimParams, sim: MotorSimReadout, lang: Lang)
       }
       b.net({ paths: [[from, [from[0], yy], [x, yy], [x, 36]], [[x, 40.5], to]], bottom: [b.bottomBridge([[x, 36], [x, 40.5]])], v: 0.4, ac: true, flow: 0.25, w: 0.7 });
     };
-    const gnd: Pt[][] = [[j.p2, [16, j.p2[1]], [16, bot], [st === 'full' ? 68.54 : 63, bot]]];
+    const gnd: Pt[][] = [[[st === 'full' ? 68.54 : 63, bot], [16, bot], [16, j.p2[1]], j.p2]];
     if (st === 'low') {
       const q = b.to220('Q1', 70, 42, 'IRLZ44N', hq);
       const d = b.diode('D1', 50, 42, -90, { label: 'SS54' });

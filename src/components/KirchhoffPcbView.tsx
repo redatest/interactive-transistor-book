@@ -32,7 +32,7 @@ function buildBoard(b: Pcb, p: KirchhoffSimParams, s: KirchhoffSimReadout, lang:
     if (s.faultActive === 'short') b.co(50, bot, 0.2, tr(lang, 'défaut : court-circuit', 'عطل: قصر', 'fault: short circuit'), RED, 40, 45);
   };
   const J1 = (label = `E₁ = ${p.e1} V`) => b.terminal('J1', 8, 32, 90, label);
-  const gnd = (j: { p2: Pt }, xEnd: number, extra: Pt[][] = [], flow = ft) => b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [xEnd, bot]], ...extra], v: 0, flow });
+  const gnd = (j: { p2: Pt }, xEnd: number, extra: Pt[][] = [], flow = ft) => b.net({ paths: [[[xEnd, bot], [16, bot], [16, j.p2[1]], j.p2], ...extra], v: 0, flow });
 
   // ------------------------------------------------ deux sources (dual, Millman, superposition)
   if (t === 'dual-sources' || t === 'two-mesh-millman' || t === 'superposition-2mesh') {

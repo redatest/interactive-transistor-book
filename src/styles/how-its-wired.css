@@ -207,18 +207,18 @@ html:not(.dark) .flow-active-rev { filter: drop-shadow(0 0 2px rgba(0, 120, 191,
 
 /* Fond de la vue « Carte PCB » (toutes les filières) */
 .pcb-stage {
-  background: radial-gradient(ellipse at 50% 35%, #162436 0%, #0a1524 58%, #040b14 100%);
+  background: radial-gradient(ellipse at 50% 35%, #1d354f 0%, #112438 58%, #0a1826 100%);
 }
 html:not(.dark) .pcb-stage {
-  background-color: #005892;
+  background-color: #edf4f7;
   background-image:
-    radial-gradient(ellipse at 50% 40%, rgba(52, 211, 153, 0.16), transparent 60%),
-    linear-gradient(rgba(186, 230, 253, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(186, 230, 253, 0.14) 1px, transparent 1px),
-    linear-gradient(rgba(186, 230, 253, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(186, 230, 253, 0.05) 1px, transparent 1px);
+    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.85), rgba(226, 237, 243, 0.2) 68%),
+    linear-gradient(rgba(0, 120, 191, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.12) 1px, transparent 1px),
+    linear-gradient(rgba(0, 120, 191, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.05) 1px, transparent 1px);
   background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px;
-  border-color: #0078BF;
+  border-color: rgba(0, 120, 191, 0.55);
 }
 
 /* Marquee & waveform animations used by RisoHomeView */
@@ -346,7 +346,18 @@ html.dark .riso-pcb-frame {
 }
 
 /* Light mode Riso surfaces */
-html.riso-theme:not(.dark) .pcb-stage,
+html.riso-theme:not(.dark) .pcb-stage {
+  background-color: #edf4f7 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.9), rgba(224, 236, 242, 0.25) 68%),
+    linear-gradient(rgba(0, 120, 191, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.12) 1px, transparent 1px),
+    linear-gradient(rgba(0, 120, 191, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.05) 1px, transparent 1px) !important;
+  background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
+  border-color: #0078BF !important;
+}
+
 html.riso-theme:not(.dark) .workbench-mat {
   background-color: #005892 !important;
   background-image:
@@ -435,7 +446,18 @@ html.riso-theme:not(.dark) footer {
 }
 
 /* Dark mode Riso surfaces */
-html.riso-theme.dark .pcb-stage,
+html.riso-theme.dark .pcb-stage {
+  background-color: #102438 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 38%, rgba(56, 189, 248, 0.22), rgba(52, 211, 153, 0.12) 42%, transparent 72%),
+    linear-gradient(rgba(125, 211, 252, 0.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.15) 1px, transparent 1px),
+    linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.06) 1px, transparent 1px) !important;
+  background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+}
+
 html.riso-theme.dark .workbench-mat {
   background-color: #071626 !important;
   background-image:

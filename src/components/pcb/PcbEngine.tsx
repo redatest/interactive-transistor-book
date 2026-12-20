@@ -1639,7 +1639,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
   const dPath = (a: Pt[]) => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
   return (
-    <div className="pcb-stage rounded-xl border border-slate-800 overflow-hidden">
+    <div className="pcb-stage rounded-xl border border-slate-300 dark:border-sky-400/40 overflow-hidden">
       <svg
         viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
         className={`w-full select-none ${top ? '' : 'cursor-grab active:cursor-grabbing'}`}
@@ -1655,9 +1655,9 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
       >
         <defs>
           <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#1f7a3a" />
-            <stop offset="0.55" stopColor="#17602d" />
-            <stop offset="1" stopColor="#114a23" />
+            <stop offset="0" stopColor="#269349" />
+            <stop offset="0.55" stopColor="#1b7338" />
+            <stop offset="1" stopColor="#14582b" />
           </linearGradient>
           <linearGradient id={`${gid}-gold`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#fde68a" />
@@ -1706,18 +1706,18 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         </defs>
 
         {/* ombre portée */}
-        {!top && <ellipse cx={proj(BW / 2, BH / 2)[0] + 10} cy={proj(BW / 2, BH / 2)[1] + 40} rx={400} ry={95} fill="#000" opacity={0.45} filter={`url(#${gid}-glowS)`} />}
+        {!top && <ellipse cx={proj(BW / 2, BH / 2)[0] + 10} cy={proj(BW / 2, BH / 2)[1] + 40} rx={400} ry={95} fill="#0f2940" opacity={0.28} filter={`url(#${gid}-glowS)`} />}
 
         {/* tranche de la carte (1,6 mm) */}
-        <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#2f5d3a', top: '#17602d' }} />
+        <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#356c44', top: '#1b7338' }} />
 
         {/* plan de la carte */}
         <g transform={flat(0)}>
           <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} />
           {/* pistes du dessous (vues à travers le vernis) */}
-          {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#0f3f1d" strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 0" />))}
+          {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#124f25" strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 0" />))}
           {/* plan de masse hachuré discret */}
-          <rect x={2} y={56} width={BW - 4} height={6} fill="#1a6c33" opacity={0.6} rx={1} />
+          <rect x={2} y={56} width={BW - 4} height={6} fill="#208040" opacity={0.62} rx={1} />
           {/* cuivre sous vernis */}
           {b.nets.flatMap((n, i) =>
             n.paths.map((a, k) => (
@@ -1852,51 +1852,51 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
         })}
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-300/80 bg-white/90 text-[11px] text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200">
         {top ? (
           <>
-            <span className="font-semibold text-slate-200">{tr(lang, 'Vue 2D de dessus — mêmes composants que la carte 3D', 'عرض ثنائي الأبعاد من الأعلى — نفس مكوّنات البطاقة ثلاثية الأبعاد', '2D top view — same parts as the 3D board')}</span>
-            <button type="button" onClick={() => setBodies((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${bodies ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
+            <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Vue 2D de dessus — mêmes composants que la carte 3D', 'عرض ثنائي الأبعاد من الأعلى — نفس مكوّنات البطاقة ثلاثية الأبعاد', '2D top view — same parts as the 3D board')}</span>
+            <button type="button" onClick={() => setBodies((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${bodies ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
               {bodies ? tr(lang, 'Boîtiers visibles', 'الأغلفة ظاهرة', 'Bodies shown') : tr(lang, 'Empreintes seules', 'البصمات فقط', 'Footprints only')}
             </button>
           </>
         ) : (
           <>
         <label className="flex items-center gap-2">
-          <span className="font-semibold text-slate-200">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
-          <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer">⟲</button>
-          <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-28 accent-emerald-500" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
-          <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer">⟳</button>
+          <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
+          <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟲</button>
+          <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-28 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
+          <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟳</button>
           <span className="w-10 tabular-nums text-end" dir="ltr">{Math.round(view.yaw)}°</span>
         </label>
         <label className="flex items-center gap-2">
-          <span className="font-semibold text-slate-200">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
-          <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-emerald-500" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
+          <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
+          <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
           <span className="w-8 tabular-nums" dir="ltr">{Math.round(view.elev)}°</span>
         </label>
-        <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
+        <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
           {tr(lang, 'Rotation auto', 'دوران تلقائي', 'Auto-rotate')}
         </button>
           </>
         )}
         <div className="flex items-center gap-1" role="group" aria-label={tr(lang, "Vitesse de l'animation", 'سرعة الحركة', 'Animation speed')}>
-          <span className="font-semibold text-slate-200 me-1">{tr(lang, 'Vitesse', 'السرعة', 'Speed')}</span>
+          <span className="font-semibold text-[#004e82] dark:text-slate-100 me-1">{tr(lang, 'Vitesse', 'السرعة', 'Speed')}</span>
           {SPEEDS.map((v) => (
-            <button key={v} type="button" onClick={() => setView((o) => ({ ...o, speed: v }))} className={`px-2 py-0.5 rounded font-semibold cursor-pointer tabular-nums ${view.speed === v ? 'bg-sky-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`} dir="ltr">
+            <button key={v} type="button" onClick={() => setView((o) => ({ ...o, speed: v }))} className={`px-2 py-0.5 rounded font-semibold cursor-pointer tabular-nums ${view.speed === v ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`} dir="ltr">
               {v === 0 ? '⏸' : `×${v}`}
             </button>
           ))}
         </div>
-        {!top && <button type="button" onClick={() => { setSpin(false); setView({ ...PCB_VIEW_DEFAULT }); }} className="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+        {!top && <button type="button" onClick={() => { setSpin(false); setView({ ...PCB_VIEW_DEFAULT }); }} className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">
           {tr(lang, 'Vue par défaut', 'العرض الافتراضي', 'Reset view')}
         </button>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-800 bg-slate-950/70 text-[11px] text-slate-300">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-300/80 bg-white/90 text-[11px] text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-800 text-slate-300'}`}>
+          <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
             {tr(lang, 'Tension', 'الجهد', 'Voltage')}
           </button>
-          <button type="button" onClick={() => setShowI((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showI ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>
+          <button type="button" onClick={() => setShowI((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showI ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
             {tr(lang, 'Courant', 'التيار', 'Current')}
           </button>
         </div>
@@ -1905,12 +1905,12 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag }) =>
           <span className="inline-block w-28 h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${voltColor(0)}, ${voltColor(0.33)}, ${voltColor(0.66)}, ${voltColor(1)})` }} />
           <span>{umax}</span>
           <span className="inline-flex items-center gap-1 ms-3">
-            <span className="inline-block w-2 h-2 rounded-full bg-yellow-200 shadow-[0_0_6px_#fef08a]" />
+            <span className="inline-block w-2 h-2 rounded-full bg-amber-400 border border-amber-600/60 shadow-[0_0_5px_rgba(245,158,11,0.5)] dark:bg-yellow-200 dark:border-transparent dark:shadow-[0_0_6px_#fef08a]" />
             {tr(lang, 'courant (sens conventionnel)', 'التيار (الاتجاه الاصطلاحي)', 'current (conventional direction)')}
           </span>
         </div>
       </div>
-      <div className="text-center text-[11px] text-slate-300 pb-2 bg-slate-950/70">{caption}</div>
+      <div className="text-center text-[11px] text-[#004e82] pb-2 bg-white/90 dark:text-slate-200 dark:bg-slate-900/80">{caption}</div>
     </div>
   );
 };
@@ -1977,9 +1977,9 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
     <svg viewBox={viewBox} className={className} direction="ltr" role="img" aria-label={caption}>
       <defs>
         <linearGradient id={`${gid}-mask`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1f7a3a" />
-          <stop offset="0.55" stopColor="#17602d" />
-          <stop offset="1" stopColor="#114a23" />
+          <stop offset="0" stopColor="#269349" />
+          <stop offset="0.55" stopColor="#1b7338" />
+          <stop offset="1" stopColor="#14582b" />
         </linearGradient>
         <linearGradient id={`${gid}-gold`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fde68a" />
@@ -2040,13 +2040,13 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
       )}
 
       {/* tranche de la carte (1,6 mm) */}
-      <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#2f5d3a', top: '#17602d' }} />
+      <Box3D gid={gid} b={{ x: BW / 2, y: BH / 2, w: BW, l: BH, h: 1.6, z: -1.6, side: '#356c44', top: '#1b7338' }} />
 
       {/* plan de la carte */}
       <g transform={flat(0)}>
         <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} />
-        {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#0f3f1d" strokeWidth={1.4} strokeLinecap="round" />))}
-        <rect x={2} y={56} width={BW - 4} height={6} fill="#1a6c33" opacity={0.55} rx={1} />
+        {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke="#124f25" strokeWidth={1.4} strokeLinecap="round" />))}
+        <rect x={2} y={56} width={BW - 4} height={6} fill="#208040" opacity={0.58} rx={1} />
         {b.nets.flatMap((n, i) =>
           n.paths.map((a, k) => (
             <g key={`n${i}-${k}`}>

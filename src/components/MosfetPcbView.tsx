@@ -170,7 +170,7 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
     const qs = xs.map((x, k) => b.to220(`Q${k + 1}`, x, 36, 'IRF540N', clamp((par.tj[k] - 40) / 100, 0, 1)));
     const h = b.header('J2', 92, 44, ['G', 'S']);
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [xs[n - 1], top]], ...qs.map((q) => [q[1], [q[1][0], top]] as Pt[])], v: 0.3, flow: fd });
-    b.net({ paths: [[j.p2, [16, j.p2[1]], [16, bot], [88, bot], [88, h[1][1]], h[1]], ...qs.map((q) => [q[2], [q[2][0], bot]] as Pt[])], v: 0, flow: fd });
+    b.net({ paths: [[h[1], [88, h[1][1]], [88, bot], [16, bot], [16, j.p2[1]], j.p2], ...qs.map((q) => [q[2], [q[2][0], bot]] as Pt[])], v: 0, flow: fd });
     b.net({ paths: [], bottom: [b.bottomBridge([qs[0][0], [qs[0][0][0], 44], h[0]]), ...qs.slice(1).map((q) => b.bottomBridge([q[0], [q[0][0], 44]]))], v: 0.5, flow: 0.1, w: 0.7 });
     qs.forEach((q, k) => b.co(xs[k], 36, 12, `${par.i[k].toFixed(1)} A · ${par.tj[k].toFixed(0)} °C`, par.tj[k] > 125 ? RED : AMBER, -20 + 30 * k, -110 + (k % 2) * 30));
     b.co(16, bot, 0.2, `${fA(p.loadCurrentA)} · P = ${fW(par.pTot)}`, SKY, 40, 60);
@@ -188,7 +188,7 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
     const h = b.header('J2', 88, 40, ['V_G', 'GND']);
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [50, top], q[1]]], v: 1, flow: fd });
     b.net({ paths: [[q[2], [52.54, 38], [64, 38], rs.p1]], v: 0.05, flow: fd });
-    b.net({ paths: [[rs.p2, [64, bot]], [j.p2, [16, j.p2[1]], [16, bot], [84, bot], [84, h[1][1]], h[1]]], v: 0, flow: fd });
+    b.net({ paths: [[rs.p2, [64, bot]], [h[1], [84, h[1][1]], [84, bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow: fd });
     b.net({ paths: [], bottom: [b.bottomBridge([q[0], [47.46, 46], [80, 46], [80, h[0][1]], h[0]])], v: 0.3, flow: 0.05, w: 0.7 });
     b.co(50, 34, 16, `P = ${fW(so.p)} · T_j = ${so.tj.toFixed(0)} °C`, so.tj > 175 ? RED : so.tj > 125 ? ORANGE : AMBER, -40, -60);
     b.co(16, top, 0.2, `I_D = ${fA(p.loadCurrentA)}`, SKY, 40, -60);
@@ -211,7 +211,7 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
     b.net({ paths: [[inp[1], [26, 46], [36, 46], [36, 32], [44, 32], [44, 26], [qp[0][0], 26], qp[0]], [[44, 32], [44, 37], [qn[0][0], 37], qn[0]]], v: vn(p.cmosVin, 5), flow: 0, w: 0.8 });
     b.net({ paths: [[qp[1], [qp[1][0], 30], [60, 30], [60, 34], [qn[2][0], 34], qn[2]], [[60, 30], [76, 30], [76, 29.5]]], v: vn(sim.vout, 5), flow: Math.max(fs, vn(sim.vout, 5) * 0.4) });
     b.net({ paths: [[led.p2, r.p1]], v: 0.2, flow: vn(sim.vout, 5) * 0.4, w: 0.9 });
-    b.net({ paths: [[qn[1], [qn[1][0], bot], [16, bot], [16, j.p2[1]], j.p2], [[inp[2][0], bot], inp[2]], [r.p2, [76, bot]]], v: 0, flow: fs });
+    b.net({ paths: [[qn[1], [qn[1][0], bot], [16, bot], [16, j.p2[1]], j.p2], [inp[2], [inp[2][0], bot]], [r.p2, [76, bot]]], v: 0, flow: fs });
     b.co(52, 24, 1.1, `Q1 P-MOS`, SKY, 40, -80);
     b.co(52, 40, 1.1, `Q2 N-MOS`, SKY, 50, 70);
     b.co(26, 34, 11, `V_in = ${p.cmosVin.toFixed(2)} V`, ORANGE, -20, -80);
@@ -236,7 +236,7 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
     b.net({ paths: [[l.p2, d.p1], [[46, top + 2], [50, top + 2], q[1]]], v: vn(vout, ref) * (1 - sw) + 0.05, ac: true, flow: fd });
     b.net({ paths: [[d.p2, [76, top + 2], c.p1], [[76, top + 2], [88, top + 2], r.p1]], v: vn(vout, ref), flow: fd * 0.6 });
     b.net({ paths: [[u[8], [u[8][0], 36], [40, 36], [40, 40], [q[0][0], 40], q[0]]], v: 0.3, ac: true, flow: 0.2, w: 0.7 });
-    b.net({ paths: [[q[2], [q[2][0], bot], [16, bot], [16, j.p2[1]], j.p2], [[76, bot], c.p2], [[88, bot], r.p2], [[u[4][0], bot], u[4]]], v: 0, flow: fd });
+    b.net({ paths: [[q[2], [q[2][0], bot], [16, bot], [16, j.p2[1]], j.p2], [c.p2, [76, bot]], [r.p2, [88, bot]], [u[4], [u[4][0], bot]]], v: 0, flow: fd });
     b.co(50, 34, 15, `D = ${p.boostDuty} %`, AMBER, -40, -110);
     b.co(88, top + 2, 0.2, `V_out = ${sim.vout.toFixed(1)} V`, PINK, -20, -60);
     b.co(34, top + 2, 4.5, `I_L = ${fA(sim.idA)}`, ORANGE, -40, -55);
@@ -278,7 +278,7 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
     b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [80, top], qs[1][1]], [[34, top], qs[0][1]]], v: 1, flow: fl });
     b.net({ paths: [[qs[0][2], [36.54, 33], [qs[2][1][0], 33], qs[2][1]], [[36.54, 33], [44, 33], [44, 38], [m.p1[0], 38], m.p1]], v: vA, flow: fl, rev: st === 'REV' });
     b.net({ paths: [[qs[1][2], [82.54, 33], [qs[3][1][0], 33], qs[3][1]], [[82.54, 33], [70, 33], [70, 38], [m.p2[0], 38], m.p2]], v: vB, flow: fl, rev: st === 'FWD' });
-    b.net({ paths: [[qs[2][2], [qs[2][2][0], bot], [16, bot], [16, j.p2[1]], j.p2], [[qs[3][2][0], bot], qs[3][2]]], v: 0, flow: fl });
+    b.net({ paths: [[qs[2][2], [qs[2][2][0], bot], [16, bot], [16, j.p2[1]], j.p2], [qs[3][2], [qs[3][2][0], bot]]], v: 0, flow: fl });
     b.co(57, 22, 18, `${tr(lang, 'état', 'الحالة', 'state')} : ${st}`, AMBER, 60, -40);
     b.co(57, 38, 0.2, `V_moteur = ${sim.vout.toFixed(1)} V · I = ${fA(sim.idA)}`, PINK, -60, 90);
     if (sim.shootThrough) b.co(34, 33, 1, tr(lang, 'court-circuit de branche !', 'قصر في الفرع!', 'leg shoot-through!'), RED, -40, -100);

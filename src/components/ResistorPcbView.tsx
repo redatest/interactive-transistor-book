@@ -29,7 +29,10 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
   const E = p.sourceV;
   const [h1, h2, h3] = sim.heat;
   const supply = () => b.terminal('J1', 8, 33, 90, `${+E.toFixed(2)} V`);
-  const rails = (j: { p1: Pt; p2: Pt }) => ({ plus: [j.p1, [16, j.p1[1]], [16, TOP]] as Pt[], minus: [j.p2, [16, j.p2[1]], [16, BOT]] as Pt[] });
+  const rails = (j: { p1: Pt; p2: Pt }) => ({
+    plus: [j.p1, [16, j.p1[1]], [16, TOP]] as Pt[],
+    minusBack: [[16, BOT], [16, j.p2[1]], j.p2] as Pt[],
+  });
 
   // ----------------------------------------------------- loi d'Ohm, puissance, température
   if (p.topology === 'ohm' || p.topology === 'power' || p.topology === 'tempco') {
@@ -43,26 +46,26 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
       const pr = b.powerRes('R1', x, 33, `${p.ratingW}W ${rCode(p.r1)}`, h1);
       pins = { p1: pr.p1, p2: pr.p2 };
       b.net({ paths: [[...r.plus, [pr.p1[0], TOP], pr.p1]], v: 1, flow });
-      b.net({ paths: [[...r.minus, [pr.p2[0], BOT], pr.p2]], v: 0, flow });
+      b.net({ paths: [[pr.p2, [pr.p2[0], BOT], ...r.minusBack]], v: 0, flow });
     } else if (p.topology === 'tempco' && p.tech === 'thick') {
       pins = b.res('R1', x, 33, 90, rCode(p.r1));
       b.net({ paths: [[...r.plus, [x, TOP], pins.p1]], v: 1, flow });
-      b.net({ paths: [[pins.p2, [x, BOT]], r.minus.concat([[x, BOT]])], v: 0, flow });
+      b.net({ paths: [[pins.p2, [x, BOT], ...r.minusBack]], v: 0, flow });
     } else if (p.topology === 'tempco' && p.tech === 'copper') {
       const l = b.inductor('L1', x, 33, 90, 'drum', fmtOhm(p.r1), { glow: h1 > 0.05 ? { color: '#f97316', amount: 0.2 + 0.6 * h1 } : undefined });
       pins = { p1: l.p1, p2: l.p2 };
       b.net({ paths: [[...r.plus, [x, TOP], pins.p1]], v: 1, flow });
-      b.net({ paths: [[pins.p2, [x, BOT]], r.minus.concat([[x, BOT]])], v: 0, flow });
+      b.net({ paths: [[pins.p2, [x, BOT], ...r.minusBack]], v: 0, flow });
     } else if (p.topology === 'tempco' && p.tech === 'shunt') {
       const pr = b.powerRes('R1', x, 33, rCode(p.r1), h1);
       pins = { p1: pr.p1, p2: pr.p2 };
       b.net({ paths: [[...r.plus, [pr.p1[0], TOP], pr.p1]], v: 1, flow });
-      b.net({ paths: [[...r.minus, [pr.p2[0], BOT], pr.p2]], v: 0, flow });
+      b.net({ paths: [[pr.p2, [pr.p2[0], BOT], ...r.minusBack]], v: 0, flow });
     } else {
       const metal = p.topology === 'tempco' ? p.tech === 'metal' : false;
       pins = b.axial('R1', x, 33, 90, bandsOf(p.r1, metal ? 1 : 5), { body: metal ? BLUE : p.topology === 'tempco' ? TECHS[p.tech].body : BEIGE, heat: h1, long: p.topology === 'power' && p.ratingW >= 1 });
       b.net({ paths: [[...r.plus, [x, TOP], pins.p1]], v: 1, flow });
-      b.net({ paths: [[pins.p2, [x, BOT]], r.minus.concat([[x, BOT]])], v: 0, flow });
+      b.net({ paths: [[pins.p2, [x, BOT], ...r.minusBack]], v: 0, flow });
     }
     b.co(16, TOP, 0.2, `E = ${fmtV(E)}`, AMBER, -20, -55);
     if (p.topology === 'ohm') {
@@ -95,10 +98,10 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
     if (n === 3) {
       const r3 = b.axial('R3', 84, 33, 90, bandsOf(p.r3), { heat: h3 });
       b.net({ paths: [[r2.p2, [84, TOP], r3.p1]], v: 1 - u1 - u2, flow });
-      b.net({ paths: [[r3.p2, [84, BOT]], [...r.minus, [84, BOT]]], v: 0, flow });
+      b.net({ paths: [[r3.p2, [84, BOT], ...r.minusBack]], v: 0, flow });
       b.co(84, 33, 2.4, `U3 = ${fmtV(v.u3)}`, SKY, 50, 60);
     } else {
-      b.net({ paths: [[r2.p2, [84, TOP], [84, BOT]], [...r.minus, [84, BOT]]], v: 0, flow });
+      b.net({ paths: [[r2.p2, [84, TOP], [84, BOT], ...r.minusBack]], v: 0, flow });
     }
     b.co(34, TOP, 2.4, `U1 = ${fmtV(v.u1)}`, SKY, -40, -55);
     b.co(60, TOP, 2.4, `U2 = ${fmtV(v.u2)}`, SKY, 30, -60);
@@ -117,7 +120,7 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
     const parts = xs.map((x, k) => b.axial(`R${k + 1}`, x, 33, 90, bandsOf(rs[k]), { heat: hs[k] }));
     const xEnd = xs[xs.length - 1];
     b.net({ paths: [[...r.plus, [xEnd, TOP]], ...parts.map((q, k) => [[xs[k], TOP], q.p1] as Pt[])], v: 1, flow });
-    b.net({ paths: [[...r.minus, [xEnd, BOT]], ...parts.map((q, k) => [q.p2, [xs[k], BOT]] as Pt[])], v: 0, flow });
+    b.net({ paths: [[[xEnd, BOT], ...r.minusBack], ...parts.map((q, k) => [q.p2, [xs[k], BOT]] as Pt[])], v: 0, flow });
     parts.forEach((_, k) => b.co(xs[k], 33, 2.4, `I${k + 1} = ${fmtA(is[k])}`, SKY, 10 + 15 * k, k % 2 ? 70 : -70));
     b.co(16, TOP, 0.2, `I = ${fmtA(v.I)} · R_eq = ${fmtOhm(v.req)}`, PINK, -10, -60);
     return tr(lang, `${p.nRes} branches en parallèle sous ${fmtV(E)} : I = I1 + I2${p.nRes === 3 ? ' + I3' : ''}`, `${p.nRes} فروع على التوازي تحت ${fmtV(E)}: I = I1 + I2${p.nRes === 3 ? ' + I3' : ''}`, `${p.nRes} parallel branches at ${fmtV(E)}: I = I1 + I2${p.nRes === 3 ? ' + I3' : ''}`);
@@ -160,7 +163,7 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
     }
     b.net({ paths: [[...r.plus, [x, TOP], top.p1]], v: 1, flow });
     b.net({ paths: [[top.p2, [top.p2[0], 33.5], [x, 33.5], bot.p1], [[x, 33.5], [86, 33.5], [86, out[0][1]], out[0]]], v: vo, flow });
-    b.net({ paths: [[bot.p2, [bot.p2[0], BOT]], [...r.minus, [86, BOT], [86, out[1][1]], out[1]]], v: 0, flow });
+    b.net({ paths: [[bot.p2, [bot.p2[0], BOT]], [out[1], [86, out[1][1]], [86, BOT], ...r.minusBack]], v: 0, flow });
     return p.topology === 'tolerance'
       ? tr(lang, `Pont R1/R2 ±${p.tolPct} % : la sortie n’est garantie qu’entre ${fmtV(v.lo)} et ${fmtV(v.hi)}`, `المقسّم R1/R2 ±${p.tolPct} %: الخرج مضمون فقط بين ${fmtV(v.lo)} و${fmtV(v.hi)}`, `R1/R2 divider ±${p.tolPct} %: the output is only guaranteed between ${fmtV(v.lo)} and ${fmtV(v.hi)}`)
       : tr(lang, `Capteur résistif en pont diviseur : V_out = ${fmtV(v.vo)}`, `مستشعر مقاوم في مقسّم جهد: V_out = ${fmtV(v.vo)}`, `Resistive sensor in a divider: V_out = ${fmtV(v.vo)}`);
@@ -176,7 +179,7 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
     b.net({ paths: [[...r.plus, rs.p1]], v: 1, flow });
     const va = clamp(1 - (v.I * p.r1) / Math.max(1e-9, E), 0, 1);
     b.net({ paths: [[rs.p2, [pa[0], TOP], pa]], v: va, flow });
-    b.net({ paths: [[pw, [pw[0], 40], [pb[0], 40], pb], [pb, [pb[0], BOT]], [...r.minus, [pb[0], BOT]]], v: 0, flow });
+    b.net({ paths: [[pw, [pw[0], 40], [pb[0], 40], pb], [pb, [pb[0], BOT], ...r.minusBack]], v: 0, flow });
     b.co(32, TOP, 2.4, `R_s = ${fmtOhm(p.r1)}`, SKY, -30, -55);
     b.co(52, 26, 11, `x = ${p.wiper.toFixed(2)} → ${fmtOhm(v.rv)}`, PINK, 60, -60);
     b.co(52, BOT, 0.2, `I = ${fmtA(v.I)}`, ORANGE, 40, 60);
@@ -186,7 +189,7 @@ function buildBoard(b: Pcb, p: ResistorSimParams, sim: ResistorSimReadout, lang:
   const vo = v.vo / Math.max(1e-9, E);
   b.net({ paths: [[...r.plus, [pa[0], TOP], pa]], v: 1, flow });
   const outPath: Pt[][] = [[pw, [pw[0], 40], [86, 40], [86, out[0][1]], out[0]]];
-  const gnd: Pt[][] = [[pb, [pb[0], 36], [60, 36], [60, BOT]], [...r.minus, [86, BOT], [86, out[1][1]], out[1]]];
+  const gnd: Pt[][] = [[pb, [pb[0], 36], [60, 36], [60, BOT]], [out[1], [86, out[1][1]], [86, BOT], ...r.minusBack]];
   if (p.loadOn) {
     const rl = b.axial('R_L', 74, 46, 90, bandsOf(p.loadOhm));
     outPath.push([[74, 40], rl.p1]);
