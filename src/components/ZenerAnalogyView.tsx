@@ -23,7 +23,7 @@ export const ZenerAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle, ana
   const inflow = sim.flow;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
       <svg viewBox="0 0 560 250" className="w-full" direction="ltr" role="img" aria-label={analogyTitle}>
         {/* supply pipe with a narrow section (R) */}
         <rect x={20} y={62} width={90} height={18} fill="#1e3a5f" />
@@ -73,7 +73,7 @@ export const ZenerAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle, ana
           </text>
         )}
       </svg>
-      <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
+      <div className="lab-analogy-note rounded-lg bg-slate-900/80 border border-slate-800 p-3">
         <div className="text-xs font-bold text-teal-300">{analogyTitle}</div>
         <div className="text-sm text-slate-200 mt-1 leading-relaxed">
           <RichText text={analogyText} />

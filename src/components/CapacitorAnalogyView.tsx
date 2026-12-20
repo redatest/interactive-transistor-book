@@ -19,7 +19,7 @@ export const CapacitorAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle,
   const dir = sim.charge >= 0 ? 1 : -1;
   const pipe = 'M90,60 L380,60 L380,85 M380,185 L380,215 L90,215 L90,60';
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
       <svg viewBox="0 0 560 270" className="w-full" direction="ltr" role="img" aria-label={analogyTitle}>
         {/* pipes */}
         <path d={pipe} fill="none" stroke="#1e3a5f" strokeWidth={18} strokeLinejoin="round" />
@@ -64,7 +64,7 @@ export const CapacitorAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle,
             : tr(lang, 'membrane tendue : la pression la retient, le débit s’arrête', 'الغشاء مشدود: يحبسه الضغط ويتوقّف التدفّق', 'membrane stretched: pressure holds it, flow stops')}
         </text>
       </svg>
-      <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
+      <div className="lab-analogy-note rounded-lg bg-slate-900/80 border border-slate-800 p-3">
         <div className="text-xs font-bold text-fuchsia-300">{analogyTitle}</div>
         <div className="text-sm text-slate-200 mt-1 leading-relaxed">
           <RichText text={analogyText} />

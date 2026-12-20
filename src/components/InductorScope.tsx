@@ -141,7 +141,7 @@ export const InductorScope: React.FC<Props> = ({ plot, lang, height = 260 }) => 
   };
 
   return (
-    <div className="rounded-xl border border-slate-700/80 bg-slate-950 p-3 text-slate-100">
+    <div className="lab-scope-stage rounded-xl border border-slate-700/80 bg-slate-950 p-3 text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-2 px-1">
         <span className="text-xs font-semibold">{plot.title[lang]}</span>
         <div className="flex flex-wrap gap-3 text-[11px] font-mono-num" dir="ltr">

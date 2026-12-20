@@ -33,7 +33,7 @@ export const DiodeAnalogyView: React.FC<Props> = ({ params, sim, lang, analogyTi
             : tr(lang, 'la pression vainc le ressort (V_F) puis l’eau passe', 'يغلب الضغط النابض (V_F) ثم يمرّ الماء', 'pressure overcomes the spring (V_F), then water flows');
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
       <svg viewBox="0 0 560 250" className="w-full" direction="ltr" role="img" aria-label={analogyTitle}>
         {/* tuyau */}
         <rect x={20} y={100} width={520} height={50} fill="#1e3a5f" />
@@ -104,7 +104,7 @@ export const DiodeAnalogyView: React.FC<Props> = ({ params, sim, lang, analogyTi
           </marker>
         </defs>
       </svg>
-      <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
+      <div className="lab-analogy-note rounded-lg bg-slate-900/80 border border-slate-800 p-3">
         <div className="text-xs font-bold text-indigo-300">{analogyTitle}</div>
         <div className="text-sm text-slate-200 mt-1 leading-relaxed">
           <RichText text={analogyText} />

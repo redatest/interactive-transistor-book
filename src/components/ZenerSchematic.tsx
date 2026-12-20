@@ -329,7 +329,7 @@ export const ZenerSchematic: React.FC<Props> = ({ params: p, sim, lang }) => {
   }
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-3">
       <svg viewBox="0 0 580 290" className="w-full" direction="ltr" role="img" aria-label={caption}>
         <defs>
           <marker id="zen-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">

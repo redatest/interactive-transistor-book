@@ -604,7 +604,7 @@ export const CapacitorSchematic: React.FC<Props> = (props) => {
       }
   }
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-3">
       <svg viewBox="0 0 560 300" className="w-full" direction="ltr" role="img" aria-label={caption}>
         {scene}
       </svg>

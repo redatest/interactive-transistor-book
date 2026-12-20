@@ -265,7 +265,7 @@ export const MosfetSchematicScope: React.FC<Props> = ({ params, sim, lang }) => 
       </div>
 
       {/* Right: Live Characteristic / Oscilloscope */}
-      <div className="rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-950 p-4 flex flex-col gap-2 text-stone-100">
+      <div className="lab-scope-stage rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-950 p-4 flex flex-col gap-2 text-stone-100">
         <div className="flex items-center justify-between text-xs font-mono-num">
           <span className="text-sky-400 font-semibold">{scopeTitle}</span>
           <span className="text-stone-400">SiO₂ · C_iss</span>

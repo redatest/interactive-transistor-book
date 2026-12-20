@@ -19,7 +19,7 @@ export const InductorAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle, 
   const arrowLen = 20 + Math.abs(push) * 70;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
       <svg viewBox="0 0 560 250" className="w-full" direction="ltr" role="img" aria-label={analogyTitle}>
         {/* pipe loop */}
         <rect x={40} y={40} width={480} height={170} rx={24} fill="none" stroke="#1e3a5f" strokeWidth={26} />
@@ -69,7 +69,7 @@ export const InductorAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle, 
           </text>
         </g>
       </svg>
-      <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
+      <div className="lab-analogy-note rounded-lg bg-slate-900/80 border border-slate-800 p-3">
         <div className="text-xs font-bold text-violet-300">{analogyTitle}</div>
         <div className="text-sm text-slate-200 mt-1 leading-relaxed">
           <RichText text={analogyText} />

@@ -687,7 +687,7 @@ export const MosfetStageView: React.FC<Props> = (props) => {
         ? tr(lang, 'Rose : temps mort (élargi à l’écran) · bleu : roue libre par Q2 ou D2 · rouge : conduction croisée', 'وردي: الزمن الميت (مكبَّر على الشاشة) · أزرق: دوران حرّ عبر Q2 أو D2 · أحمر: توصيل متقاطع', 'Pink: dead time (widened on screen) · blue: freewheel via Q2 or D2 · red: shoot-through')
         : tr(lang, 'Jaune : diagonale passante · rouge : freinage par Q3 + Q4', 'أصفر: القطر الموصل · أحمر: الكبح عبر Q3 + Q4', 'Yellow: conducting diagonal · red: braking through Q3 + Q4');
   return (
-    <div className="rounded-xl overflow-hidden border border-stone-800 bg-[#0b1220]">
+    <div className="lab-diagram-stage rounded-xl overflow-hidden border border-stone-800 bg-[#0b1220]">
       {scene}
       <div className="px-4 py-2 text-[11px] text-stone-400 border-t border-stone-800">{caption}</div>
     </div>

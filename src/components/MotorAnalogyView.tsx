@@ -19,7 +19,7 @@ export const MotorAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle, ana
   const dur = Math.abs(sim.speedRpm) < 1 ? null : Math.max(0.6, Math.min(12, 9000 / Math.abs(sim.speedRpm)));
   const loss = Number.isFinite(sim.efficiency) ? 1 - sim.efficiency : 0.25;
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
       <svg viewBox="0 0 560 270" className="w-full" direction="ltr" role="img" aria-label={analogyTitle}>
         {/* reservoir (voltage) */}
         <rect x={20} y={40} width={110} height={90} fill="none" stroke="#94a3b8" strokeWidth={3} />
@@ -67,7 +67,7 @@ export const MotorAnalogyView: React.FC<Props> = ({ sim, lang, analogyTitle, ana
           </text>
         )}
       </svg>
-      <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
+      <div className="lab-analogy-note rounded-lg bg-slate-900/80 border border-slate-800 p-3">
         <div className="text-xs font-bold text-orange-300">{analogyTitle}</div>
         <div className="text-sm text-slate-200 mt-1 leading-relaxed">
           <RichText text={analogyText} />

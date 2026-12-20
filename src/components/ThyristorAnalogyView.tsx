@@ -236,7 +236,7 @@ export const ThyristorAnalogyView: React.FC<Props> = ({ params: p, sim, lang, an
   }
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
+    <div className="lab-diagram-stage rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col gap-3">
       <svg viewBox="0 0 560 250" className="w-full" direction="ltr" role="img" aria-label={analogyTitle}>
         {tank && (
           <>
@@ -252,7 +252,7 @@ export const ThyristorAnalogyView: React.FC<Props> = ({ params: p, sim, lang, an
           {note}
         </text>
       </svg>
-      <div className="rounded-lg bg-slate-900/80 border border-slate-800 p-3">
+      <div className="lab-analogy-note rounded-lg bg-slate-900/80 border border-slate-800 p-3">
         <div className="text-xs font-bold text-cyan-300">{analogyTitle}</div>
         <div className="text-sm text-slate-200 mt-1 leading-relaxed">
           <RichText text={analogyText} />

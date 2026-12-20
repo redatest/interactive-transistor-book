@@ -38,23 +38,23 @@ html.dark .workbench-mat {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: #091828 !important;
+  background-color: #102438 !important;
   background-image:
-    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.16), transparent 58%),
-    linear-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
-    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px) !important;
+    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.22), transparent 60%),
+    linear-gradient(rgba(125, 211, 252, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.14) 1px, transparent 1px),
+    linear-gradient(rgba(125, 211, 252, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.05) 1px, transparent 1px) !important;
   background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), inset 0 -24px 70px rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -24px 70px rgba(0, 0, 0, 0.18);
 }
 
 html.dark .schematic-grid {
-  background-color: #081421 !important;
+  background-color: #102336 !important;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
-    radial-gradient(rgba(56, 189, 248, 0.22) 1px, transparent 1px) !important;
+    linear-gradient(rgba(125, 211, 252, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(125, 211, 252, 0.24) 1px, transparent 1px) !important;
   background-size: 36px 36px, 36px 36px, 18px 18px !important;
 }
 
@@ -459,15 +459,15 @@ html.riso-theme.dark .pcb-stage {
 }
 
 html.riso-theme.dark .workbench-mat {
-  background-color: #071626 !important;
+  background-color: #102438 !important;
   background-image:
-    radial-gradient(ellipse at 50% 42%, rgba(52, 211, 153, 0.12), transparent 62%),
-    linear-gradient(rgba(56, 189, 248, 0.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
-    linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px) !important;
+    radial-gradient(ellipse at 50% 42%, rgba(56, 189, 248, 0.2), rgba(52, 211, 153, 0.1) 45%, transparent 72%),
+    linear-gradient(rgba(125, 211, 252, 0.15) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.15) 1px, transparent 1px),
+    linear-gradient(rgba(125, 211, 252, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.06) 1px, transparent 1px) !important;
   background-size: auto, 40px 40px, 40px 40px, 8px 8px, 8px 8px !important;
-  border-color: rgba(56, 189, 248, 0.5) !important;
+  border-color: rgba(56, 189, 248, 0.52) !important;
 }
 
 html.riso-theme.dark main .rounded-xl.border,
@@ -493,3 +493,266 @@ html.riso-theme.dark footer {
   border-color: rgba(56, 189, 248, 0.45) !important;
   color: #a8d4fe;
 }
+
+/* =====================================================================
+   Brightened studio surfaces for animated schematics, scopes & analogies
+   ===================================================================== */
+
+/* --- Light mode: airy drafting-table blueprint panels --- */
+html:not(.dark) .lab-diagram-stage,
+html:not(.dark) .lab-scope-stage {
+  background-color: #f3f7fa !important;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.92), rgba(226, 237, 243, 0.25) 72%),
+    linear-gradient(rgba(0, 120, 191, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.08) 1px, transparent 1px),
+    radial-gradient(rgba(0, 120, 191, 0.18) 0.9px, transparent 0.9px) !important;
+  background-size: auto, 36px 36px, 36px 36px, 18px 18px !important;
+  border-color: rgba(0, 120, 191, 0.48) !important;
+  color: #1e293b !important;
+}
+
+html:not(.dark) .lab-diagram-stage .text-slate-400,
+html:not(.dark) .lab-diagram-stage .text-slate-300,
+html:not(.dark) .lab-diagram-stage .text-stone-400,
+html:not(.dark) .lab-scope-stage .text-slate-400,
+html:not(.dark) .lab-scope-stage .text-stone-400 {
+  color: #334e68 !important;
+}
+html:not(.dark) .lab-diagram-stage .text-slate-100,
+html:not(.dark) .lab-diagram-stage .text-slate-200,
+html:not(.dark) .lab-scope-stage .text-slate-100,
+html:not(.dark) .lab-scope-stage .text-stone-100 {
+  color: #0f2d46 !important;
+}
+html:not(.dark) .lab-scope-stage .text-sky-400 {
+  color: #0369a1 !important;
+}
+html:not(.dark) .lab-diagram-stage .text-rose-400 {
+  color: #be123c !important;
+}
+html:not(.dark) .lab-diagram-stage .border-stone-800 {
+  border-color: rgba(0, 120, 191, 0.25) !important;
+}
+
+/* Light-mode analogy explanation card inside .lab-diagram-stage */
+html:not(.dark) .lab-analogy-note {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(0, 120, 191, 0.3) !important;
+}
+html:not(.dark) .lab-analogy-note .text-slate-200 { color: #1e293b !important; }
+html:not(.dark) .lab-analogy-note .text-rose-300 { color: #be123c !important; }
+html:not(.dark) .lab-analogy-note .text-violet-300 { color: #6d28d9 !important; }
+html:not(.dark) .lab-analogy-note .text-orange-300 { color: #c2410c !important; }
+html:not(.dark) .lab-analogy-note .text-cyan-300 { color: #0e7490 !important; }
+html:not(.dark) .lab-analogy-note .text-teal-300 { color: #0f766e !important; }
+html:not(.dark) .lab-analogy-note .text-fuchsia-300 { color: #a21caf !important; }
+html:not(.dark) .lab-analogy-note .text-indigo-300 { color: #4338ca !important; }
+
+/* Light-mode scope inner SVG panel (MosfetSchematicScope) */
+html:not(.dark) .lab-scope-stage svg.bg-stone-900\/90 {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 120, 191, 0.35) !important;
+}
+
+/* Light-mode SVG dark surface masks → light blueprint fills */
+html:not(.dark) .lab-diagram-stage svg [fill="#0f172a"],
+html:not(.dark) .lab-diagram-stage svg [fill="#0b1220"],
+html:not(.dark) .lab-diagram-stage svg [fill="#020617"],
+html:not(.dark) .lab-diagram-stage svg [fill="#111827"] {
+  fill: #f8fbfd;
+}
+html:not(.dark) .lab-scope-stage svg [fill="#020617"],
+html:not(.dark) .lab-scope-stage svg [fill="#0b1220"],
+html:not(.dark) .lab-scope-stage svg [fill="#0f172a"] {
+  fill: #ffffff;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#1e3a5f"] { fill: #dbeafe; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#1e3a5f"] { stroke: #bfdbfe; }
+html:not(.dark) .lab-diagram-stage svg [fill="#1e293b"],
+html:not(.dark) .lab-diagram-stage svg [fill="#1f2937"] { fill: #e2e8f0; }
+html:not(.dark) .lab-diagram-stage svg [fill="#1c1917"] { fill: #ede9fe; }
+html:not(.dark) .lab-diagram-stage svg [fill="#2c3a4f"],
+html:not(.dark) .lab-diagram-stage svg [fill="#334155"] { fill: #cbd5e1; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#293548"],
+html:not(.dark) .lab-scope-stage svg [stroke="#293548"] { stroke: #cbd5e1; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#334155"],
+html:not(.dark) .lab-scope-stage svg [stroke="#334155"] { stroke: #94a3b8; }
+html:not(.dark) .lab-scope-stage svg [stroke="#020617"] { stroke: #ffffff; }
+
+/* Light-mode SVG neutral inks */
+html:not(.dark) .lab-diagram-stage svg [fill="#e2e8f0"],
+html:not(.dark) .lab-diagram-stage svg [fill="#f8fafc"],
+html:not(.dark) .lab-diagram-stage svg [fill="#f1f5f9"],
+html:not(.dark) .lab-diagram-stage svg [fill="#cbd5e1"],
+html:not(.dark) .lab-scope-stage svg [fill="#e2e8f0"],
+html:not(.dark) .lab-scope-stage svg [fill="#cbd5e1"] {
+  fill: #1e293b;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#e2e8f0"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#f8fafc"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#cbd5e1"],
+html:not(.dark) .lab-scope-stage svg [stroke="#e2e8f0"],
+html:not(.dark) .lab-scope-stage svg [stroke="#cbd5e1"] {
+  stroke: #334155;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#94a3b8"],
+html:not(.dark) .lab-diagram-stage svg [fill="#64748b"],
+html:not(.dark) .lab-scope-stage svg [fill="#94a3b8"] {
+  fill: #475569;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#94a3b8"],
+html:not(.dark) .lab-scope-stage svg [stroke="#94a3b8"] {
+  stroke: #475569;
+}
+
+/* Light-mode SVG accent color contrast lift (fills) */
+html:not(.dark) .lab-diagram-stage svg [fill="#fde047"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fde68a"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fef08a"],
+html:not(.dark) .lab-diagram-stage svg [fill="#facc15"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fcd34d"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fbbf24"],
+html:not(.dark) .lab-scope-stage svg [fill="#fbbf24"] {
+  fill: #b45309;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#7dd3fc"],
+html:not(.dark) .lab-diagram-stage svg [fill="#38bdf8"],
+html:not(.dark) .lab-scope-stage svg [fill="#38bdf8"] {
+  fill: #0369a1;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#67e8f9"],
+html:not(.dark) .lab-diagram-stage svg [fill="#a5f3fc"],
+html:not(.dark) .lab-diagram-stage svg [fill="#22d3ee"] {
+  fill: #0e7490;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#99f6e4"],
+html:not(.dark) .lab-diagram-stage svg [fill="#2dd4bf"] {
+  fill: #0f766e;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#86efac"],
+html:not(.dark) .lab-diagram-stage svg [fill="#6ee7b7"],
+html:not(.dark) .lab-diagram-stage svg [fill="#34d399"],
+html:not(.dark) .lab-scope-stage svg [fill="#34d399"] {
+  fill: #047857;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#f472b6"],
+html:not(.dark) .lab-diagram-stage svg [fill="#f9a8d4"] {
+  fill: #be185d;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#fda4af"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fecdd3"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fb7185"],
+html:not(.dark) .lab-scope-stage svg [fill="#fb7185"] {
+  fill: #be123c;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#f87171"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fca5a5"],
+html:not(.dark) .lab-scope-stage svg [fill="#f87171"] {
+  fill: #b91c1c;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#fb923c"],
+html:not(.dark) .lab-diagram-stage svg [fill="#fdba74"] {
+  fill: #c2410c;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#c4b5fd"],
+html:not(.dark) .lab-diagram-stage svg [fill="#e9d5ff"],
+html:not(.dark) .lab-diagram-stage svg [fill="#a78bfa"],
+html:not(.dark) .lab-scope-stage svg [fill="#a78bfa"],
+html:not(.dark) .lab-scope-stage svg [fill="#c4b5fd"] {
+  fill: #6d28d9;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#f0abfc"],
+html:not(.dark) .lab-diagram-stage svg [fill="#e879f9"],
+html:not(.dark) .lab-diagram-stage svg [fill="#c084fc"],
+html:not(.dark) .lab-scope-stage svg [fill="#f0abfc"] {
+  fill: #86198f;
+}
+html:not(.dark) .lab-diagram-stage svg [fill="#c7d2fe"],
+html:not(.dark) .lab-diagram-stage svg [fill="#a5b4fc"],
+html:not(.dark) .lab-diagram-stage svg [fill="#818cf8"] {
+  fill: #4338ca;
+}
+
+/* Light-mode SVG accent color contrast lift (strokes) */
+html:not(.dark) .lab-diagram-stage svg [stroke="#fde047"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#fde68a"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#fef08a"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#facc15"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#fbbf24"],
+html:not(.dark) .lab-scope-stage svg [stroke="#fbbf24"] {
+  stroke: #d97706;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#7dd3fc"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#38bdf8"],
+html:not(.dark) .lab-scope-stage svg [stroke="#38bdf8"] {
+  stroke: #0284c7;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#67e8f9"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#22d3ee"] {
+  stroke: #0891b2;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#2dd4bf"] {
+  stroke: #0d9488;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#86efac"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#34d399"],
+html:not(.dark) .lab-scope-stage svg [stroke="#34d399"] {
+  stroke: #059669;
+}
+html:not(.dark) .lab-diagram-stage svg [stroke="#f472b6"] { stroke: #db2777; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#fb7185"],
+html:not(.dark) .lab-scope-stage svg [stroke="#fb7185"] { stroke: #e11d48; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#f87171"],
+html:not(.dark) .lab-scope-stage svg [stroke="#f87171"] { stroke: #dc2626; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#fb923c"] { stroke: #ea580c; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#c4b5fd"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#a78bfa"],
+html:not(.dark) .lab-scope-stage svg [stroke="#a78bfa"],
+html:not(.dark) .lab-scope-stage svg [stroke="#c4b5fd"] { stroke: #7c3aed; }
+html:not(.dark) .lab-diagram-stage svg [stroke="#e879f9"],
+html:not(.dark) .lab-diagram-stage svg [stroke="#f0abfc"],
+html:not(.dark) .lab-scope-stage svg [stroke="#f0abfc"] { stroke: #a21caf; }
+
+/* --- Dark mode: softly illuminated midnight-blue instrument surfaces --- */
+html.dark .lab-diagram-stage,
+html.dark .lab-scope-stage {
+  background-color: #112438 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(56, 189, 248, 0.18), rgba(52, 211, 153, 0.08) 45%, transparent 74%),
+    linear-gradient(rgba(125, 211, 252, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(125, 211, 252, 0.09) 1px, transparent 1px) !important;
+  background-size: auto, 36px 36px, 36px 36px !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+html.dark .lab-analogy-note {
+  background-color: #162e46 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+html.dark .lab-diagram-stage svg [fill="#0f172a"],
+html.dark .lab-diagram-stage svg [fill="#0b1220"],
+html.dark .lab-diagram-stage svg [fill="#020617"],
+html.dark .lab-diagram-stage svg [fill="#111827"] {
+  fill: #152c44;
+}
+html.dark .lab-scope-stage svg [fill="#020617"] {
+  fill: #0f2235;
+}
+html.dark .lab-scope-stage svg.bg-stone-900\/90 {
+  background-color: #0f2235 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+}
+html.dark .lab-diagram-stage svg [stroke="#293548"],
+html.dark .lab-scope-stage svg [stroke="#293548"] {
+  stroke: #2c4a66;
+}
+html.dark .lab-diagram-stage .border-stone-800 {
+  border-color: rgba(56, 189, 248, 0.3) !important;
+}
+html.dark .lab-diagram-stage .text-slate-400,
+html.dark .lab-diagram-stage .text-stone-400 {
+  color: #cbd5e1 !important;
+}
+
