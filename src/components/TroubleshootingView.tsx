@@ -23,10 +23,17 @@ export const TroubleshootingView: React.FC<Props> = ({ lang, initialCaseId }) =>
   const [activeId, setActiveId] = useState<string>(() =>
     FAULT_CASES.some((c) => c.id === initialCaseId) ? (initialCaseId as string) : FAULT_CASES[0].id
   );
+  const [filter, setFilter] = useState<'all' | 'smps-tx' | 'general'>('all');
   const [solvedIds, setSolvedIds] = useState<string[]>(() => readSolved());
   const [choice, setChoice] = useState<number | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showFixed, setShowFixed] = useState(false);
+
+  const visibleCases = useMemo(() => {
+    if (filter === 'smps-tx') return FAULT_CASES.filter((c) => c.category === 'smps-tx');
+    if (filter === 'general') return FAULT_CASES.filter((c) => c.category !== 'smps-tx');
+    return FAULT_CASES;
+  }, [filter]);
 
   const current = useMemo(
     () => FAULT_CASES.find((c) => c.id === activeId) ?? FAULT_CASES[0],
@@ -38,6 +45,19 @@ export const TroubleshootingView: React.FC<Props> = ({ lang, initialCaseId }) =>
     setChoice(null);
     setShowHint(false);
     setShowFixed(false);
+  };
+
+  const handleFilter = (next: 'all' | 'smps-tx' | 'general') => {
+    setFilter(next);
+    const list =
+      next === 'smps-tx'
+        ? FAULT_CASES.filter((c) => c.category === 'smps-tx')
+        : next === 'general'
+          ? FAULT_CASES.filter((c) => c.category !== 'smps-tx')
+          : FAULT_CASES;
+    if (list.length > 0 && !list.some((c) => c.id === activeId)) {
+      selectCase(list[0].id);
+    }
   };
 
   const handleAnswer = (idx: number) => {
@@ -109,9 +129,37 @@ export const TroubleshootingView: React.FC<Props> = ({ lang, initialCaseId }) =>
         </div>
       </section>
 
+      {/* Category filter */}
+      <div className="flex flex-wrap items-center gap-2 text-xs font-mono-num">
+        {(
+          [
+            { id: 'all', label: tr(lang, 'Tous', 'الكل', 'All'), count: FAULT_CASES.length },
+            { id: 'smps-tx', label: tr(lang, 'Transformateurs SMPS', 'محوّلات SMPS', 'SMPS Transformers'), count: FAULT_CASES.filter((c) => c.category === 'smps-tx').length },
+            { id: 'general', label: tr(lang, 'Autres pannes', 'أعطال أخرى', 'Other faults'), count: FAULT_CASES.filter((c) => c.category !== 'smps-tx').length },
+          ] as const
+        ).map((tab) => {
+          const active = filter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => handleFilter(tab.id)}
+              className={`px-3 py-1.5 border font-semibold transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:border-sky-400 dark:text-slate-950'
+                  : 'border-[#0078BF]/40 dark:border-sky-400/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200 hover:border-[#0078BF]'
+              }`}
+            >
+              {tab.label} ({tab.count})
+            </button>
+          );
+        })}
+      </div>
+
       {/* Selector strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        {FAULT_CASES.map((fc, idx) => {
+      <div className={`grid grid-cols-2 sm:grid-cols-3 ${filter === 'smps-tx' ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2.5`}>
+        {visibleCases.map((fc) => {
+          const idx = FAULT_CASES.findIndex((c) => c.id === fc.id);
           const active = fc.id === current.id;
           const solved = solvedIds.includes(fc.id);
           return (
@@ -126,7 +174,12 @@ export const TroubleshootingView: React.FC<Props> = ({ lang, initialCaseId }) =>
               }`}
             >
               <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num font-bold">
-                <span>{String(idx + 1).padStart(2, '0')}</span>
+                <span>
+                  {String(idx + 1).padStart(2, '0')}
+                  {fc.category === 'smps-tx' && (
+                    <span className={active ? 'opacity-90' : 'text-[#00875A] dark:text-emerald-400'}> · SMPS</span>
+                  )}
+                </span>
                 {solved && <CheckCircle2 className={`w-3.5 h-3.5 ${active ? 'text-white dark:text-slate-950' : 'text-[#00875A] dark:text-emerald-400'}`} />}
               </div>
               <div className="text-xs font-bold leading-snug line-clamp-2">{fc.title[lang]}</div>

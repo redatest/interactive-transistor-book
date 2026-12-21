@@ -5,6 +5,7 @@ const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
 export interface FaultCase {
   id: string;
+  category?: 'general' | 'smps-tx';
   title: BiText;
   difficulty: BiText;
   tag: string;
@@ -299,6 +300,300 @@ export const FAULT_CASES: FaultCase[] = [
       b.co(46, 32, 8.6, fixed ? 'RV1 > 10 MΩ' : 'RV1 = 0.2 Ω (CC)', fixed ? GREEN : RED, 5, -55);
       b.co(28, 18, 3, fixed ? 'F1 OK' : 'F1 COUPÉ', fixed ? SKY : RED, -45, -50);
       return fixed ? 'RV1 et F1 remplacés : protection active' : 'Panne active : court-circuit sur RV1 déclenchant F1';
+    },
+  },
+  {
+    id: 'smps-pri-open',
+    category: 'smps-tx',
+    title: t('SMPS : primaire TR1 coupé', 'SMPS: الملف الأولي TR1 مقطوع', 'SMPS: open primary winding'),
+    difficulty: t('Intermédiaire', 'متوسّط', 'Intermediate'),
+    tag: 'DIAG·07 SMPS·TX',
+    umax: '325 V',
+    symptom: t(
+      'Le bus haute tension est bien présent (325 V DC sur C1) et le fusible F1 est intact, mais aucune tension n’apparaît sur le drain de Q1 ni au secondaire 12 V.',
+      'جهد الخط العالي موجود (325 V DC على C1) والمصهر F1 سليم، لكن لا يوجد جهد على مصرف Q1 ولا على المخرج الثانوي 12 V.',
+      'The 325 V DC bulk bus on C1 is present and fuse F1 is intact, yet Q1 drain and the 12 V secondary output both read 0 V.'
+    ),
+    hint: t(
+      'Comparez la tension entre la broche primaire p1 (haut de TR1) et la broche p2 (bas de TR1 reliée au drain de Q1).',
+      'قارن الجهد بين الطرف الأولي p1 (أعلى TR1) والطرف p2 (أسفل TR1 المتصل بمصرف Q1).',
+      'Compare the DMM reading between primary pin p1 (top of TR1) and pin p2 (bottom of TR1 tied to Q1 drain).'
+    ),
+    question: t(
+      'Quelle panne explique 325 V sur p1 mais 0 V sur p2 et le drain de Q1 ?',
+      'ما العطل الذي يفسّر وجود 325 V على p1 و0 V على p2 ومصرف Q1؟',
+      'What fault explains 325 V on p1 but 0 V on p2 and Q1 drain?'
+    ),
+    options: [
+      t('Enroulement primaire de TR1 coupé (fil rompu ou soudure fissurée)', 'انقطاع الملف الأولي في TR1 (سلك مقطوع أو لحام متشقق)', 'TR1 primary winding open (broken wire or cracked joint)'),
+      t('Diode secondaire D1 inversée', 'الديود الثانوي D1 معكوس', 'Secondary diode D1 reversed'),
+      t('Condensateur de sortie C2 sec', 'مكثّف الخرج C2 جاف', 'Output capacitor C2 dried out'),
+      t('Optocoupleur OK1 trop sensible', 'المقرن الضوئي OK1 حساس جداً', 'Optocoupler OK1 overly sensitive'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Dans un flyback, le 325 V DC doit traverser tout l’enroulement primaire pour atteindre le drain de Q1. S’il reste bloqué en amont (p1 = 325 V, p2 = 0 V), le bobinage primaire ou sa soudure est coupé.',
+      'في دارة Flyback يجب أن يمر جهد 325 V DC عبر الملف الأولي ليصل إلى مصرف Q1. إذا بقي على p1 وانعدم على p2 فالملف الأولي أو لحامه مقطوع.',
+      'In a flyback converter, the 325 V DC bus feeds Q1 drain through the primary winding. Reading 325 V at p1 and 0 V at p2 proves the primary winding or its joint is open.'
+    ),
+    build: (b, fixed) => {
+      b.outline(58, 32, 0.8, 56);
+      b.text(58, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const j1 = b.terminal('J1', 7, 30, 90, '230 V~', ['L', 'N'], 'ac');
+      const f1 = b.fuse('F1', 15, 16, 0, { blown: false, glow: fixed ? 0.35 : 0.05 });
+      const br = b.bridge('BR1', 26, 28, 90, { label: 'KBP' });
+      const c1 = b.cap('C1', 36, 36, 90, 47e-6, 400, { charge: 1 });
+      const q1 = b.to220('Q1', 45, 48, 'MOSFET', fixed ? 0.25 : 0);
+      const tr = b.transformer('TR1', 58, 28, 'EE19', fixed ? { color: '#f59e0b', amount: 0.3 } : { color: '#ef4444', amount: 0.55 });
+      const d1 = b.diode('D1', 75, 22, 0, { label: 'SR360' });
+      const c2 = b.cap('C2', 84, 34, 90, 1000e-6, 25, { charge: fixed ? 0.9 : 0 });
+      const led = b.led('D_OK', 91, 22, 90, fixed ? 1 : 0, '#22c55e');
+      const j2 = b.header('J2', 94, 42, ['+12V', 'GND']);
+
+      b.net({ paths: [[j1.p1, [11, 16], f1.p1]], v: 1, ac: true, flow: fixed ? 0.55 : 0.05 });
+      b.net({ paths: [[f1.p2, [23.2, 16], [23.2, br.ac1[1]], br.ac1]], v: 1, ac: true, flow: fixed ? 0.55 : 0.05 });
+      b.net({ paths: [[j1.p2, [11, 46], [23.2, 46], [23.2, br.ac2[1]], br.ac2]], v: 0, ac: true, flow: fixed ? 0.55 : 0.05 });
+      b.net({ paths: [[br.pos, [br.pos[0], 11], [49, 11], tr.p1], [c1.p1, [36, 11]]], v: 1, flow: fixed ? 0.7 : 0 });
+      b.net({ paths: [[tr.p2, [49, 39], [45, 39], q1[1]]], v: fixed ? 0.65 : 0, flow: fixed ? 0.75 : 0 });
+      b.net({ paths: [[br.neg, [br.neg[0], 55], [47.54, 55], q1[2]], [c1.p2, [36, 55]]], v: 0, flow: fixed ? 0.7 : 0, rev: true });
+
+      b.net({ paths: [[tr.s1, [70, 23], [70, 22], d1.p1]], v: fixed ? 0.14 : 0, ac: fixed, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[d1.p2, [84, 22], c2.p1], [[84, 22], [91, 22], led.p1], [[84, 26], [91, 26], [91, 40.73], j2[0]]], v: fixed ? 0.14 : 0, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[tr.s2, [70, 33], [70, 50], [94, 50], j2[1]], [c2.p2, [84, 50]], [led.p2, [91, 50]]], v: 0, flow: fixed ? 0.65 : 0, rev: true });
+
+      b.co(36, 36, 14, 'Bus 325 V DC', PINK, -55, -52);
+      b.co(58, 28, 14, fixed ? 'TR1 OK (L_p 1.2 mH)' : 'TR1 p1–p2 : OL (coupé)', fixed ? GREEN : RED, -10, -72);
+      b.co(45, 48, 11, fixed ? 'V_D pulse' : 'V_D = 0.0 V', fixed ? AMBER : RED, -38, 60);
+      b.co(84, 34, 12, fixed ? 'OUT +12.0 V' : 'OUT 0.0 V', fixed ? SKY : RED, 15, -50);
+      return fixed ? 'TR1 remplacé : primaire passant, +12,0 V rétabli' : 'Panne active : enroulement primaire de TR1 coupé';
+    },
+  },
+  {
+    id: 'smps-shorted-turns',
+    category: 'smps-tx',
+    title: t('SMPS : spires en court-circuit', 'SMPS: قصر بين اللفات الأولية', 'SMPS: shorted primary turns'),
+    difficulty: t('Avancé', 'متقدّم', 'Advanced'),
+    tag: 'DIAG·08 SMPS·TX',
+    umax: '325 V',
+    symptom: t(
+      'Le fusible F1 grille avec un bruit de grésillement et le transformateur TR1 ainsi que le MOSFET Q1 chauffent anormalement dès la mise sous tension.',
+      'يحترق المصهر F1 مع صوت أزيز، ويسخن المحوّل TR1 وترانزستور Q1 بشكل غير طبيعي فور التشغيل.',
+      'Fuse F1 blows with a buzzing chirp and both transformer TR1 and MOSFET Q1 overheat severely right at power-on.'
+    ),
+    hint: t(
+      'Regardez l’état thermique de TR1 et Q1 ainsi que la mesure d’inductance L_p annoncée sur le transformateur.',
+      'راقب الحرارة على TR1 وQ1 وقيمة المحاثة L_p المقاسة على الملف الأولي.',
+      'Inspect the thermal glow on TR1 and Q1 and compare the measured primary inductance L_p.'
+    ),
+    question: t(
+      'Quelle est la cause la plus probable de cette surchauffe instantanée ?',
+      'ما السبب الأرجح لهذا التسخين الفوري واحتراق المصهر؟',
+      'What is the most likely cause of this instant overheating and blown fuse?'
+    ),
+    options: [
+      t('Spires en court-circuit dans TR1 (vernis isolant dégradé)', 'قصر بين اللفات داخل TR1 (تلف العازل)', 'Shorted turns inside TR1 (enamel insulation breakdown)'),
+      t('Condensateur de sortie C2 surdimensionné', 'مكثّف الخرج C2 ذو سعة أكبر من اللازم', 'Oversized output capacitor C2'),
+      t('Piste secondaire 12 V légèrement trop fine', 'مسار 12 V الثانوي أرفع قليلاً', 'Secondary 12 V trace slightly thin'),
+      t('Absence de charge sur le connecteur J2', 'عدم وجود حمل على الموصل J2', 'No load connected to J2'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Lorsque des spires se touchent au primaire, l’inductance L_p s’effondre (ex. 45 µH au lieu de 1,2 mH) : le courant crête monte brutalement, faisant surchauffer TR1/Q1 et sauter F1.',
+      'عند تلامس اللفات الأولية تنهار المحاثة L_p (مثلاً 45 µH بدلاً من 1.2 mH) فيرتفع تيار الذروة بشكل حاد، ما يسبّب سخونة TR1 وQ1 واحتراق F1.',
+      'Shorted primary turns collapse magnetizing inductance (e.g. 45 µH vs 1.2 mH), causing destructive current spikes that overheat TR1/Q1 and blow F1.'
+    ),
+    build: (b, fixed) => {
+      b.outline(58, 32, 0.8, 56);
+      b.text(58, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const j1 = b.terminal('J1', 7, 30, 90, '230 V~', ['L', 'N'], 'ac');
+      const f1 = b.fuse('F1', 16, 16, 0, { blown: !fixed, glow: fixed ? 0.25 : 0.95 });
+      const br = b.bridge('BR1', 27, 28, 90, { label: 'KBP', glow: fixed ? 0.15 : 0.85 });
+      const c1 = b.cap('C1', 36, 38, 90, 47e-6, 400, { charge: fixed ? 1 : 0.25 });
+      const q1 = b.to220('Q1', 45, 48, 'MOSFET', fixed ? 0.25 : 1);
+      const tr = b.transformer('TR1', 58, 28, 'EE19', fixed ? { color: '#f59e0b', amount: 0.25 } : { color: '#ef4444', amount: 0.98 });
+      const d1 = b.diode('D1', 75, 22, 0, { label: 'SR360' });
+      const c2 = b.cap('C2', 84, 34, 90, 1000e-6, 25, { charge: fixed ? 0.9 : 0 });
+      b.buzzer('BZ1', 90, 48, 0, fixed ? 0 : 0.9);
+      const led = b.led('D_OK', 91, 20, 90, fixed ? 1 : 0, '#22c55e');
+
+      b.net({ paths: [[j1.p1, [11, 16], f1.p1]], v: 1, ac: true, flow: fixed ? 0.55 : 0.95 });
+      b.net({ paths: [[f1.p2, [24.2, 16], [24.2, br.ac1[1]], br.ac1]], v: fixed ? 1 : 0.2, ac: true, flow: fixed ? 0.55 : 0 });
+      b.net({ paths: [[j1.p2, [11, 46], [24.2, 46], [24.2, br.ac2[1]], br.ac2]], v: 0, ac: true, flow: fixed ? 0.55 : 0 });
+      b.net({ paths: [[br.pos, [br.pos[0], 11], [49, 11], tr.p1], [c1.p1, [36, 11]]], v: fixed ? 1 : 0.25, flow: fixed ? 0.7 : 0 });
+      b.net({ paths: [[tr.p2, [49, 39], [45, 39], q1[1]]], v: fixed ? 0.65 : 0.15, flow: fixed ? 0.75 : 0 });
+      b.net({ paths: [[br.neg, [br.neg[0], 55], [47.54, 55], q1[2]], [c1.p2, [36, 55]]], v: 0, flow: fixed ? 0.7 : 0, rev: true });
+
+      b.net({ paths: [[tr.s1, [70, 23], [70, 22], d1.p1]], v: fixed ? 0.14 : 0, ac: fixed, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[d1.p2, [84, 22], c2.p1], [[84, 20], [91, 20], led.p1]], v: fixed ? 0.14 : 0, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[tr.s2, [70, 33], [70, 42], [91, 42]], [c2.p2, [84, 42]], [led.p2, [91, 42]]], v: 0, flow: fixed ? 0.65 : 0, rev: true });
+
+      b.co(16, 16, 3, fixed ? 'F1 OK (1 A)' : 'F1 FONDU', fixed ? SKY : RED, -38, -50);
+      b.co(58, 28, 14, fixed ? 'L_p = 1.2 mH · I_pk 0.6 A' : 'L_p = 45 µH · I_pk > 4.8 A', fixed ? GREEN : RED, -6, -74);
+      b.co(45, 48, 11, fixed ? 'T = 42 °C' : 'Q1 SURCHAUFFE', fixed ? SKY : RED, -45, 58);
+      b.co(90, 48, 6, fixed ? 'Silencieux' : 'Bruit 400 Hz', fixed ? GREEN : AMBER, 5, 55);
+      return fixed ? 'TR1 et F1 remplacés : inductance rétablie, régime normal' : 'Panne active : spires en court-circuit au primaire de TR1';
+    },
+  },
+  {
+    id: 'smps-aux-open',
+    category: 'smps-tx',
+    title: t('SMPS : enroulement auxiliaire coupé', 'SMPS: الملف المساعد VCC مقطوع', 'SMPS: open auxiliary VCC winding'),
+    difficulty: t('Avancé', 'متقدّم', 'Advanced'),
+    tag: 'DIAG·09 SMPS·TX',
+    umax: '325 V',
+    symptom: t(
+      'L’alimentation démarre en mode « hoquet » : le témoin de sortie clignote brièvement toutes les 0,4 s et la tension V_CC du contrôleur oscille entre 14 V et 7 V.',
+      'تقلع وحدة التغذية بنمط «التقطّع»: يومض مؤشر الخرج لحظياً كل 0.4 ثانية ويتذبذب جهد V_CC للمتحكم بين 14 V و7 V.',
+      'The supply hiccups endlessly: the output LED blinks every 0.4 s and controller V_CC ramps between 14 V and 7 V.'
+    ),
+    hint: t(
+      'Suivez la piste de l’enroulement auxiliaire AUX (broche en bas à gauche de TR1) jusqu’à la diode D_AUX et au condensateur C_VCC.',
+      'تتبّع مسار الملف المساعد AUX (أسفل يسار TR1) وصولاً إلى الديود D_AUX والمكثّف C_VCC.',
+      'Probe the AUX winding pin (bottom-left of TR1) feeding diode D_AUX and bulk cap C_VCC.'
+    ),
+    question: t(
+      'Pourquoi le contrôleur PWM U1 redémarre-t-il en boucle sans rester allumé ?',
+      'لماذا يعيد المتحكم U1 الإقلاع بشكل متكرر دون أن يبقى يعمل؟',
+      'Why does PWM controller U1 boot-loop instead of staying running?'
+    ),
+    options: [
+      t('Enroulement auxiliaire AUX de TR1 coupé (plus d’auto-alimentation)', 'الملف المساعد AUX في TR1 مقطوع (انقطاع التغذية الذاتية)', 'TR1 auxiliary winding open (no self-sustaining V_CC)'),
+      t('Résistance de démarrage R_ST en court-circuit', 'مقاومة الإقلاع R_ST في قصر', 'Startup resistor R_ST shorted'),
+      t('Surtension sur le secondaire 12 V', 'فرط جهد على المخرج الثانوي 12 V', 'Overvoltage on the 12 V secondary'),
+      t('Pont redresseur BR1 ouvert', 'جسر التقويم BR1 مفتوح', 'Bridge rectifier BR1 open'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'La résistance R_ST charge lentement C_VCC pour lancer le démarrage. Une fois lancé, c’est l’enroulement auxiliaire de TR1 qui doit maintenir V_CC ≈ 12 V. S’il est coupé, C_VCC se décharge jusqu’au seuil UVLO et le cycle recommence.',
+      'تشحن R_ST المكثّف C_VCC ببطء لبدء التشغيل، وبعدها يتكفّل الملف المساعد بتثبيت V_CC ≈ 12 V. عند انقطاعه ينخفض الجهد دون عتبة UVLO ويتكرر الإقلاع.',
+      'Startup resistor R_ST only kicks off C_VCC. Once switching begins, TR1’s auxiliary winding must hold V_CC near 12 V. When it opens, C_VCC drains below UVLO and loops forever.'
+    ),
+    build: (b, fixed) => {
+      b.outline(58, 32, 0.8, 56);
+      b.text(58, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const c1 = b.cap('C1', 12, 30, 90, 47e-6, 400, { charge: 1 });
+      const rst = b.res('R_ST', 24, 22, 90, '334');
+      const u1 = b.dip4('U1', 28, 44, 'PWM', fixed ? { color: '#22c55e', amount: 0.4 } : { color: '#f59e0b', amount: 0.7 });
+      const cvcc = b.cap('C_VCC', 40, 49, 90, 22e-6, 25, { charge: fixed ? 0.9 : 0.35, alarm: !fixed });
+      const daux = b.diode('D_AUX', 47, 42, 180, { label: '4148' });
+      const q1 = b.to220('Q1', 41, 28, 'MOSFET', fixed ? 0.25 : 0.1);
+      const tr = b.transformer('TR1', 58, 26, 'EE19', fixed ? { color: '#f59e0b', amount: 0.28 } : { color: '#f59e0b', amount: 0.08 });
+      // Broche auxiliaire supplémentaire sur le primaire de TR1
+      const auxPin: Pt = [51, 38];
+      b.padTht(auxPin[0], auxPin[1], 1.1);
+
+      const d1 = b.diode('D1', 76, 21, 0, { label: 'SR360' });
+      const c2 = b.cap('C2', 85, 32, 90, 1000e-6, 25, { charge: fixed ? 0.9 : 0.18 });
+      const led = b.led('D_OK', 92, 21, 90, fixed ? 1 : 0.18, '#22c55e');
+
+      // Bus HV et démarrage
+      b.net({ paths: [[c1.p1, [12, 11], [49, 11], tr.p1], [[24, 11], rst.p1]], v: 1, flow: fixed ? 0.65 : 0.2 });
+      b.net({ paths: [[rst.p2, [24, 34], [24.19, 34], u1[4]], [[24.19, 34], [40, 34], cvcc.p1]], v: fixed ? 0.12 : 0.07, flow: fixed ? 0.35 : 0.12 });
+      b.net({ paths: [[tr.p2, [49, 31], [45, 31], [45, 25], q1[1]]], v: fixed ? 0.65 : 0.25, flow: fixed ? 0.7 : 0.15 });
+      b.net({ paths: [[c1.p2, [12, 56], [40, 56], cvcc.p2], [[24.19, 56], u1[3]], [[43.54, 56], [43.54, 36], q1[2]]], v: 0, flow: fixed ? 0.6 : 0.12, rev: true });
+
+      // Liaison auxiliaire -> D_AUX -> C_VCC
+      b.net({ paths: [[auxPin, [51, 42], daux.p1]], v: fixed ? 0.14 : 0, ac: fixed, flow: fixed ? 0.6 : 0 });
+      b.net({ paths: [[daux.p2, [40, 42], cvcc.p1]], v: fixed ? 0.14 : 0, flow: fixed ? 0.6 : 0 });
+
+      // Secondaire
+      b.net({ paths: [[tr.s1, [71, 21], d1.p1]], v: fixed ? 0.14 : 0.05, ac: fixed, flow: fixed ? 0.65 : 0.1 });
+      b.net({ paths: [[d1.p2, [85, 21], c2.p1], [[85, 21], [92, 21], led.p1]], v: fixed ? 0.14 : 0.05, flow: fixed ? 0.65 : 0.1 });
+      b.net({ paths: [[tr.s2, [71, 31], [71, 48], [92, 48]], [c2.p2, [85, 48]], [led.p2, [92, 48]]], v: 0, flow: fixed ? 0.65 : 0.1, rev: true });
+
+      b.co(40, 49, 10, fixed ? 'V_CC 12.6 V stable' : 'V_CC 14 ↔ 7 V (hoquet)', fixed ? GREEN : AMBER, -35, 52);
+      b.co(51, 38, 2, fixed ? 'AUX OK' : 'AUX : 0 V (coupé)', fixed ? SKY : RED, 30, 68);
+      b.co(85, 32, 12, fixed ? 'OUT +12.0 V' : 'OUT pulses 2.4 V', fixed ? SKY : AMBER, 15, -52);
+      return fixed ? 'Enroulement AUX réparé : V_CC stable à 12,6 V' : 'Panne active : mode hoquet par absence d’auto-alimentation AUX';
+    },
+  },
+  {
+    id: 'smps-sec-open',
+    category: 'smps-tx',
+    title: t('SMPS : secondaire +12 V coupé', 'SMPS: الملف الثانوي +12 V مقطوع', 'SMPS: open +12 V secondary'),
+    difficulty: t('Intermédiaire', 'متوسّط', 'Intermediate'),
+    tag: 'DIAG·10 SMPS·TX',
+    umax: '325 V',
+    symptom: t(
+      'Sur ce flyback double rail (+12 V et +5 V), le primaire oscille normalement et le rail +5 V est stable, mais le rail +12 V reste à 0,0 V malgré une diode D1 testée bonne.',
+      'في هذا المحوّل مزدوج الخرج (+12 V و+5 V)، يعمل الجانب الأولي بشكل طبيعي وخط +5 V مستقر، لكن خط +12 V يبقى 0.0 V رغم سلامة الديود D1.',
+      'On this dual-rail flyback (+12 V and +5 V), the primary switches normally and +5 V is steady, yet +12 V stays at 0.0 V even though diode D1 tests good.'
+    ),
+    hint: t(
+      'Comparez l’anode de D1 (enroulement S1) et celle de D2 (enroulement S2) avec la sonde multimètre DMM.',
+      'قارن مصعد الديود D1 (الملف S1) ومصعد الديود D2 (الملف S2) باستخدام مسبار DMM.',
+      'Compare the DMM voltage on D1 anode (winding S1) against D2 anode (winding S2).'
+    ),
+    question: t(
+      'Pourquoi le +5 V fonctionne-t-il alors que le +12 V est totalement absent ?',
+      'لماذا يعمل خرج +5 V بينما ينعدم خرج +12 V تماماً؟',
+      'Why is the +5 V rail alive while the +12 V rail is completely dead?'
+    ),
+    options: [
+      t('Enroulement secondaire S1 (+12 V) coupé ou soudure fissurée sur TR1', 'انقطاع الملف الثانوي S1 (+12 V) أو لحامه على TR1', 'Secondary winding S1 (+12 V) open or cracked pin joint'),
+      t('Pont redresseur primaire BR1 hors service', 'جسر التقويم الأولي BR1 معطّل', 'Primary bridge rectifier BR1 dead'),
+      t('MOSFET Q1 bloqué en permanence', 'ترانزستور Q1 متوقف تماماً', 'MOSFET Q1 stuck off'),
+      t('Fusible secteur F1 fondu', 'المصهر الرئيسي F1 محترق', 'Mains fuse F1 blown'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Puisque le primaire et le rail +5 V (enroulement S2) fonctionnent, le cœur magnétique et le découpage sont bons. L’absence de signal sur l’anode de D1 isole une coupure interne ou une soudure sèche sur la sortie S1 de TR1.',
+      'بما أن الجانب الأولي وخط +5 V (الملف S2) يعملان، فالنواة والتقطيع سليمان. انعدام الجهد على مصعد D1 يحصر العطل في انقطاع الملف S1 أو لحامه على TR1.',
+      'Because both the primary and the +5 V rail (S2) run normally, the core and switching stage are healthy. Zero AC on D1 anode isolates an open winding or cracked solder joint on TR1’s S1 output.'
+    ),
+    build: (b, fixed) => {
+      b.outline(58, 32, 0.8, 56);
+      b.text(58, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const c1 = b.cap('C1', 16, 32, 90, 47e-6, 400, { charge: 1 });
+      const q1 = b.to220('Q1', 36, 46, 'MOSFET', 0.25);
+      const tr = b.transformer('TR1', 58, 28, 'EE19', { color: '#f59e0b', amount: 0.3 });
+      // Broche secondaire S2 supplémentaire (+5 V)
+      const s2Pin: Pt = [67, 16];
+      b.padTht(s2Pin[0], s2Pin[1], 1.1);
+
+      // Rail +5 V (sain dans les deux cas)
+      const d2 = b.diode('D2', 77, 14, 0, { label: 'SR240' });
+      const c5 = b.cap('C_5V', 86, 16, 90, 470e-6, 10, { charge: 0.85 });
+      const led5 = b.led('D5', 94, 14, 90, 1, '#22c55e');
+
+      // Rail +12 V (coupé en panne)
+      const d1 = b.diode('D1', 77, 34, 0, { label: 'SR360' });
+      const c12 = b.cap('C_12V', 86, 40, 90, 1000e-6, 25, { charge: fixed ? 0.9 : 0 });
+      const led12 = b.led('D12', 94, 34, 90, fixed ? 1 : 0, '#38bdf8');
+
+      // Primaire actif dans les deux cas
+      b.net({ paths: [[c1.p1, [16, 11], [49, 11], tr.p1]], v: 1, flow: 0.65 });
+      b.net({ paths: [[tr.p2, [49, 36], [36, 36], q1[1]]], v: 0.65, flow: 0.7 });
+      b.net({ paths: [[c1.p2, [16, 56], [38.5, 56], q1[2]]], v: 0, flow: 0.65, rev: true });
+
+      // Secondaire S2 (+5 V) toujours actif
+      b.net({ paths: [[s2Pin, [71, 16], [71, 14], d2.p1]], v: 0.08, ac: true, flow: 0.55 });
+      b.net({ paths: [[d2.p2, [86, 14], c5.p1], [[86, 14], [94, 14], led5.p1]], v: 0.08, flow: 0.55 });
+
+      // Secondaire S1 (+12 V) coupé en panne
+      b.net({ paths: [[tr.s1, [71, 23], [71, 34], d1.p1]], v: fixed ? 0.14 : 0, ac: fixed, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[d1.p2, [86, 34], c12.p1], [[86, 34], [94, 34], led12.p1]], v: fixed ? 0.14 : 0, flow: fixed ? 0.65 : 0 });
+
+      // Masse secondaire commune
+      b.net({ paths: [[tr.s2, [69, 33], [69, 54], [94, 54]], [c5.p2, [86, 24], [89, 24], [89, 54]], [c12.p2, [86, 54]], [led5.p2, [94, 24]], [led12.p2, [94, 54]]], v: 0, flow: 0.65, rev: true });
+
+      b.co(16, 32, 13, 'Bus 325 V OK', PINK, -45, -52);
+      b.co(77, 14, 3, '+5.0 V OK', GREEN, -5, -44);
+      b.co(67, 23, 2, fixed ? 'S1 : OK' : 'S1 coupé (0 V AC)', fixed ? SKY : RED, 10, 62);
+      b.co(86, 40, 12, fixed ? '+12.0 V OK' : '+12 V : 0.0 V', fixed ? SKY : RED, 14, 48);
+      return fixed ? 'Soudure S1 reprise sur TR1 : rails +5 V et +12 V actifs' : 'Panne active : seul le secondaire +12 V (S1) est coupé';
     },
   },
 ];
