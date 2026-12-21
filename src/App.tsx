@@ -393,48 +393,26 @@ export default function App() {
               className="flex items-stretch overflow-x-auto min-w-0"
               aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}
             >
-              {(inCases || inTroubleshooting
-                ? [
-                    { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: false, onClick: goTracks },
-                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Practical cases'), active: inCases, onClick: goCases },
-                    { num: '03', label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Troubleshooting'), active: inTroubleshooting, onClick: () => goTroubleshooting() },
-                  ]
-                : track === 'home'
-                ? [
-                    { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: true, onClick: goTracks },
-                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Cases'), active: false, onClick: goCases },
-                    { num: '03', label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Faults'), active: false, onClick: () => goTroubleshooting() },
-                    { num: '04', label: tr(lang, 'Résistances', 'المقاومات', 'Resistors'), active: false, onClick: () => handleEnterTrack('resistor') },
-                    { num: '05', label: tr(lang, 'Mailles & Nœuds', 'كيرشوف', 'Kirchhoff'), active: false, onClick: () => handleEnterTrack('kirchhoff') },
-                    { num: '06', label: tr(lang, 'Condensateurs', 'المكثّفات', 'Capacitors'), active: false, onClick: () => handleEnterTrack('capacitor') },
-                    { num: '07', label: tr(lang, 'Bobines', 'الوشائع', 'Inductors'), active: false, onClick: () => handleEnterTrack('inductor') },
-                    { num: '08', label: tr(lang, 'Diodes', 'الدايودات', 'Diodes'), active: false, onClick: () => handleEnterTrack('diode') },
-                  ]
-                : [
-                    { num: '01', label: tr(lang, 'Filières', 'المسارات', 'Tracks'), active: false, onClick: goTracks },
-                    { num: '02', label: tr(lang, 'Cas pratiques', 'حالات تطبيقية', 'Cases'), active: false, onClick: goCases },
-                    { num: '03', label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Faults'), active: false, onClick: () => goTroubleshooting() },
-                    { num: '04', label: tr(lang, 'Chapitres', 'الفصول', 'Chapters'), active: activeView === 'chapters', onClick: () => setActiveView('chapters') },
-                    {
-                      num: '05',
-                      label: tr(lang, `Catalogue (${currentCatalogCount})`, `دليل الدارات (${currentCatalogCount})`, `Catalog (${currentCatalogCount})`),
-                      active: activeView === 'catalog' || activeView === 'catalog-sim',
-                      onClick: () => {
-                        setTeacherMode(false);
-                        setActiveView('catalog');
-                      },
-                    },
-                    {
-                      num: '06',
-                      label: tr(lang, 'Testeur & Outils', 'أدوات المختبر', 'Tester & Tools'),
-                      active: activeView === 'tools',
-                      onClick: () => {
-                        setTeacherMode(false);
-                        setActiveView('tools');
-                      },
-                    },
-                  ]
-              ).map((tab) => (
+              {[
+                {
+                  num: '01',
+                  label: tr(lang, 'Les filières', 'المسارات', 'Tracks'),
+                  active: !inCases && !inTroubleshooting,
+                  onClick: goTracks,
+                },
+                {
+                  num: '02',
+                  label: tr(lang, 'Les cas pratiques', 'الحالات التطبيقية', 'Practical cases'),
+                  active: inCases,
+                  onClick: goCases,
+                },
+                {
+                  num: '03',
+                  label: tr(lang, 'Dépannage', 'تشخيص الأعطال', 'Troubleshooting'),
+                  active: inTroubleshooting,
+                  onClick: () => goTroubleshooting(),
+                },
+              ].map((tab) => (
                 <button
                   key={tab.num}
                   type="button"
@@ -585,6 +563,60 @@ export default function App() {
           />
         ) : (
         <>
+        {track !== 'home' && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#0078BF]/35 dark:border-sky-400/30 pb-3">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={tr(lang, 'Vues de la filière', 'أقسام المسار', 'Track views')}>
+              {[
+                {
+                  id: 'chapters',
+                  label: tr(lang, 'Chapitres', 'الفصول', 'Chapters'),
+                  active: activeView === 'chapters',
+                  onClick: () => setActiveView('chapters'),
+                },
+                {
+                  id: 'catalog',
+                  label: tr(lang, `Catalogue (${currentCatalogCount})`, `دليل الدارات (${currentCatalogCount})`, `Catalog (${currentCatalogCount})`),
+                  active: activeView === 'catalog' || activeView === 'catalog-sim',
+                  onClick: () => {
+                    setTeacherMode(false);
+                    setActiveView('catalog');
+                  },
+                },
+                {
+                  id: 'tools',
+                  label: tr(lang, 'Testeur & Outils', 'أدوات المختبر', 'Tester & Tools'),
+                  active: activeView === 'tools',
+                  onClick: () => {
+                    setTeacherMode(false);
+                    setActiveView('tools');
+                  },
+                },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={item.active}
+                  onClick={item.onClick}
+                  className={`px-3 py-1.5 border text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    item.active
+                      ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:border-sky-400 dark:text-slate-950'
+                      : 'border-[#0078BF]/35 dark:border-sky-400/30 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200 hover:border-[#0078BF]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={goTracks}
+              className="text-xs font-semibold text-[#0078BF] dark:text-sky-300 hover:underline cursor-pointer whitespace-nowrap"
+            >
+              {tr(lang, '← Toutes les filières', '← كل المسارات', '← All tracks')}
+            </button>
+          </div>
+        )}
         {track === 'home' && (
           <TrackSelectorView
             lang={lang}
