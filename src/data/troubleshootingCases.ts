@@ -5,7 +5,7 @@ const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
 export interface FaultCase {
   id: string;
-  category?: 'general' | 'smps-tx';
+  category?: 'general' | 'smps-tx' | 'power';
   title: BiText;
   difficulty: BiText;
   tag: string;
@@ -214,6 +214,7 @@ export const FAULT_CASES: FaultCase[] = [
   },
   {
     id: 'shorted-bridge',
+    category: 'power',
     title: t('Ondulation excessive après le pont BR1', 'تموّج مفرط بعد جسر التقويم BR1', 'Excessive ripple after bridge BR1'),
     difficulty: t('Avancé', 'متقدّم', 'Advanced'),
     tag: 'DIAG·05 CAP/ESR',
@@ -594,6 +595,403 @@ export const FAULT_CASES: FaultCase[] = [
       b.co(67, 23, 2, fixed ? 'S1 : OK' : 'S1 coupé (0 V AC)', fixed ? SKY : RED, 10, 62);
       b.co(86, 40, 12, fixed ? '+12.0 V OK' : '+12 V : 0.0 V', fixed ? SKY : RED, 14, 48);
       return fixed ? 'Soudure S1 reprise sur TR1 : rails +5 V et +12 V actifs' : 'Panne active : seul le secondaire +12 V (S1) est coupé';
+    },
+  },
+  {
+    id: 'high-esr-cap',
+    category: 'power',
+    title: t('Buck 5 V instable : condensateur à ESR élevée', 'خافض جهد 5 V غير مستقر: مكثّف بـ ESR مرتفعة', 'Unstable 5 V buck: high-ESR output capacitor'),
+    difficulty: t('Intermédiaire', 'متوسّط', 'Intermediate'),
+    tag: 'DIAG·11 CAP/ESR',
+    umax: '24 V',
+    symptom: t(
+      'Le convertisseur abaisseur (Buck 24 V → 5 V) redémarre le microcontrôleur en boucle. Le condensateur chimique de sortie C_OUT est tiède et légèrement bombé, avec une forte ondulation haute fréquence.',
+      'يعيد خافض الجهد (Buck 24 V → 5 V) تشغيل المتحكم الدقيق باستمرار. المكثّف الكيميائي C_OUT دافئ ومنتفخ قليلاً مع تموّج عالي التردد.',
+      'The 24 V → 5 V buck converter repeatedly resets the microcontroller. Output electrolytic C_OUT runs warm and slightly domed, with heavy switching ripple.'
+    ),
+    hint: t(
+      'Comparez l’ESR annoncée et l’ondulation ΔV mesurée directement aux bornes du condensateur de sortie C_OUT.',
+      'قارن قيمة ESR والتموّج ΔV المقاسَين مباشرةً على طرفي مكثّف الخرج C_OUT.',
+      'Check the ESR value and peak-to-peak ripple ΔV measured directly across output capacitor C_OUT.'
+    ),
+    question: t(
+      'Pourquoi le rail 5 V s’effondre-t-il et provoque-t-il des redémarrages alors que le régulateur U1 fonctionne ?',
+      'لماذا يهبط خط 5 V ويعيد تشغيل المتحكم رغم أن المنظّم U1 يعمل؟',
+      'Why does the 5 V rail dip and cause resets even though buck regulator U1 is switching?'
+    ),
+    options: [
+      t('Condensateur chimique C_OUT à ESR élevée (8,5 Ω au lieu de < 0,1 Ω)', 'المكثّف الكيميائي C_OUT ذو ESR مرتفعة (8.5 Ω بدل < 0.1 Ω)', 'High-ESR electrolytic capacitor C_OUT (8.5 Ω vs < 0.1 Ω)'),
+      t('Inductance L1 surdimensionnée en courant', 'الوشيعة L1 تتحمل تياراً أكبر من اللازم', 'Inductor L1 rated for too much current'),
+      t('Borne d’entrée J1 inversée', 'قطبية الدخل J1 معكوسة', 'Input terminal J1 reversed'),
+      t('Résistance de charge R_L trop grande', 'مقاومة الحمل R_L كبيرة جداً', 'Load resistor R_L too high'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'En découpage (65 kHz), une ESR élevée transforme le courant d’ondulation ΔI_L en chute de tension (ΔV = ΔI_L × ESR) et en chaleur interne (P = I²_rms × ESR). Remplacez toujours C_OUT par un modèle « Low-ESR » de même tension (ou supérieure).',
+      'في التقطيع (65 kHz)، يحوّل ارتفاع ESR تيار التموّج إلى هبوط جهد (ΔV = ΔI_L × ESR) وحرارة داخلية تُتلف المكثّف. استبدل C_OUT دائماً بمكثّف Low-ESR مناسب.',
+      'At switching frequencies (65 kHz), high ESR converts ripple current directly into voltage spikes (ΔV = ΔI_L × ESR) and internal heating (P = I²_rms × ESR). Always fit a proper Low-ESR replacement.'
+    ),
+    build: (b, fixed) => {
+      const j = b.terminal('J1', 8, 30, 90, '24 V', ['+', '−'], 'dc');
+      const cin = b.cap('C_IN', 20, 34, 90, 100e-6, 35, { charge: 1 });
+      const u1 = b.to220('U1', 33, 28, 'LM2596', fixed ? 0.25 : 0.6);
+      const l1 = b.inductor('L1', 50, 26, 0, 'toroid', '47µH', { glow: fixed ? undefined : { color: '#f59e0b', amount: 0.35 } });
+      const d1 = b.diode('D1', 42, 46, 90, { label: 'SS34' });
+      const cout = b.cap('C_OUT', 66, 34, 90, 470e-6, 16, {
+        charge: fixed ? 0.92 : 0.55,
+        alarm: !fixed,
+        heat: fixed ? 0 : 0.88,
+      });
+      const led = b.led('D_OK', 80, 20, 90, fixed ? 1 : 0.35, fixed ? '#22c55e' : '#f59e0b');
+      const r1 = b.res('R_L', 80, 42, 90, '101');
+      const u2 = b.qfn('U2', 91, 32, 'MCU');
+
+      b.net({ paths: [[j.p1, [16, j.p1[1]], [16, 16], [20, 16], cin.p1], [[20, 16], [30.46, 16], u1[0]]], v: 1, flow: 0.65 });
+      b.net({ paths: [[u1[2], [35.54, 34], [42, 34], d1.p2], [[42, 26], [42, 34]], [[42, 26], l1.p1]], v: 0.5, ac: true, flow: 0.75 });
+      b.net({ paths: [[l1.p2, [66, 26], cout.p1], [[66, 14], [66, 26]], [[66, 14], [80, 14], led.p1], [[80, 14], [87.3, 14], [87.3, 29.8]]], v: fixed ? 0.22 : 0.19, ac: !fixed, flow: fixed ? 0.7 : 0.55 });
+      b.net({ paths: [[led.p2, r1.p1]], v: fixed ? 0.14 : 0.1, flow: fixed ? 0.45 : 0.2 });
+      b.net({ paths: [[j.p2, [16, 52], [80, 52], r1.p2], [cin.p2, [20, 52]], [u1[1], [33, 52]], [d1.p1, [42, 52]], [cout.p2, [66, 52]]], v: 0, flow: 0.65, rev: true });
+
+      b.co(66, 34, 11, fixed ? 'ESR = 0.08 Ω (OK)' : 'ESR = 8.5 Ω · CHAUD', fixed ? GREEN : RED, -18, -62);
+      b.co(66, 26, 2, fixed ? '5.02 V · ΔV 85 mV' : '4.6 V · ΔV 2.8 Vpp', fixed ? SKY : AMBER, 34, -44);
+      b.co(91, 32, 3.5, fixed ? 'MCU stable' : 'RESET boucle', fixed ? GREEN : RED, -8, 56);
+      return fixed ? 'C_OUT Low-ESR remplacé : +5,02 V propre, MCU stable' : 'Panne active : C_OUT à ESR élevée (ondulation 2,8 Vpp)';
+    },
+  },
+  {
+    id: 'shorted-mosfet-gate',
+    category: 'power',
+    title: t('MOSFET Q1 en court-circuit & résistance de grille grillée', 'قصر MOSFET Q1 واحتراق مقاومة البوابة', 'Shorted MOSFET Q1 & burnt gate resistor'),
+    difficulty: t('Avancé', 'متقدّم', 'Advanced'),
+    tag: 'DIAG·12 MOS/RG',
+    umax: '325 V',
+    symptom: t(
+      'Le fusible F1 est fondu noirci. Hors tension, le multimètre sonne en court-circuit franc entre le drain et la source de Q1, et la résistance de grille R_G est carbonisée (OL).',
+      'المصهر F1 محترق ومسودّ. بدون كهرباء يصدر الملتيميتر صفّارة قصر بين مصرف ومنبع Q1، ومقاومة البوابة R_G متفحّمة (OL).',
+      'Fuse F1 is blackened and open. Unpowered, the DMM beeps dead short across Q1 drain-source and gate resistor R_G is charred open (OL).'
+    ),
+    hint: t(
+      'Testez Q1 (D-S et G-S) puis mesurez la résistance R_G reliant le pilote PWM U1 à la grille de Q1.',
+      'افحص Q1 (D-S و G-S) ثم قس مقاومة البوابة R_G بين المتحكم U1 وبوابة Q1.',
+      'Check continuity across Q1 (D-S and G-S) and measure gate resistor R_G between PWM driver U1 and Q1 gate.'
+    ),
+    question: t(
+      'Que faut-il impérativement remplacer / vérifier avant de remettre sous tension ?',
+      'ما الذي يجب استبداله وفحصه حتماً قبل إعادة التشغيل؟',
+      'What must be replaced and checked before applying mains power again?'
+    ),
+    options: [
+      t('Q1, la résistance de grille R_G, le fusible F1 et contrôler U1 / R_S', 'Q1 ومقاومة البوابة R_G والمصهر F1 وفحص U1 و R_S', 'Q1, gate resistor R_G, fuse F1, and inspect U1 / R_S'),
+      t('Uniquement le fusible F1 avec un calibre plus élevé', 'المصهر F1 فقط بقدرة أكبر', 'Only fuse F1 with a higher current rating'),
+      t('Uniquement le condensateur de sortie C2 au secondaire', 'مكثّف الخرج الثانوي C2 فقط', 'Only secondary output capacitor C2'),
+      t('La LED verte D_OK qui ne s’allume plus', 'الدايود الضوئي الأخضر D_OK فقط', 'Only the green indicator LED D_OK'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Quand un MOSFET claque en court-circuit, le 325 V DC remonte souvent vers la grille et grille R_G (parfois aussi le contrôleur U1 et la résistance shunt R_S). Remplacer seulement F1 ou Q1 sans R_G détruira immédiatement le nouveau transistor : utilisez toujours une lampe série lors du premier essai.',
+      'عندما يُقصر MOSFET يعود جهد 325 V DC غالباً عبر البوابة فيحرق R_G وأحياناً U1 ومقاومة الاستشعار R_S. استبدال F1 أو Q1 وحدهما دون R_G سيحرق الترانزستور الجديد فوراً.',
+      'When a MOSFET shorts, 325 V DC often kicks back through the gate, blowing R_G open (and sometimes U1 and shunt R_S). Replacing only F1 or Q1 will blow the new part instantly—always check U1/R_S and power up with a series bulb limiter.'
+    ),
+    build: (b, fixed) => {
+      b.outline(60, 32, 0.8, 56);
+      b.text(60, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const j1 = b.terminal('J1', 7, 30, 90, '230 V~', ['L', 'N'], 'ac');
+      const f1 = b.fuse('F1', 15, 16, 0, { blown: !fixed, glow: fixed ? 0.25 : 0.95 });
+      const c1 = b.cap('C1', 26, 26, 90, 47e-6, 400, { charge: fixed ? 1 : 0.1 });
+      const u1 = b.dip4('U1', 18, 48, 'PWM', fixed ? { color: '#22c55e', amount: 0.35 } : { color: '#ef4444', amount: 0.65 });
+      const rg = b.res('R_G', 33, 48, 0, fixed ? '220' : 'BURN');
+      const q1 = b.to220('Q1', 46, 47, 'IRF840', fixed ? 0.22 : 1);
+      const rs = b.res('R_S', 49, 56, 0, fixed ? 'R33' : '0R3!');
+      const tr = b.transformer('TR1', 60, 26, 'EE19', fixed ? { color: '#f59e0b', amount: 0.3 } : { color: '#ef4444', amount: 0.35 });
+      const d1 = b.diode('D1', 77, 21, 0, { label: 'SR360' });
+      const c2 = b.cap('C2', 86, 33, 90, 1000e-6, 25, { charge: fixed ? 0.9 : 0 });
+      const led = b.led('D_OK', 93, 21, 90, fixed ? 1 : 0, '#22c55e');
+
+      b.net({ paths: [[j1.p1, [11, 16], f1.p1]], v: 1, ac: true, flow: fixed ? 0.55 : 0.95 });
+      b.net({ paths: [[f1.p2, [26, 16], c1.p1], [[26, 12], [51, 12], tr.p1]], v: fixed ? 1 : 0, flow: fixed ? 0.7 : 0 });
+      b.net({ paths: [[tr.p2, [51, 35], [46, 35], q1[1]]], v: fixed ? 0.65 : 0, flow: fixed ? 0.75 : 0 });
+      // Drive gate U1 -> R_G -> Q1.G
+      b.net({ paths: [[u1[1], [25, 46.73], [25, 48], rg.p1]], v: fixed ? 0.25 : 0, flow: fixed ? 0.4 : 0 });
+      b.net({ paths: [[rg.p2, [43.46, 48], q1[0]]], v: fixed ? 0.25 : 0, flow: fixed ? 0.4 : 0 });
+      // Source -> R_S -> masse HV
+      b.net({ paths: [[q1[2], [48.54, 52], [46, 56], rs.p1]], v: 0, flow: fixed ? 0.6 : 0 });
+      b.net({ paths: [[j1.p2, [10, 56], [26, 56], c1.p2], [rs.p2, [56, 56]], [[14.19, 49.27], [14.19, 56]]], v: 0, flow: fixed ? 0.6 : 0, rev: true });
+
+      b.net({ paths: [[tr.s1, [72, 21], d1.p1]], v: fixed ? 0.14 : 0, ac: fixed, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[d1.p2, [86, 21], c2.p1], [[86, 21], [93, 21], led.p1]], v: fixed ? 0.14 : 0, flow: fixed ? 0.65 : 0 });
+      b.net({ paths: [[tr.s2, [72, 31], [72, 48], [93, 48]], [c2.p2, [86, 48]], [led.p2, [93, 48]]], v: 0, flow: fixed ? 0.65 : 0, rev: true });
+
+      b.co(15, 16, 3, fixed ? 'F1 OK' : 'F1 FONDU', fixed ? SKY : RED, -28, -48);
+      b.co(33, 48, 2, fixed ? 'R_G = 22 Ω' : 'R_G = OL (brûlée)', fixed ? GREEN : RED, -22, -45);
+      b.co(46, 47, 11, fixed ? 'Q1 D-S > 1 MΩ' : 'Q1 D-S = 0.2 Ω (CC)', fixed ? GREEN : RED, 5, -72);
+      b.co(86, 33, 12, fixed ? 'OUT +12.0 V' : 'OUT 0.0 V', fixed ? SKY : RED, 16, -48);
+      return fixed ? 'Q1, R_G et F1 remplacés : +12,0 V rétabli' : 'Panne active : Q1 en court-circuit et R_G grillée';
+    },
+  },
+  {
+    id: 'smps-tl431-opto-open',
+    category: 'power',
+    title: t('SMPS : boucle TL431 / optocoupleur coupée', 'SMPS: انقطاع حلقة TL431 والمقرن الضوئي', 'SMPS: open TL431 / optocoupler feedback'),
+    difficulty: t('Avancé', 'متقدّم', 'Advanced'),
+    tag: 'DIAG·13 TL431/OK',
+    umax: '325 V',
+    symptom: t(
+      'Cette alimentation 12 V grimpe brutalement à 18,6 V (voire déclenche la protection OVP en hoquet) car le contrôleur PWM ne reçoit plus de consigne de régulation depuis le secondaire.',
+      'يرتفع خرج مزوّد 12 V فجأة إلى 18.6 V (أو يتوقف بحماية فرط الجهد OVP) لأن متحكم PWM لم يعد يستقبل إشارة التنظيم من الثانوي.',
+      'This 12 V supply overshoots dangerously to 18.6 V (or trips OVP hiccup) because the PWM controller receives no feedback regulation from the secondary side.'
+    ),
+    hint: t(
+      'Mesurez la broche REF du TL431 (normalement fixée à 2,50 V) et la chute aux bornes de la LED interne de l’optocoupleur OK1.',
+      'قس الجهد على طرف REF للدارة TL431 (الطبيعي 2.50 V) وتأكد من مرور التيار في LED داخل المقرن OK1.',
+      'Probe the TL431 REF pin (normally locked at 2.50 V) and check whether current flows through optocoupler OK1’s LED.'
+    ),
+    question: t(
+      'Quelle panne explique à la fois V_OUT = 18,6 V et V_REF ≠ 2,50 V ?',
+      'ما العطل الذي يفسّر ارتفاع V_OUT إلى 18.6 V واختلال V_REF عن 2.50 V؟',
+      'What fault explains both V_OUT surging to 18.6 V and V_REF rising above 2.50 V?'
+    ),
+    options: [
+      t('Boucle de contre-réaction ouverte (TL431 ou optocoupleur OK1 HS)', 'انقطاع حلقة التغذية الراجعة (تلف TL431 أو المقرن OK1)', 'Open feedback loop (dead TL431 or optocoupler OK1)'),
+      t('Fusible secteur F1 coupé', 'المصهر الرئيسي F1 مقطوع', 'Mains fuse F1 open'),
+      t('Diode Schottky D1 en court-circuit', 'الدايود D1 في قصر', 'Schottky diode D1 shorted'),
+      t('Enroulement primaire de TR1 coupé', 'الملف الأولي في TR1 مقطوع', 'TR1 primary winding open'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'La boucle TL431 + PC817 indique au primaire de réduire le rapport cyclique dès que le secondaire atteint 12,0 V. Si OK1 ou TL431 s’ouvre, le contrôleur pense que la sortie est trop basse et pousse le rapport cyclique au maximum : la tension s’envole jusqu’à la coupure OVP.',
+      'تخبر حلقة TL431 + PC817 الجانب الأولي بخفض دورة التشغيل فور بلوغ 12.0 V. عند انقطاعها يظن المتحكم أن الخرج منخفض فيرفع الجهد حتى تتدخل حماية OVP.',
+      'The TL431 + PC817 loop tells the primary to throttle back once the output reaches 12.0 V. When either part opens, the controller thinks output is low and drives maximum duty cycle until OVP trips.'
+    ),
+    build: (b, fixed) => {
+      b.outline(52, 32, 0.8, 56);
+      b.text(52, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const c1 = b.cap('C1', 12, 30, 90, 47e-6, 400, { charge: 1 });
+      const u1 = b.dip4('U1', 28, 46, 'PWM', fixed ? { color: '#22c55e', amount: 0.35 } : { color: '#f59e0b', amount: 0.7 });
+      const q1 = b.to220('Q1', 34, 28, 'MOSFET', fixed ? 0.25 : 0.72);
+      const tr = b.transformer('TR1', 52, 23, 'EE19', { color: '#f59e0b', amount: 0.35 });
+      const ok1 = b.dip4('OK1', 52, 46, 'PC817', fixed ? { color: '#22c55e', amount: 0.45 } : { color: '#ef4444', amount: 0.8 });
+
+      const d1 = b.diode('D1', 70, 18, 0, { label: 'SR360' });
+      const c2 = b.cap('C2', 82, 24, 90, 1000e-6, 25, { charge: fixed ? 0.75 : 1, alarm: !fixed });
+      const r1 = b.res('R1', 91, 22, 90, '383');
+      const r2 = b.res('R2', 91, 44, 90, '103');
+      const u2 = b.to92('U2', 76, 46, 'TL431', fixed ? { color: '#22c55e', amount: 0.4 } : { color: '#ef4444', amount: 0.75 });
+      const led = b.led('D_OK', 95, 12, 90, 1, fixed ? '#22c55e' : '#ef4444');
+
+      // Primaire
+      b.net({ paths: [[c1.p1, [12, 10], [43, 10], tr.p1]], v: 1, flow: fixed ? 0.6 : 0.9 });
+      b.net({ paths: [[tr.p2, [43, 29], [34, 29], q1[1]]], v: 0.65, flow: fixed ? 0.6 : 0.9 });
+      b.net({ paths: [[c1.p2, [12, 56], [36.54, 56], q1[2]], [[24.19, 56], u1[3]]], v: 0, flow: 0.6, rev: true });
+      // Feedback côté HV : OK1 collector -> U1 FB
+      b.net({ paths: [[ok1[4], [31.81, 44.73], u1[1]]], v: fixed ? 0.28 : 0.9, flow: fixed ? 0.45 : 0 });
+      b.net({ paths: [[ok1[3], [44, 47.27], [44, 56]]], v: 0, flow: fixed ? 0.45 : 0 });
+
+      // Secondaire + pont diviseur + TL431 -> OK1 LED
+      b.net({ paths: [[tr.s1, [65, 18], d1.p1]], v: fixed ? 0.14 : 0.28, ac: true, flow: fixed ? 0.6 : 0.9 });
+      b.net({ paths: [[d1.p2, [82, 18], c2.p1], [[82, 18], [91, 18], r1.p1], [[91, 12], [95, 12], led.p1], [[64, 18], [64, 44.73], ok1[1]]], v: fixed ? 0.14 : 0.28, flow: fixed ? 0.6 : 0.9 });
+      b.net({ paths: [[r1.p2, [91, 33], r2.p1], [[91, 33], [73.46, 33], u2[0]]], v: fixed ? 0.12 : 0.24, flow: 0.25 });
+      b.net({ paths: [[ok1[2], [55.81, 47.27], [67, 47.27], [67, 50], [78.54, 50], u2[2]]], v: fixed ? 0.12 : 0.26, flow: fixed ? 0.45 : 0 });
+      b.net({ paths: [[tr.s2, [61, 28], [61, 56], [95, 56], led.p2], [c2.p2, [82, 56]], [r2.p2, [91, 56]], [u2[1], [76, 56]]], v: 0, flow: fixed ? 0.6 : 0.8, rev: true });
+
+      b.co(52, 46, 5, fixed ? 'OK1 : I_F 4 mA' : 'OK1 : I_F = 0 mA', fixed ? GREEN : RED, -20, 56);
+      b.co(76, 46, 6, fixed ? 'V_REF = 2.50 V' : 'V_REF = 3.87 V', fixed ? GREEN : RED, 8, 56);
+      b.co(82, 24, 10, fixed ? 'V_OUT 12.00 V' : 'V_OUT 18.6 V !', fixed ? SKY : RED, -18, -56);
+      return fixed ? 'OK1 / TL431 remplacés : régulation verrouillée à 12,00 V' : 'Panne active : boucle ouverte, surtension secondaire à 18,6 V';
+    },
+  },
+  {
+    id: 'smps-schottky-short',
+    category: 'power',
+    title: t('SMPS : diode Schottky secondaire en court-circuit', 'SMPS: قصر دايود شوتكي الثانوي', 'SMPS: shorted secondary Schottky diode'),
+    difficulty: t('Intermédiaire', 'متوسّط', 'Intermediate'),
+    tag: 'DIAG·14 SR360/CC',
+    umax: '325 V',
+    symptom: t(
+      'Le bus primaire 325 V DC est bon et le fusible F1 est intact, mais le secondaire reste à 0,1 V avec de petits clics cycliques et la diode D1 (SR360) chauffe.',
+      'خط 325 V DC الأولي سليم والمصهر F1 غير محترق، لكن الخرج الثانوي يبقى 0.1 V مع صوت نقرات متكررة وسخونة الدايود D1.',
+      'The primary 325 V DC bus is fine and fuse F1 is intact, yet the secondary sits at 0.1 V with repetitive clicking and diode D1 (SR360) gets warm.'
+    ),
+    hint: t(
+      'Hors tension, passez le multimètre en mode test diode directement aux bornes de la diode secondaire D1.',
+      'بدون تغذية، ضع الملتيميتر على وضع فحص الدايود مباشرةً على طرفي الدايود الثانوي D1.',
+      'With power off and caps discharged, check secondary diode D1 in diode-test mode across anode and cathode.'
+    ),
+    question: t(
+      'Pourquoi le fusible F1 reste-t-il intact alors que la sortie 12 V est en court-circuit ?',
+      'لماذا يبقى المصهر F1 سليماً رغم أن خرج 12 V في قصر صريح؟',
+      'Why does mains fuse F1 stay intact even though the 12 V output rail is shorted?'
+    ),
+    options: [
+      t('Diode D1 (SR360) en court-circuit : le contrôleur primaire limite en hoquet', 'قصر الدايود D1: المتحكم الأولي يدخل في وضع التقطّع للحماية', 'Shorted diode D1: primary controller safely hiccup-limits'),
+      t('Cordon secteur coupé', 'كابل الكهرباء مقطوع', 'Mains cord open'),
+      t('Condensateur primaire C1 débranché', 'مكثّف الدخل C1 مفصول', 'Primary bulk cap C1 disconnected'),
+      t('Voyant LED D_OK court-circuité seul', 'الدايود الضوئي D_OK مقصور وحده', 'Status LED D_OK shorted alone'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Les diodes Schottky de puissance claquent souvent en court-circuit (0,002 V en test diode dans les deux sens). La protection en courant du contrôleur primaire coupe alors chaque cycle en mode « hoquet », ce qui protège le fusible F1.',
+      'دايودات شوتكي للقدرة تنهار غالباً على شكل قصر (0.002 V بالاتجاهين). تدخل حماية التيار الأولية في نمط التقطّع (hiccup) مما يحفظ المصهر F1 من الاحتراق.',
+      'Power Schottky rectifiers frequently fail shorted (reading ~0.002 V both ways in diode mode). Primary cycle-by-cycle current limiting puts the supply in hiccup mode, keeping fuse F1 intact.'
+    ),
+    build: (b, fixed) => {
+      b.outline(56, 32, 0.8, 56);
+      b.text(56, 62, 'ISOLATION', 1.7, 'middle', '#fca5a5');
+      b.text(4, 5, 'HV', 2.2, 'start', PINK);
+      b.text(96, 5, 'LV', 2.2, 'end', SKY);
+
+      const j1 = b.terminal('J1', 7, 30, 90, '230 V~', ['L', 'N'], 'ac');
+      const f1 = b.fuse('F1', 15, 16, 0, { blown: false, glow: 0.2 });
+      const br = b.bridge('BR1', 25, 28, 90, { label: 'KBP' });
+      const c1 = b.cap('C1', 35, 36, 90, 47e-6, 400, { charge: 1 });
+      const q1 = b.to220('Q1', 43, 48, 'MOSFET', fixed ? 0.25 : 0.45);
+      const tr = b.transformer('TR1', 56, 26, 'EE19', { color: '#f59e0b', amount: fixed ? 0.28 : 0.42 });
+      const d1 = b.diode('D1', 73, 21, 0, {
+        label: 'SR360',
+        glow: fixed ? undefined : { color: '#ef4444', amount: 0.95 },
+      });
+      const c2 = b.cap('C2', 84, 32, 90, 1000e-6, 25, { charge: fixed ? 0.92 : 0.05 });
+      const led = b.led('D_OK', 92, 21, 90, fixed ? 1 : 0, '#22c55e');
+      b.buzzer('BZ1', 84, 50, 0, fixed ? 0 : 0.65);
+
+      b.net({ paths: [[j1.p1, [11, 16], f1.p1]], v: 1, ac: true, flow: fixed ? 0.55 : 0.3 });
+      b.net({ paths: [[f1.p2, [22.2, 16], [22.2, br.ac1[1]], br.ac1]], v: 1, ac: true, flow: fixed ? 0.55 : 0.3 });
+      b.net({ paths: [[j1.p2, [11, 46], [22.2, 46], [22.2, br.ac2[1]], br.ac2]], v: 0, ac: true, flow: fixed ? 0.55 : 0.3 });
+      b.net({ paths: [[br.pos, [br.pos[0], 11], [47, 11], tr.p1], [c1.p1, [35, 11]]], v: 1, flow: fixed ? 0.65 : 0.35 });
+      b.net({ paths: [[tr.p2, [47, 36], [43, 36], q1[1]]], v: 0.65, flow: fixed ? 0.7 : 0.35 });
+      b.net({ paths: [[br.neg, [br.neg[0], 55], [45.54, 55], q1[2]], [c1.p2, [35, 55]]], v: 0, flow: fixed ? 0.65 : 0.35, rev: true });
+
+      b.net({ paths: [[tr.s1, [68, 21], d1.p1]], v: fixed ? 0.14 : 0.02, ac: fixed, flow: fixed ? 0.65 : 0.85 });
+      b.net({ paths: [[d1.p2, [84, 21], c2.p1], [[84, 21], [92, 21], led.p1]], v: fixed ? 0.14 : 0.01, flow: fixed ? 0.65 : 0.1 });
+      b.net({ paths: [[tr.s2, [68, 31], [68, 43], [92, 43]], [c2.p2, [84, 43]], [led.p2, [92, 43]]], v: 0, flow: fixed ? 0.65 : 0.85, rev: true });
+
+      b.co(35, 36, 13, 'Bus 325 V OK · F1 OK', PINK, -55, -52);
+      b.co(73, 21, 3, fixed ? 'D1 : 0.28 V (OK)' : 'D1 : 0.002 V (CC)', fixed ? GREEN : RED, -12, -50);
+      b.co(84, 32, 11, fixed ? 'OUT +12.0 V' : 'OUT 0.1 V (clic)', fixed ? SKY : RED, 16, 48);
+      return fixed ? 'D1 (SR360) remplacée : +12,0 V stable, silence' : 'Panne active : diode Schottky D1 en court-circuit';
+    },
+  },
+  {
+    id: 'cold-solder-joint',
+    category: 'general',
+    title: t('Soudure sèche sur la broche du relais K1', 'لحام بارد متشقق على طرف المرحّل K1', 'Cold solder joint on relay K1 pin'),
+    difficulty: t('Débutant', 'مبتدئ', 'Beginner'),
+    tag: 'DIAG·15 SOUDURE',
+    umax: '12 V',
+    symptom: t(
+      'La lampe L1 vacille ou s’éteint dès qu’on tapote légèrement la carte. La bobine du relais K1 colle bien, mais la pastille de sortie NO chauffe et perd 4,2 V.',
+      'يومض المصباح L1 أو ينطفئ عند النقر الخفيف على البطاقة. ملف المرحّل K1 يعمل جيداً لكن نقطة لحام الخرج NO تسخن وتفقد 4.2 V.',
+      'Lamp L1 flickers or cuts out when lightly tapping the board. Relay coil K1 energizes properly, yet the NO pin pad gets warm and drops 4.2 V.'
+    ),
+    hint: t(
+      'Mesurez directement la tension entre la broche métallique NO du relais K1 et la piste de cuivre juste à côté de la pastille.',
+      'قس فرق الجهد مباشرةً بين الطرف المعدني NO للمرحّل K1 ومسار النحاس الملاصق لنقطة اللحام.',
+      'Measure the voltage drop right between relay K1’s metal NO pin and the copper trace immediately beside the cracked pad.'
+    ),
+    question: t(
+      'Que démontre une chute de 4,2 V entre la broche NO de K1 et sa propre piste ?',
+      'على ماذا يدل هبوط 4.2 V بين طرف NO للمرحّل K1 ومساره النحاسي مباشرة؟',
+      'What does a 4.2 V drop between K1’s NO pin and its own PCB trace prove?'
+    ),
+    options: [
+      t('Soudure sèche / fissurée (résistance de contact parasite)', 'لحام بارد / متشقق (مقاومة تماس طفيلية)', 'Cracked cold solder joint (parasitic contact resistance)'),
+      t('Alimentation 12 V trop faible', 'تغذية 12 V ضعيفة جداً', '12 V power supply too weak'),
+      t('Lampe L1 grillée (circuit ouvert)', 'المصباح L1 محترق (دارة مفتوحة)', 'Lamp L1 burned out (open circuit)'),
+      t('Fusible F1 trop sensible', 'المصهر F1 حساس جداً', 'Fuse F1 too sensitive'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Les composants lourds ou qui chauffent (relais, connecteurs, résistances de puissance) subissent des contraintes mécaniques et thermiques qui fissurent l’étain en anneau. Il faut retirer l’ancien étain, nettoyer la broche et refaire une soudure brillante et conique.',
+      'المكوّنات الثقيلة أو الساخنة (المرحّلات والموصلات) تتعرض لإجهاد ميكانيكي وحراري يسبّب تشقق القصدير على شكل حلقة. يجب إزالة اللحام القديم وإعادة لحام لامع ومتماسك.',
+      'Heavy or warm parts (relays, connectors, power resistors) suffer mechanical and thermal stress that forms a ring-crack in the solder fillet. Remove the old solder, clean the lead, and reflow a shiny concave joint.'
+    ),
+    build: (b, fixed) => {
+      const j = b.terminal('J1', 9, 30, 90, '12 V', ['+', '−'], 'dc');
+      const f = b.fuse('F1', 25, 16, 0, { blown: false, glow: 0.15 });
+      const k1 = b.relay('K1', 46, 30, true);
+      const l1 = b.lamp('L1', 78, 28, fixed ? 1 : 0.22);
+      const led = b.led('D_OK', 78, 46, 90, fixed ? 1 : 0.28, fixed ? '#22c55e' : '#f59e0b');
+      const r1 = b.res('R1', 90, 46, 90, '471');
+
+      // Anneau de soudure fissurée sur NO (48, 25)
+      if (!fixed) {
+        b.outline(k1.no[0], k1.no[1], 3.8, 3.8, 0, true);
+        b.co(k1.no[0], k1.no[1], 2.5, 'Soudure fissurée · ΔV 4.2 V', RED, -18, -58);
+      } else {
+        b.co(k1.no[0], k1.no[1], 2.5, 'Soudure OK · ΔV 0.01 V', GREEN, -18, -58);
+      }
+
+      // Entrée 12 V et bobine
+      b.net({ paths: [[j.p1, [16, 16], f.p1]], v: 1, flow: fixed ? 0.7 : 0.45 });
+      b.net({ paths: [[f.p2, [39, 16], k1.c2], [[39, 16], [53, 16], k1.com]], v: 1, flow: fixed ? 0.7 : 0.45 });
+      b.net({ paths: [[k1.no, [64, 25], [70, 28], l1.p1], [[64, 25], [64, 46], led.p1]], v: fixed ? 1 : 0.65, flow: fixed ? 0.75 : 0.35 });
+      b.net({ paths: [[led.p2, r1.p1]], v: fixed ? 0.8 : 0.45, flow: fixed ? 0.5 : 0.2 });
+      b.net({ paths: [[j.p2, [16, 52], [90, 52], r1.p2], [k1.c1, [39, 52]], [l1.p2, [78, 52]]], v: 0, flow: fixed ? 0.7 : 0.45, rev: true });
+
+      b.co(53, 30, 2.5, 'COM = 12.0 V', AMBER, 26, -34);
+      b.co(78, 28, 7, fixed ? 'L1 : 11.9 V OK' : 'L1 : 7.8 V (vacille)', fixed ? SKY : AMBER, 12, -46);
+      return fixed ? 'Soudure NO refaite : 11,9 V stable sur L1' : 'Panne active : fissure annulaire sur la pastille NO de K1';
+    },
+  },
+  {
+    id: 'failed-7805-reg',
+    category: 'power',
+    title: t('Régulateur 7805 / LM317 en court-circuit', 'عطل المنظّم الخطي 7805 / LM317', 'Failed 7805 / LM317 linear regulator'),
+    difficulty: t('Intermédiaire', 'متوسّط', 'Intermediate'),
+    tag: 'DIAG·16 7805/317',
+    umax: '12 V',
+    symptom: t(
+      'Le régulateur U1 (7805) est brûlant au toucher et le rail censé fournir +5,0 V délivre 10,8 V, mettant en danger le microcontrôleur logique U2.',
+      'المنظّم U1 (7805) ساخن جداً وخط الخرج الذي يفترض أن يعطي +5.0 V يخرج 10.8 V مما يهدد المتحكم U2.',
+      'Linear regulator U1 (7805) is scorching hot and the +5.0 V logic rail reads 10.8 V, endangering downstream microcontroller U2.'
+    ),
+    hint: t(
+      'Comparez la tension d’entrée IN (12,0 V), la masse centrale GND (0,0 V) et la sortie OUT sur les trois broches de U1.',
+      'قارن جهد الدخل IN (12.0 V) والأرضي الأوسط GND (0.0 V) والخرج OUT على أطراف U1 الثلاثة.',
+      'Compare IN (12.0 V), center GND (0.0 V), and OUT on the three legs of regulator U1.'
+    ),
+    question: t(
+      'Quelle défaillance explique que la sortie OUT monte à 10,8 V (proche de l’entrée) ?',
+      'أيّ عطل يفسّر ارتفاع الخرج OUT إلى 10.8 V (قريب من الدخل)؟',
+      'What failure causes regulator OUT to climb to 10.8 V (almost equal to IN)?'
+    ),
+    options: [
+      t('Transistor interne de U1 (7805) en court-circuit (ou R_ADJ coupée sur LM317)', 'قصر الترانزستور الداخلي في 7805 (أو انقطاع مقاومة الضبط في LM317)', 'Shorted pass element in U1 (or open R_ADJ on an LM317)'),
+      t('Condensateur de sortie C2 de trop grande valeur', 'سعة مكثّف الخرج C2 أكبر من اللازم', 'Output capacitor C2 value too large'),
+      t('Dissipateur thermique trop grand', 'المبدّد الحراري أكبر من اللازم', 'Heatsink too large'),
+      t('Tension d’entrée IN trop faible', 'جهد الدخل IN منخفض جداً', 'Input voltage IN too low'),
+    ],
+    correctIndex: 0,
+    explanation: t(
+      'Quand l’élément série d’un 7805 claque en court-circuit (ou que la résistance de référence d’un LM317 se coupe / la masse de référence est perdue), l’entrée passe presque directement vers la sortie. Débranchez impérativement les circuits 5 V avant de tester le nouveau régulateur.',
+      'عند قصر عنصر التمرير في 7805 (أو انقطاع مقاومة الضبط أو فقدان الأرضي في LM317)، ينتقل جهد الدخل مباشرة تقريباً إلى الخرج. افصل دارات 5 V قبل اختبار المنظّم الجديد.',
+      'When a 7805’s internal pass transistor shorts (or an LM317’s adjust resistor/ground reference opens), raw input voltage leaks straight to the output. Always disconnect sensitive 5 V ICs before testing the replacement.'
+    ),
+    build: (b, fixed) => {
+      const j = b.terminal('J1', 9, 30, 90, '12 V', ['+', '−'], 'dc');
+      const c1 = b.cap('C1', 23, 34, 90, 100e-6, 25, { charge: 1 });
+      b.heatsink(44, 24, 15, 5, fixed ? 0.15 : 0.92);
+      const u1 = b.to220('U1', 44, 28, '7805', fixed ? 0.2 : 1);
+      const c2 = b.cap('C2', 64, 34, 90, 100e-6, 16, { charge: fixed ? 0.65 : 1, alarm: !fixed });
+      const d1 = b.led('D1', 76, 20, 90, 1, fixed ? '#22c55e' : '#ef4444');
+      const r1 = b.res('R1', 76, 40, 90, '331');
+      const u2 = b.soic8('U2', 89, 32, 'MCU');
+
+      b.net({ paths: [[j.p1, [16, j.p1[1]], [16, 16], [23, 16], c1.p1], [[23, 16], [41.46, 16], u1[0]]], v: 1, flow: fixed ? 0.55 : 0.95 });
+      b.net({ paths: [[u1[2], [46.54, 16], [64, 16], c2.p1], [[64, 16], [76, 16], d1.p1], [[76, 16], [87.095, 16], u2[8]]], v: fixed ? 0.42 : 0.9, flow: fixed ? 0.55 : 0.95 });
+      b.net({ paths: [[d1.p2, r1.p1]], v: fixed ? 0.25 : 0.72, flow: fixed ? 0.4 : 0.85 });
+      b.net({ paths: [[j.p2, [16, 52], [87.095, 52], u2[1]], [c1.p2, [23, 52]], [u1[1], [44, 52]], [c2.p2, [64, 52]], [r1.p2, [76, 52]]], v: 0, flow: fixed ? 0.55 : 0.95, rev: true });
+
+      b.co(23, 34, 8, 'IN = 12.0 V', AMBER, -30, -52);
+      b.co(44, 28, 12, fixed ? 'U1 : 46 °C (OK)' : 'U1 : 98 °C (HS)', fixed ? GREEN : RED, -10, -68);
+      b.co(64, 34, 8, fixed ? 'OUT = 5.02 V' : 'OUT = 10.8 V !', fixed ? SKY : RED, 20, -48);
+      b.co(89, 32, 3, fixed ? 'MCU OK' : 'SURTENSION', fixed ? GREEN : RED, -6, 54);
+      return fixed ? 'U1 (7805) remplacé : rail logique stabilisé à 5,02 V' : 'Panne active : 10,8 V envoyés sur le rail 5 V';
     },
   },
 ];
