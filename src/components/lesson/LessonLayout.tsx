@@ -198,7 +198,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
             <p className="text-[15px] text-stone-700 dark:text-stone-200 leading-relaxed max-w-3xl">
               <RichText inline text={chapter.subtitle[lang]} />
             </p>
-            <div className={`mt-4 max-w-3xl rounded-lg border p-3.5 ${A.softBox}`}>
+            <div className={`mt-4 max-w-3xl border p-3.5 ${A.softBox}`}>
               <div className={`text-xs font-bold flex items-center gap-1.5 ${A.strong}`}>
                 <AnalogyIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>{chapter.analogyTitle[lang]}</span>
@@ -208,16 +208,16 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
               </div>
             </div>
             {abbreviations.length > 0 && (
-              <div className="mt-4 max-w-3xl rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-950/50 p-3.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-stone-200 dark:border-stone-800">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+              <div className="mt-4 max-w-3xl border border-[#0078BF]/30 dark:border-sky-400/30 bg-[#0078BF]/[0.03] dark:bg-sky-950/30 p-3.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-[#0078BF]/25 dark:border-sky-400/25">
+                  <span className="text-[11px] font-mono-num font-bold text-[#0078BF] dark:text-sky-200">
                     {tr(lang, 'Abréviations de la formule', 'شرح رموز المعادلة', 'Formula abbreviations')}
                   </span>
-                  <span className="font-mono-num text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                  <span className="font-mono-num text-[11px] text-[#00875A] dark:text-emerald-400 font-bold tabular-nums">
                     {abbreviations.length} {tr(lang, abbreviations.length > 1 ? 'symboles' : 'symbole', 'رموز', abbreviations.length > 1 ? 'symbols' : 'symbol')}
                   </span>
                 </div>
-                <div className="mt-2 pb-2 border-b border-stone-200/70 dark:border-stone-800/70 font-mono-num text-xs sm:text-[13px] font-bold text-stone-900 dark:text-stone-100 overflow-x-auto" dir="ltr">
+                <div className="mt-2 pb-2 border-b border-[#0078BF]/20 dark:border-sky-400/20 font-mono-num text-xs sm:text-[13px] font-bold text-stone-900 dark:text-stone-100 overflow-x-auto" dir="ltr">
                   <RichText inline text={chapter.formula} />
                 </div>
                 <dl className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-xs">
@@ -253,7 +253,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       }
       case 'formula':
         return (
-          <div className="rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950/60 p-3.5">
+          <div className="border border-[#0078BF]/30 dark:border-sky-400/30 bg-[#0078BF]/[0.03] dark:bg-sky-950/30 p-3.5">
             <div className="font-mono-num text-sm font-bold text-stone-900 dark:text-stone-100 overflow-x-auto" dir="ltr">
               <RichText inline text={chapter.formula} />
             </div>
@@ -391,8 +391,8 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   );
 
   const objectivesEl = (
-    <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4">
-      <h3 className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+    <div className="riso-card p-4">
+      <h3 className="text-[11px] font-mono-num font-bold text-[#00875A] dark:text-emerald-400">
         {tr(lang, 'Ce que tu vas apprendre', 'ما ستتعلّمه', 'You’ll learn')}
       </h3>
       <ul className="mt-2.5 space-y-1.5">
@@ -403,13 +403,13 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
             <li key={i}>
               <button type="button" onClick={() => goTo(chapter.id, stepIdx)} className="w-full flex items-start gap-2 text-start text-xs cursor-pointer group">
                 <span
-                  className={`mt-px w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
-                    done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-stone-300 dark:border-stone-600'
+                  className={`mt-px w-3.5 h-3.5 border flex items-center justify-center shrink-0 ${
+                    done ? 'bg-[#00875A] border-[#00875A] text-white' : 'border-[#0078BF]/40 dark:border-sky-400/40'
                   }`}
                 >
                   {done && <CheckCircle2 className="w-3 h-3" />}
                 </span>
-                <span className={`group-hover:underline ${done ? 'text-stone-500 dark:text-stone-400' : 'text-stone-700 dark:text-stone-200'}`}>
+                <span className={`group-hover:underline ${done ? 'text-[#005892]/70 dark:text-sky-200/60' : 'text-stone-800 dark:text-sky-100'}`}>
                   <RichText inline text={theoryHeading(item, i)[lang]} />
                 </span>
               </button>
@@ -421,31 +421,33 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   );
 
   const headerEl = (
-    <header className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 px-5 py-4">
-      <div className="text-xs font-mono-num text-stone-500 dark:text-stone-400">
-        {trackName[lang]} / {tr(lang, `Chapitre ${chapterIndex + 1} sur ${chapters.length}`, `الفصل ${chapterIndex + 1} من ${chapters.length}`, `Chapter ${chapterIndex + 1} of ${chapters.length}`)}
-      </div>
-      <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-50 leading-tight">{chapter.title[lang]}</h1>
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300">
+    <header className="riso-card px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-num">
+        <span className="font-bold text-[#00875A] dark:text-emerald-400">
+          {trackName[lang]} · {tr(lang, `Chapitre ${chapterIndex + 1} sur ${chapters.length}`, `الفصل ${chapterIndex + 1} من ${chapters.length}`, `Chapter ${chapterIndex + 1} of ${chapters.length}`)}
+        </span>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[#005892] dark:text-sky-200/85 tabular-nums">
+          <span className="inline-flex items-center gap-1">
             <Clock className="w-3 h-3" />≈ {minutes} min
           </span>
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${A.badge}`}>
+          <span aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1">
             <ListOrdered className="w-3 h-3" />
             {steps.length} {tr(lang, 'étapes', 'خطوات', 'steps')}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-violet-300 bg-violet-50 text-violet-800 dark:bg-violet-950/30 dark:border-violet-800 dark:text-violet-300">
+          <span aria-hidden="true">·</span>
+          <span className="inline-flex items-center gap-1">
             <Cpu className="w-3 h-3" />
             {chapter.examples.length} {tr(lang, chapter.examples.length > 1 ? 'montages' : 'montage', 'تراكيب', chapter.examples.length > 1 ? 'circuits' : 'circuit')}
           </span>
         </div>
       </div>
+      <h1 className="mt-1.5 text-xl sm:text-2xl font-extrabold text-[#0078BF] dark:text-sky-100 leading-tight">{chapter.title[lang]}</h1>
     </header>
   );
 
   const teacherEl = teacherMode ? (
-    <div className={`rounded-xl border p-4 flex items-start gap-3 ${A.teacherBox}`}>
+    <div className={`border p-4 flex items-start gap-3 ${A.teacherBox}`}>
       <GraduationCap className={`w-5 h-5 shrink-0 mt-0.5 ${A.text}`} />
       <div>
         <div className={`text-xs font-bold uppercase tracking-wider ${A.strong}`}>
@@ -459,16 +461,16 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   ) : null;
 
   const articleEl = (
-    <article className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5 flex flex-col">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 font-mono-num">
+    <article className="riso-card p-5 flex flex-col">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#0078BF]/25 dark:border-sky-400/25 text-[11px] font-mono-num">
+        <span className="font-bold text-[#00875A] dark:text-emerald-400 tabular-nums">
           {tr(lang, `Étape ${step + 1} / ${steps.length}`, `الخطوة ${step + 1} / ${steps.length}`, `Step ${step + 1} / ${steps.length}`)}
         </span>
-        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-stone-300 dark:border-stone-600 text-stone-600 dark:text-stone-300">
+        <span className="font-semibold text-[#005892] dark:text-sky-200/80">
           {plainText(current.label[lang]).length > 22 ? tr(lang, 'Notion', 'فكرة', 'Idea') : plainText(current.label[lang])}
         </span>
       </div>
-      <h2 className="mt-2 text-lg font-bold text-stone-900 dark:text-stone-50 leading-snug flex items-center gap-2">
+      <h2 className="mt-3 text-lg font-extrabold text-[#0078BF] dark:text-sky-100 leading-snug flex items-center gap-2">
         {current.kind === 'quiz' && <HelpCircle className={`w-4 h-4 shrink-0 ${A.icon}`} />}
         <RichText inline text={stepTitle} />
       </h2>
@@ -476,12 +478,12 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
         {renderStep()}
       </div>
 
-      <div className="mt-5 pt-4 border-t border-stone-200 dark:border-stone-800 flex items-center gap-2">
+      <div className="mt-5 pt-4 border-t border-[#0078BF]/25 dark:border-sky-400/25 flex items-center gap-2">
         <button
           type="button"
           disabled={!canBack}
           onClick={back}
-          className="px-3 py-2 rounded-lg border border-stone-300 dark:border-stone-700 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer hover:bg-stone-50 dark:hover:bg-stone-800"
+          className="px-3 py-2 border border-[#0078BF]/45 dark:border-sky-400/40 text-[#004e82] dark:text-sky-100 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer hover:bg-[#0078BF]/8"
         >
           <ArrowLeft className={`w-3.5 h-3.5 ${lang === 'ar' ? 'rotate-180' : ''}`} />
           {tr(lang, 'Retour', 'رجوع', 'Back')}
@@ -490,13 +492,13 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
           type="button"
           disabled={!canNext}
           onClick={next}
-          className={`flex-1 min-w-0 px-3 py-2 rounded-lg ${A.primary} text-xs font-semibold flex items-center justify-between gap-1.5 disabled:opacity-40 cursor-pointer shadow-[0_2px_0_0_rgba(0,0,0,0.25)] active:translate-y-px active:shadow-none`}
+          className={`flex-1 min-w-0 px-3 py-2 ${A.primary} text-xs font-semibold flex items-center justify-between gap-1.5 disabled:opacity-40 cursor-pointer`}
         >
           <span className="truncate">{nextLabel}</span>
           <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${lang === 'ar' ? 'rotate-180' : ''}`} />
         </button>
       </div>
-      <div className="mt-2.5 hidden lg:flex items-center justify-center gap-1.5 text-[10.5px] text-stone-500" dir="ltr">
+      <div className="mt-2.5 hidden lg:flex items-center justify-center gap-1.5 text-[10.5px] text-[#005892]/75 dark:text-sky-200/70" dir="ltr">
         <Kbd>←</Kbd>
         <Kbd>→</Kbd>
         <span>{tr(lang, 'étape', 'خطوة', 'step')}</span>
@@ -538,10 +540,10 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
       type="button"
       onClick={() => setTocOpen((o) => !o)}
       aria-expanded={tocOpen}
-      className={`hidden lg:flex flex-col items-center justify-center gap-1 w-[76px] shrink-0 rounded-xl border text-[11px] font-semibold cursor-pointer transition-colors ${
+      className={`hidden lg:flex flex-col items-center justify-center gap-1 w-[76px] shrink-0 border-[1.5px] text-[11px] font-bold cursor-pointer transition-colors ${
         tocOpen
-          ? A.chip
-          : 'bg-white dark:bg-stone-900/70 border-stone-200 dark:border-stone-800 text-stone-700 dark:text-stone-200 hover:border-stone-400'
+          ? 'bg-[#0078BF] border-[#0078BF] text-white dark:bg-sky-500 dark:border-sky-400 dark:text-slate-950'
+          : 'bg-white dark:bg-[#0d1b2c] border-[#0078BF]/45 dark:border-sky-400/40 text-[#0078BF] dark:text-sky-200 hover:border-[#0078BF]'
       }`}
     >
       <PanelLeft className={`w-4 h-4 ${lang === 'ar' ? 'rotate-180' : ''}`} />

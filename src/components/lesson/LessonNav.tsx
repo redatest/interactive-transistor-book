@@ -26,12 +26,12 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
   return (
     <nav
       aria-label={tr(lang, 'Sommaire de la filière', 'فهرس المسار', 'Track contents')}
-      className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 flex flex-col min-h-0 flex-1"
+      className="riso-card flex flex-col min-h-0 flex-1"
     >
-      <div className="px-4 pt-4 pb-2 flex items-center justify-between text-xs">
-        <span className="font-bold text-stone-900 dark:text-stone-100">{tr(lang, 'Cours', 'الدروس', 'Course')}</span>
-        <span className="font-mono-num text-stone-500">
-          {chapters.length} {tr(lang, 'chapitres', 'فصول', 'chapters')}
+      <div className="px-4 pt-3.5 pb-2.5 flex items-center justify-between text-xs border-b border-[#0078BF]/25 dark:border-sky-400/25">
+        <span className="font-extrabold text-[#0078BF] dark:text-sky-100">{tr(lang, 'Sommaire', 'الفهرس', 'Contents')}</span>
+        <span className="font-mono-num text-[#00875A] dark:text-emerald-400 font-bold tabular-nums">
+          {chapters.length} {tr(lang, 'ch.', 'ف.', 'ch.')}
         </span>
       </div>
 
@@ -106,14 +106,14 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
         })}
       </ol>
 
-      <div className="border-t border-stone-200 dark:border-stone-800 px-4 py-3">
-        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-stone-500">
+      <div className="border-t border-[#0078BF]/30 dark:border-sky-400/30 px-4 py-3 bg-[#0078BF]/[0.03] dark:bg-sky-950/30">
+        <div className="flex items-center justify-between text-[11px] font-bold text-[#005892] dark:text-sky-200">
           <span>{tr(lang, 'Progression', 'التقدّم', 'Progress')}</span>
-          <span className="font-mono-num text-stone-700 dark:text-stone-200">
+          <span className="font-mono-num tabular-nums text-[#0078BF] dark:text-sky-100">
             {done} / {all}
           </span>
         </div>
-        <div className="mt-2 h-1.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
+        <div className="mt-2 h-1.5 bg-[#0078BF]/15 dark:bg-sky-400/20 overflow-hidden">
           <div className={`h-full transition-all ${A.bar}`} style={{ width: `${all ? (done / all) * 100 : 0}%` }} />
         </div>
         <button
@@ -121,7 +121,7 @@ export const LessonSidebar: React.FC<SidebarProps> = ({ chapters, activeChapterI
           onClick={() => {
             if (window.confirm(tr(lang, 'Effacer la progression de cette filière ?', 'مسح التقدّم في هذا المسار؟', 'Clear progress for this track?'))) onResetProgress();
           }}
-          className="mt-2 text-[11px] text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 flex items-center gap-1 cursor-pointer"
+          className="mt-2 text-[11px] text-[#005892] dark:text-sky-300/80 hover:text-[#0078BF] dark:hover:text-sky-100 flex items-center gap-1 cursor-pointer"
         >
           <RotateCcw className="w-3 h-3" />
           {tr(lang, 'Remettre à zéro', 'إعادة الضبط', 'Reset')}
@@ -143,14 +143,14 @@ interface StepperProps {
 }
 
 export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, onSelect, lang, accent: A }) => (
-  <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 px-4 pt-3 pb-2">
-    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-stone-500">
+  <div className="riso-card px-4 pt-3 pb-2.5">
+    <div className="flex items-center justify-between text-[11px] font-mono-num font-bold text-[#005892] dark:text-sky-200">
       <span>{tr(lang, 'Dans ce chapitre', 'في هذا الفصل', 'In this chapter')}</span>
-      <span className="font-mono-num normal-case tracking-normal font-medium">
+      <span className="tabular-nums text-[#00875A] dark:text-emerald-400">
         {tr(lang, `Étape ${active + 1} sur ${steps.length}`, `الخطوة ${active + 1} من ${steps.length}`, `Step ${active + 1} of ${steps.length}`)}
       </span>
     </div>
-    <ol className="mt-2 flex overflow-x-auto pb-1">
+    <ol className="mt-2.5 flex overflow-x-auto pb-1">
       {steps.map((s, i) => {
         const current = i === active;
         const seen = visited.has(i);
@@ -159,7 +159,7 @@ export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, 
             {i > 0 && (
               <span
                 aria-hidden
-                className={`absolute top-[13px] h-px end-1/2 w-full ${seen || current ? A.line : 'bg-stone-200 dark:bg-stone-700'}`}
+                className={`absolute top-[13px] h-px end-1/2 w-full ${seen || current ? A.line : 'bg-[#0078BF]/20 dark:bg-sky-400/20'}`}
               />
             )}
             <button
@@ -169,19 +169,19 @@ export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, 
               className="relative z-10 w-full flex flex-col items-center gap-1 cursor-pointer group"
             >
               <span
-                className={`w-[26px] h-[26px] rounded-full border-2 flex items-center justify-center font-mono-num text-[11px] font-bold transition-colors ${
+                className={`w-[26px] h-[26px] border-[1.5px] flex items-center justify-center font-mono-num text-[11px] font-bold transition-colors ${
                   current
                     ? A.stepCurrent
                     : seen
                       ? A.stepSeen
-                      : 'bg-white dark:bg-stone-900 border-stone-300 dark:border-stone-600 text-stone-500 group-hover:border-stone-500'
+                      : 'bg-white dark:bg-[#0d1b2c] border-[#0078BF]/35 dark:border-sky-400/35 text-[#005892] dark:text-sky-200 group-hover:border-[#0078BF]'
                 }`}
               >
                 {i + 1}
               </span>
               <span
                 className={`text-[10.5px] leading-tight text-center line-clamp-2 px-0.5 ${
-                  current ? 'text-stone-900 dark:text-stone-100 font-semibold' : 'text-stone-500 dark:text-stone-400'
+                  current ? 'text-[#0078BF] dark:text-sky-100 font-bold' : 'text-[#005892]/75 dark:text-sky-200/70'
                 }`}
               >
                 <RichText inline text={s.label[lang]} />
@@ -197,7 +197,7 @@ export const LessonStepper: React.FC<StepperProps> = ({ steps, active, visited, 
 /* ------------------------------------------------------------------ key hints */
 
 export const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded border border-stone-300 dark:border-stone-600 bg-stone-50 dark:bg-stone-800 font-mono-num text-[10px] text-stone-600 dark:text-stone-300">
+  <kbd className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 border border-[#0078BF]/40 dark:border-sky-400/40 bg-white dark:bg-[#0d1b2c] font-mono-num text-[10px] text-[#004e82] dark:text-sky-200">
     {children}
   </kbd>
 );

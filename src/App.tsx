@@ -335,16 +335,14 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const canUseTeacherMode = inCases ? !!openCase : !inTroubleshooting && track !== 'home';
+
   const handleToggleTeacherMode = () => {
+    if (!canUseTeacherMode) return;
     setTeacherMode((prev) => {
       const next = !prev;
-      if (next) {
-        if (track === 'home' && !inCases) {
-          setTrack('bjt');
-          setBjtView('chapters');
-        } else if (activeView !== 'chapters') {
-          setActiveView('chapters');
-        }
+      if (next && !inCases && activeView !== 'chapters') {
+        setActiveView('chapters');
       }
       return next;
     });
@@ -374,12 +372,12 @@ export default function App() {
   return (
     <div className="riso-page-shell min-h-screen flex flex-col transition-colors">
       <header className="riso-header-shell sticky top-0 z-30">
-          {/* Row 1: Wordmark + Segmented Numbered Tabs + Language / Theme Switchers */}
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 flex items-stretch justify-between gap-4">
+          {/* Row 1: Wordmark + Segmented 3-Tab Nav + Language / Search / Theme (responsive two-row stack on mobile) */}
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 flex flex-wrap md:flex-nowrap items-stretch justify-between gap-x-4">
             <button
               type="button"
               onClick={goTracks}
-              className="py-2.5 flex flex-col justify-center text-start cursor-pointer shrink-0 whitespace-nowrap"
+              className="py-2.5 flex flex-col justify-center text-start cursor-pointer shrink-0 whitespace-nowrap order-1"
             >
               <span className="font-extrabold text-[13px] sm:text-sm leading-[0.95] tracking-tight text-[#0078BF] dark:text-sky-300 uppercase">
                 {tr(lang, 'LE LIVRE', 'الكتاب', 'THE LIVING')}
@@ -390,7 +388,7 @@ export default function App() {
             </button>
 
             <nav
-              className="flex items-stretch overflow-x-auto min-w-0"
+              className="order-3 md:order-2 w-full md:w-auto grid grid-cols-3 md:flex md:items-stretch border-t md:border-t-0 border-[#0078BF]/35 dark:border-sky-400/30 min-w-0"
               aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}
             >
               {[
@@ -412,12 +410,12 @@ export default function App() {
                   active: inTroubleshooting,
                   onClick: () => goTroubleshooting(),
                 },
-              ].map((tab) => (
+              ].map((tab, idx) => (
                 <button
                   key={tab.num}
                   type="button"
                   onClick={tab.onClick}
-                  className={`border-s border-[#0078BF]/55 dark:border-sky-400/40 px-3 sm:px-4 py-2 text-start flex flex-col justify-center cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                  className={`${idx > 0 ? 'border-s' : 'md:border-s'} border-[#0078BF]/45 dark:border-sky-400/35 px-2.5 sm:px-4 py-2 min-h-[44px] text-start flex flex-col justify-center cursor-pointer transition-colors ${
                     tab.active
                       ? 'bg-[#0078BF] dark:bg-sky-500 text-[#FAF8F2] dark:text-slate-950'
                       : 'text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/8 dark:hover:bg-sky-400/10'
@@ -430,12 +428,12 @@ export default function App() {
                   >
                     {tab.num}
                   </span>
-                  <span className="mt-1 text-xs font-bold leading-tight">{tab.label}</span>
+                  <span className="mt-1 text-[11px] sm:text-xs font-bold leading-tight truncate">{tab.label}</span>
                 </button>
               ))}
             </nav>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="order-2 md:order-3 flex items-center gap-2 shrink-0 py-2 md:py-0">
               <div
                 className="flex items-center gap-2 font-mono-num text-xs font-bold"
                 role="group"
@@ -466,7 +464,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2 py-1 border border-[#0078BF]/50 dark:border-sky-400/50 text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/10 dark:hover:bg-sky-400/15 cursor-pointer transition-colors text-[11px] font-mono-num font-bold"
+                className="inline-flex items-center gap-1.5 px-2 py-1.5 border border-[#0078BF]/50 dark:border-sky-400/50 text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/10 dark:hover:bg-sky-400/15 cursor-pointer transition-colors text-[11px] font-mono-num font-bold"
                 aria-label={tr(lang, 'Recherche rapide (Ctrl+K)', 'بحث سريع (Ctrl+K)', 'Quick search (Ctrl+K)')}
                 title={tr(lang, 'Recherche rapide (Ctrl+K)', 'بحث سريع (Ctrl+K)', 'Quick search (Ctrl+K)')}
               >
@@ -486,7 +484,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row 2: Track Strip + Teacher Mode */}
+          {/* Row 2: Track Strip + Teacher Mode (only when inside a lesson/open case) */}
           <div className="border-t border-b-[1.5px] border-[#0078BF] dark:border-sky-400/50">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-1.5 flex items-center justify-between gap-4 text-[10px] sm:text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#0078BF] dark:text-sky-300">
               <span className="whitespace-nowrap shrink-0 truncate max-w-[320px]">
@@ -520,7 +518,7 @@ export default function App() {
                       type="button"
                       onClick={() => handleEnterTrack(item.id)}
                       className={`cursor-pointer whitespace-nowrap transition-colors ${
-                        track === item.id && !inCases
+                        track === item.id && !inCases && !inTroubleshooting
                           ? 'text-[#00875A] dark:text-emerald-400 underline underline-offset-4'
                           : 'hover:text-[#00875A] dark:hover:text-emerald-400'
                       }`}
@@ -531,19 +529,23 @@ export default function App() {
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={handleToggleTeacherMode}
-                className={`cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
-                  teacherMode
-                    ? 'text-[#00875A] dark:text-emerald-400'
-                    : 'hover:text-[#00875A] dark:hover:text-emerald-400'
-                }`}
-              >
-                {teacherMode
-                  ? tr(lang, 'QUITTER ENSEIGNANT', 'إنهاء وضع المعلّم', 'EXIT TEACHER')
-                  : tr(lang, 'MODE ENSEIGNANT', 'وضع المعلّم', 'TEACHER MODE')}
-              </button>
+              {canUseTeacherMode ? (
+                <button
+                  type="button"
+                  onClick={handleToggleTeacherMode}
+                  className={`cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                    teacherMode
+                      ? 'text-[#00875A] dark:text-emerald-400'
+                      : 'hover:text-[#00875A] dark:hover:text-emerald-400'
+                  }`}
+                >
+                  {teacherMode
+                    ? tr(lang, 'QUITTER ENSEIGNANT', 'إنهاء وضع المعلّم', 'EXIT TEACHER')
+                    : tr(lang, 'MODE ENSEIGNANT', 'وضع المعلّم', 'TEACHER MODE')}
+                </button>
+              ) : (
+                <span className="hidden sm:inline whitespace-nowrap shrink-0 opacity-60">FR / EN / AR</span>
+              )}
             </div>
           </div>
         </header>
@@ -1035,12 +1037,26 @@ export default function App() {
         )}
       </main>
 
-      {/* Minimal Academic Footer (hidden on Swiss Riso Home which includes its own colophon) */}
-      {!(track === 'home' && !inCases) && (
-      <footer className="border-t border-stone-200 dark:border-stone-800 py-4 text-xs text-stone-500 dark:text-stone-400">
-        <div className="max-w-[1620px] mx-auto px-4 sm:px-8 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2">
+      {/* Riso Footer (hidden on Swiss Riso Home which includes its own colophon) */}
+      {!(track === 'home' && !inCases && !inTroubleshooting) && (
+      <footer className="border-t-[1.5px] border-[#0078BF]/50 dark:border-sky-400/40 bg-white/60 dark:bg-[#0b1827]/70 py-4 text-xs text-[#005892] dark:text-sky-200/85">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            {track === 'mosfet'
+            {inTroubleshooting
+              ? tr(
+                  lang,
+                  'Le Livre Vivant · Laboratoire de dépannage avec sonde multimètre DMM interactive',
+                  'الكتاب الحيّ · مختبر تشخيص الأعطال مع مسبار DMM التفاعلي',
+                  'The Living Book · Troubleshooting lab with live DMM probe'
+                )
+              : inCases
+              ? tr(
+                  lang,
+                  'Le Livre Vivant · 13 cas pratiques sur cartes réelles étudiées de bout en bout',
+                  'الكتاب الحيّ · 13 حالة تطبيقية على بطاقات حقيقية',
+                  'The Living Book · 13 real-board practical cases studied end to end'
+                )
+              : track === 'mosfet'
               ? tr(
                   lang,
                   'Cours interactif MOSFET : grille isolée, R_DS(on), CMOS, Boost & Pont en H',
