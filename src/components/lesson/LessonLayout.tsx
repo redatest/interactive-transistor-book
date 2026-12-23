@@ -9,6 +9,7 @@ import { Kbd, LessonSidebar, LessonStepper } from './LessonNav';
 import { ACCENTS, AccentName } from './accents';
 import { BenchWideContext } from './BenchWide';
 import { IntroExtraContext } from './IntroExtra';
+import { buildChapterAbbreviations } from '../../utils/formulaGlossary';
 
 /**
  * Shared chapter layout for every track: contents column (collapsible), lesson header,
@@ -68,6 +69,7 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
   const quizRevealed = selectedChoice !== null;
 
   const steps = useMemo(() => buildLessonSteps(chapter), [chapter]);
+  const abbreviations = useMemo(() => buildChapterAbbreviations(chapter), [chapter]);
   // Contents column: open by default, choice remembered between visits.
   const [tocOpen, setTocOpenState] = useState<boolean>(() => {
     try {
@@ -205,6 +207,39 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
                 <RichText text={chapter.analogyText[lang]} />
               </div>
             </div>
+            {abbreviations.length > 0 && (
+              <div className="mt-4 max-w-3xl rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50/90 dark:bg-stone-950/50 p-3.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-stone-200 dark:border-stone-800">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
+                    {tr(lang, 'Abréviations de la formule', 'شرح رموز المعادلة', 'Formula abbreviations')}
+                  </span>
+                  <span className="font-mono-num text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
+                    {abbreviations.length} {tr(lang, abbreviations.length > 1 ? 'symboles' : 'symbole', 'رموز', abbreviations.length > 1 ? 'symbols' : 'symbol')}
+                  </span>
+                </div>
+                <div className="mt-2 pb-2 border-b border-stone-200/70 dark:border-stone-800/70 font-mono-num text-xs sm:text-[13px] font-bold text-stone-900 dark:text-stone-100 overflow-x-auto" dir="ltr">
+                  <RichText inline text={chapter.formula} />
+                </div>
+                <dl className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-xs">
+                  {abbreviations.map((v) => (
+                    <div key={v.symbol} className="flex items-baseline gap-1.5 text-stone-700 dark:text-stone-300 min-w-0">
+                      <dt className={`font-mono-num font-bold shrink-0 ${A.text}`} dir="ltr">
+                        <RichText inline text={v.symbol} />
+                      </dt>
+                      <span className="text-stone-400 dark:text-stone-500 shrink-0" aria-hidden="true">:</span>
+                      <dd className="min-w-0 flex-1 leading-snug">
+                        <RichText inline text={v.meaning[lang]} />
+                        {v.unit && v.unit !== '—' && (
+                          <span className="ms-1 font-mono-num text-[11px] text-stone-500 dark:text-stone-400 whitespace-nowrap" dir="ltr">
+                            (<RichText inline text={v.unit} />)
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             {introExtra?.(lang, chapterIndex)}
           </>
         );
@@ -223,15 +258,15 @@ export const LessonLayout: React.FC<LessonLayoutProps> = ({
               <RichText inline text={chapter.formula} />
             </div>
             <div className="mt-3 grid grid-cols-1 gap-1.5 text-xs">
-              {chapter.formulaVars.map((v) => (
+              {abbreviations.map((v) => (
                 <div key={v.symbol} className="flex items-center justify-between gap-2 text-stone-600 dark:text-stone-400">
-                  <span className={`font-mono-num font-bold ${A.text}`}>
+                  <span className={`font-mono-num font-bold ${A.text}`} dir="ltr">
                     <RichText inline text={v.symbol} />
                   </span>
                   <span className="flex-1">
                     <RichText inline text={v.meaning[lang]} />
                   </span>
-                  <span className="font-mono-num">
+                  <span className="font-mono-num" dir="ltr">
                     <RichText inline text={v.unit} />
                   </span>
                 </div>
