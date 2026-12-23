@@ -354,6 +354,18 @@ export class Pcb {
   nets: Net[] = [];
   pads: React.ReactNode[] = [];
   silk: React.ReactNode[] = [];
+  zoneTags: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    label: string;
+    sub?: string;
+    color: string;
+    active: boolean;
+    dim: boolean;
+    pos: 'top' | 'bottom';
+  }[] = [];
   texts: SilkText[] = [];
   /** Zones (mm) que la sérigraphie doit éviter en plus des boîtiers (marquages projetés…). */
   keepout: Rect[] = [];
@@ -412,10 +424,9 @@ export class Pcb {
     const active = !!opts.active;
     const dim = !!opts.dim;
     const dashed = opts.dashed ?? !active;
-    const bw = Math.min(w - 0.8, Math.max(7.2, label.length * 0.92 + 2.1));
-    const ly = opts.pos === 'bottom' ? y + h - 2.35 : y + 0.45;
-    const ty = opts.pos === 'bottom' ? y + h - 0.72 : y + 2.02;
-    const op = dim ? 0.36 : 1;
+    const pos = opts.pos ?? 'top';
+    const op = dim ? 0.34 : 1;
+    const tLen = Math.min(2.4, w / 4, h / 4);
     this.silk.push(
       <g key={this.key()} opacity={op} pointerEvents="none">
         <rect
@@ -423,52 +434,39 @@ export class Pcb {
           y={y}
           width={w}
           height={h}
-          rx={1.1}
+          rx={1.0}
           fill={color}
-          fillOpacity={active ? 0.24 : 0.08}
+          fillOpacity={active ? 0.25 : 0.08}
           stroke={color}
-          strokeWidth={active ? 0.65 : 0.36}
+          strokeWidth={active ? 0.72 : 0.4}
           strokeDasharray={dashed ? '1.5 1.0' : undefined}
+        />
+        {/* Équerres CAO aux quatre coins de la zone */}
+        <path
+          d={`M${x},${y + tLen} L${x},${y} L${x + tLen},${y} M${x + w - tLen},${y} L${x + w},${y} L${x + w},${y + tLen} M${x},${y + h - tLen} L${x},${y + h} L${x + tLen},${y + h} M${x + w - tLen},${y + h} L${x + w},${y + h} L${x + w},${y + h - tLen}`}
+          fill="none"
+          stroke={color}
+          strokeWidth={active ? 0.8 : 0.55}
+          strokeLinecap="square"
         />
         {active && (
           <rect
-            x={x - 0.45}
-            y={y - 0.45}
-            width={w + 0.9}
-            height={h + 0.9}
-            rx={1.4}
+            x={x - 0.5}
+            y={y - 0.5}
+            width={w + 1.0}
+            height={h + 1.0}
+            rx={1.3}
             fill="none"
             stroke={color}
-            strokeWidth={0.28}
-            opacity={0.75}
+            strokeWidth={0.3}
+            opacity={0.8}
           />
         )}
-        <rect
-          x={x + 0.55}
-          y={ly}
-          width={bw}
-          height={2.0}
-          rx={0.35}
-          fill={active ? color : '#0f172a'}
-          fillOpacity={active ? 0.94 : 0.78}
-          stroke={color}
-          strokeWidth={0.2}
-        />
-        <text
-          x={x + 1.25}
-          y={ty}
-          fontSize={1.28}
-          fontWeight={800}
-          fill={active ? '#0f172a' : '#f8fafc'}
-          stroke="none"
-          fontFamily="ui-monospace, SFMono-Regular, monospace"
-        >
-          {label}
-        </text>
+        {/* Sous-étiquette sérigraphiée gravée directement sur le vernis */}
         {opts.sub && (
           <text
             x={x + w - 0.9}
-            y={opts.pos === 'bottom' ? y + 1.9 : y + h - 0.75}
+            y={pos === 'bottom' ? y + 1.9 : y + h - 0.75}
             fontSize={1.08}
             fontWeight={700}
             textAnchor="end"
@@ -482,6 +480,7 @@ export class Pcb {
         )}
       </g>
     );
+    this.zoneTags.push({ x, y, w, h, label, sub: opts.sub, color, active, dim, pos });
   }
   /** Fente d'isolement galvanique (barrière primaire 230 V~ / BT 5 V ou HT 4 kV). */
   isolationSlot(x1: number, y1: number, x2: number, y2: number, label?: string, color = '#fbbf24') {
@@ -2637,6 +2636,55 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
           <g transform={flat(0)} stroke="#052e16" strokeWidth={0.5} style={{ paintOrder: 'stroke' }} pointerEvents="none" data-silk="">
             {b.silk}
             {silkText}
+          </g>
+        )}
+        {/* Étiquettes de zones posées sur la PCB elle-même (toujours lisibles au-dessus des boîtiers 3D et en vue 2D) */}
+        {b.zoneTags.length > 0 && (
+          <g pointerEvents="none" data-zone-tags="">
+            {b.zoneTags.map((zt, idx) => {
+              const ax = zt.x + zt.w / 2;
+              const ay = zt.pos === 'bottom' ? zt.y + zt.h - 1.1 : zt.y + 1.1;
+              const [px, py] = proj(ax, ay, 0);
+              const fSize = zt.active ? 9.8 : 8.6;
+              const textW = zt.label.length * (zt.active ? 6.0 : 5.3) + 14;
+              const tagH = zt.active ? 17 : 15;
+              const tagY = py - tagH / 2;
+              return (
+                <g key={`zt${idx}`} opacity={zt.dim ? 0.36 : 1}>
+                  <rect
+                    x={px - textW / 2}
+                    y={tagY}
+                    width={textW}
+                    height={tagH}
+                    rx={2.5}
+                    fill={zt.active ? zt.color : '#0f172a'}
+                    fillOpacity={zt.active ? 0.96 : 0.88}
+                    stroke={zt.color}
+                    strokeWidth={zt.active ? 1.8 : 1.05}
+                  />
+                  <rect
+                    x={px - textW / 2 + 3.5}
+                    y={tagY + (tagH - 5.5) / 2}
+                    width={4.2}
+                    height={5.5}
+                    rx={0.8}
+                    fill={zt.active ? '#0f172a' : zt.color}
+                  />
+                  <text
+                    x={px + 2.8}
+                    y={tagY + tagH / 2 + 3.0}
+                    textAnchor="middle"
+                    fontSize={fSize}
+                    fontWeight={800}
+                    fill={zt.active ? '#0f172a' : '#f8fafc'}
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                    letterSpacing="0.03em"
+                  >
+                    {zt.label}
+                  </text>
+                </g>
+              );
+            })}
           </g>
         )}
 
