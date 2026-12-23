@@ -57,6 +57,7 @@ import { PracticalCasesView } from './components/cases/PracticalCasesView';
 import { PRACTICAL_CASES, PracticalCaseId } from './data/practicalCases';
 import { FAULT_CASES } from './data/troubleshootingCases';
 import { TroubleshootingView } from './components/TroubleshootingView';
+import { RealMachinesView } from './components/RealMachinesView';
 import { QuickSearchModal } from './components/QuickSearchModal';
 
 type ActiveTrackId = Exclude<CourseTrack, 'home'>;
@@ -136,7 +137,7 @@ function readStoredBool(key: string): boolean {
 }
 
 interface ParsedRoute {
-  section: 'courses' | 'cases' | 'troubleshooting';
+  section: 'courses' | 'cases' | 'troubleshooting' | 'machines';
   track: CourseTrack;
   view?: AppView;
   chapterId?: number;
@@ -159,6 +160,9 @@ function parseHashRoute(rawHash: string): ParsedRoute {
     const match = FAULT_CASES.find((f) => f.id === second);
     return { section: 'troubleshooting', track: 'home', openCase: null, faultCaseId: match?.id };
   }
+  if (first === 'machines') {
+    return { section: 'machines', track: 'home', openCase: null };
+  }
   if (TRACK_IDS.includes(first as ActiveTrackId)) {
     const t = first as ActiveTrackId;
     if (second === 'tools') {
@@ -178,7 +182,7 @@ function parseHashRoute(rawHash: string): ParsedRoute {
 }
 
 function buildHashRoute(
-  section: 'courses' | 'cases' | 'troubleshooting',
+  section: 'courses' | 'cases' | 'troubleshooting' | 'machines',
   track: CourseTrack,
   openCase: PracticalCaseId | null,
   faultCaseId: string | undefined,
@@ -191,6 +195,9 @@ function buildHashRoute(
   }
   if (section === 'troubleshooting') {
     return faultCaseId ? `#/troubleshooting/${encodeURIComponent(faultCaseId)}` : '#/troubleshooting';
+  }
+  if (section === 'machines') {
+    return '#/machines';
   }
   if (track === 'home') return '#/';
   if (activeView === 'tools') return `#/${track}/tools`;
@@ -208,12 +215,13 @@ export default function App() {
   const skipHashSyncRef = useRef(false);
 
   const [track, setTrack] = useState<CourseTrack>(init.track);
-  const [section, setSection] = useState<'courses' | 'cases' | 'troubleshooting'>(init.section);
+  const [section, setSection] = useState<'courses' | 'cases' | 'troubleshooting' | 'machines'>(init.section);
   const [openCase, setOpenCase] = useState<PracticalCaseId | null>(init.openCase);
   const [faultCaseId, setFaultCaseId] = useState<string | undefined>(init.faultCaseId);
   const [searchOpen, setSearchOpen] = useState(false);
   const inCases = section === 'cases';
   const inTroubleshooting = section === 'troubleshooting';
+  const inMachines = section === 'machines';
   const goTracks = () => {
     setSection('courses');
     setTrack('home');
@@ -226,6 +234,10 @@ export default function App() {
   const goTroubleshooting = (caseId?: string) => {
     setFaultCaseId(caseId);
     setSection('troubleshooting');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const goMachines = () => {
+    setSection('machines');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const initialViewFor = (t: ActiveTrackId): AppView => (init.track === t && init.view ? init.view : 'chapters');
@@ -623,14 +635,14 @@ export default function App() {
             </button>
 
             <nav
-              className="order-3 md:order-2 w-full md:w-auto grid grid-cols-3 md:flex md:items-stretch border-t md:border-t-0 border-[#0078BF]/35 dark:border-sky-400/30 min-w-0"
+              className="order-3 md:order-2 w-full md:w-auto grid grid-cols-2 sm:grid-cols-4 md:flex md:items-stretch border-t md:border-t-0 border-[#0078BF]/35 dark:border-sky-400/30 min-w-0"
               aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}
             >
               {[
                 {
                   num: '01',
                   label: tr(lang, 'Les filières', 'المسارات', 'Tracks'),
-                  active: !inCases && !inTroubleshooting,
+                  active: !inCases && !inTroubleshooting && !inMachines,
                   onClick: goTracks,
                 },
                 {
@@ -645,12 +657,18 @@ export default function App() {
                   active: inTroubleshooting,
                   onClick: () => goTroubleshooting(),
                 },
+                {
+                  num: '04',
+                  label: tr(lang, 'Machines réelles', 'الآلات الحقيقية', 'Real machines'),
+                  active: inMachines,
+                  onClick: goMachines,
+                },
               ].map((tab, idx) => (
                 <button
                   key={tab.num}
                   type="button"
                   onClick={tab.onClick}
-                  className={`${idx > 0 ? 'border-s' : 'md:border-s'} border-[#0078BF]/45 dark:border-sky-400/35 px-2.5 sm:px-4 py-2 min-h-[44px] text-start flex flex-col justify-center cursor-pointer transition-colors ${
+                  className={`${idx > 0 ? 'sm:border-s' : 'md:border-s'} ${idx % 2 === 1 ? 'border-s' : ''} ${idx >= 2 ? 'border-t sm:border-t-0' : ''} border-[#0078BF]/45 dark:border-sky-400/35 px-2.5 sm:px-4 py-2 min-h-[44px] text-start flex flex-col justify-center cursor-pointer transition-colors ${
                     tab.active
                       ? 'bg-[#0078BF] dark:bg-sky-500 text-[#FAF8F2] dark:text-slate-950'
                       : 'text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/8 dark:hover:bg-sky-400/10'
@@ -753,7 +771,7 @@ export default function App() {
                       type="button"
                       onClick={() => handleEnterTrack(item.id)}
                       className={`cursor-pointer whitespace-nowrap transition-colors ${
-                        track === item.id && !inCases && !inTroubleshooting
+                        track === item.id && !inCases && !inTroubleshooting && !inMachines
                           ? 'text-[#00875A] dark:text-emerald-400 underline underline-offset-4'
                           : 'hover:text-[#00875A] dark:hover:text-emerald-400'
                       }`}
@@ -787,7 +805,9 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 w-full mx-auto px-4 sm:px-8 lg:px-10 max-w-[1440px] py-5">
-        {inTroubleshooting ? (
+        {inMachines ? (
+          <RealMachinesView lang={lang} muted={muted} />
+        ) : inTroubleshooting ? (
           <TroubleshootingView key={faultCaseId ?? 'default'} lang={lang} initialCaseId={faultCaseId} />
         ) : inCases ? (
           <PracticalCasesView
@@ -1273,11 +1293,18 @@ export default function App() {
       </main>
 
       {/* Riso Footer (hidden on Swiss Riso Home which includes its own colophon) */}
-      {!(track === 'home' && !inCases && !inTroubleshooting) && (
+      {!(track === 'home' && !inCases && !inTroubleshooting && !inMachines) && (
       <footer className="border-t-[1.5px] border-[#0078BF]/50 dark:border-sky-400/40 bg-white/60 dark:bg-[#0b1827]/70 py-4 text-xs text-[#005892] dark:text-sky-200/85">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
-            {inTroubleshooting
+            {inMachines
+              ? tr(
+                  lang,
+                  'Le Livre Vivant · Machines réelles — simulateur interactif de machine à laver avec carte PCB 3D',
+                  'الكتاب الحيّ · الآلات الحقيقية — محاكي غسّالة تفاعلي مع لوحة PCB ثلاثية الأبعاد',
+                  'The Living Book · Real machines — interactive washing machine lab with 3D PCB'
+                )
+              : inTroubleshooting
               ? tr(
                   lang,
                   'Le Livre Vivant · Laboratoire de dépannage avec sonde multimètre DMM interactive',
@@ -1509,6 +1536,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenTroubleshooting={(caseId) => goTroubleshooting(caseId)}
+        onOpenMachines={() => goMachines()}
       />
     </div>
   );

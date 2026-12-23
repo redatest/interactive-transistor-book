@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, CircuitBoard, CornerDownLeft, FlaskConical, Search, Wrench, X } from 'lucide-react';
+import { BookOpen, CircuitBoard, Cog, CornerDownLeft, FlaskConical, Search, Wrench, X } from 'lucide-react';
 import { ChapterDef, CatalogCircuit, Lang, tr } from '../types';
 import { PRACTICAL_CASES, PracticalCaseId } from '../data/practicalCases';
 import { FAULT_CASES } from '../data/troubleshootingCases';
+import { REAL_MACHINES } from '../data/realMachines';
 import { HomeTrackId } from './home/homeData';
 
 export interface QuickSearchProps {
@@ -17,11 +18,12 @@ export interface QuickSearchProps {
   onOpenTools: (track: HomeTrackId) => void;
   onOpenCase: (id: PracticalCaseId) => void;
   onOpenTroubleshooting: (caseId?: string) => void;
+  onOpenMachines: () => void;
 }
 
 type SearchItem = {
   key: string;
-  kind: 'track' | 'chapter' | 'catalog' | 'case' | 'fault' | 'tool';
+  kind: 'track' | 'chapter' | 'catalog' | 'case' | 'fault' | 'machine' | 'tool';
   title: string;
   subtitle: string;
   haystack: string;
@@ -53,6 +55,7 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
   onOpenTools,
   onOpenCase,
   onOpenTroubleshooting,
+  onOpenMachines,
 }) => {
   const [query, setQuery] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | SearchItem['kind']>('all');
@@ -82,6 +85,18 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
         subtitle: tr(lang, 'Calculateurs & banc de test', 'حاسبات ومنصة اختبار', 'Calculators & test bench'),
         haystack: `outil tool testeur calculator ${lbl.fr} ${lbl.en} ${lbl.ar}`.toLowerCase(),
         action: () => onOpenTools(id),
+      });
+    }
+
+    // Real machines
+    for (const m of REAL_MACHINES) {
+      out.push({
+        key: `machine-${m.id}`,
+        kind: 'machine',
+        title: m.title[lang],
+        subtitle: `${tr(lang, 'Machines réelles', 'الآلات الحقيقية', 'Real machines')} · ${m.powerSpec}`,
+        haystack: `machine reelle lave-linge washing machine tambour triac ntc pressostat tachy essorage ${m.title.fr} ${m.title.en} ${m.title.ar} ${m.tags.join(' ')}`.toLowerCase(),
+        action: () => onOpenMachines(),
       });
     }
 
@@ -140,7 +155,7 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
     }
 
     return out;
-  }, [lang, trackChapters, trackCatalogs, onSelectTrack, onSelectChapter, onSelectCircuit, onOpenTools, onOpenCase, onOpenTroubleshooting]);
+  }, [lang, trackChapters, trackCatalogs, onSelectTrack, onSelectChapter, onSelectCircuit, onOpenTools, onOpenCase, onOpenTroubleshooting, onOpenMachines]);
 
   const queryMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -157,6 +172,7 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
       catalog: 0,
       case: 0,
       fault: 0,
+      machine: 0,
       tool: 0,
     };
     for (const it of queryMatches) counts[it.kind] += 1;
@@ -200,6 +216,8 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
         return <FlaskConical className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />;
       case 'fault':
         return <Wrench className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />;
+      case 'machine':
+        return <Cog className="w-4 h-4 text-[#0078BF] dark:text-sky-400 shrink-0" />;
       default:
         return <CircuitBoard className="w-4 h-4 text-[#00875A] dark:text-emerald-400 shrink-0" />;
     }
@@ -280,6 +298,7 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
               { id: 'catalog', label: tr(lang, 'Circuits', 'الدارات', 'Circuits') },
               { id: 'case', label: tr(lang, 'Cas pratiques', 'الحالات', 'Cases') },
               { id: 'fault', label: tr(lang, 'Dépannage', 'الأعطال', 'Faults') },
+              { id: 'machine', label: tr(lang, 'Machines', 'الآلات', 'Machines') },
               { id: 'tool', label: tr(lang, 'Outils', 'الأدوات', 'Tools') },
             ] as const
           ).map((tab) => {
