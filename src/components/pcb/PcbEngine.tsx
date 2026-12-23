@@ -399,6 +399,110 @@ export class Pcb {
       )
     );
   }
+  /** Encadré sérigraphié délimitant une zone fonctionnelle (moteur, porte, vanne, HT, capteurs…). */
+  zone(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    label: string,
+    color = '#f8fafc',
+    opts: { active?: boolean; dim?: boolean; dashed?: boolean; pos?: 'top' | 'bottom'; sub?: string } = {}
+  ) {
+    const active = !!opts.active;
+    const dim = !!opts.dim;
+    const dashed = opts.dashed ?? !active;
+    const bw = Math.min(w - 0.8, Math.max(7.2, label.length * 0.92 + 2.1));
+    const ly = opts.pos === 'bottom' ? y + h - 2.35 : y + 0.45;
+    const ty = opts.pos === 'bottom' ? y + h - 0.72 : y + 2.02;
+    const op = dim ? 0.36 : 1;
+    this.silk.push(
+      <g key={this.key()} opacity={op} pointerEvents="none">
+        <rect
+          x={x}
+          y={y}
+          width={w}
+          height={h}
+          rx={1.1}
+          fill={color}
+          fillOpacity={active ? 0.24 : 0.08}
+          stroke={color}
+          strokeWidth={active ? 0.65 : 0.36}
+          strokeDasharray={dashed ? '1.5 1.0' : undefined}
+        />
+        {active && (
+          <rect
+            x={x - 0.45}
+            y={y - 0.45}
+            width={w + 0.9}
+            height={h + 0.9}
+            rx={1.4}
+            fill="none"
+            stroke={color}
+            strokeWidth={0.28}
+            opacity={0.75}
+          />
+        )}
+        <rect
+          x={x + 0.55}
+          y={ly}
+          width={bw}
+          height={2.0}
+          rx={0.35}
+          fill={active ? color : '#0f172a'}
+          fillOpacity={active ? 0.94 : 0.78}
+          stroke={color}
+          strokeWidth={0.2}
+        />
+        <text
+          x={x + 1.25}
+          y={ty}
+          fontSize={1.28}
+          fontWeight={800}
+          fill={active ? '#0f172a' : '#f8fafc'}
+          stroke="none"
+          fontFamily="ui-monospace, SFMono-Regular, monospace"
+        >
+          {label}
+        </text>
+        {opts.sub && (
+          <text
+            x={x + w - 0.9}
+            y={opts.pos === 'bottom' ? y + 1.9 : y + h - 0.75}
+            fontSize={1.08}
+            fontWeight={700}
+            textAnchor="end"
+            fill={color}
+            stroke="none"
+            opacity={active ? 1 : 0.9}
+            fontFamily="ui-monospace, SFMono-Regular, monospace"
+          >
+            {opts.sub}
+          </text>
+        )}
+      </g>
+    );
+  }
+  /** Fente d'isolement galvanique (barrière primaire 230 V~ / BT 5 V ou HT 4 kV). */
+  isolationSlot(x1: number, y1: number, x2: number, y2: number, label?: string, color = '#fbbf24') {
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
+    this.silk.push(
+      <g key={this.key()} pointerEvents="none">
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0f172a" strokeWidth={0.95} strokeLinecap="round" opacity={0.75} />
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={0.34} strokeDasharray="1.1 0.85" />
+        {label && (
+          <g transform={`translate(${mx} ${my}) rotate(${horiz ? 0 : -90})`}>
+            <rect x={-label.length * 0.45 - 0.8} y={-1.05} width={label.length * 0.9 + 1.6} height={2.1} rx={0.4} fill="#0f172a" fillOpacity={0.9} stroke={color} strokeWidth={0.18} />
+            <text x={0} y={0.5} fontSize={1.05} fontWeight={800} textAnchor="middle" fill={color} stroke="none" fontFamily="ui-monospace, SFMono-Regular, monospace">
+              {label}
+            </text>
+          </g>
+        )}
+      </g>
+    );
+  }
 
   // ------------------------------------------------------------ parts
   /** Bornier à vis 2 points, pas 5,08 mm. rot = 90 : broche 1 en haut. */
