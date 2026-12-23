@@ -2125,22 +2125,31 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
   const top = useContext(PcbTopContext);
   const [bodies, setBodies] = useState(true);
   const [spin, setSpin] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [fullscreen, setFullscreen] = useState(false);
   const [probeOn, setProbeOn] = useState(defaultProbe);
   const [probeLock, setProbeLock] = useState<ProbeReading | null>(null);
   const [probeHover, setProbeHover] = useState<ProbeReading | null>(null);
   const drag = useRef<{ x: number; y: number; yaw: number; elev: number } | null>(null);
   const uMaxNum = Math.abs(parseSi(umax)) || 1;
   const activeProbe = probeLock ?? probeHover;
+  const vbW = VIEW.w / zoom;
+  const vbH = VIEW.h / zoom;
+  const vbX = (VIEW.w - vbW) / 2;
+  const vbY = (VIEW.h - vbH) / 2;
 
-  // Escape libère la mesure figée
+  // Escape libère la mesure figée ou quitte le plein écran
   useEffect(() => {
-    if (!probeOn) return;
+    if (!probeOn && !fullscreen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setProbeLock(null);
+      if (e.key === 'Escape') {
+        if (probeLock) setProbeLock(null);
+        else if (fullscreen) setFullscreen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [probeOn]);
+  }, [probeOn, probeLock, fullscreen]);
 
   // pivot automatique (plateau tournant), à la vitesse d'animation choisie
   useEffect(() => {
@@ -2171,8 +2180,8 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
   const sampleProbe = (clientX: number, clientY: number, el: SVGSVGElement): ProbeReading | null => {
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return null;
-    const sx = ((clientX - r.left) / r.width) * VIEW.w;
-    const sy = ((clientY - r.top) / r.height) * VIEW.h;
+    const sx = vbX + ((clientX - r.left) / r.width) * vbW;
+    const sy = vbY + ((clientY - r.top) / r.height) * vbH;
     // 1. Priorité aux points de mesure (callouts)
     let bestCo: { dist: number; item: ProbeReading } | null = null;
     for (const c of b.callouts) {
@@ -2287,15 +2296,42 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
   ];
   const dPath = (a: Pt[]) => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
+  const btnBase = 'px-2.5 py-1 border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap';
+  const btnOff = 'border-[#0078BF]/35 dark:border-sky-400/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200 hover:border-[#0078BF] dark:hover:border-sky-400';
+  const btnBlue = 'border-[#0078BF] bg-[#0078BF] text-[#FAF8F2] dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950';
+  const btnGreen = 'border-[#00875A] bg-[#00875A] text-[#FAF8F2] dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950';
+  const btnAlert = 'border-rose-600 bg-rose-600 text-white dark:border-rose-400 dark:bg-rose-500 dark:text-slate-950';
+
+  const onWheel = (e: React.WheelEvent<SVGSVGElement>) => {
+    if (!e.ctrlKey && !e.metaKey && !fullscreen) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.15 : -0.15;
+    setZoom((z) => clamp(+(z + delta).toFixed(2), 0.75, 2.5));
+  };
+
   return (
-    <div className="pcb-stage relative rounded-xl border border-slate-300 dark:border-sky-400/40 overflow-hidden">
-      {/* Lecture flottante de la sonde multimètre */}
-      {probeOn && (
+    <>
+      {fullscreen && (
         <div
-          className="absolute top-3 end-3 z-10 min-w-[200px] max-w-[260px] rounded border border-[#0f2d46]/30 dark:border-sky-400/45 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm px-3 py-2 shadow-sm text-[11px] font-mono-num"
-          dir="ltr"
-        >
-          <div className="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-slate-200 dark:border-slate-700">
+          className="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-xs"
+          onClick={() => setFullscreen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        className={`pcb-stage overflow-hidden ${
+          fullscreen
+            ? 'fixed inset-3 sm:inset-5 z-50 flex flex-col border-[1.5px] border-[#0078BF] dark:border-sky-400 shadow-[6px_6px_0_#00875A] dark:shadow-[6px_6px_0_#34d399]'
+            : 'relative border-[1.5px] border-[#0078BF]/55 dark:border-sky-400/45'
+        }`}
+      >
+        {/* Lecture flottante de la sonde multimètre */}
+        {probeOn && (
+          <div
+            className="absolute top-3 end-3 z-10 min-w-[200px] max-w-[260px] border-[1.5px] border-[#0078BF] dark:border-sky-400 bg-[#FAF8F2]/95 dark:bg-[#09131f]/95 backdrop-blur-sm px-3 py-2 shadow-[3px_3px_0_#00875A] dark:shadow-[3px_3px_0_#34d399] text-[11px] font-mono-num"
+            dir="ltr"
+          >
+            <div className="flex items-center justify-between gap-2 pb-1 mb-1 border-b border-[#0078BF]/25 dark:border-sky-400/25">
             <span className="font-bold text-[#004e82] dark:text-sky-300 uppercase tracking-wider">
               {tr(lang, 'Sonde DMM', 'مسبار DMM', 'DMM Probe')}
             </span>
@@ -2342,8 +2378,8 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
 
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
-        className={`w-full select-none ${probeOn ? 'cursor-crosshair' : top ? '' : 'cursor-grab active:cursor-grabbing'}`}
+        viewBox={`${vbX.toFixed(1)} ${vbY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}`}
+        className={`w-full select-none ${fullscreen ? 'flex-1 min-h-0' : ''} ${probeOn ? 'cursor-crosshair' : top ? '' : 'cursor-grab active:cursor-grabbing'}`}
         style={{ touchAction: 'none' }}
         direction="ltr"
         role="img"
@@ -2353,6 +2389,7 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onPointerLeave={() => probeOn && setProbeHover(null)}
+        onWheel={onWheel}
         onDoubleClick={() => !top && !probeOn && setView((v) => ({ ...v, yaw: 0, elev: PCB_VIEW_DEFAULT.elev }))}
       >
         <defs>
@@ -2489,8 +2526,8 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
           </text>
         </g>
 
-        {(!top || bodies) && parts.map((pp) => pp.el)}
-        {(!top || bodies) && b.glows}
+        {bodies && parts.map((pp) => pp.el)}
+        {bodies && b.glows}
         {/* vue de dessus : sérigraphie (contours + repères) au-dessus des boîtiers, cernée pour rester lisible */}
         {top && (
           <g transform={flat(0)} stroke="#052e16" strokeWidth={0.5} style={{ paintOrder: 'stroke' }} pointerEvents="none" data-silk="">
@@ -2563,53 +2600,93 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
         )}
       </svg>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 border-t border-slate-300/80 bg-white/90 text-[11px] text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 border-t border-[#0078BF]/35 dark:border-sky-400/35 bg-[#FAF8F2]/95 dark:bg-[#0b1827]/95 text-[11px] text-[#004e82] dark:text-sky-200">
         {top ? (
-          <>
-            <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Vue 2D de dessus — mêmes composants que la carte 3D', 'عرض ثنائي الأبعاد من الأعلى — نفس مكوّنات البطاقة ثلاثية الأبعاد', '2D top view — same parts as the 3D board')}</span>
-            <button type="button" onClick={() => setBodies((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${bodies ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
-              {bodies ? tr(lang, 'Boîtiers visibles', 'الأغلفة ظاهرة', 'Bodies shown') : tr(lang, 'Empreintes seules', 'البصمات فقط', 'Footprints only')}
-            </button>
-          </>
+          <span className="font-bold font-mono-num uppercase tracking-wider text-[10px]">
+            {tr(lang, 'Vue 2D de dessus', 'عرض علوي 2D', '2D top view')}
+          </span>
         ) : (
           <>
-            <label className="flex items-center gap-2">
-              <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
-              <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟲</button>
-              <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-28 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
-              <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">⟳</button>
-              <span className="w-10 tabular-nums text-end" dir="ltr">{Math.round(view.yaw)}°</span>
+            <label className="flex items-center gap-1.5">
+              <span className="font-bold">{tr(lang, 'Pivot', 'تدوير', 'Pivot')}</span>
+              <button type="button" aria-label={tr(lang, 'Pivoter à gauche', 'تدوير لليسار', 'Rotate left')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw - 15) }))} className={`px-1.5 py-0.5 border font-bold cursor-pointer ${btnOff}`}>⟲</button>
+              <input type="range" min={-180} max={180} step={1} value={Math.round(view.yaw)} onChange={(e) => setView((v) => ({ ...v, yaw: +e.target.value }))} className="w-24 accent-[#0078BF] dark:accent-sky-400" aria-label={tr(lang, 'Angle de pivot', 'زاوية التدوير', 'Pivot angle')} />
+              <button type="button" aria-label={tr(lang, 'Pivoter à droite', 'تدوير لليمين', 'Rotate right')} onClick={() => setView((v) => ({ ...v, yaw: wrapYaw(v.yaw + 15) }))} className={`px-1.5 py-0.5 border font-bold cursor-pointer ${btnOff}`}>⟳</button>
+              <span className="w-9 font-mono-num tabular-nums text-end" dir="ltr">{Math.round(view.yaw)}°</span>
             </label>
-            <label className="flex items-center gap-2">
-              <span className="font-semibold text-[#004e82] dark:text-slate-100">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
-              <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-emerald-600 dark:accent-emerald-400" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
-              <span className="w-8 tabular-nums" dir="ltr">{Math.round(view.elev)}°</span>
+            <label className="flex items-center gap-1.5">
+              <span className="font-bold">{tr(lang, 'Inclinaison', 'الميل', 'Tilt')}</span>
+              <input type="range" min={ELEV_MIN} max={ELEV_MAX} step={1} value={Math.round(view.elev)} onChange={(e) => setView((v) => ({ ...v, elev: +e.target.value }))} className="w-20 accent-[#0078BF] dark:accent-sky-400" aria-label={tr(lang, 'Inclinaison', 'الميل', 'Tilt')} />
+              <span className="w-7 font-mono-num tabular-nums" dir="ltr">{Math.round(view.elev)}°</span>
             </label>
-            <button type="button" onClick={() => setSpin((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${spin ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
+            <button type="button" onClick={() => setSpin((v) => !v)} className={`${btnBase} ${spin ? btnGreen : btnOff}`}>
               {tr(lang, 'Rotation auto', 'دوران تلقائي', 'Auto-rotate')}
             </button>
           </>
         )}
+
         <div className="flex items-center gap-1" role="group" aria-label={tr(lang, "Vitesse de l'animation", 'سرعة الحركة', 'Animation speed')}>
-          <span className="font-semibold text-[#004e82] dark:text-slate-100 me-1">{tr(lang, 'Vitesse', 'السرعة', 'Speed')}</span>
+          <span className="font-bold me-1">{tr(lang, 'Vitesse', 'السرعة', 'Speed')}</span>
           {SPEEDS.map((v) => (
-            <button key={v} type="button" onClick={() => setView((o) => ({ ...o, speed: v }))} className={`px-2 py-0.5 rounded font-semibold cursor-pointer tabular-nums ${view.speed === v ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`} dir="ltr">
+            <button key={v} type="button" onClick={() => setView((o) => ({ ...o, speed: v }))} className={`px-1.5 py-0.5 border font-mono-num font-bold cursor-pointer tabular-nums ${view.speed === v ? btnBlue : btnOff}`} dir="ltr">
               {v === 0 ? '⏸' : `×${v}`}
             </button>
           ))}
         </div>
-        {!top && <button type="button" onClick={() => { setSpin(false); setView({ ...PCB_VIEW_DEFAULT }); }} className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700 cursor-pointer">
-          {tr(lang, 'Vue par défaut', 'العرض الافتراضي', 'Reset view')}
-        </button>}
+
+        <div className="flex items-center gap-1" role="group" aria-label={tr(lang, 'Zoom', 'تكبير', 'Zoom')}>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => clamp(+(z - 0.25).toFixed(2), 0.75, 2.5))}
+            aria-label={tr(lang, 'Zoom arrière', 'تصغير', 'Zoom out')}
+            className={`px-2 py-0.5 border font-mono-num font-bold cursor-pointer ${btnOff}`}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom(1)}
+            title={tr(lang, 'Réinitialiser le zoom', 'إعادة ضبط التكبير', 'Reset zoom')}
+            className={`px-1.5 py-0.5 border font-mono-num font-bold cursor-pointer tabular-nums ${zoom !== 1 ? btnBlue : btnOff}`}
+            dir="ltr"
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => clamp(+(z + 0.25).toFixed(2), 0.75, 2.5))}
+            aria-label={tr(lang, 'Zoom avant', 'تكبير', 'Zoom in')}
+            className={`px-2 py-0.5 border font-mono-num font-bold cursor-pointer ${btnOff}`}
+          >
+            +
+          </button>
+        </div>
+
+        {!top && (
+          <button type="button" onClick={() => { setSpin(false); setZoom(1); setView({ ...PCB_VIEW_DEFAULT }); }} className={`${btnBase} ${btnOff}`}>
+            {tr(lang, 'Vue défaut', 'العرض الافتراضي', 'Reset view')}
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setFullscreen((f) => !f)}
+          className={`${btnBase} ms-auto ${fullscreen ? btnBlue : btnOff}`}
+        >
+          {fullscreen ? tr(lang, 'Réduire', 'تصغير العرض', 'Exit fullscreen') : tr(lang, 'Plein écran', 'ملء الشاشة', 'Fullscreen')}
+        </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-slate-300/80 bg-white/90 text-[11px] text-slate-700 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setShowV((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showV ? 'bg-fuchsia-700 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 border-t border-[#0078BF]/25 dark:border-sky-400/25 bg-white/95 dark:bg-[#09131f]/95 text-[11px] text-[#004e82] dark:text-sky-200">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" onClick={() => setShowV((v) => !v)} className={`${btnBase} ${showV ? btnBlue : btnOff}`}>
             {tr(lang, 'Tension', 'الجهد', 'Voltage')}
           </button>
-          <button type="button" onClick={() => setShowI((v) => !v)} className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${showI ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}>
+          <button type="button" onClick={() => setShowI((v) => !v)} className={`${btnBase} ${showI ? btnGreen : btnOff}`}>
             {tr(lang, 'Courant', 'التيار', 'Current')}
+          </button>
+          <button type="button" onClick={() => setBodies((v) => !v)} className={`${btnBase} ${!bodies ? btnGreen : btnOff}`}>
+            {bodies ? tr(lang, 'Empreintes (RX)', 'البصمات فقط', 'Footprints (X-ray)') : tr(lang, 'Afficher boîtiers', 'إظهار الأغلفة', 'Show bodies')}
           </button>
           <button
             type="button"
@@ -2622,13 +2699,13 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
                 return !on;
               });
             }}
-            className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${probeOn ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-800 border border-slate-300/80 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700'}`}
+            className={`${btnBase} ${probeOn ? btnAlert : btnOff}`}
           >
             {tr(lang, 'Sonde DMM', 'مسبار DMM', 'DMM Probe')}
           </button>
 
           {/* Sélecteur de finition vernis épargne */}
-          <div className="flex items-center gap-1 ms-1 ps-2 border-s border-slate-300 dark:border-slate-700" role="group" aria-label={tr(lang, 'Finition PCB', 'لون طلاء PCB', 'PCB finish')}>
+          <div className="flex items-center gap-1 ms-1 ps-2 border-s border-[#0078BF]/30 dark:border-sky-400/30" role="group" aria-label={tr(lang, 'Finition PCB', 'لون طلاء PCB', 'PCB finish')}>
             {(['green', 'black', 'blue'] as PcbFinish[]).map((f) => (
               <button
                 key={f}
@@ -2636,25 +2713,25 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
                 onClick={() => setFinish(f)}
                 title={PCB_FINISHES[f].label[lang]}
                 aria-label={PCB_FINISHES[f].label[lang]}
-                className={`inline-flex items-center gap-1 px-1.5 py-1 rounded cursor-pointer border text-[10px] font-semibold ${finish === f ? 'border-[#0078BF] dark:border-sky-400 bg-sky-50 dark:bg-sky-900/40 text-slate-900 dark:text-white' : 'border-slate-300/70 dark:border-slate-700 bg-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`inline-flex items-center gap-1 px-1.5 py-1 border cursor-pointer text-[10px] font-bold transition-colors ${finish === f ? 'border-[#0078BF] dark:border-sky-400 bg-[#0078BF]/10 dark:bg-sky-400/20 text-[#004e82] dark:text-white' : 'border-[#0078BF]/25 dark:border-sky-400/25 bg-transparent text-slate-600 dark:text-slate-300 hover:border-[#0078BF]'}`}
               >
-                <span className="w-2.5 h-2.5 rounded-sm border border-black/25 shrink-0" style={{ backgroundColor: PCB_FINISHES[f].swatch }} />
+                <span className="w-2.5 h-2.5 border border-black/30 shrink-0" style={{ backgroundColor: PCB_FINISHES[f].swatch }} />
                 <span className="hidden sm:inline">{PCB_FINISHES[f].label[lang]}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2" dir="ltr">
+        <div className="flex flex-wrap items-center gap-2 font-mono-num" dir="ltr">
           <span>0 V</span>
-          <span className="inline-block w-24 h-2 rounded-full" style={{ background: `linear-gradient(90deg, ${voltColor(0)}, ${voltColor(0.33)}, ${voltColor(0.66)}, ${voltColor(1)})` }} />
+          <span className="inline-block w-24 h-2 border border-[#0078BF]/35 dark:border-sky-400/35" style={{ background: `linear-gradient(90deg, ${voltColor(0)}, ${voltColor(0.33)}, ${voltColor(0.66)}, ${voltColor(1)})` }} />
           <span>{umax}</span>
-          <div className="flex items-center gap-1 ms-2 ps-2 border-s border-slate-300 dark:border-slate-700">
+          <div className="flex items-center gap-1 ms-2 ps-2 border-s border-[#0078BF]/30 dark:border-sky-400/30">
             <button
               type="button"
               onClick={() => exportPcbSvgOrPng(svgRef.current, tag, 'svg')}
               title={tr(lang, 'Télécharger la carte en SVG vectoriel', 'تنزيل البطاقة بصيغة SVG', 'Download board as vector SVG')}
-              className="px-2 py-0.5 rounded border border-slate-300/80 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
+              className={`px-2 py-0.5 border font-bold cursor-pointer ${btnOff}`}
             >
               SVG
             </button>
@@ -2662,15 +2739,18 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
               type="button"
               onClick={() => exportPcbSvgOrPng(svgRef.current, tag, 'png')}
               title={tr(lang, 'Télécharger la carte en PNG haute résolution', 'تنزيل البطاقة بصيغة PNG عالية الدقة', 'Download board as high-res PNG')}
-              className="px-2 py-0.5 rounded border border-slate-300/80 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer"
+              className={`px-2 py-0.5 border font-bold cursor-pointer ${btnOff}`}
             >
               PNG
             </button>
           </div>
         </div>
       </div>
-      <div className="text-center text-[11px] text-[#004e82] pb-2 bg-white/90 dark:text-slate-200 dark:bg-slate-900/80">{caption}</div>
-    </div>
+      <div className="text-center text-[11px] font-medium text-[#005892] dark:text-sky-200/90 px-3 py-1.5 border-t border-[#0078BF]/15 dark:border-sky-400/15 bg-[#FAF8F2]/90 dark:bg-[#0b1827]/90">
+        {caption}
+      </div>
+      </div>
+    </>
   );
 };
 

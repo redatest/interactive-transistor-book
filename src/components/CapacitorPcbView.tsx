@@ -256,5 +256,5 @@ function buildBoard(b: Pcb, p: CapSimParams, sim: CapSimReadout, lang: Lang): st
 
 
 export const CapacitorPcbView: React.FC<Props> = ({ params, sim, lang }) => (
-  <PcbFrame lang={lang} build={(b) => buildBoard(b, params, sim, lang)} umax={sim.labels.src ?? sim.labels.U ?? ''} tag="CAP·LAB rev A · 2026-12" />
+  <PcbFrame lang={lang} build={(b) => buildBoard(b, params, sim, lang)} umax={sim.labels.src ?? sim.labels.U ?? `${+(params.supplyV || 12).toFixed(2)} V`} tag="CAP·LAB rev A · 2026-12" />
 );

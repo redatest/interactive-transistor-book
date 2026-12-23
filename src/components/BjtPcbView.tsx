@@ -119,7 +119,7 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
     b.net({ paths: [[t.b, [30, 46], [50, 46], q.b]], v: rev ? 0 : vn(sim.vbe), flow: fb, w: 1 });
     b.net({ paths: [[lr.bot, [64, 34], [q.c[0], 34], q.c]], v: rev ? 0 : vn(sim.vc), flow: fc });
     gnd(j, q.e[0], [[q.e, [q.e[0], BOT]]], fc, rev ? 1 : 0);
-    b.co(30, 26, 0.2, `R_peau ≈ ${fR(fingerResistance(p.pressure))}`, PINK, -70, -60);
+    b.co(30, 26, 0.2, `${tr(lang, 'R_peau', 'R_الجلد', 'R_skin')} ≈ ${fR(fingerResistance(p.pressure))}`, PINK, -70, -60);
     callIb(40, 46);
     callIc(64, 34, 80, 10);
     b.co(50, 40, 7, `V_CE = ${sim.vce.toFixed(2)} V · β = 200`, AMBER, 40, -95);
@@ -269,7 +269,7 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
       const t = b.touch('T1', 24, 24, tr(lang, 'DOIGT', 'إصبع', 'FINGER'), { color: '#fda4af', amount: p.pressure / 140 });
       plus(j, 24, [[[24, TOP], t.a]]);
       inP = t.b;
-      b.co(24, 24, 0.2, `R_peau ≈ ${fR(fingerResistance(p.pressure))}`, PINK, -40, -55);
+      b.co(24, 24, 0.2, `${tr(lang, 'R_peau', 'R_الجلد', 'R_skin')} ≈ ${fR(fingerResistance(p.pressure))}`, PINK, -40, -55);
     }
     const r1 = b.res('R1', 34, 46, 0, '104');
     const xs = [46, 60, 74];
@@ -537,7 +537,7 @@ function buildBoard(b: Pcb, p: SimParams, sim: SimReadout, lang: Lang): string {
     b.net({ paths: [[q1.c, [q1.c[0], 32], [52, 32], [52, 28], [58, 28], q2.b]], v: vn(pulse ? 8.2 : V), flow: pulse ? 0.3 : 0, ac: true, w: 1 });
     b.net({ paths: [[q2.c, [q2.c[0], 20], [72, 20], [72, 42], sp.p1], [[72, 42], [66, 42], [66, 46], c.p2]], v: vn(pulse ? V - 0.3 : 0), flow: pulse ? fc : 0, ac: true });
     gnd(j, sp.p2[0], [[q1.e, [q1.e[0], BOT]], [sp.p2, [sp.p2[0], BOT]]], pulse ? fc : 0);
-    b.co(28, 28, 11, `${p.oscSpeedR} kΩ · ${p.sirenMode === 'siren' ? '100 nF : sirène' : '2,2 µF : tic-tac'}`, AMBER, -30, -100);
+    b.co(28, 28, 11, `${p.oscSpeedR} kΩ · ${p.sirenMode === 'siren' ? tr(lang, '100 nF : sirène', '100 nF: صفارة', '100 nF: siren') : tr(lang, '2,2 µF : tic-tac', '2.2 µF: تكتكة', '2.2 µF: tick-tock')}`, AMBER, -30, -100);
     b.co(76, 30, 4, `f ≈ ${(sim.freqHz ?? 0).toFixed(1)} Hz`, PINK, 50, -40);
     return tr(lang, 'Tic-tac / sirène : BC547 + BC557 conduisent ensemble par impulsions dans le haut-parleur 8 Ω', 'تكتكة / صفارة: BC547 + BC557 يوصلان معًا بنبضات في السماعة 8 Ω', 'Tick / siren: BC547 + BC557 conduct together in pulses into the 8 Ω speaker');
   }

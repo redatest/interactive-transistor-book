@@ -285,6 +285,69 @@ function buildBoard(b: Pcb, p: MosfetSimParams, sim: MosfetSimReadout, lang: Lan
     return tr(lang, 'Pont en H : Q1-Q4 ou Q2-Q3 conduisent selon le sens, M1 au centre', 'جسر H: يوصل Q1-Q4 أو Q2-Q3 حسب الاتجاه، وM1 في الوسط', 'H-bridge: Q1-Q4 or Q2-Q3 conduct depending on direction, M1 in the middle');
   }
 
+  // ---------------------------------------------- catalogue : interrupteur crépusculaire LDR
+  if (p.exampleId === 'mos-night-switch') {
+    const light = clamp(p.luxLevel / 100, 0, 1);
+    const ldrKOhm = 1 + Math.pow(light, 1.8) * 180;
+    const on = sim.conducting;
+    const j = b.terminal('J1', 8, 32, 90, '5 V');
+    const rPull = b.res('R1', 28, 22, 90, '104');
+    const ldr = b.ldr('LDR1', 28, 42, light);
+    const rg = b.res('R2', 41, 32, 0, '102');
+    const q = b.to220('Q1', 56, 38, 'IRLZ44N', 0);
+    const rLed = b.res('R3', 72, 21, 90, '150');
+    b.bargraph('LED1', 86, 34, 90, on ? 1 : 0);
+    const lamp = b.lamp('LA1', 72, 34, on ? 0.95 : 0);
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [72, top], rLed.p1], [[28, top], rPull.p1]], v: 1, flow: on ? 0.45 : 0.05 });
+    b.net({ paths: [[rPull.p2, [28, 32], ldr.p1], [[28, 32], rg.p1]], v: vn(sim.vgs, 5), flow: 0.08, w: 0.85 });
+    b.net({ paths: [[rg.p2, [q[0][0], 32], q[0]]], v: vn(sim.vgs, 5), flow: 0.05, w: 0.85 });
+    b.net({ paths: [[rLed.p2, lamp.p1]], v: on ? 0.9 : 1, flow: on ? 0.5 : 0 });
+    b.net({ paths: [[lamp.p2, [72, 44], [q[1][0], 44], q[1]]], v: vn(sim.vds, 5), flow: on ? 0.5 : 0 });
+    b.net({ paths: [[ldr.p2, [28, bot]], [q[2], [q[2][0], bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow: on ? 0.5 : 0.05 });
+    b.co(28, 42, 3.2, `LDR ≈ ${Math.round(ldrKOhm)} kΩ · ${p.luxLevel}%`, AMBER, -50, -90);
+    b.co(41, 32, 0.8, `V_GS = ${sim.vgs.toFixed(1)} V`, SKY, -20, -100);
+    b.co(56, 38, 15, `IRLZ44N · ${on ? 'ON' : 'OFF'}`, on ? '#86efac' : ORANGE, 20, -105);
+    b.co(72, 34, 4, on ? `I_D = ${fA(sim.idA)}` : '0 µA', PINK, 60, 75);
+    return on
+      ? tr(lang, 'Interrupteur crépusculaire LDR : nuit détectée, LDR haute impédance → V_GS = 4,2 V, Q1 allume la rampe LED', 'مفتاح ليلي LDR: تم رصد الظلام، مقاومة LDR مرتفعة ← V_GS = 4.2 V، يشغّل Q1 الإضاءة', 'LDR night switch: darkness detected, high LDR resistance → V_GS = 4.2 V, Q1 drives the LED strip')
+      : tr(lang, 'Interrupteur crépusculaire LDR : jour détecté, V_GS = 1,1 V < V_th → Q1 bloqué (consommation nulle)', 'مفتاح ليلي LDR: تم رصد النهار، V_GS = 1.1 V < V_th ← Q1 مسدود (استهلاك معدوم)', 'LDR night switch: daylight detected, V_GS = 1.1 V < V_th → Q1 cut off (zero drain)');
+  }
+
+  // ---------------------------------------------- catalogue : banc de test MOSFET au multimètre
+  if (p.exampleId === 'mos-multimeter-tester') {
+    const shorted = p.testerType === 'shorted_gate';
+    const isPmos = p.testerType === 'pmos_gds';
+    const part = shorted ? 'MOSFET HS' : isPmos ? 'IRF9540N' : 'IRLZ44N';
+    const j = b.terminal('J1', 8, 32, 90, '3 V');
+    const probes = b.header('J2', 24, 32, ['G', 'D', 'S']);
+    const tGate = b.touch('TP1', 38, 22, tr(lang, 'CAPA G-S', 'بوابة G', 'GATE TAP'), p.testerGateCharged ? { color: '#38bdf8', amount: 0.7 } : undefined, 8, 6);
+    const q = b.to220('Q1', 56, 36, part, shorted ? 0.95 : 0);
+    const rLed = b.res('R1', 76, 22, 90, '101');
+    const dInd = b.led('D1', 76, 34, 90, sim.meterDeflection > 0.7 ? 0.95 : sim.meterDeflection > 0.4 ? 0.55 : 0, shorted ? '#ef4444' : sim.bodyDiodeActive ? '#f59e0b' : '#22c55e');
+    b.bargraph('DMM', 80, 48, 0, sim.meterDeflection);
+    const bIdx = clamp(p.blackPin - 1, 0, 2);
+    const rIdx = clamp(p.redPin - 1, 0, 2);
+    const pinLbl = (pin: number) => (pin === 1 ? 'G' : pin === 2 ? 'D' : 'S');
+    const activeV = sim.meterDeflection > 0.7 ? 0.9 : 0.15;
+    b.net({ paths: [[j.p1, [16, j.p1[1]], [16, top], [76, top], rLed.p1]], v: 1, flow: sim.meterDeflection > 0.7 ? 0.4 : 0.03 });
+    b.net({ paths: [[probes[0], [32, probes[0][1]], [32, 22], tGate.a], [tGate.b, [53.46, 22], q[0]]], v: p.testerGateCharged ? 1 : 0.05, flow: p.testerGateCharged ? 0.15 : 0, w: 0.85 });
+    b.net({ paths: [[probes[1], [48, probes[1][1]], [48, 43], [56, 43], q[1]]], v: activeV, flow: sim.conducting ? 0.35 : 0, w: 0.85 });
+    b.net({ paths: [[probes[2], [30, probes[2][1]], [30, 48], [58.54, 48], q[2]]], v: 0, flow: sim.bodyDiodeActive || sim.conducting ? 0.35 : 0, w: 0.85 });
+    b.net({ paths: [[rLed.p2, dInd.p1]], v: activeV, flow: sim.meterDeflection > 0.7 ? 0.4 : 0 });
+    b.net({ paths: [[dInd.p2, [76, 41], [62, 41], [62, 36], [56, 36], q[1]]], v: vn(sim.vds, 3), flow: sim.meterDeflection > 0.7 ? 0.4 : 0 });
+    b.net({ paths: [[q[2], [q[2][0], bot], [16, bot], [16, j.p2[1]], j.p2]], v: 0, flow: sim.meterDeflection > 0.7 ? 0.4 : 0 });
+    b.co(24, 32, 1.5, `${tr(lang, 'Noir(+)', 'أسود(+)', 'Black(+)')}=${pinLbl(p.blackPin)} · ${tr(lang, 'Rouge(−)', 'أحمر(−)', 'Red(−)')}=${pinLbl(p.redPin)}`, SKY, -30, -105);
+    b.co(38, 22, 2, p.testerGateCharged ? tr(lang, 'Grille chargée', 'البوابة مشحونة', 'Gate charged') : tr(lang, 'Grille déchargée', 'البوابة مفرغة', 'Gate discharged'), AMBER, 0, -90);
+    b.co(56, 36, 15, `${part} · R = ${fR(sim.rdsOhms)}`, shorted ? RED : sim.bodyDiodeActive ? ORANGE : '#86efac', 40, -105);
+    b.co(probes[bIdx][0], probes[bIdx][1], 0.5, `+`, '#e2e8f0', -35, 30);
+    b.co(probes[rIdx][0], probes[rIdx][1], 0.5, `−`, RED, -35, 60);
+    if (shorted) return tr(lang, 'Testeur MOSFET : court-circuit franc (G-D-S percé) — la LED rouge et le bargraphe s’emballent immédiatement', 'مختبر الموسفيت: قصر كامل (تلف G-D-S) — يضيء المصباح الأحمر والعمود فوراً', 'MOSFET tester: shorted device (blown G-D-S) — red LED and bargraph slam full scale');
+    if (sim.bodyDiodeActive) return tr(lang, 'Testeur MOSFET : diode de corps passante entre S et D', 'مختبر الموسفيت: ثنائي الجسم موصل بين S وD', 'MOSFET tester: body diode conducting between S and D');
+    return sim.conducting
+      ? tr(lang, 'Testeur MOSFET : capacité de grille chargée, le canal D-S reste conducteur même après retrait de la pointe', 'مختبر الموسفيت: سعة البوابة مشحونة، تبقى قناة D-S موصلة حتى بعد رفع المجس', 'MOSFET tester: gate capacitance charged, D-S channel stays latched on')
+      : tr(lang, 'Testeur MOSFET : circuit ouvert (V_GS = 0 V) — touchez la grille pour verrouiller le canal', 'مختبر الموسفيت: دارة مفتوحة (V_GS = 0 V) — المس البوابة لتوصيل القناة', 'MOSFET tester: open circuit (V_GS = 0 V) — tap the gate to latch the channel on');
+  }
+
   // ---------------------------------------------- interrupteur (ch. 1-3, 5, 6, charge électronique)
   const pmos = p.fetPolarity === 'PMOS' || spec.polarity === 'PMOS';
   const j = b.terminal('J1', 8, 32, 90, `${p.vdd} V`);
@@ -335,7 +398,7 @@ export const MosfetPcbView: React.FC<Props> = ({ params, sim, lang }) => (
   <PcbFrame
     lang={lang}
     build={(b) => buildBoard(b, params, sim, lang)}
-    umax={params.chapterId === 10 && params.exampleId === 'parallel-share' ? `${(sim.vds).toFixed(2)} V` : params.chapterId === 10 ? `${params.linVds} V` : params.chapterId === 7 ? `${Math.max(sim.vout, params.boostVin).toFixed(1)} V` : params.chapterId === 4 ? '5 V' : `${params.vdd} V`}
+    umax={params.exampleId === 'mos-night-switch' ? '5 V' : params.exampleId === 'mos-multimeter-tester' ? '3 V' : params.chapterId === 10 && params.exampleId === 'parallel-share' ? `${(sim.vds).toFixed(2)} V` : params.chapterId === 10 ? `${params.linVds} V` : params.chapterId === 7 ? `${Math.max(sim.vout, params.boostVin).toFixed(1)} V` : params.chapterId === 4 ? '5 V' : `${params.vdd} V`}
     tag="MOSFET·LAB rev A · 2026-12"
   />
 );

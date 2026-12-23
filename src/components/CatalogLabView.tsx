@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { CatalogCircuit, Lang, tr } from '../types';
 
-type StageView = 'board3d' | 'schematic' | 'analogy';
+type StageView = 'pcb' | 'board3d' | 'schematic' | 'analogy';
 import {
   computeCatalogSimulation,
   createDefaultSimParams,
@@ -27,9 +27,41 @@ import {
   SimParams,
 } from '../utils/physics';
 import { playPageFlip, playRelayClick, playTickSound } from '../utils/sound';
+import { BjtPcbView } from './BjtPcbView';
 import { InteractiveBoard3D } from './InteractiveBoard3D';
 import { LiveSchematicScope } from './LiveSchematicScope';
 import { WaterValveAnalogy } from './WaterValveAnalogy';
+
+const BJT_PCB_MAP: Record<string, string> = {
+  'worlds-simplest': 'simplest',
+  'second-simplest': 'second-simplest',
+  'eight-million-gain': 'eight-million',
+  'mains-hum': 'mains-hum',
+  'plant-watering': 'plant',
+  'simplest-tester': 'tester',
+  'logic-probe': 'logic-probe',
+  'courtesy-light': 'courtesy-light',
+  'touch-switch-globe': 'touch-latch',
+  'lie-detector-staircase': 'staircase',
+  'night-light': 'night-light',
+  'schmitt-trigger': 'dark-schmitt',
+  'sound-triggered-led': 'clap-sound',
+  'robot-man': 'flipflop-2led',
+  'three-led-chaser': 'chaser-3led',
+  'ticking-bomb': 'siren-tick',
+  'led-on-1v5': 'charge-pump',
+  'bike-flasher-air': 'bike-flasher',
+  'led-torch-1v5': 'joule-thief',
+  'solar-charger': 'solar-charger',
+  'constant-current-source': 'constant-current',
+  'motor-speed-control': 'motor-pwm',
+  'self-bias-ce': 'ce-gain',
+  'multimeter-tester': 'tester',
+  'lie-detector-1': 'simplest',
+  'lie-detector-2': 'second-simplest',
+  'lie-detector-4': 'darlington-stages',
+  'lie-detector-5t': 'staircase',
+};
 
 interface Props {
   circuits: CatalogCircuit[];
@@ -128,7 +160,7 @@ export const CatalogLabView: React.FC<Props> = ({
   );
   const circuit = circuits[index] ?? circuits[0];
 
-  const [stageView, setStageView] = useState<StageView>('board3d');
+  const [stageView, setStageView] = useState<StageView>('pcb');
   const [params, setParams] = useState<SimParams>(() => buildInitialParams(circuit.id));
   const [pumpAuto, setPumpAuto] = useState<boolean>(true);
 
@@ -1584,11 +1616,12 @@ export const CatalogLabView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Standalone 3-Tab Stage Switcher (Platine 3D / Schéma & Oscillo / Analogie ONLY) */}
+      {/* Standalone 4-Tab Stage Switcher (Carte PCB / Platine 3D / Schéma & Oscillo / Analogie) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1 bg-stone-200/75 dark:bg-stone-800/80 rounded-lg w-fit">
+        <div className="flex items-center gap-1.5 p-1 bg-stone-200/75 dark:bg-stone-800/80 rounded-lg w-fit overflow-x-auto max-w-full">
           {(
             [
+              { id: 'pcb', fr: 'Carte PCB', ar: 'البطاقة الإلكترونية', en: 'PCB Board' },
               { id: 'board3d', fr: 'Platine 3D', ar: 'اللوحة ثلاثية الأبعاد', en: '3D Board' },
               { id: 'schematic', fr: 'Schéma & Oscillo', ar: 'المخطط والراسم', en: 'Schematic & Scope' },
               { id: 'analogy', fr: 'Analogie', ar: 'التشبيه المائي', en: 'Analogy' },
@@ -1619,6 +1652,13 @@ export const CatalogLabView: React.FC<Props> = ({
 
       {/* Extra-Wide Full-Width Stage */}
       <div className="w-full">
+        {stageView === 'pcb' && (
+          <BjtPcbView
+            params={{ ...params, catalogId: undefined, exampleId: BJT_PCB_MAP[circuit.id] ?? 'simplest' }}
+            sim={sim}
+            lang={lang}
+          />
+        )}
         {stageView === 'board3d' && (
           <InteractiveBoard3D
             params={params}

@@ -36,19 +36,20 @@ interface Props {
 
 type StageView = 'pcb' | 'board3d' | 'schematic' | 'analogy';
 
-// Catalog circuit → chapter board drawn in the PCB view (same mapping as computeMosfetCatalog).
-// The LDR night switch and the multimeter tester have no matching board, so they keep the 3D view only.
+// Catalog circuit → PCB board drawn in MosfetPcbView (all 12 MOSFET catalog circuits covered).
 const PCB_BOARD: Record<string, { chapterId: number; exampleId: string; fetPolarity?: 'PMOS' }> = {
   'mos-floating-touch': { chapterId: 1, exampleId: 'floating-gate-memory' },
   'mos-5v-trap': { chapterId: 2, exampleId: 'rdson-trap' },
   'mos-pmos-highside': { chapterId: 3, exampleId: 'pmos-high-side', fetPolarity: 'PMOS' },
   'mos-reverse-polarity': { chapterId: 3, exampleId: 'reverse-polarity-pmos', fetPolarity: 'PMOS' },
   'mos-cmos-inverter': { chapterId: 4, exampleId: 'cmos-inverter' },
+  'mos-night-switch': { chapterId: 2, exampleId: 'mos-night-switch' },
   'mos-audio-pwm': { chapterId: 5, exampleId: 'pwm-switching-loss' },
   'mos-flyback-clamp': { chapterId: 6, exampleId: 'inductive-flyback' },
   'mos-boost-12v': { chapterId: 7, exampleId: 'boost-converter' },
   'mos-hbridge-drive': { chapterId: 8, exampleId: 'hbridge-motor' },
   'mos-dc-load': { chapterId: 8, exampleId: 'linear-electronic-load' },
+  'mos-multimeter-tester': { chapterId: 1, exampleId: 'mos-multimeter-tester' },
 };
 
 function buildInitialCatalogParams(circuitId: string): MosfetSimParams {
