@@ -55,8 +55,10 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
   onOpenTroubleshooting,
 }) => {
   const [query, setQuery] = useState('');
+  const [kindFilter, setKindFilter] = useState<'all' | SearchItem['kind']>('all');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const items = useMemo<SearchItem[]>(() => {
     const out: SearchItem[] = [];
@@ -140,16 +142,41 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
     return out;
   }, [lang, trackChapters, trackCatalogs, onSelectTrack, onSelectChapter, onSelectCircuit, onOpenTools, onOpenCase, onOpenTroubleshooting]);
 
-  const results = useMemo(() => {
+  const queryMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items.slice(0, 14);
+    if (!q) return items;
     const terms = q.split(/\s+/).filter(Boolean);
-    return items.filter((it) => terms.every((term) => it.haystack.includes(term))).slice(0, 24);
+    return items.filter((it) => terms.every((term) => it.haystack.includes(term)));
   }, [items, query]);
+
+  const countsByKind = useMemo(() => {
+    const counts: Record<'all' | SearchItem['kind'], number> = {
+      all: queryMatches.length,
+      track: 0,
+      chapter: 0,
+      catalog: 0,
+      case: 0,
+      fault: 0,
+      tool: 0,
+    };
+    for (const it of queryMatches) counts[it.kind] += 1;
+    return counts;
+  }, [queryMatches]);
+
+  const filteredMatches = useMemo(
+    () => (kindFilter === 'all' ? queryMatches : queryMatches.filter((it) => it.kind === kindFilter)),
+    [queryMatches, kindFilter]
+  );
+
+  const results = useMemo(
+    () => filteredMatches.slice(0, query.trim() || kindFilter !== 'all' ? 30 : 14),
+    [filteredMatches, query, kindFilter]
+  );
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setKindFilter('all');
       setActiveIdx(0);
       setTimeout(() => inputRef.current?.focus(), 20);
     }
@@ -157,7 +184,11 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
 
   useEffect(() => {
     setActiveIdx(0);
-  }, [query]);
+  }, [query, kindFilter]);
+
+  useEffect(() => {
+    itemRefs.current[activeIdx]?.scrollIntoView({ block: 'nearest' });
+  }, [activeIdx]);
 
   if (!open) return null;
 
@@ -219,6 +250,16 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
             )}
             className="flex-1 bg-transparent border-0 outline-none focus:outline-none text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={tr(lang, 'Effacer', 'مسح', 'Clear')}
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer text-[11px] font-mono-num"
+            >
+              {tr(lang, 'Effacer', 'مسح', 'Clear')}
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -229,7 +270,42 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
           </button>
         </div>
 
-        <div className="max-h-[56vh] overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800">
+        {/* Kind Filter Tabs */}
+        <div className="flex items-center gap-1 px-3 py-2 border-b border-[#0078BF]/25 dark:border-sky-400/25 bg-[#FAF8F2] dark:bg-[#0b1726] overflow-x-auto">
+          {(
+            [
+              { id: 'all', label: tr(lang, 'Tous', 'الكل', 'All') },
+              { id: 'track', label: tr(lang, 'Filières', 'المسارات', 'Tracks') },
+              { id: 'chapter', label: tr(lang, 'Chapitres', 'الفصول', 'Chapters') },
+              { id: 'catalog', label: tr(lang, 'Circuits', 'الدارات', 'Circuits') },
+              { id: 'case', label: tr(lang, 'Cas pratiques', 'الحالات', 'Cases') },
+              { id: 'fault', label: tr(lang, 'Dépannage', 'الأعطال', 'Faults') },
+              { id: 'tool', label: tr(lang, 'Outils', 'الأدوات', 'Tools') },
+            ] as const
+          ).map((tab) => {
+            const active = kindFilter === tab.id;
+            const count = countsByKind[tab.id];
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setKindFilter(tab.id)}
+                className={`px-2 py-1 text-[11px] font-bold whitespace-nowrap border transition-colors cursor-pointer flex items-center gap-1 shrink-0 ${
+                  active
+                    ? 'border-[#0078BF] bg-[#0078BF] text-[#FAF8F2] dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
+                    : 'border-transparent text-[#005892] dark:text-sky-200 hover:border-[#0078BF]/40 dark:hover:border-sky-400/35'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className={`font-mono-num text-[10px] ${active ? 'opacity-85' : 'text-[#00875A] dark:text-emerald-400'}`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="max-h-[54vh] overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800">
           {results.length === 0 ? (
             <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
               {tr(lang, 'Aucun résultat trouvé.', 'لا توجد نتائج مطابقة.', 'No matching results.')}
@@ -240,6 +316,9 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
               return (
                 <button
                   key={it.key}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
                   type="button"
                   onMouseEnter={() => setActiveIdx(idx)}
                   onClick={() => {
@@ -262,9 +341,14 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-[#0078BF]/25 dark:border-sky-400/25 flex items-center justify-between text-[10px] font-mono-num text-slate-500 dark:text-slate-400">
+        <div className="px-4 py-2 border-t border-[#0078BF]/25 dark:border-sky-400/25 flex items-center justify-between gap-3 text-[10px] font-mono-num text-slate-500 dark:text-slate-400">
           <span>↑↓ {tr(lang, 'Naviguer', 'التنقل', 'Navigate')} · ↵ {tr(lang, 'Ouvrir', 'فتح', 'Open')}</span>
-          <span>Esc {tr(lang, 'Fermer', 'إغلاق', 'Close')}</span>
+          <span>
+            {filteredMatches.length > results.length
+              ? `${results.length} / ${filteredMatches.length}`
+              : `${filteredMatches.length}`}{' '}
+            {tr(lang, 'résultat(s)', 'نتيجة', 'result(s)')} · Esc {tr(lang, 'Fermer', 'إغلاق', 'Close')}
+          </span>
         </div>
       </div>
     </div>

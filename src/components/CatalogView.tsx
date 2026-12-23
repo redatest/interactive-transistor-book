@@ -1,7 +1,8 @@
 import { RichText } from './RichText';
-import React, { useMemo, useState } from 'react';
-import { Play, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Play, RotateCcw, Search, X } from 'lucide-react';
 import { CatalogCategory, CatalogCircuit, Lang, tr } from '../types';
+import { ACCENTS, AccentName } from './lesson/accents';
 
 interface Props {
   circuits: CatalogCircuit[];
@@ -9,6 +10,19 @@ interface Props {
   onLaunchCatalogSim: (circuitId: string) => void;
   track?: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor' | 'thyristor';
 }
+
+const TRACK_ACCENT: Record<NonNullable<Props['track']>, AccentName> = {
+  bjt: 'amber',
+  mosfet: 'sky',
+  kirchhoff: 'emerald',
+  inductor: 'violet',
+  zener: 'teal',
+  motor: 'orange',
+  capacitor: 'fuchsia',
+  diode: 'indigo',
+  resistor: 'rose',
+  thyristor: 'cyan',
+};
 
 const CATEGORIES: { id: CatalogCategory; fr: string; ar: string; en: string }[] = [
   { id: 'all', fr: 'Tous', ar: 'الكل', en: 'All' },
@@ -23,6 +37,25 @@ const CATEGORIES: { id: CatalogCategory; fr: string; ar: string; en: string }[] 
 export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSim, track = 'bjt' }) => {
   const [cat, setCat] = useState<CatalogCategory>('all');
   const [query, setQuery] = useState('');
+  const A = ACCENTS[TRACK_ACCENT[track]];
+
+  useEffect(() => {
+    setCat('all');
+    setQuery('');
+  }, [track]);
+
+  const countsByCat = useMemo(() => {
+    const counts: Partial<Record<CatalogCategory, number>> = { all: circuits.length };
+    for (const c of circuits) {
+      counts[c.category] = (counts[c.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [circuits]);
+
+  const visibleCategories = useMemo(
+    () => CATEGORIES.filter((c) => c.id === 'all' || (countsByCat[c.id] ?? 0) > 0),
+    [countsByCat]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -40,31 +73,9 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-stone-200 dark:border-stone-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b-[1.5px] border-[#0078BF]/50 dark:border-sky-400/40 pb-5">
         <div>
-          <p
-            className={`text-xs font-mono-num ${
-              track === 'mosfet'
-                ? 'text-sky-700 dark:text-sky-400'
-                : track === 'kirchhoff'
-                ? 'text-emerald-700 dark:text-emerald-400'
-                : track === 'inductor'
-                ? 'text-violet-700 dark:text-violet-400'
-                : track === 'zener'
-                ? 'text-teal-700 dark:text-teal-400'
-                : track === 'motor'
-                ? 'text-orange-700 dark:text-orange-400'
-                : track === 'capacitor'
-                ? 'text-fuchsia-700 dark:text-fuchsia-400'
-                : track === 'diode'
-                ? 'text-indigo-700 dark:text-indigo-400'
-                : track === 'resistor'
-                ? 'text-rose-700 dark:text-rose-400'
-                : track === 'thyristor'
-                ? 'text-cyan-700 dark:text-cyan-400'
-                : 'text-amber-700 dark:text-amber-400'
-            }`}
-          >
+          <p className={`text-[11px] font-mono-num font-bold uppercase tracking-wider ${A.text}`}>
             {track === 'mosfet'
               ? tr(lang, 'Filière MOSFET · Montages de puissance & commande', 'مسار MOSFET · دارات القدرة والتحكم', 'MOSFET Track · Power & Switching Circuits')
               : track === 'kirchhoff'
@@ -179,8 +190,8 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
           </p>
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-stone-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+        <div className="relative w-full md:w-80 shrink-0">
+          <Search className="w-4 h-4 text-[#0078BF]/70 dark:text-sky-400/70 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
           <input
             type="search"
             value={query}
@@ -206,72 +217,125 @@ export const CatalogView: React.FC<Props> = ({ circuits, lang, onLaunchCatalogSi
                 ? tr(lang, 'Chercher (TRIAC, DB3, MOC...)', 'ابحث (TRIAC، DB3، MOC...)', 'Search (TRIAC, DB3, MOC...)')
                 : tr(lang, 'Chercher (BC547, LDR, p. 50...)', 'ابحث (BC547، LDR، صفحة 50...)', 'Search (BC547, LDR, p. 50...)')
             }
-            className="w-full ps-9 pe-3 py-2 text-sm rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className="w-full ps-9 pe-8 py-2 text-sm border-[1.5px] border-[#0078BF]/50 dark:border-sky-400/40 bg-white dark:bg-[#0d1b2c] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#0078BF] dark:focus:border-sky-400 transition-colors"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label={tr(lang, 'Effacer la recherche', 'مسح البحث', 'Clear search')}
+              className="absolute top-1/2 -translate-y-1/2 end-2.5 p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Category Filter Buttons */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 bg-stone-200/70 dark:bg-stone-800/80 rounded-lg w-fit">
-        {CATEGORIES.map((c) => {
-          const active = cat === c.id;
-          return (
+      {/* Category Filter Strip + Live Count */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center border border-[#0078BF]/45 dark:border-sky-400/35 bg-white/70 dark:bg-[#0d1b2c]/70 divide-x divide-[#0078BF]/25 dark:divide-sky-400/20 rtl:divide-x-reverse">
+          {visibleCategories.map((c) => {
+            const active = cat === c.id;
+            const count = countsByCat[c.id] ?? 0;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCat(c.id)}
+                className={`px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                  active
+                    ? 'bg-[#0078BF] text-[#FAF8F2] dark:bg-sky-500 dark:text-slate-950'
+                    : 'text-[#005892] dark:text-sky-200 hover:bg-[#0078BF]/10 dark:hover:bg-sky-400/15'
+                }`}
+              >
+                <span>{c[lang]}</span>
+                <span className={`font-mono-num text-[10px] ${active ? 'opacity-85' : 'text-[#00875A] dark:text-emerald-400'}`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {(cat !== 'all' || query.trim()) && (
+          <div className="flex items-center gap-3 text-xs font-mono-num text-slate-600 dark:text-slate-300">
+            <span>
+              {tr(lang, `${filtered.length} / ${circuits.length} affiché(s)`, `${filtered.length} / ${circuits.length} ظاهر`, `${filtered.length} / ${circuits.length} shown`)}
+            </span>
             <button
-              key={c.id}
               type="button"
-              onClick={() => setCat(c.id)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                active
-                  ? 'bg-white dark:bg-stone-950 text-stone-900 dark:text-stone-100 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
-              }`}
+              onClick={() => {
+                setCat('all');
+                setQuery('');
+              }}
+              className="inline-flex items-center gap-1 font-bold text-[#0078BF] dark:text-sky-400 hover:underline cursor-pointer"
             >
-              {c[lang]}
+              <RotateCcw className="w-3 h-3" />
+              <span>{tr(lang, 'Réinitialiser', 'إعادة ضبط', 'Reset')}</span>
             </button>
-          );
-        })}
+          </div>
+        )}
       </div>
 
       {/* Circuit Cards Grid */}
       {filtered.length === 0 ? (
-        <div className="py-12 text-center text-sm text-stone-500 dark:text-stone-400 border border-dashed border-stone-300 dark:border-stone-700 rounded-xl">
-          {tr(lang, 'Aucun circuit ne correspond à votre recherche.', 'لا توجد دارات مطابقة لبحثك.', 'No circuits match your search.')}
+        <div className="riso-card py-12 px-6 text-center flex flex-col items-center gap-3">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+            {tr(lang, 'Aucun circuit ne correspond à votre recherche.', 'لا توجد دارات مطابقة لبحثك.', 'No circuits match your search.')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setCat('all');
+              setQuery('');
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border-[1.5px] border-[#0078BF] dark:border-sky-400 text-xs font-bold text-[#0078BF] dark:text-sky-300 hover:bg-[#0078BF] hover:text-white dark:hover:bg-sky-500 dark:hover:text-slate-950 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{tr(lang, 'Afficher tous les circuits', 'عرض كل الدارات', 'Show all circuits')}</span>
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((item) => {
             const num = circuits.findIndex((c) => c.id === item.id) + 1;
+            const useChPrefix = track === 'inductor' || track === 'zener' || track === 'motor' || track === 'capacitor' || track === 'diode' || track === 'resistor' || track === 'thyristor';
             return (
               <article
                 key={item.id}
-                className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-5 flex flex-col justify-between gap-4 hover:border-stone-300 dark:hover:border-stone-700 transition-colors"
+                className="riso-card riso-shadow-blue p-5 flex flex-col justify-between gap-4 transition-transform"
               >
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-2 text-xs font-mono-num text-stone-500 dark:text-stone-400">
-                    <span className="font-bold text-amber-700 dark:text-amber-400">#{num}</span>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono-num text-slate-500 dark:text-slate-400" dir="ltr">
+                    <span className={`font-extrabold ${A.text}`}>#{String(num).padStart(2, '0')}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{track === 'inductor' || track === 'zener' || track === 'motor' || track === 'capacitor' || track === 'diode' || track === 'resistor' || track === 'thyristor' ? 'Ch.' : 'p.'} {item.page}</span>
+                    <span>{useChPrefix ? 'Ch.' : 'p.'} {item.page}</span>
+                    {item.transistors.length > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{item.transistors.join(' + ')}</span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
-                    <span>{item.transistors.join(' + ')}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{item.supply}</span>
+                    <span className="text-[#00875A] dark:text-emerald-400 font-semibold">{item.supply}</span>
                   </div>
-                  <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-50 leading-snug">
                     {item.titleBi[lang]}
                   </h3>
-                  <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
+                  <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     <RichText text={item.concept[lang]} />
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between gap-3">
-                  <span className="text-xs font-mono-num text-stone-500 dark:text-stone-400 truncate">
+                <div className="pt-3 border-t border-[#0078BF]/25 dark:border-sky-400/25 flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400 truncate" dir="ltr">
                     {item.parts.slice(0, 4).join(' · ')}
                   </span>
                   <button
                     type="button"
                     onClick={() => onLaunchCatalogSim(item.id)}
-                    className="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-stone-950 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap transition-colors"
+                    className={`px-3 py-1.5 text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer whitespace-nowrap transition-colors ${A.primary}`}
                   >
                     <Play className="w-3 h-3 fill-current" />
                     <span>{tr(lang, 'Simuler', 'محاكاة', 'Simulate')}</span>

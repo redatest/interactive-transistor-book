@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Moon, Search, Sun } from 'lucide-react';
 import { AppView, CourseTrack, Lang, tr } from './types';
 import { CHAPTERS } from './data/chapters';
@@ -54,15 +54,163 @@ import { ThyristorWorkspace } from './components/ThyristorWorkspace';
 import { ThyristorCatalogLabView } from './components/ThyristorCatalogLabView';
 import { ThyristorToolsView } from './components/ThyristorToolsView';
 import { PracticalCasesView } from './components/cases/PracticalCasesView';
-import { PracticalCaseId } from './data/practicalCases';
+import { PRACTICAL_CASES, PracticalCaseId } from './data/practicalCases';
+import { FAULT_CASES } from './data/troubleshootingCases';
 import { TroubleshootingView } from './components/TroubleshootingView';
 import { QuickSearchModal } from './components/QuickSearchModal';
 
+type ActiveTrackId = Exclude<CourseTrack, 'home'>;
+
+const STORAGE_LANG = 'llv:lang';
+const STORAGE_DARK = 'llv:dark';
+const STORAGE_MUTED = 'llv:muted';
+
+const TRACK_IDS: ActiveTrackId[] = [
+  'resistor',
+  'kirchhoff',
+  'capacitor',
+  'inductor',
+  'diode',
+  'zener',
+  'motor',
+  'bjt',
+  'mosfet',
+  'thyristor',
+];
+
+const TRACK_META_LABELS: Record<ActiveTrackId, { fr: string; ar: string; en: string }> = {
+  resistor: { fr: 'Résistances', ar: 'المقاومات', en: 'Resistors' },
+  kirchhoff: { fr: 'Kirchhoff', ar: 'كيرشوف', en: 'Kirchhoff' },
+  capacitor: { fr: 'Condensateurs', ar: 'المكثّفات', en: 'Capacitors' },
+  inductor: { fr: 'Bobines', ar: 'الوشائع', en: 'Inductors' },
+  diode: { fr: 'Diodes', ar: 'الدايودات', en: 'Diodes' },
+  zener: { fr: 'Zener', ar: 'زينر', en: 'Zener' },
+  motor: { fr: 'Moteurs', ar: 'المحركات', en: 'Motors' },
+  bjt: { fr: 'BJT', ar: 'BJT', en: 'BJT' },
+  mosfet: { fr: 'MOSFET', ar: 'MOSFET', en: 'MOSFET' },
+  thyristor: { fr: 'Thyristors', ar: 'الثايرستورات', en: 'Thyristors' },
+};
+
+const TRACK_CHAPTER_COUNTS: Record<ActiveTrackId, number> = {
+  resistor: RESISTOR_CHAPTERS.length,
+  kirchhoff: KIRCHHOFF_CHAPTERS.length,
+  capacitor: CAP_CHAPTERS.length,
+  inductor: INDUCTOR_CHAPTERS.length,
+  diode: DIODE_CHAPTERS.length,
+  zener: ZENER_CHAPTERS.length,
+  motor: MOTOR_CHAPTERS.length,
+  bjt: CHAPTERS.length,
+  mosfet: MOSFET_CHAPTERS.length,
+  thyristor: THYRISTOR_CHAPTERS.length,
+};
+
+const TRACK_CATALOG_IDS: Record<ActiveTrackId, string[]> = {
+  resistor: RESISTOR_CATALOG.map((c) => c.id),
+  kirchhoff: KIRCHHOFF_CATALOG.map((c) => c.id),
+  capacitor: CAP_CATALOG.map((c) => c.id),
+  inductor: INDUCTOR_CATALOG.map((c) => c.id),
+  diode: DIODE_CATALOG.map((c) => c.id),
+  zener: ZENER_CATALOG.map((c) => c.id),
+  motor: MOTOR_CATALOG.map((c) => c.id),
+  bjt: CATALOG_CIRCUITS.map((c) => c.id),
+  mosfet: MOSFET_CATALOG.map((c) => c.id),
+  thyristor: THYRISTOR_CATALOG.map((c) => c.id),
+};
+
+function readStoredLang(): Lang {
+  try {
+    const val = window.localStorage.getItem(STORAGE_LANG);
+    if (val === 'fr' || val === 'ar' || val === 'en') return val;
+  } catch {
+    // ignore storage errors
+  }
+  return 'fr';
+}
+
+function readStoredBool(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+interface ParsedRoute {
+  section: 'courses' | 'cases' | 'troubleshooting';
+  track: CourseTrack;
+  view?: AppView;
+  chapterId?: number;
+  circuitId?: string;
+  openCase: PracticalCaseId | null;
+  faultCaseId?: string;
+}
+
+function parseHashRoute(rawHash: string): ParsedRoute {
+  const cleaned = rawHash.replace(/^#\/?/, '').split('?')[0].trim();
+  if (!cleaned) return { section: 'courses', track: 'home', openCase: null };
+  const parts = cleaned.split('/').map((p) => decodeURIComponent(p));
+  const [first, second, third] = parts;
+
+  if (first === 'cases') {
+    const match = PRACTICAL_CASES.find((c) => c.id === second);
+    return { section: 'cases', track: 'home', openCase: match ? match.id : null };
+  }
+  if (first === 'troubleshooting') {
+    const match = FAULT_CASES.find((f) => f.id === second);
+    return { section: 'troubleshooting', track: 'home', openCase: null, faultCaseId: match?.id };
+  }
+  if (TRACK_IDS.includes(first as ActiveTrackId)) {
+    const t = first as ActiveTrackId;
+    if (second === 'tools') {
+      return { section: 'courses', track: t, view: 'tools', openCase: null };
+    }
+    if (second === 'catalog') {
+      if (third && TRACK_CATALOG_IDS[t].includes(third)) {
+        return { section: 'courses', track: t, view: 'catalog-sim', circuitId: third, openCase: null };
+      }
+      return { section: 'courses', track: t, view: 'catalog', openCase: null };
+    }
+    const chNum = second === 'chapters' ? Number(third) : Number(second);
+    const validCh = Number.isInteger(chNum) && chNum >= 1 && chNum <= TRACK_CHAPTER_COUNTS[t] ? chNum : undefined;
+    return { section: 'courses', track: t, view: 'chapters', chapterId: validCh, openCase: null };
+  }
+  return { section: 'courses', track: 'home', openCase: null };
+}
+
+function buildHashRoute(
+  section: 'courses' | 'cases' | 'troubleshooting',
+  track: CourseTrack,
+  openCase: PracticalCaseId | null,
+  faultCaseId: string | undefined,
+  activeView: AppView,
+  chapterId: number,
+  circuitId: string
+): string {
+  if (section === 'cases') {
+    return openCase ? `#/cases/${encodeURIComponent(openCase)}` : '#/cases';
+  }
+  if (section === 'troubleshooting') {
+    return faultCaseId ? `#/troubleshooting/${encodeURIComponent(faultCaseId)}` : '#/troubleshooting';
+  }
+  if (track === 'home') return '#/';
+  if (activeView === 'tools') return `#/${track}/tools`;
+  if (activeView === 'catalog') return `#/${track}/catalog`;
+  if (activeView === 'catalog-sim') return `#/${track}/catalog/${encodeURIComponent(circuitId)}`;
+  return `#/${track}/chapters/${chapterId}`;
+}
+
 export default function App() {
-  const [track, setTrack] = useState<CourseTrack>('home');
-  const [section, setSection] = useState<'courses' | 'cases' | 'troubleshooting'>('courses');
-  const [openCase, setOpenCase] = useState<PracticalCaseId | null>(null);
-  const [faultCaseId, setFaultCaseId] = useState<string | undefined>(undefined);
+  const initialRoute = useRef<ParsedRoute | null>(null);
+  if (initialRoute.current === null) {
+    initialRoute.current = typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { section: 'courses', track: 'home', openCase: null };
+  }
+  const init = initialRoute.current;
+  const skipHashSyncRef = useRef(false);
+
+  const [track, setTrack] = useState<CourseTrack>(init.track);
+  const [section, setSection] = useState<'courses' | 'cases' | 'troubleshooting'>(init.section);
+  const [openCase, setOpenCase] = useState<PracticalCaseId | null>(init.openCase);
+  const [faultCaseId, setFaultCaseId] = useState<string | undefined>(init.faultCaseId);
   const [searchOpen, setSearchOpen] = useState(false);
   const inCases = section === 'cases';
   const inTroubleshooting = section === 'troubleshooting';
@@ -80,69 +228,70 @@ export default function App() {
     setSection('troubleshooting');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const [bjtView, setBjtView] = useState<AppView>('chapters');
-  const [mosfetView, setMosfetView] = useState<AppView>('chapters');
-  const [kirchhoffView, setKirchhoffView] = useState<AppView>('chapters');
-  const [inductorView, setInductorView] = useState<AppView>('chapters');
-  const [zenerView, setZenerView] = useState<AppView>('chapters');
-  const [motorView, setMotorView] = useState<AppView>('chapters');
-  const [capacitorView, setCapacitorView] = useState<AppView>('chapters');
-  const [diodeView, setDiodeView] = useState<AppView>('chapters');
-  const [resistorView, setResistorView] = useState<AppView>('chapters');
-  const [thyristorView, setThyristorView] = useState<AppView>('chapters');
-  const [lang, setLang] = useState<Lang>('fr');
-  const [dark, setDark] = useState<boolean>(false);
+  const initialViewFor = (t: ActiveTrackId): AppView => (init.track === t && init.view ? init.view : 'chapters');
+  const [bjtView, setBjtView] = useState<AppView>(initialViewFor('bjt'));
+  const [mosfetView, setMosfetView] = useState<AppView>(initialViewFor('mosfet'));
+  const [kirchhoffView, setKirchhoffView] = useState<AppView>(initialViewFor('kirchhoff'));
+  const [inductorView, setInductorView] = useState<AppView>(initialViewFor('inductor'));
+  const [zenerView, setZenerView] = useState<AppView>(initialViewFor('zener'));
+  const [motorView, setMotorView] = useState<AppView>(initialViewFor('motor'));
+  const [capacitorView, setCapacitorView] = useState<AppView>(initialViewFor('capacitor'));
+  const [diodeView, setDiodeView] = useState<AppView>(initialViewFor('diode'));
+  const [resistorView, setResistorView] = useState<AppView>(initialViewFor('resistor'));
+  const [thyristorView, setThyristorView] = useState<AppView>(initialViewFor('thyristor'));
+  const [lang, setLang] = useState<Lang>(readStoredLang);
+  const [dark, setDark] = useState<boolean>(() => readStoredBool(STORAGE_DARK));
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
-  const [muted, setMuted] = useState<boolean>(false);
+  const [muted, setMuted] = useState<boolean>(() => readStoredBool(STORAGE_MUTED));
 
   // BJT selection states
-  const [activeChapterId, setActiveChapterId] = useState<number>(1);
+  const [activeChapterId, setActiveChapterId] = useState<number>(init.track === 'bjt' && init.chapterId ? init.chapterId : 1);
   const [activeExampleId, setActiveExampleId] = useState<string | undefined>(undefined);
-  const [activeCatalogId, setActiveCatalogId] = useState<string>(CATALOG_CIRCUITS[0].id);
+  const [activeCatalogId, setActiveCatalogId] = useState<string>(init.track === 'bjt' && init.circuitId ? init.circuitId : CATALOG_CIRCUITS[0].id);
 
   // MOSFET selection states
-  const [activeMosfetChapterId, setActiveMosfetChapterId] = useState<number>(1);
+  const [activeMosfetChapterId, setActiveMosfetChapterId] = useState<number>(init.track === 'mosfet' && init.chapterId ? init.chapterId : 1);
   const [activeMosfetExampleId, setActiveMosfetExampleId] = useState<string | undefined>(undefined);
-  const [activeMosfetCatalogId, setActiveMosfetCatalogId] = useState<string>(MOSFET_CATALOG[0].id);
+  const [activeMosfetCatalogId, setActiveMosfetCatalogId] = useState<string>(init.track === 'mosfet' && init.circuitId ? init.circuitId : MOSFET_CATALOG[0].id);
 
   // Kirchhoff selection states
-  const [activeKirchhoffChapterId, setActiveKirchhoffChapterId] = useState<number>(1);
+  const [activeKirchhoffChapterId, setActiveKirchhoffChapterId] = useState<number>(init.track === 'kirchhoff' && init.chapterId ? init.chapterId : 1);
   const [activeKirchhoffExampleId, setActiveKirchhoffExampleId] = useState<string | undefined>(undefined);
-  const [activeKirchhoffCatalogId, setActiveKirchhoffCatalogId] = useState<string>(KIRCHHOFF_CATALOG[0].id);
+  const [activeKirchhoffCatalogId, setActiveKirchhoffCatalogId] = useState<string>(init.track === 'kirchhoff' && init.circuitId ? init.circuitId : KIRCHHOFF_CATALOG[0].id);
 
   // Inductor selection states
-  const [activeInductorChapterId, setActiveInductorChapterId] = useState<number>(1);
+  const [activeInductorChapterId, setActiveInductorChapterId] = useState<number>(init.track === 'inductor' && init.chapterId ? init.chapterId : 1);
   const [activeInductorExampleId, setActiveInductorExampleId] = useState<string | undefined>(undefined);
-  const [activeInductorCatalogId, setActiveInductorCatalogId] = useState<string>(INDUCTOR_CATALOG[0].id);
+  const [activeInductorCatalogId, setActiveInductorCatalogId] = useState<string>(init.track === 'inductor' && init.circuitId ? init.circuitId : INDUCTOR_CATALOG[0].id);
 
   // Zener selection states
-  const [activeZenerChapterId, setActiveZenerChapterId] = useState<number>(1);
+  const [activeZenerChapterId, setActiveZenerChapterId] = useState<number>(init.track === 'zener' && init.chapterId ? init.chapterId : 1);
   const [activeZenerExampleId, setActiveZenerExampleId] = useState<string | undefined>(undefined);
-  const [activeZenerCatalogId, setActiveZenerCatalogId] = useState<string>(ZENER_CATALOG[0].id);
+  const [activeZenerCatalogId, setActiveZenerCatalogId] = useState<string>(init.track === 'zener' && init.circuitId ? init.circuitId : ZENER_CATALOG[0].id);
 
   // Motor selection states
-  const [activeMotorChapterId, setActiveMotorChapterId] = useState<number>(1);
+  const [activeMotorChapterId, setActiveMotorChapterId] = useState<number>(init.track === 'motor' && init.chapterId ? init.chapterId : 1);
   const [activeMotorExampleId, setActiveMotorExampleId] = useState<string | undefined>(undefined);
-  const [activeMotorCatalogId, setActiveMotorCatalogId] = useState<string>(MOTOR_CATALOG[0].id);
+  const [activeMotorCatalogId, setActiveMotorCatalogId] = useState<string>(init.track === 'motor' && init.circuitId ? init.circuitId : MOTOR_CATALOG[0].id);
 
   // Capacitor selection states
-  const [activeCapChapterId, setActiveCapChapterId] = useState<number>(1);
+  const [activeCapChapterId, setActiveCapChapterId] = useState<number>(init.track === 'capacitor' && init.chapterId ? init.chapterId : 1);
   const [activeCapExampleId, setActiveCapExampleId] = useState<string | undefined>(undefined);
-  const [activeCapCatalogId, setActiveCapCatalogId] = useState<string>(CAP_CATALOG[0].id);
+  const [activeCapCatalogId, setActiveCapCatalogId] = useState<string>(init.track === 'capacitor' && init.circuitId ? init.circuitId : CAP_CATALOG[0].id);
 
   // Diode selection states
-  const [activeDiodeChapterId, setActiveDiodeChapterId] = useState<number>(1);
+  const [activeDiodeChapterId, setActiveDiodeChapterId] = useState<number>(init.track === 'diode' && init.chapterId ? init.chapterId : 1);
   const [activeDiodeExampleId, setActiveDiodeExampleId] = useState<string | undefined>(undefined);
-  const [activeDiodeCatalogId, setActiveDiodeCatalogId] = useState<string>(DIODE_CATALOG[0].id);
+  const [activeDiodeCatalogId, setActiveDiodeCatalogId] = useState<string>(init.track === 'diode' && init.circuitId ? init.circuitId : DIODE_CATALOG[0].id);
 
   // Resistor selection states
-  const [activeResistorChapterId, setActiveResistorChapterId] = useState<number>(1);
+  const [activeResistorChapterId, setActiveResistorChapterId] = useState<number>(init.track === 'resistor' && init.chapterId ? init.chapterId : 1);
   const [activeResistorExampleId, setActiveResistorExampleId] = useState<string | undefined>(undefined);
-  const [activeResistorCatalogId, setActiveResistorCatalogId] = useState<string>(RESISTOR_CATALOG[0].id);
+  const [activeResistorCatalogId, setActiveResistorCatalogId] = useState<string>(init.track === 'resistor' && init.circuitId ? init.circuitId : RESISTOR_CATALOG[0].id);
   // Thyristor selection states
-  const [activeThyristorChapterId, setActiveThyristorChapterId] = useState<number>(1);
+  const [activeThyristorChapterId, setActiveThyristorChapterId] = useState<number>(init.track === 'thyristor' && init.chapterId ? init.chapterId : 1);
   const [activeThyristorExampleId, setActiveThyristorExampleId] = useState<string | undefined>(undefined);
-  const [activeThyristorCatalogId, setActiveThyristorCatalogId] = useState<string>(THYRISTOR_CATALOG[0].id);
+  const [activeThyristorCatalogId, setActiveThyristorCatalogId] = useState<string>(init.track === 'thyristor' && init.circuitId ? init.circuitId : THYRISTOR_CATALOG[0].id);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -150,7 +299,76 @@ export default function App() {
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
     root.classList.add('riso-theme');
     root.classList.toggle('dark', dark);
+    try {
+      window.localStorage.setItem(STORAGE_LANG, lang);
+      window.localStorage.setItem(STORAGE_DARK, dark ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
   }, [lang, dark]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_MUTED, muted ? '1' : '0');
+    } catch {
+      // ignore storage errors
+    }
+  }, [muted]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const r = parseHashRoute(window.location.hash);
+      skipHashSyncRef.current = true;
+      setSection(r.section);
+      setTrack(r.track);
+      setOpenCase(r.openCase);
+      setFaultCaseId(r.faultCaseId);
+      if (r.track !== 'home' && r.view) {
+        const viewMap: Record<ActiveTrackId, (v: AppView) => void> = {
+          bjt: setBjtView,
+          mosfet: setMosfetView,
+          kirchhoff: setKirchhoffView,
+          inductor: setInductorView,
+          zener: setZenerView,
+          motor: setMotorView,
+          capacitor: setCapacitorView,
+          diode: setDiodeView,
+          resistor: setResistorView,
+          thyristor: setThyristorView,
+        };
+        const chMap: Record<ActiveTrackId, (id: number) => void> = {
+          bjt: setActiveChapterId,
+          mosfet: setActiveMosfetChapterId,
+          kirchhoff: setActiveKirchhoffChapterId,
+          inductor: setActiveInductorChapterId,
+          zener: setActiveZenerChapterId,
+          motor: setActiveMotorChapterId,
+          capacitor: setActiveCapChapterId,
+          diode: setActiveDiodeChapterId,
+          resistor: setActiveResistorChapterId,
+          thyristor: setActiveThyristorChapterId,
+        };
+        const catMap: Record<ActiveTrackId, (id: string) => void> = {
+          bjt: setActiveCatalogId,
+          mosfet: setActiveMosfetCatalogId,
+          kirchhoff: setActiveKirchhoffCatalogId,
+          inductor: setActiveInductorCatalogId,
+          zener: setActiveZenerCatalogId,
+          motor: setActiveMotorCatalogId,
+          capacitor: setActiveCapCatalogId,
+          diode: setActiveDiodeCatalogId,
+          resistor: setActiveResistorCatalogId,
+          thyristor: setActiveThyristorCatalogId,
+        };
+        viewMap[r.track](r.view);
+        if (r.chapterId) chMap[r.track](r.chapterId);
+        if (r.circuitId) catMap[r.track](r.circuitId);
+      }
+      setTeacherMode(false);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -165,6 +383,23 @@ export default function App() {
 
   const activeView =
     track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : track === 'thyristor' ? thyristorView : bjtView;
+  const activeTrackChapterId =
+    track === 'mosfet' ? activeMosfetChapterId : track === 'kirchhoff' ? activeKirchhoffChapterId : track === 'inductor' ? activeInductorChapterId : track === 'zener' ? activeZenerChapterId : track === 'motor' ? activeMotorChapterId : track === 'capacitor' ? activeCapChapterId : track === 'diode' ? activeDiodeChapterId : track === 'resistor' ? activeResistorChapterId : track === 'thyristor' ? activeThyristorChapterId : activeChapterId;
+  const activeTrackCatalogId =
+    track === 'mosfet' ? activeMosfetCatalogId : track === 'kirchhoff' ? activeKirchhoffCatalogId : track === 'inductor' ? activeInductorCatalogId : track === 'zener' ? activeZenerCatalogId : track === 'motor' ? activeMotorCatalogId : track === 'capacitor' ? activeCapCatalogId : track === 'diode' ? activeDiodeCatalogId : track === 'resistor' ? activeResistorCatalogId : track === 'thyristor' ? activeThyristorCatalogId : activeCatalogId;
+
+  useEffect(() => {
+    if (skipHashSyncRef.current) {
+      skipHashSyncRef.current = false;
+      return;
+    }
+    const nextHash = buildHashRoute(section, track, openCase, faultCaseId, activeView, activeTrackChapterId, activeTrackCatalogId);
+    const currentHash = window.location.hash || '#/';
+    if (currentHash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }, [section, track, openCase, faultCaseId, activeView, activeTrackChapterId, activeTrackCatalogId]);
+
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
       setMosfetView(nextView);
@@ -494,7 +729,7 @@ export default function App() {
                   ? tr(lang, 'CAS PRATIQUES · CARTES RÉELLES', 'حالات تطبيقية · بطاقات حقيقية', 'PRACTICAL CASES · REAL BOARDS')
                   : track === 'home'
                   ? tr(lang, 'ÉLECTRONIQUE INTERACTIVE', 'الإلكترونيات التفاعلية', 'INTERACTIVE ELECTRONICS')
-                  : `${tr(lang, 'FILIÈRE', 'مسار', 'TRACK')} · ${track.toUpperCase()}`}
+                  : `${tr(lang, 'FILIÈRE', 'مسار', 'TRACK')} · ${TRACK_META_LABELS[track][lang]}`}
               </span>
 
               <div className="hidden lg:flex items-center gap-1.5 overflow-x-auto">
