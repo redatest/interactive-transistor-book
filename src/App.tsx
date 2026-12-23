@@ -56,6 +56,7 @@ import { ThyristorToolsView } from './components/ThyristorToolsView';
 import { PracticalCasesView } from './components/cases/PracticalCasesView';
 import { PRACTICAL_CASES, PracticalCaseId } from './data/practicalCases';
 import { FAULT_CASES } from './data/troubleshootingCases';
+import { REAL_MACHINES, RealMachineId } from './data/realMachines';
 import { TroubleshootingView } from './components/TroubleshootingView';
 import { RealMachinesView } from './components/RealMachinesView';
 import { QuickSearchModal } from './components/QuickSearchModal';
@@ -144,6 +145,7 @@ interface ParsedRoute {
   circuitId?: string;
   openCase: PracticalCaseId | null;
   faultCaseId?: string;
+  machineId?: RealMachineId;
 }
 
 function parseHashRoute(rawHash: string): ParsedRoute {
@@ -161,7 +163,8 @@ function parseHashRoute(rawHash: string): ParsedRoute {
     return { section: 'troubleshooting', track: 'home', openCase: null, faultCaseId: match?.id };
   }
   if (first === 'machines') {
-    return { section: 'machines', track: 'home', openCase: null };
+    const match = REAL_MACHINES.find((m) => m.id === second);
+    return { section: 'machines', track: 'home', openCase: null, machineId: match?.id };
   }
   if (TRACK_IDS.includes(first as ActiveTrackId)) {
     const t = first as ActiveTrackId;
@@ -188,7 +191,8 @@ function buildHashRoute(
   faultCaseId: string | undefined,
   activeView: AppView,
   chapterId: number,
-  circuitId: string
+  circuitId: string,
+  machineId: RealMachineId
 ): string {
   if (section === 'cases') {
     return openCase ? `#/cases/${encodeURIComponent(openCase)}` : '#/cases';
@@ -197,7 +201,7 @@ function buildHashRoute(
     return faultCaseId ? `#/troubleshooting/${encodeURIComponent(faultCaseId)}` : '#/troubleshooting';
   }
   if (section === 'machines') {
-    return '#/machines';
+    return `#/machines/${encodeURIComponent(machineId)}`;
   }
   if (track === 'home') return '#/';
   if (activeView === 'tools') return `#/${track}/tools`;
@@ -218,6 +222,7 @@ export default function App() {
   const [section, setSection] = useState<'courses' | 'cases' | 'troubleshooting' | 'machines'>(init.section);
   const [openCase, setOpenCase] = useState<PracticalCaseId | null>(init.openCase);
   const [faultCaseId, setFaultCaseId] = useState<string | undefined>(init.faultCaseId);
+  const [machineId, setMachineId] = useState<RealMachineId>(init.machineId ?? 'washing-machine');
   const [searchOpen, setSearchOpen] = useState(false);
   const inCases = section === 'cases';
   const inTroubleshooting = section === 'troubleshooting';
@@ -236,7 +241,8 @@ export default function App() {
     setSection('troubleshooting');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const goMachines = () => {
+  const goMachines = (id?: RealMachineId) => {
+    if (id) setMachineId(id);
     setSection('machines');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -335,6 +341,7 @@ export default function App() {
       setTrack(r.track);
       setOpenCase(r.openCase);
       setFaultCaseId(r.faultCaseId);
+      if (r.machineId) setMachineId(r.machineId);
       if (r.track !== 'home' && r.view) {
         const viewMap: Record<ActiveTrackId, (v: AppView) => void> = {
           bjt: setBjtView,
@@ -405,12 +412,12 @@ export default function App() {
       skipHashSyncRef.current = false;
       return;
     }
-    const nextHash = buildHashRoute(section, track, openCase, faultCaseId, activeView, activeTrackChapterId, activeTrackCatalogId);
+    const nextHash = buildHashRoute(section, track, openCase, faultCaseId, activeView, activeTrackChapterId, activeTrackCatalogId, machineId);
     const currentHash = window.location.hash || '#/';
     if (currentHash !== nextHash) {
       window.location.hash = nextHash;
     }
-  }, [section, track, openCase, faultCaseId, activeView, activeTrackChapterId, activeTrackCatalogId]);
+  }, [section, track, openCase, faultCaseId, activeView, activeTrackChapterId, activeTrackCatalogId, machineId]);
 
   const setActiveView = (nextView: AppView) => {
     if (track === 'mosfet') {
@@ -661,7 +668,7 @@ export default function App() {
                   num: '04',
                   label: tr(lang, 'Machines réelles', 'الآلات الحقيقية', 'Real machines'),
                   active: inMachines,
-                  onClick: goMachines,
+                  onClick: () => goMachines(),
                 },
               ].map((tab, idx) => (
                 <button
@@ -806,7 +813,7 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 w-full mx-auto px-4 sm:px-8 lg:px-10 max-w-[1440px] py-5">
         {inMachines ? (
-          <RealMachinesView lang={lang} muted={muted} />
+          <RealMachinesView lang={lang} muted={muted} initialMachineId={machineId} onSelectMachine={setMachineId} />
         ) : inTroubleshooting ? (
           <TroubleshootingView key={faultCaseId ?? 'default'} lang={lang} initialCaseId={faultCaseId} />
         ) : inCases ? (
@@ -1300,9 +1307,9 @@ export default function App() {
             {inMachines
               ? tr(
                   lang,
-                  'Le Livre Vivant · Machines réelles — simulateur interactif de machine à laver avec carte PCB 3D',
-                  'الكتاب الحيّ · الآلات الحقيقية — محاكي غسّالة تفاعلي مع لوحة PCB ثلاثية الأبعاد',
-                  'The Living Book · Real machines — interactive washing machine lab with 3D PCB'
+                  'Le Livre Vivant · Machines réelles — 5 appareils interactifs avec coupes animées, cartes PCB 3D et principes de fonctionnement',
+                  'الكتاب الحيّ · الآلات الحقيقية — 5 أجهزة تفاعلية مع مقاطع متحركة ولوحات PCB ثلاثية الأبعاد ومبادئ التشغيل',
+                  'The Living Book · Real machines — 5 interactive appliances with live cutaways, 3D PCBs and operating principles'
                 )
               : inTroubleshooting
               ? tr(
@@ -1536,7 +1543,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenTroubleshooting={(caseId) => goTroubleshooting(caseId)}
-        onOpenMachines={() => goMachines()}
+        onOpenMachines={(id) => goMachines(id)}
       />
     </div>
   );

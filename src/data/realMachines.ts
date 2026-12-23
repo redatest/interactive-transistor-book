@@ -1,6 +1,11 @@
 export type TriText = { fr: string; ar: string; en: string };
 
-export type RealMachineId = 'washing-machine';
+export type RealMachineId =
+  | 'washing-machine'
+  | 'dishwasher'
+  | 'fridge-inverter'
+  | 'microwave'
+  | 'ac-inverter';
 
 export interface RealMachineMeta {
   id: RealMachineId;
@@ -12,15 +17,17 @@ export interface RealMachineMeta {
   available: boolean;
 }
 
+export interface MachinePrinciple {
+  summary: TriText;
+  steps: { num: string; title: TriText; detail: TriText; spec: string }[];
+  safety: TriText;
+}
+
 export const REAL_MACHINES: RealMachineMeta[] = [
   {
     id: 'washing-machine',
     code: 'M-01',
-    title: {
-      fr: 'Machine à laver (hublot)',
-      ar: 'غسّالة ملابس (تحميل أمامي)',
-      en: 'Front-Load Washing Machine',
-    },
+    title: { fr: 'Machine à laver (hublot)', ar: 'غسّالة ملابس (تحميل أمامي)', en: 'Front-Load Washing Machine' },
     subtitle: {
       fr: 'Tambour animé, cycle automatique, triac moteur, relais chauffage, NTC, pressostat, carte PCB 3D et pannes réelles.',
       ar: 'أسطوانة متحركة، دورة آلية، ترياك المحرّك، مرحّل التسخين، حسّاس NTC، ضغط الماء، لوحة PCB ثلاثية الأبعاد وأعطال حقيقية.',
@@ -30,25 +37,152 @@ export const REAL_MACHINES: RealMachineMeta[] = [
     tags: ['Triac', 'SMPS', 'NTC', 'Tachy', 'Pressostat'],
     available: true,
   },
-];
-
-export const UPCOMING_MACHINES: { code: string; title: TriText; tags: string[] }[] = [
   {
+    id: 'dishwasher',
     code: 'M-02',
     title: { fr: 'Lave-vaisselle', ar: 'جلّاية صحون', en: 'Dishwasher' },
-    tags: ['Aquastop', 'Chauffage', 'Pompe'],
+    subtitle: {
+      fr: 'Bras rotatifs animés, Aquastop, pompe de cyclage, tunnel chauffant, capteur de turbidité optique et carte PCB 3D.',
+      ar: 'أذرع رشّ دوّارة، صمّام Aquastop، مضخّة تدوير، سخّان فوري، حسّاس عكارة ضوئي ولوحة PCB ثلاثية الأبعاد.',
+      en: 'Spinning spray arms, Aquastop safety, circulation pump, flow heater, optical turbidity sensor and 3D PCB.',
+    },
+    powerSpec: '230 V~ · 50 Hz · 2,1 kW',
+    tags: ['Aquastop', 'Cyclage', 'NTC', 'Turbidité', 'Triac'],
+    available: true,
   },
   {
+    id: 'fridge-inverter',
     code: 'M-03',
-    title: { fr: 'Réfrigérateur Inverter', ar: 'ثلاجة إنفرتر', en: 'Inverter Fridge' },
-    tags: ['IGBT', 'Compresseur', 'Dégivrage'],
+    title: { fr: 'Réfrigérateur Inverter', ar: 'ثلاجة إنفرتر', en: 'Inverter Refrigerator' },
+    subtitle: {
+      fr: 'Cycle thermodynamique R600a, compresseur BLDC triphasé (30–120 Hz), module IPM, dégivrage No-Frost et carte PCB 3D.',
+      ar: 'دورة تبريد R600a، ضاغط BLDC ثلاثي الأطوار (30–120 Hz)، وحدة IPM، إذابة جليد آلية ولوحة PCB ثلاثية الأبعاد.',
+      en: 'R600a refrigeration cycle, 3-phase BLDC compressor (30–120 Hz), IPM board, No-Frost defrost and 3D PCB.',
+    },
+    powerSpec: '230 V~ · BLDC 3~ · 160 W',
+    tags: ['IPM', 'BLDC', 'R600a', 'No-Frost', 'NTC'],
+    available: true,
   },
   {
+    id: 'microwave',
     code: 'M-04',
     title: { fr: 'Micro-ondes', ar: 'ميكروويف', en: 'Microwave Oven' },
-    tags: ['Magnétron', 'HT', 'Relais'],
+    subtitle: {
+      fr: 'Magnétron 2,45 GHz, doubleur HT 4000 V, transformateur MOT, plateau tournant, gril quartz et sécurité de porte.',
+      ar: 'ماغنترون 2.45 GHz، مضاعف جهد عالٍ 4000 V، محوّل MOT، طبق دوّار، شواية كوارتز ومفاتيح أمان الباب.',
+      en: '2.45 GHz magnetron, 4000 V HV doubler, MOT transformer, turntable, quartz grill and door interlocks.',
+    },
+    powerSpec: '230 V~ · HT 4 kV · 1,3 kW',
+    tags: ['Magnétron', 'MOT', 'Doubleur HT', 'Gril', 'Klixon'],
+    available: true,
+  },
+  {
+    id: 'ac-inverter',
+    code: 'M-05',
+    title: { fr: 'Climatiseur Inverter', ar: 'مكيّف هواء إنفرتر', en: 'Inverter Air Conditioner' },
+    subtitle: {
+      fr: 'Système split réversible (froid/chaud), vanne 4 voies, détendeur électronique EXV, compresseur BLDC et PFC.',
+      ar: 'نظام سبليت عاكس (بارد/ساخن)، صمّام رباعي، تمدّد إلكتروني EXV، ضاغط BLDC ودارة PFC.',
+      en: 'Reversible split heat pump (cool/heat), 4-way valve, electronic EXV, BLDC compressor and active PFC.',
+    },
+    powerSpec: '230 V~ · R32 · 1,4 kW',
+    tags: ['Split', 'PFC', 'IPM', 'Vanne 4V', 'EXV'],
+    available: true,
   },
 ];
+
+export const MACHINE_PRINCIPLES: Record<RealMachineId, MachinePrinciple> = {
+  'washing-machine': {
+    summary: {
+      fr: 'Le lave-linge transforme l’énergie électrique 230 V~ en action mécanique, thermique et hydraulique pilotée en boucle fermée par une carte électronique à microcontrôleur.',
+      ar: 'تحوّل الغسّالة كهرباء 230 V~ إلى عمل ميكانيكي وحراري وهيدروليكي تُشرف عليه لوحة التحكّم ضمن حلقة مغلقة.',
+      en: 'A washing machine converts 230 V~ mains into closed-loop mechanical, thermal, and hydraulic actions orchestrated by an MCU control board.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Alimentation & verrouillage', ar: 'التغذية وقفل الباب', en: 'Power & door lock' }, detail: { fr: 'Le convertisseur SMPS (LNK304) produit 12 V/5 V depuis le bus 325 V DC. Le verrou PTC bloque le hublot et valide la sécurité.', ar: 'يولّد المزوّد 12 V/5 V ويقفل PTC الباب قبل السماح بأي مرحلة.', en: 'LNK304 SMPS creates 12 V/5 V from the 325 V bus. The PTC latch locks the door.' }, spec: '325 V → 12 V / 5 V' },
+      { num: '02', title: { fr: 'Remplissage & pressostat', ar: 'التعبئة وحسّاس الضغط', en: 'Fill & pressure sensing' }, detail: { fr: 'L’électrovanne ouvre l’eau ; la colonne d’air comprimé fait varier la fréquence du pressostat jusqu’au niveau cible.', ar: 'يفتح الصمّام الماء فيرتفع ضغط الهواء وتتغيّر إشارة الحسّاس حتى المستوى المطلوب.', en: 'Solenoid admits water while trapped air shifts pressostat frequency to target.' }, spec: '26,5 → 21,8 kHz' },
+      { num: '03', title: { fr: 'Chauffage régulé (NTC)', ar: 'التسخين المنظّم (NTC)', en: 'NTC-regulated heating' }, detail: { fr: 'Le relais K1 alimente la résistance 2000 W jusqu’à ce que la thermistance NTC atteigne la résistance correspondant à la consigne.', ar: 'يغذّي المرحّل K1 السخّان 2000 W حتى تصل مقاومة NTC إلى درجة الحرارة المضبوطة.', en: 'Relay K1 powers the 2000 W heater until the NTC probe hits setpoint.' }, spec: '~26 Ω · 10 kΩ @ 25 °C' },
+      { num: '04', title: { fr: 'Moteur par triac + tachy', ar: 'الترياك والتاكو', en: 'Triac & tachometer loop' }, detail: { fr: 'Le MCU ajuste l’angle d’amorçage α du triac BTA16 et compare en permanence la vitesse renvoyée par la bobine tachy.', ar: 'يضبط المعالج زاوية قدح الترياك α ويراقب السرعة الفعلية عبر ملف التاكو.', en: 'MCU modulates triac firing angle α against tachometer RPM feedback.' }, spec: 'α = 30–130° · 8 p/tr' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : débranchez avant toute mesure ohmique (résistance ~26 Ω, pompe ~160 Ω). La carte secteur n’est pas isolée du 230 V~.',
+      ar: 'السلامة: افصل الكهرباء قبل قياس المقاومة؛ لوحة التغذية غير معزولة عن 230 V~.',
+      en: 'Bench safety: unplug before ohm checks (heater ~26 Ω, pump ~160 Ω). The SMPS board is mains-referenced.',
+    },
+  },
+  dishwasher: {
+    summary: {
+      fr: 'Le lave-vaisselle recycle une petite quantité d’eau chaude sous pression à travers des bras rotatifs, filtrée et contrôlée optiquement pour nettoyer puis sécher la vaisselle.',
+      ar: 'يعيد اللّيف-فيسيل تدوير كمية صغيرة من الماء الساخن المضغوط عبر أذرع دوّارة مع مراقبة ضوئية لنقاوة الماء.',
+      en: 'A dishwasher recirculates a small charge of pressurized hot water through rotating jets, optically tracking clarity before draining and drying.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Admission sécurisée Aquastop', ar: 'دخول الماء الآمن', en: 'Aquastop intake' }, detail: { fr: 'L’électrovanne remplit le fond de cuve. Un flotteur polystyrène coupe immédiatement l’arrivée en cas de fuite.', ar: 'يمتلئ الحوض وتراقب العوّامة السفلية أي تسرّب فتغلق الصمّام فوراً.', en: 'Inlet solenoid fills the sump while a base float guards against leaks.' }, spec: '230 V~ · ~3,6 kΩ' },
+      { num: '02', title: { fr: 'Cyclage & bras hydrauliques', ar: 'الضخّ والأذرع الدوّارة', en: 'Jet recirculation' }, detail: { fr: 'La pompe de cyclage envoie l’eau dans le tunnel chauffant puis dans les bras gicleurs qui tournent par simple réaction.', ar: 'تضغط المضخّة الماء عبر السخّان إلى الأذرع التي تدور بقوة ردّ الفعل المائي.', en: 'Circulation pump forces water through the heater into reaction-driven arms.' }, spec: '0,4–0,8 bar' },
+      { num: '03', title: { fr: 'Contrôle turbidité optique', ar: 'قياس العكارة الضوئي', en: 'Optical soil sensing' }, detail: { fr: 'Une barrière infrarouge mesure la transparence de l’eau afin d’adapter la durée de lavage et le nombre de rinçages.', ar: 'يقيس شعاع تحت أحمر شفافية الماء لضبط مدّة الغسل والشطف تلقائياً.', en: 'IR beam transparency tailors wash time and extra rinse passes.' }, spec: '0,6 → 4,2 V DC' },
+      { num: '04', title: { fr: 'Vidange & séchage chaud', ar: 'التصريف والتجفيف', en: 'Drain & thermal dry' }, detail: { fr: 'La pompe synchrone évacue l’eau sale puis la chaleur résiduelle condense la vapeur sur les parois inox.', ar: 'تفرّغ المضخّة الماء ثم تتكثّف الرطوبة على الجدران لتجفيف الأواني.', en: 'Synchronous drain clears greywater before warm condensation drying.' }, spec: '30 W · ~160 Ω' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : contrôlez le tunnel chauffant (~26 Ω) hors tension et vidangez l’eau du fond de cuve avant d’inspecter le flotteur Aquastop.',
+      ar: 'السلامة: افصل الكهرباء قبل فحص السخّان وفرّغ الماء قبل فحص عوّامة Aquastop.',
+      en: 'Bench safety: verify the flow heater (~26 Ω) unpowered and clear sump water before testing the Aquastop float.',
+    },
+  },
+  'fridge-inverter': {
+    summary: {
+      fr: 'Le réfrigérateur déplace la chaleur de l’intérieur vers la pièce grâce au changement d’état du fluide R600a, dont le compresseur BLDC ajuste continuellement la vitesse.',
+      ar: 'تنقل الثلاجة الحرارة من الداخل للخارج عبر تبخّر وتكثّف غاز R600a مع تحكّم مستمر في سرعة الضاغط BLDC.',
+      en: 'The fridge pumps heat from cabinet to room using R600a phase change, with a variable-speed BLDC compressor matching exact demand.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Redressement & bus 325 V', ar: 'التقويم وناقل 325 V', en: 'Rectifier & DC bus' }, detail: { fr: 'Le pont redresseur et les gros condensateurs transforment 230 V~ en bus continu lissé de ~325 V.', ar: 'يحوّل الجسر والمكثّفات 230 V~ إلى جهد مستمر أملس 325 V.', en: 'Bridge rectifier and bulk caps turn 230 V~ into a steady 325 V DC bus.' }, spec: '325 V DC' },
+      { num: '02', title: { fr: 'Onduleur triphasé IPM', ar: 'عاكس ثلاثي الأطوار IPM', en: '3-phase IPM drive' }, detail: { fr: 'Six IGBT commandés en MLI (SPWM) fabriquent trois phases déphasées de 120° entre 30 et 120 Hz.', ar: 'ستة ترانزستورات IGBT تولّد ثلاث موجات متوازنة بزاوية 120° بين 30 و120 Hz.', en: 'Six IGBTs generate balanced 120°-shifted SPWM phases from 30 to 120 Hz.' }, spec: '30–120 Hz · 3~' },
+      { num: '03', title: { fr: 'Cycle frigorifique R600a', ar: 'دورة التبريد R600a', en: 'R600a thermo cycle' }, detail: { fr: 'Compression → condensation chaude dehors → détente par capillaire → évaporation glacée à l’intérieur.', ar: 'انضغاط ← تكثيف ساخن ← تمدّد بالشعري ← تبخّر بارد بالداخل.', en: 'Compression → hot outdoor condensation → capillary drop → cold evaporation.' }, spec: '−22 °C / +45 °C' },
+      { num: '04', title: { fr: 'Dégivrage No-Frost', ar: 'إذابة الجليد الآلية', en: 'No-Frost defrost' }, detail: { fr: 'Le ventilateur coupe périodiquement et la résistance fond le givre de l’évaporateur sous surveillance CTN.', ar: 'تتوقف المروحة دورياً ويذيب السخّان الجليد بإشراف حسّاس CTN.', en: 'Fan pauses periodically while the heater clears evaporator frost.' }, spec: '180–240 W' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : les condensateurs de la carte Inverter conservent 325 V DC après coupure ; attendez leur décharge et vérifiez l’absence de flamme (R600a inflammable).',
+      ar: 'السلامة: يبقى الجهد 325 V على المكثّفات بعد الفصل، كما أن غاز R600a قابل للاشتعال.',
+      en: 'Bench safety: Inverter bulk caps hold 325 V DC after unplugging; R600a refrigerant is flammable.',
+    },
+  },
+  microwave: {
+    summary: {
+      fr: 'Le micro-ondes produit un rayonnement à 2,45 GHz qui met en vibration les molécules dipolaires d’eau des aliments, grâce à un élévateur haute tension de ~4000 V.',
+      ar: 'يولّد الميكروويف أمواجاً بتردد 2.45 GHz تهزّ جزيئات الماء في الطعام عبر دارة رفع جهد تصل إلى ~4000 V.',
+      en: 'A microwave radiates 2.45 GHz waves that vibrate polar water molecules inside food, powered by a ~4000 V half-wave voltage doubler.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Chaîne de sécurité porte', ar: 'أمان الباب الثلاثي', en: 'Triple door interlock' }, detail: { fr: 'Trois micro-interrupteurs synchronisés coupent instantanément le primaire du transformateur à la moindre ouverture.', ar: 'ثلاثة مفاتيح متزامنة تفصل المحوّل فوراً عند أي فتح للباب.', en: 'Three synchronized microswitches drop MOT primary immediately on open.' }, spec: 'NO / NC ×3' },
+      { num: '02', title: { fr: 'Transformateur MOT & doubleur', ar: 'المحوّل ومضاعف الجهد', en: 'MOT & HV doubler' }, detail: { fr: 'Le MOT élève 230 V~ à 2100 V~. Le condensateur et la diode HT additionnent les alternances pour atteindre −4000 Vc.', ar: 'يرفع المحوّل الجهد إلى 2100 V~ ويضاعفه المكثّف والدايود إلى −4000 V.', en: 'MOT outputs 2100 V~; HV cap and diode stack peaks to −4000 V.' }, spec: '2100 V~ → −4 kV' },
+      { num: '03', title: { fr: 'Émission magnétron 2,45 GHz', ar: 'إشعاع الماغنترون', en: '2.45 GHz emission' }, detail: { fr: 'La cathode chauffée (3,2 V~) émet des électrons déviés par les aimants pour générer les micro-ondes dans les cavités résonantes.', ar: 'تنبعث الإلكترونات وتلتف بالمغناطيس لتوليد موجات 2.45 GHz داخل الرنّان.', en: 'Heated cathode emits electrons spun by magnets to radiate 2.45 GHz.' }, spec: '2,45 GHz · ~1 kW' },
+      { num: '04', title: { fr: 'Régulation par découpage lent', ar: 'تعديل القدرة بالنبضات', en: 'Duty-cycle power control' }, detail: { fr: 'Pour réduire la puissance (ex. décongélation 35 %), le relais K1 allume et éteint le magnétron par créneaux de quelques secondes.', ar: 'لخفض القدرة يقوم المرحّل بتشغيل وإطفاء الماغنترون بدورات زمنية.', en: 'Lower power levels cycle relay K1 on/off over multi-second windows.' }, spec: 'Duty 10–100 %' },
+    ],
+    safety: {
+      fr: 'DANGER MORTEL : ne travaillez jamais sous tension sur la partie HT (4000 V). Déchargez impérativement le condensateur HT avec une résistance isolée avant toute mesure.',
+      ar: 'خطر قاتل: لا تعمل والجهد العالي (4000 V) موصول، وفرّغ المكثّف بمقاومة معزولة قبل القياس.',
+      en: 'LETHAL HAZARD: never probe live HV (4000 V). Always discharge the HV capacitor safely before servicing.',
+    },
+  },
+  'ac-inverter': {
+    summary: {
+      fr: 'Le climatiseur split est une pompe à chaleur réversible : en mode froid il évacue la chaleur dehors, en mode chaud la vanne 4 voies inverse le cycle thermodynamique.',
+      ar: 'المكيّف السبليت مضخّة حرارة عكوسة: يطرد الحرارة خارجاً بالتبريد ويعكس الصمّام الرباعي الدورة للتدفئة.',
+      en: 'A split Inverter AC is a reversible heat pump: cool mode rejects indoor heat outside, while the 4-way valve reverses the loop for heating.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Liaison split ↔ extérieur', ar: 'التواصل بين الوحدتين', en: 'Indoor–outdoor link' }, detail: { fr: 'La carte intérieure transmet la consigne et la température ambiante via le fil série optocouplé S.', ar: 'ترسل الوحدة الداخلية درجة الحرارة المطلوبة عبر سلك الإشارة S.', en: 'Indoor unit relays setpoint and room temp over optocoupled wire S.' }, spec: 'Fil S (24 V pulse)' },
+      { num: '02', title: { fr: 'PFC & onduleur IPM', ar: 'دارة PFC وعاكس IPM', en: 'Active PFC & IPM' }, detail: { fr: 'L’étage PFC élève le bus continu (~370 V DC) puis le module IPM varie la fréquence BLDC entre 20 et 115 Hz.', ar: 'ترفع PFC الجهد المستمر إلى ~370 V ثم تعدّل وحدة IPM التردد بين 20 و115 Hz.', en: 'Active PFC holds ~370 V DC as the IPM drives BLDC 20–115 Hz.' }, spec: '370 V DC · 20–115 Hz' },
+      { num: '03', title: { fr: 'Vanne 4 voies (froid/chaud)', ar: 'الصمّام الرباعي', en: '4-way reversing valve' }, detail: { fr: 'Alimentée en 230 V~, elle inverse l’évaporateur et le condenseur pour chauffer efficacement en hiver.', ar: 'عند تغذيته بـ 230 V~ يعكس دور المبخّر والمكثّف للتدفئة شتاءً.', en: 'Energized at 230 V~, swaps evaporator and condenser roles for winter heat.' }, spec: '230 V~ ON = Chaud' },
+      { num: '04', title: { fr: 'Détendeur pas-à-pas EXV', ar: 'التمدّد الإلكتروني EXV', en: 'Electronic EXV valve' }, detail: { fr: 'Ajuste en temps réel le débit de R32 (0–500 pas) afin de maintenir une surchauffe optimale.', ar: 'يضبط تدفق غاز R32 بدقّة لحظية عبر 0–500 خطوة.', en: 'Continuously meters R32 flow (0–500 steps) to hold optimal superheat.' }, spec: '12 V · 0–500 pas' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : les condensateurs DC restent chargés à ~370 V après coupure. Toute intervention sur le circuit R32 exige du matériel frigoriste certifié.',
+      ar: 'السلامة: تبقى المكثّفات مشحونة بـ ~370 V، وأعمال غاز R32 تتطلّب أدوات تبريد معتمدة.',
+      en: 'Bench safety: DC link holds ~370 V after power-off. R32 refrigerant handling requires certified recovery gear.',
+    },
+  },
+};
 
 export type WashPhase = 'fill' | 'heat' | 'wash' | 'rinse' | 'drain' | 'spin';
 

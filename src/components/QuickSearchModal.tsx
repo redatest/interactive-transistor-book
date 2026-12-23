@@ -3,7 +3,7 @@ import { BookOpen, CircuitBoard, Cog, CornerDownLeft, FlaskConical, Search, Wren
 import { ChapterDef, CatalogCircuit, Lang, tr } from '../types';
 import { PRACTICAL_CASES, PracticalCaseId } from '../data/practicalCases';
 import { FAULT_CASES } from '../data/troubleshootingCases';
-import { REAL_MACHINES } from '../data/realMachines';
+import { REAL_MACHINES, RealMachineId } from '../data/realMachines';
 import { HomeTrackId } from './home/homeData';
 
 export interface QuickSearchProps {
@@ -18,7 +18,7 @@ export interface QuickSearchProps {
   onOpenTools: (track: HomeTrackId) => void;
   onOpenCase: (id: PracticalCaseId) => void;
   onOpenTroubleshooting: (caseId?: string) => void;
-  onOpenMachines: () => void;
+  onOpenMachines: (id?: RealMachineId) => void;
 }
 
 type SearchItem = {
@@ -95,8 +95,8 @@ export const QuickSearchModal: React.FC<QuickSearchProps> = ({
         kind: 'machine',
         title: m.title[lang],
         subtitle: `${tr(lang, 'Machines réelles', 'الآلات الحقيقية', 'Real machines')} · ${m.powerSpec}`,
-        haystack: `machine reelle lave-linge washing machine tambour triac ntc pressostat tachy essorage ${m.title.fr} ${m.title.en} ${m.title.ar} ${m.tags.join(' ')}`.toLowerCase(),
-        action: () => onOpenMachines(),
+        haystack: `machine reelle appareil principe fonctionnement ${m.id} ${m.title.fr} ${m.title.en} ${m.title.ar} ${m.subtitle.fr} ${m.tags.join(' ')}`.toLowerCase(),
+        action: () => onOpenMachines(m.id),
       });
     }
 
