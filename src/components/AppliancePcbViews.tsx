@@ -116,6 +116,7 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
   b.net({ paths: [[mcu[5], [80.2, 44], ldAq.p2], [ldAq.p1, qAq[0]]], v: sim.inletOn ? 0.58 : 0.02, ac: sim.inletOn, flow: sim.inletOn ? 0.25 : 0, w: 0.68 });
   b.net({ paths: [[mcu[4], [92.5, 44], ldDoor.p2], [ldDoor.p1, jDoor[0]]], v: doorOk ? 0.6 : 0.02, flow: doorOk ? 0.14 : 0, w: 0.68 });
   b.net({ paths: [[jSens[0], [18, 56], [56, 56], mcu[1]], [jSens[1], [16.5, 58], [57.5, 58], mcu[2]], [jSens[2], [15, 60], [59, 60], mcu[3]]], v: sim.leak ? 1 : 0.35, flow: 0.08, w: 0.7 });
+  b.net({ paths: [[jSens[3], [11.5, 61.5], [64, 61.5]]], v: 0, flow: 0.04, w: 0.7 });
 
   b.co(8, 16.5, 2, `230 V~ · ${sim.totalPowerW} W`, ORANGE, -28, -76);
   b.co(52, 11.5, 6, p.fault === 'heater-open' ? tr(lang, 'K1 · R_H coupée', 'K1 · مقطوع', 'K1 · open') : sim.heaterOn ? 'K1 ON · 1950 W' : 'K1 OFF', p.fault === 'heater-open' ? RED : sim.heaterOn ? AMBER : SKY, -2, -76);
@@ -180,7 +181,10 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
   b.net({ paths: [[mcu[7], [41, 51], kDef.c1]], v: sim.defrostHeaterOn ? 0.5 : 0.02, flow: sim.defrostHeaterOn ? 0.25 : 0, w: 0.72 });
   b.net({ paths: [[mcu[6], [55.5, 44], ldFan.p2], [ldFan.p1, jFan[1]]], v: sim.fanOn ? 0.6 : 0.04, flow: sim.fanOn ? 0.25 : 0, w: 0.7 });
   b.net({ paths: [[mcu[5], [83, 45], ldDoor.p2], [ldDoor.p1, jDoor[1]]], v: !p.doorClosed ? 0.8 : 0.15, flow: !p.doorClosed ? 0.25 : 0.06, w: 0.7 });
-  b.net({ paths: [[jNtc[0], [18, 57], [51, 57], mcu[1]]], v: p.fault === 'ntc-fridge' ? 0 : 0.45, flow: 0.08, w: 0.7 });
+  b.net({ paths: [[jNtc[0], [18, 55.5], [51, 55.5], mcu[1]]], v: p.fault === 'ntc-fridge' ? 0 : 0.45, flow: 0.08, w: 0.7 });
+  b.net({ paths: [[jNtc[1], [16.5, 57.5], [52.5, 57.5], mcu[2]]], v: 0.35, flow: 0.06, w: 0.65 });
+  b.net({ paths: [[jNtc[2], [15, 59.5], [54, 59.5], mcu[3]]], v: sim.defrostHeaterOn ? 0.65 : 0.25, flow: 0.06, w: 0.65 });
+  b.net({ paths: [[jNtc[3], [11.5, 61], [59, 61]]], v: 0, flow: 0.04, w: 0.65 });
 
   b.co(51, 13, 6, 'U_bus ≈ 325 V DC', SKY, -25, -88);
   b.co(77.5, 17.5, 11, p.fault === 'ipm-fault' ? 'IPM HS !' : `IPM · ${sim.freqHz} Hz SPWM`, p.fault === 'ipm-fault' || p.fault === 'compressor-lock' ? RED : sim.freqHz > 0 ? AMBER : SKY, 10, -108);
@@ -304,11 +308,14 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
   b.net({ paths: [[mcu[6], [55, 45], ldExv.p2], [ldExv.p1, jExv[1]]], v: sim.exvSteps > 0 ? 0.55 : 0.02, ac: sim.exvSteps > 0, flow: sim.exvSteps > 0 ? 0.2 : 0, w: 0.7 });
   b.net({ paths: [[mcu[5], [81, 45], ldFan.p2], [ldFan.p1, jFan[1]]], v: sim.outdoorFanOn ? 0.6 : 0.02, flow: sim.outdoorFanOn ? 0.24 : 0, w: 0.7 });
   b.net({ paths: [[jComm[0], [16.5, 46.5], opS[3]], [opS[1], [21, 59], [54, 59], mcu[1]]], v: p.fault === 'comm-error' ? 0 : 0.55, ac: true, flow: p.fault === 'comm-error' ? 0 : 0.22, w: 0.7 });
+  b.net({ paths: [[jComm[1], [19, 57.5], [55.5, 57.5], mcu[2]]], v: p.fault === 'sensor-room' ? 0 : 0.4, flow: 0.06, w: 0.65 });
+  b.net({ paths: [[jComm[2], [9.8, 60.5], [60, 60.5]]], v: 0, flow: 0.04, w: 0.65 });
 
   b.co(51, 19, 6, 'PFC ≈ 370 V DC', SKY, -28, -92);
   b.co(77.5, 17.5, 11, p.fault === 'ipm-overcurrent' ? 'IPM P0 !' : `IPM · ${sim.compFreqHz} Hz`, sim.errorCode ? RED : sim.compFreqHz > 0 ? AMBER : SKY, 10, -108);
   b.co(35, 47.5, 6, sim.fourWayOn ? 'V4V ON (HEAT)' : 'V4V OFF (COOL)', p.fault === 'fourway-valve' ? RED : sim.fourWayOn ? ORANGE : SKY, -20, 82);
   b.co(16.5, 42, 3, p.fault === 'comm-error' ? 'COMM E1 HS !' : 'OP_S · S OK', p.fault === 'comm-error' ? RED : PINK, -38, 76);
+  b.co(66.5, 38.8, 3, p.fault === 'low-refrigerant' ? 'EXV MAX (E5)' : `EXV · ${sim.exvSteps} pas`, p.fault === 'low-refrigerant' ? RED : INDIGO, 12, 84);
 
   return sim.errorCode
     ? tr(lang, `Carte Inverter clim — Défaut ${sim.errorCode} signalé`, `لوحة المكيّف الإنفرتر — عطل ${sim.errorCode}`, `AC Inverter PCB — Fault ${sim.errorCode} active`)

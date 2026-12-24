@@ -407,19 +407,38 @@ export const DishwasherCutaway: React.FC<{
               </linearGradient>
             </defs>
 
-            {/* Left hydraulic labyrinth flow pulses when filling */}
+            {/* Left hydraulic labyrinth + bottom siphon flow pulses when filling */}
             {sim.inletOn && (
-              <path
-                d="M104,195 L104,64 C104,58 109,58 109,64 L109,198"
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="3.2"
-                strokeDasharray="7 5"
-                strokeLinecap="round"
-                opacity="0.85"
-              >
-                <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.55s" repeatCount="indefinite" />
-              </path>
+              <>
+                <path
+                  d="M104,195 L104,64 C104,58 109,58 109,64 L109,212 Q109,224 121,224 L136,224"
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="3.2"
+                  strokeDasharray="7 5"
+                  strokeLinecap="round"
+                  opacity="0.86"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.55s" repeatCount="indefinite" />
+                </path>
+              </>
+            )}
+
+            {/* Optical turbidity IR beam inside stainless sump prism */}
+            {(sim.circOn || params.fault === 'turbidity') && (
+              <g opacity={params.fault === 'turbidity' ? 0.9 : 0.65 + Math.sin(t * 9) * 0.25}>
+                <line
+                  x1="136"
+                  y1="240"
+                  x2="148"
+                  y2="240"
+                  stroke={params.fault === 'turbidity' ? '#f43f5e' : '#38bdf8'}
+                  strokeWidth="1.8"
+                  strokeDasharray="2 2"
+                />
+                <circle cx="136" cy="240" r="2.2" fill="#f43f5e" />
+                <circle cx="148" cy="240" r="2.2" fill={params.fault === 'turbidity' ? '#f43f5e' : '#38bdf8'} />
+              </g>
             )}
 
             {/* Dynamic spray arm pressurized water jets */}
@@ -484,19 +503,32 @@ export const DishwasherCutaway: React.FC<{
               />
             )}
 
-            {/* Drain pump active spinning ring */}
+            {/* Drain pump active spinning ring + exit discharge stream */}
             {sim.drainOn && !sim.pumpJammed && (
-              <circle
-                cx="282"
-                cy="255"
-                r="14"
-                fill="none"
-                stroke="#34d399"
-                strokeWidth="2"
-                strokeDasharray="10 6"
-                transform={`rotate(${(t * 320) % 360} 282 255)`}
-                opacity="0.85"
-              />
+              <>
+                <circle
+                  cx="282"
+                  cy="255"
+                  r="14"
+                  fill="none"
+                  stroke="#34d399"
+                  strokeWidth="2"
+                  strokeDasharray="10 6"
+                  transform={`rotate(${(t * 320) % 360} 282 255)`}
+                  opacity="0.85"
+                />
+                <path
+                  d="M294,254 L302,254 L302,226"
+                  fill="none"
+                  stroke="#34d399"
+                  strokeWidth="2.4"
+                  strokeDasharray="5 4"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                >
+                  <animate attributeName="stroke-dashoffset" from="18" to="0" dur="0.45s" repeatCount="indefinite" />
+                </path>
+              </>
             )}
           </>
         }
@@ -633,6 +665,9 @@ export const FridgeCutaway: React.FC<{
             <span>{params.freezerTempC.toFixed(1)} °C</span>
             <span className="text-emerald-300">+{params.fridgeTempC.toFixed(1)} °C</span>
             <span className="text-amber-300">{sim.freqHz} Hz</span>
+            <span className={params.frostPct > 55 ? 'text-cyan-200 font-bold' : 'text-slate-300'}>
+              {Math.round(params.frostPct)}% ❄
+            </span>
           </div>
         }
         overlay={
@@ -715,18 +750,39 @@ export const FridgeCutaway: React.FC<{
                 />
               ))}
 
-            {/* Subtle refrigerant flow pulses rising along compressor discharge line */}
+            {/* Closed R600a loop: hot orange discharge rising + cold blue capillary/suction descending */}
             {sim.freqHz > 0 && (
-              <path
-                d="M242,250 Q268,246 274,218 L274,90"
-                fill="none"
-                stroke={params.fault === 'gas-leak' ? '#fb7185' : '#fb923c'}
-                strokeWidth="1.9"
-                strokeDasharray="5 7"
-                opacity="0.68"
-              >
-                <animate attributeName="stroke-dashoffset" from="24" to="0" dur={sim.freqHz > 80 ? '0.45s' : '0.85s'} repeatCount="indefinite" />
-              </path>
+              <>
+                <path
+                  d="M242,250 Q268,246 274,218 L274,90"
+                  fill="none"
+                  stroke={params.fault === 'gas-leak' ? '#fb7185' : '#fb923c'}
+                  strokeWidth="1.9"
+                  strokeDasharray="5 7"
+                  opacity="0.72"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur={sim.freqHz > 80 ? '0.45s' : '0.85s'} repeatCount="indefinite" />
+                </path>
+                <path
+                  d="M262,155 L262,210 Q258,240 242,254"
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="1.7"
+                  strokeDasharray="5 7"
+                  opacity={params.fault === 'gas-leak' ? 0.25 : 0.72}
+                >
+                  <animate attributeName="stroke-dashoffset" from="0" to="24" dur={sim.freqHz > 80 ? '0.52s' : '0.95s'} repeatCount="indefinite" />
+                </path>
+                <circle
+                  cx="226"
+                  cy="252"
+                  r={18 + Math.sin(t * (6 + sim.freqHz * 0.14)) * 1.4}
+                  fill="none"
+                  stroke={params.fault === 'compressor-lock' ? '#f43f5e' : '#34d399'}
+                  strokeWidth="1.3"
+                  opacity={params.fault === 'gas-leak' ? 0.8 : 0.42}
+                />
+              </>
             )}
           </>
         }
@@ -945,19 +1001,56 @@ export const MicrowaveCutaway: React.FC<{
               />
             )}
 
-            {/* High-voltage stage warning pulse when energized */}
+            {/* High-voltage stage warning pulse + live MOT→C/D→Magnetron power path when energized */}
             {sim.hvOn && (
-              <rect
-                x="232"
-                y="180"
-                width="112"
-                height="62"
-                rx="4"
-                fill="none"
-                stroke="#f59e0b"
-                strokeWidth="1.5"
-                strokeDasharray="6 4"
-                opacity={0.55 + Math.sin(t * 8) * 0.25}
+              <>
+                <rect
+                  x="232"
+                  y="180"
+                  width="112"
+                  height="62"
+                  rx="4"
+                  fill="none"
+                  stroke="#f59e0b"
+                  strokeWidth="1.5"
+                  strokeDasharray="6 4"
+                  opacity={0.55 + Math.sin(t * 8) * 0.25}
+                />
+                <path
+                  d="M276,204 L318,182 L318,154 L298,148"
+                  fill="none"
+                  stroke="#fde047"
+                  strokeWidth="2.1"
+                  strokeDasharray="5 5"
+                  strokeLinecap="round"
+                  opacity="0.9"
+                >
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.4s" repeatCount="indefinite" />
+                </path>
+              </>
+            )}
+
+            {/* Triple door interlock live LED dots right on stacked switches SW1–SW3 */}
+            {[62, 81, 100].map((sy) => (
+              <circle
+                key={sy}
+                cx="248"
+                cy={sy}
+                r="2.4"
+                fill={params.fault === 'door-switch' ? '#ef4444' : doorOk ? '#22c55e' : '#f59e0b'}
+                opacity="0.95"
+              />
+            ))}
+
+            {/* Warm bowl thermal sheen when food is heated above 50 °C */}
+            {params.foodTempC > 50 && (
+              <ellipse
+                cx="140"
+                cy="185"
+                rx="32"
+                ry="8"
+                fill="#fb923c"
+                opacity={Math.min(0.45, (params.foodTempC - 48) / 100)}
               />
             )}
           </>
@@ -1103,6 +1196,18 @@ export const AcCutaway: React.FC<{
         }
         overlay={
           <>
+            {/* Soft thermal sheen inside indoor unit V-coil (cool blue / heat amber) */}
+            {sim.compFreqHz > 0 && (
+              <ellipse
+                cx="102"
+                cy="70"
+                rx="36"
+                ry="24"
+                fill={isHeat ? '#f97316' : '#38bdf8'}
+                opacity={0.14 + Math.sin(t * 4) * 0.05}
+              />
+            )}
+
             {/* Directed indoor airflow ribbons drifting out from lower louver */}
             {sim.indoorFanOn &&
               [0, 1, 2].map((i) => (
@@ -1118,40 +1223,91 @@ export const AcCutaway: React.FC<{
                   strokeWidth="2.3"
                   strokeDasharray="6 6"
                   strokeLinecap="round"
-                  opacity="0.72"
+                  opacity="0.76"
                 >
                   <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.75s" repeatCount="indefinite" />
                 </path>
               ))}
 
-            {/* Animated R32 refrigerant dashes along twin copper connecting pipe */}
+            {/* Dual counter-flowing R32 refrigerant lines (gas + liquid swap in Heat mode!) */}
             {sim.compFreqHz > 0 && (
-              <path
-                d="M162,113 L172,113 Q177,113 177,120 L177,225 Q177,232 184,232 L208,232"
-                fill="none"
-                stroke={params.fault === 'low-refrigerant' ? '#fb7185' : isHeat ? '#f97316' : '#38bdf8'}
-                strokeWidth="2.4"
-                strokeDasharray="6 7"
-                strokeLinecap="round"
-                opacity="0.82"
-              >
-                <animate
-                  attributeName="stroke-dashoffset"
-                  from={isHeat ? '26' : '0'}
-                  to={isHeat ? '0' : '26'}
-                  dur={sim.compFreqHz > 75 ? '0.45s' : '0.85s'}
-                  repeatCount="indefinite"
-                />
-              </path>
+              <>
+                <path
+                  d="M162,113 L172,113 Q177,113 177,120 L177,225 Q177,232 184,232 L208,232"
+                  fill="none"
+                  stroke={params.fault === 'low-refrigerant' ? '#fb7185' : isHeat ? '#f97316' : '#38bdf8'}
+                  strokeWidth="2.4"
+                  strokeDasharray="6 7"
+                  strokeLinecap="round"
+                  opacity="0.86"
+                >
+                  <animate
+                    attributeName="stroke-dashoffset"
+                    from={isHeat ? '26' : '0'}
+                    to={isHeat ? '0' : '26'}
+                    dur={sim.compFreqHz > 75 ? '0.45s' : '0.85s'}
+                    repeatCount="indefinite"
+                  />
+                </path>
+                <path
+                  d="M162,119 L167,119 Q171,119 171,126 L171,231 Q171,238 179,238 L208,238"
+                  fill="none"
+                  stroke={params.fault === 'low-refrigerant' ? '#fda4af' : isHeat ? '#38bdf8' : '#f97316'}
+                  strokeWidth="1.6"
+                  strokeDasharray="5 7"
+                  strokeLinecap="round"
+                  opacity="0.78"
+                >
+                  <animate
+                    attributeName="stroke-dashoffset"
+                    from={isHeat ? '0' : '24'}
+                    to={isHeat ? '24' : '0'}
+                    dur={sim.compFreqHz > 75 ? '0.52s' : '0.92s'}
+                    repeatCount="indefinite"
+                  />
+                </path>
+              </>
             )}
 
-            {/* Communication wire S error slash */}
-            {params.fault === 'comm-error' && (
+            {/* Serial communication pulse riding along green S wire between indoor & outdoor PCBs */}
+            {params.fault !== 'comm-error' ? (
+              <path
+                d="M162,107 L176,107 Q182,107 182,115 L182,216 L208,216"
+                fill="none"
+                stroke="#34d399"
+                strokeWidth="1.4"
+                strokeDasharray="3 16"
+                strokeLinecap="round"
+                opacity="0.9"
+              >
+                <animate attributeName="stroke-dashoffset" from="38" to="0" dur="1.1s" repeatCount="indefinite" />
+              </path>
+            ) : (
               <g>
                 <line x1="176" y1="158" x2="192" y2="174" stroke="#f43f5e" strokeWidth="3" strokeLinecap="round" />
                 <line x1="192" y1="158" x2="176" y2="174" stroke="#f43f5e" strokeWidth="3" strokeLinecap="round" />
               </g>
             )}
+
+            {/* Radial EXV opening progress arc (0–500 steps) around brass expansion valve */}
+            {sim.compFreqHz > 0 && (() => {
+              const frac = Math.min(1, Math.max(0.05, sim.exvSteps / 500));
+              const circ = 2 * Math.PI * 15;
+              return (
+                <circle
+                  cx="302"
+                  cy="216"
+                  r="15"
+                  fill="none"
+                  stroke={params.fault === 'low-refrigerant' ? '#f43f5e' : '#a78bfa'}
+                  strokeWidth="2.4"
+                  strokeDasharray={`${(circ * frac).toFixed(1)} ${circ.toFixed(1)}`}
+                  strokeLinecap="round"
+                  transform="rotate(-90 302 216)"
+                  opacity="0.9"
+                />
+              );
+            })()}
 
             {/* Outdoor 3-blade axial fan rotating highlight ring */}
             {sim.outdoorFanOn && (

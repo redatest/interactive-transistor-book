@@ -113,7 +113,7 @@ export const MACHINE_PRINCIPLES: Record<RealMachineId, MachinePrinciple> = {
   dishwasher: {
     summary: {
       fr: 'Le lave-vaisselle recycle une petite quantité d’eau chaude sous pression à travers des bras rotatifs, filtrée et contrôlée optiquement pour nettoyer puis sécher la vaisselle.',
-      ar: 'يعيد اللّيف-فيسيل تدوير كمية صغيرة من الماء الساخن المضغوط عبر أذرع دوّارة مع مراقبة ضوئية لنقاوة الماء.',
+      ar: 'تعيد جلّاية الصحون تدوير كمية صغيرة من الماء الساخن المضغوط عبر أذرع دوّارة مع مراقبة ضوئية لنقاوة الماء.',
       en: 'A dishwasher recirculates a small charge of pressurized hot water through rotating jets, optically tracking clarity before draining and drying.',
     },
     steps: [

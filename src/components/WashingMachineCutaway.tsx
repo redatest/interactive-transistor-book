@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Lang, tr } from '../types';
-import { WashFaultId, WashSimParams, WashSimState, WashSubsystemId } from '../data/realMachines';
+import { WASH_SUBSYSTEMS, WashFaultId, WashSimParams, WashSimState, WashSubsystemId } from '../data/realMachines';
 import { CadBadge, CadReticle, CadStudioDefs, CadViewportFrame } from './CadStudioDefs';
 
 interface Props {
@@ -132,18 +132,67 @@ export const WashingMachineCutaway: React.FC<Props> = ({
     ? tr(lang, 'Porte verrouillée', 'الباب مقفل', 'Door locked')
     : tr(lang, 'Porte déverrouillée', 'الباب مفتوح', 'Door unlocked');
 
+  const activeSubMeta = WASH_SUBSYSTEMS.find((s) => s.id === selectedSub) ?? WASH_SUBSYSTEMS[0];
+  const activeSubLive: Record<WashSubsystemId, string> = {
+    drum: `${Math.round(sim.actualRpm)} rpm · ${sim.motorDir.toUpperCase()}`,
+    pcb: `${sim.totalPowerW} W · ${sim.mainsCurrentA.toFixed(2)} A`,
+    valve: sim.inletValveOn ? 'ON · 230 V~' : fault === 'inlet-valve' ? 'E01 · BLOQUÉE' : 'OFF',
+    pressostat: `${(sim.pressostatHz / 1000).toFixed(2)} kHz · ${Math.round(params.waterLevelPct)}%`,
+    door: fault === 'door-lock' ? 'E05 · PTC HS' : sim.doorLocked ? 'VERROUILLÉ' : 'OUVERT',
+    heater: fault === 'heater-open' ? 'E03 · ∞ Ω' : sim.heaterOn ? `2000 W · ${Math.round(params.waterTempC)}°C` : `NTC ${sim.ntcKOhm.toFixed(1)} kΩ`,
+    pump: sim.pumpJammed ? 'E02 · BLOQUÉE' : sim.drainPumpOn ? '30 W · ON' : 'OFF',
+    motor: fault === 'triac-short' ? 'E07 · α=0°' : fault === 'tacho-open' ? 'E06 · 0 Hz' : `α=${Math.round(sim.triacAngleDeg)}° · ${sim.tachoHz.toFixed(0)} Hz`,
+  };
+  const activeSubFault =
+    (selectedSub === 'valve' && fault === 'inlet-valve') ||
+    (selectedSub === 'pump' && fault === 'pump-jam') ||
+    (selectedSub === 'heater' && (fault === 'heater-open' || fault === 'ntc-drift')) ||
+    (selectedSub === 'door' && fault === 'door-lock') ||
+    (selectedSub === 'motor' && (fault === 'tacho-open' || fault === 'triac-short'));
+
   return (
     <CadViewportFrame
       title={tr(lang, 'Coupe studio CAO — cliquez sur un sous-ensemble', 'مقطع هندسي — انقر على أي جزء', 'Studio CAD cutaway — click any assembly')}
       badgeText={badgeText}
       badgeTone={badgeTone}
       footer={
-        sim.errorCode ? (
-          <div className="px-3 py-2 rounded border border-rose-400/60 bg-rose-500/10 text-xs font-medium text-rose-800 dark:text-rose-200 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-            <span>{sim.statusLabel[lang]}</span>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded border border-slate-300/80 dark:border-slate-700/80 bg-white/75 dark:bg-slate-900/70 text-xs">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  activeSubFault
+                    ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.9)]'
+                    : sim.errorCode
+                    ? 'bg-amber-400'
+                    : params.running
+                    ? 'bg-emerald-400'
+                    : 'bg-slate-400'
+                }`}
+              />
+              <span dir="ltr" className="font-mono font-bold text-slate-900 dark:text-slate-100 shrink-0">
+                {activeSubMeta.code}
+              </span>
+              <span className="text-slate-700 dark:text-slate-300 font-medium truncate">
+                {activeSubMeta.label[lang]}
+              </span>
+            </div>
+            <div dir="ltr" className="flex items-center gap-3 text-[11px] font-mono tabular-nums shrink-0">
+              <span className={`font-semibold ${activeSubFault ? 'text-rose-600 dark:text-rose-400' : 'text-sky-700 dark:text-sky-300'}`}>
+                {activeSubLive[selectedSub]}
+              </span>
+              <span className="hidden sm:inline text-slate-500 dark:text-slate-400">
+                {activeSubMeta.nominal[lang]}
+              </span>
+            </div>
           </div>
-        ) : undefined
+          {sim.errorCode && (
+            <div className="px-3 py-2 rounded border border-rose-400/60 bg-rose-500/10 text-xs font-medium text-rose-800 dark:text-rose-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+              <span>{sim.statusLabel[lang]}</span>
+            </div>
+          )}
+        </div>
       }
     >
       <div dir="ltr" className="text-slate-400 dark:text-slate-600">
@@ -189,12 +238,16 @@ export const WashingMachineCutaway: React.FC<Props> = ({
 
             {/* Molded detergent drawer + solenoid EV1 */}
             <g className="cursor-pointer" onClick={() => onSelectSub('valve')}>
-              <rect x="56" y="30" width="84" height="42" rx="3" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" filter={`url(#${p}-sh-part)`} />
+              <rect x="56" y="30" width="84" height="42" rx="3" fill="#f8fafc" stroke={fault === 'inlet-valve' ? '#f43f5e' : sim.inletValveOn ? '#0284c7' : '#94a3b8'} strokeWidth={fault === 'inlet-valve' || sim.inletValveOn ? '1.5' : '1'} filter={`url(#${p}-sh-part)`} />
               <rect x="64" y="47" width="68" height="12" rx="2" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.7" />
-              <line x1="70" y1="53" x2="126" y2="53" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round" />
-              <text x="98" y="41" textAnchor="middle" fontSize="6.8" fontFamily="ui-monospace, monospace" fontWeight="700" fill="#475569">
-                EV1 · {tr(lang, 'BAC', 'درج', 'TRAY')}
+              <line x1="70" y1="53" x2="126" y2="53" stroke={sim.inletValveOn ? '#38bdf8' : '#cbd5e1'} strokeWidth="1.8" strokeLinecap="round" />
+              <circle cx="131" cy="39" r="3" fill={fault === 'inlet-valve' ? '#ef4444' : sim.inletValveOn ? '#0ea5e9' : '#94a3b8'} />
+              <text x="95" y="41" textAnchor="middle" fontSize="6.6" fontFamily="ui-monospace, monospace" fontWeight="700" fill={fault === 'inlet-valve' ? '#be123c' : '#334155'}>
+                {fault === 'inlet-valve' ? 'EV1 · E01' : sim.inletValveOn ? 'EV1 · ON' : `EV1 · ${tr(lang, 'BAC', 'درج', 'TRAY')}`}
               </text>
+              {fault === 'inlet-valve' && (
+                <rect x="54" y="28" width="88" height="46" rx="4" fill="none" stroke="#f43f5e" strokeWidth="1.6" strokeDasharray="4 3" opacity="0.85" />
+              )}
               <CadReticle x={52} y={26} w={92} h={50} active={selectedSub === 'valve'} />
             </g>
 
@@ -301,8 +354,19 @@ export const WashingMachineCutaway: React.FC<Props> = ({
               />
               <circle cx="78" cy="112" r="16" fill={`url(#${p}-steel)`} stroke="#475569" strokeWidth="1.1" filter={`url(#${p}-sh-part)`} />
               <circle cx="78" cy="112" r="11" fill="#f8fafc" stroke="#94a3b8" strokeWidth="0.8" />
-              <circle cx="78" cy="112" r="3" fill="#0284c7" />
-              <CadBadge x={78} y={140} label="PR1" tone={selectedSub === 'pressostat' ? 'info' : 'neutral'} />
+              <circle cx="78" cy="112" r="3.4" fill="#0284c7" />
+              {/* Subtle air column pressure rise inside clear hose */}
+              {clampedWater > 10 && (
+                <path
+                  d={`M78,${242 - (clampedWater / 100) * 100} L78,242 L106,272`}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  opacity="0.75"
+                />
+              )}
+              <CadBadge x={78} y={140} label={`${(sim.pressostatHz / 1000).toFixed(1)}kHz`} tone={selectedSub === 'pressostat' ? 'info' : 'neutral'} />
               <CadReticle x={56} y={90} w={44} h={56} active={selectedSub === 'pressostat'} />
             </g>
 
@@ -454,7 +518,23 @@ export const WashingMachineCutaway: React.FC<Props> = ({
 
             {/* U-shaped tubular immersion heater 2000 W + NTC boss */}
             <g className="cursor-pointer" onClick={() => onSelectSub('heater')}>
-              {sim.heaterOn && <ellipse cx={cx} cy={cy + tubR - 14} rx="52" ry="15" fill={`url(#${p}-heater-glow)`} />}
+              {sim.heaterOn && (
+                <>
+                  <ellipse cx={cx} cy={cy + tubR - 14} rx="52" ry="15" fill={`url(#${p}-heater-glow)`} />
+                  {[-28, 0, 28].map((ox, i) => (
+                    <path
+                      key={ox}
+                      d={`M${cx + ox},${cy + tubR - 22} Q${cx + ox + Math.sin(wavePhase * 1.8 + i) * 4},${cy + tubR - 36} ${cx + ox},${cy + tubR - 50}`}
+                      fill="none"
+                      stroke="#fb923c"
+                      strokeWidth="1.8"
+                      strokeDasharray="4 4"
+                      strokeLinecap="round"
+                      opacity="0.68"
+                    />
+                  ))}
+                </>
+              )}
               <rect
                 x={cx - 46}
                 y={cy + tubR - 19}
@@ -466,12 +546,27 @@ export const WashingMachineCutaway: React.FC<Props> = ({
                 strokeWidth="0.9"
                 strokeDasharray={fault === 'heater-open' ? '4 2.5' : undefined}
               />
-              <circle cx={cx + 32} cy={cy + tubR - 14} r="3.2" fill="#e2e8f0" stroke="#334155" strokeWidth="0.7" />
+              <circle
+                cx={cx + 32}
+                cy={cy + tubR - 14}
+                r="3.6"
+                fill={fault === 'ntc-drift' ? '#ef4444' : '#e2e8f0'}
+                stroke={fault === 'ntc-drift' ? '#fecaca' : '#334155'}
+                strokeWidth="0.9"
+              />
               <CadBadge
                 x={cx}
                 y={cy + tubR + 4}
-                label={fault === 'heater-open' ? 'EH1 OPEN' : sim.heaterOn ? 'EH1 · 2 kW' : 'EH1 · NTC'}
-                tone={fault === 'heater-open' ? 'fault' : sim.heaterOn ? 'warn' : 'neutral'}
+                label={
+                  fault === 'heater-open'
+                    ? 'EH1 OPEN'
+                    : fault === 'ntc-drift'
+                    ? 'NTC DÉRIVE'
+                    : sim.heaterOn
+                    ? 'EH1 · 2 kW'
+                    : `EH1 · ${Math.round(params.waterTempC)}°C`
+                }
+                tone={fault === 'heater-open' || fault === 'ntc-drift' ? 'fault' : sim.heaterOn ? 'warn' : 'neutral'}
               />
               <CadReticle x={cx - 52} y={cy + tubR - 25} w={104} h={22} active={selectedSub === 'heater'} />
             </g>
@@ -479,6 +574,46 @@ export const WashingMachineCutaway: React.FC<Props> = ({
             {/* Drive pulley V-belt connecting drum shaft to motor */}
             <line x1={cx - 22} y1={cy + 20} x2="148" y2="365" stroke="#334155" strokeWidth="3.2" opacity="0.65" />
             <line x1={cx + 22} y1={cy + 20} x2="177" y2="365" stroke="#334155" strokeWidth="3.2" opacity="0.65" />
+            {sim.actualRpm > 0 && (
+              <>
+                <line
+                  x1={cx - 22}
+                  y1={cy + 20}
+                  x2="148"
+                  y2="365"
+                  stroke="#38bdf8"
+                  strokeWidth="1.5"
+                  strokeDasharray="6 8"
+                  opacity="0.7"
+                >
+                  <animate
+                    attributeName="stroke-dashoffset"
+                    from={sim.motorDir === 'ccw' ? '0' : '28'}
+                    to={sim.motorDir === 'ccw' ? '28' : '0'}
+                    dur={sim.actualRpm > 500 ? '0.28s' : '0.85s'}
+                    repeatCount="indefinite"
+                  />
+                </line>
+                <line
+                  x1={cx + 22}
+                  y1={cy + 20}
+                  x2="177"
+                  y2="365"
+                  stroke="#38bdf8"
+                  strokeWidth="1.5"
+                  strokeDasharray="6 8"
+                  opacity="0.7"
+                >
+                  <animate
+                    attributeName="stroke-dashoffset"
+                    from={sim.motorDir === 'ccw' ? '28' : '0'}
+                    to={sim.motorDir === 'ccw' ? '0' : '28'}
+                    dur={sim.actualRpm > 500 ? '0.28s' : '0.85s'}
+                    repeatCount="indefinite"
+                  />
+                </line>
+              </>
+            )}
 
             {/* Cast-aluminum universal motor housing + copper stator windings */}
             <g className="cursor-pointer" onClick={() => onSelectSub('motor')} filter={`url(#${p}-sh-part)`}>
@@ -524,6 +659,18 @@ export const WashingMachineCutaway: React.FC<Props> = ({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              {sim.drainPumpOn && !sim.pumpJammed && (
+                <path
+                  d={`M${cx + 55},${cy + tubR - 18} L288,365 L368,365`}
+                  fill="none"
+                  stroke="#bae6fd"
+                  strokeWidth="2.8"
+                  strokeDasharray="7 7"
+                  strokeLinecap="round"
+                >
+                  <animate attributeName="stroke-dashoffset" from="28" to="0" dur="0.48s" repeatCount="indefinite" />
+                </path>
+              )}
               <circle
                 cx="314"
                 cy="365"

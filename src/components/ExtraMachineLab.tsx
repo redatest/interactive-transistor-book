@@ -140,15 +140,29 @@ const SubInspector: React.FC<{
   selected: string;
   onSelect: (id: string) => void;
   lang: Lang;
-}> = ({ items, selected, onSelect, lang }) => {
+  liveValue?: string;
+  isFault?: boolean;
+}> = ({ items, selected, onSelect, lang, liveValue, isFault }) => {
   const cur = items.find((x) => x.id === selected) ?? items[0];
   return (
     <div className="riso-card riso-shadow-green bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2.5">
-      <div className="flex items-center gap-2 border-b border-[#0078BF]/25 dark:border-sky-400/25 pb-2">
-        <span className="px-1.5 py-0.5 bg-[#0078BF] dark:bg-sky-500 text-white dark:text-slate-950 font-mono-num text-[10px] font-bold">
-          {cur.code}
-        </span>
-        <h2 className="text-sm font-extrabold text-[#004e82] dark:text-sky-100">{cur.label[lang]}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0078BF]/25 dark:border-sky-400/25 pb-2">
+        <div className="flex items-center gap-2">
+          <span className="px-1.5 py-0.5 bg-[#0078BF] dark:bg-sky-500 text-white dark:text-slate-950 font-mono-num text-[10px] font-bold">
+            {cur.code}
+          </span>
+          <h2 className="text-sm font-extrabold text-[#004e82] dark:text-sky-100">{cur.label[lang]}</h2>
+        </div>
+        {liveValue && (
+          <span
+            className={`text-[11px] font-mono-num font-bold ${
+              isFault ? 'text-rose-600 dark:text-rose-400' : 'text-[#00875A] dark:text-emerald-400'
+            }`}
+            dir="ltr"
+          >
+            {liveValue}
+          </span>
+        )}
       </div>
       <p className="text-xs leading-relaxed text-[#004e82] dark:text-sky-100/90">{cur.role[lang]}</p>
       <div className="text-[11px] font-mono-num text-[#005892] dark:text-sky-200/80" dir="ltr">
@@ -297,7 +311,31 @@ const DishwasherLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }
                 </div>
               ))}
             </div>
-            <SubInspector items={DISH_SUBSYSTEMS} selected={sub} onSelect={(id) => setSub(id as DishSubId)} lang={lang} />
+            <SubInspector
+              items={DISH_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as DishSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'aquastop' && sim.leak) ||
+                (sub === 'heater' && (p.fault === 'heater-open' || p.fault === 'ntc-drift')) ||
+                (sub === 'drain' && sim.pumpJammed) ||
+                (sub === 'turbidity' && p.fault === 'turbidity') ||
+                (sub === 'door' && p.fault === 'door-switch')
+              }
+              liveValue={(() => {
+                switch (sub) {
+                  case 'arms': return sim.circOn ? `${sim.armRpm} rpm` : '0 rpm';
+                  case 'aquastop': return sim.leak ? 'E15 · FUITE' : sim.inletOn ? '230 V~ ON' : 'OFF';
+                  case 'circ': return sim.circOn ? '95 W · ON' : 'OFF';
+                  case 'heater': return p.fault === 'heater-open' ? 'E09 · ∞ Ω' : sim.heaterOn ? `1950 W · ${Math.round(p.waterTempC)}°C` : `NTC ${sim.ntcKOhm.toFixed(1)} kΩ`;
+                  case 'drain': return sim.pumpJammed ? 'E24 · 48 W' : sim.drainOn ? '30 W · ON' : 'OFF';
+                  case 'turbidity': return `${sim.turbidityV.toFixed(2)} V`;
+                  case 'door': return p.fault === 'door-switch' ? 'E06 · HS' : p.doorClosed ? 'OK' : 'OUVERTE';
+                  case 'pcb': return `${sim.totalPowerW} W · ${sim.mainsCurrentA.toFixed(2)} A`;
+                }
+              })()}
+            />
             <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-bold"><span>{tr(lang, 'Température cible', 'الحرارة المطلوبة', 'Target temp')}</span><span className="font-mono-num">{p.targetTempC} °C</span></div>
@@ -406,7 +444,32 @@ const FridgeLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) =>
                 </div>
               ))}
             </div>
-            <SubInspector items={FRIDGE_SUBSYSTEMS} selected={sub} onSelect={(id) => setSub(id as FridgeSubId)} lang={lang} />
+            <SubInspector
+              items={FRIDGE_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as FridgeSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'ipm' && p.fault === 'ipm-fault') ||
+                (sub === 'compressor' && p.fault === 'compressor-lock') ||
+                (sub === 'defrost' && p.fault === 'defrost-heater') ||
+                (sub === 'ntc' && p.fault === 'ntc-fridge') ||
+                (sub === 'evap' && p.fault === 'fan-jam') ||
+                ((sub === 'condenser' || sub === 'capillary') && p.fault === 'gas-leak')
+              }
+              liveValue={(() => {
+                switch (sub) {
+                  case 'compressor': return p.fault === 'compressor-lock' ? 'F02 · LOCK' : `${sim.freqHz} Hz · ${sim.compPowerW} W`;
+                  case 'ipm': return p.fault === 'ipm-fault' ? 'F01 · IPM' : `325 V DC · ${sim.freqHz} Hz`;
+                  case 'evap': return p.fault === 'fan-jam' ? 'F05 · FAN' : `${p.freezerTempC.toFixed(1)} °C · ${sim.fanOn ? 'FAN ON' : 'OFF'}`;
+                  case 'condenser': return `${sim.condenserTempC} °C`;
+                  case 'capillary': return p.fault === 'gas-leak' ? 'F06 · GAZ' : sim.freqHz > 0 ? 'R600a ACTIF' : 'ARRÊT';
+                  case 'defrost': return p.fault === 'defrost-heater' ? 'F03 · OPEN' : sim.defrostHeaterOn ? '210 W · ON' : 'OFF';
+                  case 'ntc': return p.fault === 'ntc-fridge' ? 'F04 · OPEN' : `+${p.fridgeTempC.toFixed(1)} °C`;
+                  case 'door': return p.doorClosed ? 'FERMÉE' : 'OUVERTE · LED';
+                }
+              })()}
+            />
             <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-bold"><span>{tr(lang, 'Consigne frigo', 'إعداد الحرارة', 'Fridge setpoint')}</span><span className="font-mono-num">+{p.setFridgeC} °C</span></div>
@@ -498,7 +561,31 @@ const MicrowaveLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted })
                 </div>
               ))}
             </div>
-            <SubInspector items={MICRO_SUBSYSTEMS} selected={sub} onSelect={(id) => setSub(id as MicroSubId)} lang={lang} />
+            <SubInspector
+              items={MICRO_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as MicroSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'magnetron' && (p.fault === 'magnetron-open' || p.fault === 'thermal-klixon')) ||
+                (sub === 'hvcap' && (p.fault === 'hv-fuse' || p.fault === 'hv-diode-short')) ||
+                (sub === 'mot' && (p.fault === 'hv-diode-short' || p.fault === 'thermal-klixon')) ||
+                (sub === 'door' && p.fault === 'door-switch') ||
+                (sub === 'turntable' && p.fault === 'turntable-jam')
+              }
+              liveValue={(() => {
+                switch (sub) {
+                  case 'magnetron': return p.fault === 'magnetron-open' ? 'E03 · OPEN' : sim.hvOn ? '2.45 GHz · −4 kV' : 'OFF';
+                  case 'mot': return p.fault === 'hv-diode-short' ? 'E02 · SURCH.' : sim.hvOn ? '2100 V~ ON' : 'OFF';
+                  case 'hvcap': return p.fault === 'hv-fuse' ? 'E01 · FUSE' : p.fault === 'hv-diode-short' ? 'E02 · SHORT' : sim.hvOn ? '−4000 Vpk' : '1 µF / 12 kV';
+                  case 'waveguide': return sim.hvOn ? 'EM ON' : 'MICA';
+                  case 'turntable': return p.fault === 'turntable-jam' ? 'E06 · JAM' : sim.turntableOn ? `ON · ${Math.round(p.foodTempC)}°C` : 'OFF';
+                  case 'grill': return sim.grillOn ? '1050 W · ON' : 'OFF';
+                  case 'fan': return sim.fanOn ? '230 V~ ON' : 'OFF';
+                  case 'door': return p.fault === 'door-switch' ? 'E04 · HS' : p.doorClosed ? '3/3 SYNC' : 'OUVERTE';
+                }
+              })()}
+            />
             <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 text-xs">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-bold"><span>{tr(lang, 'Puissance cuisson (découpage)', 'شدة الطهي', 'Cook power duty')}</span><span className="font-mono-num">{p.powerPct}%</span></div>
@@ -586,7 +673,32 @@ const AcLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
                 </div>
               ))}
             </div>
-            <SubInspector items={AC_SUBSYSTEMS} selected={sub} onSelect={(id) => setSub(id as AcSubId)} lang={lang} />
+            <SubInspector
+              items={AC_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as AcSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'ipm' && (p.fault === 'ipm-overcurrent' || p.fault === 'comm-error')) ||
+                (sub === 'ntc' && (p.fault === 'sensor-room' || p.fault === 'comm-error')) ||
+                (sub === 'outdoor' && p.fault === 'outdoor-fan') ||
+                (sub === 'fourway' && p.fault === 'fourway-valve') ||
+                (sub === 'exv' && p.fault === 'low-refrigerant') ||
+                (sub === 'compressor' && p.fault === 'ipm-overcurrent')
+              }
+              liveValue={(() => {
+                switch (sub) {
+                  case 'indoor': return sim.indoorFanOn ? `${Math.round(sim.indoorCoilC)} °C batt.` : 'OFF';
+                  case 'outdoor': return p.fault === 'outdoor-fan' ? 'E3 · JAM' : sim.outdoorFanOn ? '55 W · ON' : 'OFF';
+                  case 'compressor': return `${sim.compFreqHz} Hz · ${sim.compPowerW} W`;
+                  case 'fourway': return p.fault === 'fourway-valve' ? 'E4 · BLOQUÉ' : sim.fourWayOn ? '230 V~ CHAUD' : '0 V FROID';
+                  case 'exv': return p.fault === 'low-refrigerant' ? 'E5 · 495 pas' : `${sim.exvSteps} / 500 pas`;
+                  case 'ipm': return p.fault === 'ipm-overcurrent' ? 'P0 · OVERCUR.' : `370 V DC · ${sim.compFreqHz} Hz`;
+                  case 'ntc': return p.fault === 'sensor-room' ? 'E2 · OPEN' : p.fault === 'comm-error' ? 'E1 · COMM' : `${p.roomTempC.toFixed(1)} °C`;
+                  case 'louver': return p.mode === 'heat' && p.fault !== 'fourway-valve' ? 'VERS BAS' : 'HORIZONTAL';
+                }
+              })()}
+            />
             <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between font-bold"><span>{tr(lang, 'Consigne pièce', 'الحرارة المطلوبة', 'Target temp')}</span><span className="font-mono-num">{p.targetTempC} °C</span></div>
