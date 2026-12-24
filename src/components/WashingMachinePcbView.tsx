@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { Lang, tr } from '../types';
 import { WashFaultId, WashSimParams, WashSimState } from '../data/realMachines';
 import { Pcb, PcbFrame, clamp } from './pcb/PcbEngine';
+import { AppliancePcb2D } from './pcb/AppliancePcb2D';
+import { buildWashPcb2DSpec } from '../data/appliancePcb2DSpecs';
 import { PcbBlockDef, PcbBlockLegend } from './PcbBlockLegend';
 
 interface Props {
   params: WashSimParams;
   sim: WashSimState;
   lang: Lang;
+  mode?: '3d' | '2d';
 }
 
 const PINK = '#f0abfc';
@@ -253,7 +256,7 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
   );
 }
 
-export const WashingMachinePcbView: React.FC<Props> = ({ params, sim, lang }) => {
+export const WashingMachinePcbView: React.FC<Props> = ({ params, sim, lang, mode = '3d' }) => {
   const [selectedZone, setSelectedZone] = useState<string | null>(null);
   const [hoveredZone, setHoveredZone] = useState<string | null>(null);
   const focusZone = hoveredZone ?? selectedZone;
@@ -447,12 +450,22 @@ export const WashingMachinePcbView: React.FC<Props> = ({ params, sim, lang }) =>
 
   return (
     <div className="space-y-3">
-      <PcbFrame
-        lang={lang}
-        build={(b) => buildBoard(b, params, sim, lang, focusZone)}
-        umax="325 V"
-        tag="WASH·MAIN rev C · 230 V~"
-      />
+      {mode === '2d' ? (
+        <AppliancePcb2D
+          spec={buildWashPcb2DSpec(params, sim)}
+          lang={lang}
+          focusZone={focusZone}
+          onSelectZone={setSelectedZone}
+          onHoverZone={setHoveredZone}
+        />
+      ) : (
+        <PcbFrame
+          lang={lang}
+          build={(b) => buildBoard(b, params, sim, lang, focusZone)}
+          umax="325 V"
+          tag="WASH·MAIN rev C · 230 V~"
+        />
+      )}
       <PcbBlockLegend
         lang={lang}
         blocks={blocks}
