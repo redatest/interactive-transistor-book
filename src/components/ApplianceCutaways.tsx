@@ -14,16 +14,26 @@ import {
   MICRO_SUBSYSTEMS,
   MicroSimParams,
   MicroSubId,
+  UPS_SUBSYSTEMS,
+  UpsSimParams,
+  UpsSubId,
+  WELD_SUBSYSTEMS,
+  WeldSimParams,
+  WeldSubId,
   computeAcSim,
   computeDishSim,
   computeFridgeSim,
   computeMicroSim,
+  computeUpsSim,
+  computeWeldSim,
 } from '../data/appliancesSim';
 import { CadViewportFrame } from './CadStudioDefs';
 import dishwasherImg from '../assets/images/cad_dishwasher_cutaway_1798033172399.jpg';
 import fridgeImg from '../assets/images/cad_fridge_inverter_cutaway_1798033172449.jpg';
 import microwaveImg from '../assets/images/cad_microwave_cutaway_1798033175018.jpg';
 import acImg from '../assets/images/cad_ac_inverter_cutaway_1798033174146.jpg';
+import weldingImg from '../assets/images/cad_welding_inverter_cutaway_1798112720646.jpg';
+import upsImg from '../assets/images/cad_pc_ups_cutaway_1798112719949.jpg';
 
 function useAnimPhase(speed = 1) {
   const [t, setT] = useState(0);
@@ -402,93 +412,164 @@ export const DishwasherCutaway: React.FC<{
                 <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
               </radialGradient>
               <linearGradient id="dw-water-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="#0284c7" stopOpacity="0.18" />
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.48" />
+                <stop offset="100%" stopColor="#0284c7" stopOpacity="0.12" />
+              </linearGradient>
+              <linearGradient id="dw-spray-cone" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.52" />
+                <stop offset="100%" stopColor="#bae6fd" stopOpacity="0" />
               </linearGradient>
             </defs>
 
-            {/* Left hydraulic labyrinth + bottom siphon flow pulses when filling */}
+            {/* Left hydraulic labyrinth S-bend tank + bottom elbow siphon into sump filter */}
             {sim.inletOn && (
               <>
                 <path
-                  d="M104,195 L104,64 C104,58 109,58 109,64 L109,212 Q109,224 121,224 L136,224"
+                  d="M104,50 L104,78 C95,86 113,94 104,104 C95,114 113,124 104,134 C95,144 113,154 104,164 C95,174 112,182 104,194 L104,234 Q104,246 116,246 L137,246"
                   fill="none"
                   stroke="#38bdf8"
                   strokeWidth="3.2"
-                  strokeDasharray="7 5"
+                  strokeDasharray="6 6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.9"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.55s" repeatCount="indefinite" />
+                </path>
+                {/* Live droplet entry into conical stainless filter */}
+                <circle cx="137" cy="246" r="3" fill="#bae6fd" opacity={0.6 + Math.sin(t * 14) * 0.35} />
+              </>
+            )}
+
+            {/* Internal recirculation loop: sump -> copper flow heater tubes -> circ pump -> central rear riser */}
+            {sim.circOn && (
+              <>
+                {/* Rear vertical riser pipe behind both baskets */}
+                <path
+                  d="M206,220 L206,125"
+                  fill="none"
+                  stroke={sim.heaterOn ? '#fb923c' : '#38bdf8'}
+                  strokeWidth="3.6"
+                  strokeDasharray="6 6"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.45s" repeatCount="indefinite" />
+                </path>
+                {/* Horizontal flow inside both rotating spray arms */}
+                <path
+                  d="M206,124.5 L146,124.5 M206,124.5 L266,124.5 M206,207.5 L154,207.5 M206,207.5 L258,207.5"
+                  fill="none"
+                  stroke={sim.heaterOn ? '#fdba74' : '#7dd3fc'}
+                  strokeWidth="2.4"
+                  strokeDasharray="5 5"
+                  strokeLinecap="round"
+                  opacity="0.88"
+                >
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.38s" repeatCount="indefinite" />
+                </path>
+                {/* Pressurized copper flow-heater U-tube circulation */}
+                <path
+                  d="M206,226 L206,256 Q206,262 199,262 L166,262 Q160,262 160,256 L160,226"
+                  fill="none"
+                  stroke={sim.heaterOn ? '#fb923c' : '#38bdf8'}
+                  strokeWidth="2.8"
+                  strokeDasharray="5 5"
                   strokeLinecap="round"
                   opacity="0.86"
                 >
-                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.55s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.42s" repeatCount="indefinite" />
+                </path>
+                {/* Flow into circulation pump motor intake */}
+                <path
+                  d="M206,256 L220,256"
+                  fill="none"
+                  stroke={sim.heaterOn ? '#fb923c' : '#38bdf8'}
+                  strokeWidth="2.6"
+                  strokeDasharray="4 4"
+                  opacity="0.88"
+                >
+                  <animate attributeName="stroke-dashoffset" from="16" to="0" dur="0.36s" repeatCount="indefinite" />
                 </path>
               </>
             )}
 
-            {/* Optical turbidity IR beam inside stainless sump prism */}
+            {/* Dynamic spray arm pressurized fan-cone water jets */}
+            {sim.circOn &&
+              [
+                { y: 123, xs: [154, 174, 190, 222, 240, 258], h: 36 },
+                { y: 205, xs: [160, 178, 194, 218, 236, 252], h: 42 },
+              ].map((arm) =>
+                arm.xs.map((jx, idx) => (
+                  <g key={`${arm.y}-${jx}`}>
+                    <polygon
+                      points={`${jx - 2},${arm.y} ${jx + 2},${arm.y} ${jx + 7},${arm.y - arm.h} ${jx - 7},${arm.y - arm.h}`}
+                      fill="url(#dw-spray-cone)"
+                      opacity={0.45 + Math.sin(t * 10 + idx) * 0.16}
+                    />
+                    <path
+                      d={`M${jx},${arm.y} L${jx + Math.sin(t * 9 + idx) * 2.5},${arm.y - arm.h}`}
+                      fill="none"
+                      stroke="#bae6fd"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 5"
+                      strokeLinecap="round"
+                      opacity="0.85"
+                    >
+                      <animate attributeName="stroke-dashoffset" from="18" to="0" dur="0.34s" repeatCount="indefinite" />
+                    </path>
+                  </g>
+                ))
+              )}
+
+            {/* Optical turbidity IR beam right across conical stainless filter base */}
             {(sim.circOn || params.fault === 'turbidity') && (
-              <g opacity={params.fault === 'turbidity' ? 0.9 : 0.65 + Math.sin(t * 9) * 0.25}>
+              <g opacity={params.fault === 'turbidity' ? 0.95 : 0.72 + Math.sin(t * 9) * 0.22}>
                 <line
-                  x1="136"
-                  y1="240"
-                  x2="148"
-                  y2="240"
+                  x1="139"
+                  y1="250"
+                  x2="152"
+                  y2="250"
                   stroke={params.fault === 'turbidity' ? '#f43f5e' : '#38bdf8'}
                   strokeWidth="1.8"
                   strokeDasharray="2 2"
                 />
-                <circle cx="136" cy="240" r="2.2" fill="#f43f5e" />
-                <circle cx="148" cy="240" r="2.2" fill={params.fault === 'turbidity' ? '#f43f5e' : '#38bdf8'} />
+                <circle cx="139" cy="250" r="2.1" fill="#f43f5e" />
+                <circle cx="152" cy="250" r="2.1" fill={params.fault === 'turbidity' ? '#f43f5e' : '#38bdf8'} />
               </g>
             )}
-
-            {/* Dynamic spray arm pressurized water jets */}
-            {sim.circOn &&
-              [124, 206].map((ay) =>
-                [-60, -38, -16, 16, 38, 60].map((off) => (
-                  <path
-                    key={`${ay}-${off}`}
-                    d={`M${204 + off},${ay - 3} Q${204 + off + Math.sin(t * 11 + off) * 5},${ay - 18} ${204 + off * 1.08},${ay - 34}`}
-                    fill="none"
-                    stroke="#38bdf8"
-                    strokeWidth="1.9"
-                    strokeDasharray="5 4"
-                    strokeLinecap="round"
-                    opacity="0.78"
-                  />
-                ))
-              )}
 
             {/* Sump water meniscus shimmer */}
             {params.waterLevelPct > 5 && (
               <rect
                 x="118"
-                y={217 - (params.waterLevelPct / 100) * 18}
+                y={216 - (params.waterLevelPct / 100) * 14}
                 width="172"
-                height={(params.waterLevelPct / 100) * 18}
+                height={(params.waterLevelPct / 100) * 14}
                 rx="2"
                 fill="url(#dw-water-fill)"
-                opacity={waterOpacity + 0.25}
+                opacity={waterOpacity + 0.2}
               />
             )}
 
             {/* Drying gentle rising steam ribbons */}
             {sim.dryOn &&
-              [142, 184, 226, 266].map((sx, i) => (
+              [144, 184, 224, 264].map((sx, i) => (
                 <path
                   key={sx}
-                  d={`M${sx},196 Q${sx + Math.sin(t * 3 + i) * 8},140 ${sx},78`}
+                  d={`M${sx},196 Q${sx + Math.sin(t * 3 + i) * 7},140 ${sx},78`}
                   fill="none"
                   stroke="#fbbf24"
                   strokeWidth="1.8"
                   strokeDasharray="5 6"
                   strokeLinecap="round"
-                  opacity="0.58"
+                  opacity="0.6"
                 />
               ))}
 
-            {/* Flow heater thermal glow */}
+            {/* Flow heater thermal glow centered on copper bundle */}
             {sim.heaterOn && (
-              <ellipse cx="188" cy="253" rx="34" ry="15" fill="url(#dw-hot-glow)" opacity={0.75 + Math.sin(t * 5) * 0.18} />
+              <ellipse cx="185" cy="257" rx="34" ry="13" fill="url(#dw-hot-glow)" opacity={0.72 + Math.sin(t * 5) * 0.18} />
             )}
 
             {/* Aquastop leak warning puddle on base pan */}
@@ -503,30 +584,30 @@ export const DishwasherCutaway: React.FC<{
               />
             )}
 
-            {/* Drain pump active spinning ring + exit discharge stream */}
+            {/* Drain pump active spinning ring + vertical discharge standpipe stream */}
             {sim.drainOn && !sim.pumpJammed && (
               <>
                 <circle
                   cx="282"
-                  cy="255"
-                  r="14"
+                  cy="257"
+                  r="12.5"
                   fill="none"
                   stroke="#34d399"
                   strokeWidth="2"
-                  strokeDasharray="10 6"
-                  transform={`rotate(${(t * 320) % 360} 282 255)`}
-                  opacity="0.85"
+                  strokeDasharray="9 5"
+                  transform={`rotate(${(t * 320) % 360} 282 257)`}
+                  opacity="0.88"
                 />
                 <path
-                  d="M294,254 L302,254 L302,226"
+                  d="M293,254 L293,229 Q293,225 288,225 L276,225"
                   fill="none"
                   stroke="#34d399"
                   strokeWidth="2.4"
                   strokeDasharray="5 4"
                   strokeLinecap="round"
-                  opacity="0.82"
+                  opacity="0.88"
                 >
-                  <animate attributeName="stroke-dashoffset" from="18" to="0" dur="0.45s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-dashoffset" from="18" to="0" dur="0.42s" repeatCount="indefinite" />
                 </path>
               </>
             )}
@@ -696,35 +777,68 @@ export const FridgeCutaway: React.FC<{
               />
             )}
 
-            {/* Evaporator fan spinning halo */}
+            {/* Evaporator fan spinning halo centered inside duct shroud */}
             {sim.fanOn && (
               <circle
-                cx="240"
-                cy="62"
-                r="13"
+                cx="241"
+                cy="61"
+                r="12"
                 fill="none"
                 stroke="#38bdf8"
-                strokeWidth="1.8"
+                strokeWidth="1.9"
                 strokeDasharray="7 5"
-                transform={`rotate(${(t * 360) % 360} 240 62)`}
-                opacity="0.85"
+                transform={`rotate(${(t * 360) % 360} 241 61)`}
+                opacity="0.88"
               />
             )}
 
-            {/* Multi-airflow chilled streamlines drifting down fridge compartment */}
-            {sim.fanOn &&
-              [172, 198, 224].map((ax, i) => (
+            {/* Authentic Multi-Airflow chilled path: across evaporator -> down right diffuser column -> left out louver vents */}
+            {sim.fanOn && (
+              <>
+                {/* Cold air blown left-to-right across finned freezer evaporator */}
+                {[55, 65, 75].map((ey, i) => (
+                  <path
+                    key={ey}
+                    d={`M166,${ey} L228,${ey}`}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="1.5"
+                    strokeDasharray="5 6"
+                    strokeLinecap="round"
+                    opacity="0.62"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="22" to="0" dur={`${0.62 + i * 0.08}s`} repeatCount="indefinite" />
+                  </path>
+                ))}
+                {/* Downward cold flow inside actual right vertical multi-airflow diffuser column */}
                 <path
-                  key={ax}
-                  d={`M${ax},116 Q${ax + Math.sin(t * 2 + i) * 4},148 ${ax - 3},${152 + ((t * 34 + i * 16) % 44)}`}
+                  d="M240,114 L240,180"
                   fill="none"
                   stroke="#0284c7"
-                  strokeWidth="1.9"
-                  strokeDasharray="5 5"
+                  strokeWidth="2.6"
+                  strokeDasharray="6 6"
                   strokeLinecap="round"
-                  opacity="0.55"
-                />
-              ))}
+                  opacity="0.82"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.58s" repeatCount="indefinite" />
+                </path>
+                {/* Chilled air jets blowing LEFT out of the vertical diffuser vents across fridge & crisper */}
+                {[124, 142, 162, 178].map((vy, i) => (
+                  <path
+                    key={vy}
+                    d={`M237,${vy} Q${204},${vy + (i === 3 ? 6 : -3)} ${166},${vy + (i === 3 ? 12 : 2)}`}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="1.7"
+                    strokeDasharray="6 7"
+                    strokeLinecap="round"
+                    opacity="0.68"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="26" to="0" dur={`${0.75 + i * 0.07}s`} repeatCount="indefinite" />
+                  </path>
+                ))}
+              </>
+            )}
 
             {/* Overhead LED warm wash when door is opened */}
             {!params.doorClosed && (
@@ -738,49 +852,66 @@ export const FridgeCutaway: React.FC<{
 
             {/* Condenser rising warm convection wisps when rejecting heat */}
             {sim.freqHz > 0 && params.fault !== 'gas-leak' &&
-              [274, 280, 286].map((hx, i) => (
+              [268, 273, 278].map((hx, i) => (
                 <path
                   key={hx}
-                  d={`M${hx},78 Q${hx + Math.sin(t * 4 + i) * 2.5},62 ${hx},48`}
+                  d={`M${hx},78 Q${hx + Math.sin(t * 4 + i) * 2.5},58 ${hx},36`}
                   fill="none"
                   stroke="#f97316"
                   strokeWidth="1.4"
                   strokeDasharray="4 4"
-                  opacity="0.62"
+                  opacity="0.68"
                 />
               ))}
 
-            {/* Closed R600a loop: hot orange discharge rising + cold blue capillary/suction descending */}
+            {/* Complete closed R600a thermodynamic loop traced pixel-for-pixel on copper tubes */}
             {sim.freqHz > 0 && (
               <>
+                {/* 1. Hot gas discharge: compressor -> rear exterior condenser serpentine */}
                 <path
-                  d="M242,250 Q268,246 274,218 L274,90"
+                  d="M242,254 Q260,250 268,236 L274,214 L274,56 Q271,48 268,56"
                   fill="none"
-                  stroke={params.fault === 'gas-leak' ? '#fb7185' : '#fb923c'}
-                  strokeWidth="1.9"
-                  strokeDasharray="5 7"
-                  opacity="0.72"
+                  stroke={params.fault === 'gas-leak' ? '#fb7185' : '#f97316'}
+                  strokeWidth="2.1"
+                  strokeDasharray="5 6"
+                  strokeLinecap="round"
+                  opacity="0.86"
                 >
-                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur={sim.freqHz > 80 ? '0.45s' : '0.85s'} repeatCount="indefinite" />
+                  <animate attributeName="stroke-dashoffset" from="22" to="0" dur={sim.freqHz > 80 ? '0.42s' : '0.82s'} repeatCount="indefinite" />
                 </path>
+                {/* 2. Liquid line down through filter-drier (262,165) into capillary spiral (257,204) */}
                 <path
-                  d="M262,155 L262,210 Q258,240 242,254"
+                  d="M268,62 L268,94 Q268,100 262,108 L262,190 C250,192 268,198 256,202 C250,205 268,210 256,214"
+                  fill="none"
+                  stroke={params.fault === 'gas-leak' ? '#fda4af' : '#fbbf24'}
+                  strokeWidth="1.8"
+                  strokeDasharray="4 6"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                >
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur={sim.freqHz > 80 ? '0.48s' : '0.92s'} repeatCount="indefinite" />
+                </path>
+                {/* 3. Cold expanded R600a mist rising into freezer mullion entry (241,100) */}
+                <path
+                  d="M256,214 L256,192 Q256,100 241,100 L166,84"
                   fill="none"
                   stroke="#38bdf8"
-                  strokeWidth="1.7"
-                  strokeDasharray="5 7"
-                  opacity={params.fault === 'gas-leak' ? 0.25 : 0.72}
+                  strokeWidth="1.8"
+                  strokeDasharray="5 6"
+                  strokeLinecap="round"
+                  opacity={params.fault === 'gas-leak' ? 0.25 : 0.84}
                 >
-                  <animate attributeName="stroke-dashoffset" from="0" to="24" dur={sim.freqHz > 80 ? '0.52s' : '0.95s'} repeatCount="indefinite" />
+                  <animate attributeName="stroke-dashoffset" from="22" to="0" dur={sim.freqHz > 80 ? '0.48s' : '0.92s'} repeatCount="indefinite" />
                 </path>
+                {/* Subtle pulsing BLDC compressor dome ring */}
                 <circle
                   cx="226"
-                  cy="252"
+                  cy="253"
                   r={18 + Math.sin(t * (6 + sim.freqHz * 0.14)) * 1.4}
                   fill="none"
                   stroke={params.fault === 'compressor-lock' ? '#f43f5e' : '#34d399'}
                   strokeWidth="1.3"
-                  opacity={params.fault === 'gas-leak' ? 0.8 : 0.42}
+                  opacity={params.fault === 'gas-leak' ? 0.82 : 0.45}
                 />
               </>
             )}
@@ -933,27 +1064,65 @@ export const MicrowaveCutaway: React.FC<{
               </radialGradient>
             </defs>
 
-            {/* Dim top quartz glow subtly when grill is OFF so ON pops brightly */}
+            {/* Dim top quartz glow subtly when grill is OFF; radiate downward IR heat when ON */}
             {!sim.grillOn && (
               <rect x="82" y="65" width="126" height="17" rx="6" fill="#0f172a" opacity="0.5" />
             )}
             {sim.grillOn && (
-              <ellipse cx="144" cy="74" rx="66" ry="20" fill="url(#mw-grill-glow)" opacity={0.78 + Math.sin(t * 6) * 0.16} />
+              <>
+                <ellipse cx="144" cy="74" rx="66" ry="20" fill="url(#mw-grill-glow)" opacity={0.78 + Math.sin(t * 6) * 0.16} />
+                {[104, 128, 152, 176].map((rx, i) => (
+                  <path
+                    key={rx}
+                    d={`M${rx},86 Q${rx + Math.sin(t * 5 + i) * 3},124 ${rx},166`}
+                    fill="none"
+                    stroke="#fb923c"
+                    strokeWidth="1.6"
+                    strokeDasharray="5 6"
+                    strokeLinecap="round"
+                    opacity="0.62"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.72s" repeatCount="indefinite" />
+                  </path>
+                ))}
+              </>
             )}
 
-            {/* 2.45 GHz standing electromagnetic waves traveling from waveguide to bowl */}
+            {/* 2.45 GHz expanding electromagnetic standing waves originating directly from mica waveguide (214,138) */}
             {sim.hvOn &&
-              [106, 128, 150].map((wy, idx) => (
+              [
+                'M214,138 Q182,114 146,120 T82,112',
+                'M214,138 Q184,138 148,144 T80,142',
+                'M214,138 Q182,162 146,166 T82,168',
+              ].map((d, idx) => (
                 <path
-                  key={wy}
-                  d={`M210,${wy} Q182,${wy + Math.sin(t * 14 + idx * 1.4) * 10} 152,${wy} T82,${wy}`}
+                  key={idx}
+                  d={d}
                   fill="none"
                   stroke="#fbbf24"
                   strokeWidth="2.1"
+                  strokeDasharray="7 5"
                   strokeLinecap="round"
-                  opacity="0.82"
-                />
+                  opacity="0.86"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur={`${0.48 + idx * 0.05}s`} repeatCount="indefinite" />
+                </path>
               ))}
+
+            {/* RF emission pulse traveling from magnetron stem through body into waveguide mica */}
+            {sim.hvOn && (
+              <path
+                d="M312,147 L220,147"
+                fill="none"
+                stroke="#fde047"
+                strokeWidth="2.2"
+                strokeDasharray="5 5"
+                strokeLinecap="round"
+                opacity="0.85"
+              >
+                <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.34s" repeatCount="indefinite" />
+              </path>
+            )}
 
             {/* Gentle rising food steam when hot */}
             {params.foodTempC > 46 &&
@@ -986,55 +1155,72 @@ export const MicrowaveCutaway: React.FC<{
               </ellipse>
             )}
 
-            {/* Cooling fan active spinning halo */}
+            {/* Cooling fan spinning halo + downward airflow cooling magnetron fins */}
             {sim.fanOn && (
-              <circle
-                cx="304"
-                cy="84"
-                r="24"
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="2"
-                strokeDasharray="10 7"
-                transform={`rotate(${(t * 380) % 360} 304 84)`}
-                opacity="0.82"
-              />
+              <>
+                <circle
+                  cx="304"
+                  cy="83"
+                  r="25"
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2"
+                  strokeDasharray="10 7"
+                  transform={`rotate(${(t * 380) % 360} 304 83)`}
+                  opacity="0.86"
+                />
+                {[284, 304, 324].map((fx, i) => (
+                  <path
+                    key={fx}
+                    d={`M${fx},110 L${fx - 12},132`}
+                    fill="none"
+                    stroke="#7dd3fc"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 5"
+                    strokeLinecap="round"
+                    opacity="0.68"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="18" to="0" dur={`${0.46 + i * 0.06}s`} repeatCount="indefinite" />
+                  </path>
+                ))}
+              </>
             )}
 
-            {/* High-voltage stage warning pulse + live MOT→C/D→Magnetron power path when energized */}
+            {/* Exact HV doubler electrical path: MOT T1 -> Fuse -> HV Cap -> HV Diode -> Magnetron stem */}
             {sim.hvOn && (
               <>
                 <rect
                   x="232"
-                  y="180"
+                  y="186"
                   width="112"
-                  height="62"
+                  height="56"
                   rx="4"
                   fill="none"
                   stroke="#f59e0b"
-                  strokeWidth="1.5"
+                  strokeWidth="1.3"
                   strokeDasharray="6 4"
-                  opacity={0.55 + Math.sin(t * 8) * 0.25}
+                  opacity={0.48 + Math.sin(t * 8) * 0.2}
                 />
                 <path
-                  d="M276,204 L318,182 L318,154 L298,148"
+                  d="M276,194 L307,194 L307,232 L328,232 L328,194 L328,169 L316,147"
                   fill="none"
                   stroke="#fde047"
-                  strokeWidth="2.1"
+                  strokeWidth="2"
                   strokeDasharray="5 5"
                   strokeLinecap="round"
-                  opacity="0.9"
+                  strokeLinejoin="round"
+                  opacity="0.92"
                 >
-                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.4s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.44s" repeatCount="indefinite" />
                 </path>
               </>
             )}
 
-            {/* Triple door interlock live LED dots right on stacked switches SW1–SW3 */}
-            {[62, 81, 100].map((sy) => (
+            {/* Triple door interlock live LED dots placed directly on the 3 red plunger actuators */}
+            {[61, 80, 100].map((sy) => (
               <circle
                 key={sy}
-                cx="248"
+                cx="236"
                 cy={sy}
                 r="2.4"
                 fill={params.fault === 'door-switch' ? '#ef4444' : doorOk ? '#22c55e' : '#f59e0b'}
@@ -1208,38 +1394,56 @@ export const AcCutaway: React.FC<{
               />
             )}
 
-            {/* Directed indoor airflow ribbons drifting out from lower louver */}
+            {/* Room return air gently pulled into top of indoor unit */}
             {sim.indoorFanOn &&
-              [0, 1, 2].map((i) => (
+              [84, 102, 120].map((ix, i) => (
+                <path
+                  key={ix}
+                  d={`M${ix},22 Q${ix + 2},32 ${ix},42`}
+                  fill="none"
+                  stroke="#94a3b8"
+                  strokeWidth="1.4"
+                  strokeDasharray="3 4"
+                  strokeLinecap="round"
+                  opacity="0.6"
+                >
+                  <animate attributeName="stroke-dashoffset" from="14" to="0" dur={`${0.75 + i * 0.08}s`} repeatCount="indefinite" />
+                </path>
+              ))}
+
+            {/* Directed conditioned airflow ribbons exiting the actual lower louver slot */}
+            {sim.indoorFanOn &&
+              [0, 1, 2, 3].map((i) => (
                 <path
                   key={i}
                   d={
                     isHeat
-                      ? `M${58 + i * 24},132 Q${48 + i * 22},160 ${36 + i * 20},192`
-                      : `M${54 + i * 24},130 Q${32 + i * 18},148 ${16 + i * 14},170`
+                      ? `M${50 + i * 18},128 Q${44 + i * 16},158 ${30 + i * 15},194`
+                      : `M${50 + i * 18},128 Q${30 + i * 14},146 ${12 + i * 13},166`
                   }
                   fill="none"
                   stroke={airColor}
-                  strokeWidth="2.3"
+                  strokeWidth="2.1"
                   strokeDasharray="6 6"
                   strokeLinecap="round"
-                  opacity="0.76"
+                  opacity="0.78"
                 >
-                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.75s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.72s" repeatCount="indefinite" />
                 </path>
               ))}
 
-            {/* Dual counter-flowing R32 refrigerant lines (gas + liquid swap in Heat mode!) */}
+            {/* Dual counter-flowing R32 conduit lines traced pixel-for-pixel along the real copper tube & jacket */}
             {sim.compFreqHz > 0 && (
               <>
+                {/* Main copper gas line inside conduit + continuing through ODU brass EXV -> 4-way valve -> compressor */}
                 <path
-                  d="M162,113 L172,113 Q177,113 177,120 L177,225 Q177,232 184,232 L208,232"
+                  d="M162,114 L172,114 Q176,114 176,122 L176,222 Q176,232 186,232 L206,232"
                   fill="none"
                   stroke={params.fault === 'low-refrigerant' ? '#fb7185' : isHeat ? '#f97316' : '#38bdf8'}
                   strokeWidth="2.4"
                   strokeDasharray="6 7"
                   strokeLinecap="round"
-                  opacity="0.86"
+                  opacity="0.88"
                 >
                   <animate
                     attributeName="stroke-dashoffset"
@@ -1249,14 +1453,15 @@ export const AcCutaway: React.FC<{
                     repeatCount="indefinite"
                   />
                 </path>
+                {/* Thin insulated liquid line running parallel right inside conduit */}
                 <path
-                  d="M162,119 L167,119 Q171,119 171,126 L171,231 Q171,238 179,238 L208,238"
+                  d="M162,119 L167,119 Q170,119 170,126 L170,228 Q170,237 179,237 L206,237"
                   fill="none"
                   stroke={params.fault === 'low-refrigerant' ? '#fda4af' : isHeat ? '#38bdf8' : '#f97316'}
                   strokeWidth="1.6"
                   strokeDasharray="5 7"
                   strokeLinecap="round"
-                  opacity="0.78"
+                  opacity="0.8"
                 >
                   <animate
                     attributeName="stroke-dashoffset"
@@ -1266,21 +1471,51 @@ export const AcCutaway: React.FC<{
                     repeatCount="indefinite"
                   />
                 </path>
+                {/* Outdoor unit internal copper loop: EXV -> V4V brass valve -> compressor & accumulator */}
+                <path
+                  d="M306,232 L320,232 L323,182 L323,142 L344,142"
+                  fill="none"
+                  stroke={params.fault === 'low-refrigerant' ? '#fb7185' : isHeat ? '#f97316' : '#38bdf8'}
+                  strokeWidth="2"
+                  strokeDasharray="5 6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.85"
+                >
+                  <animate
+                    attributeName="stroke-dashoffset"
+                    from={isHeat ? '22' : '0'}
+                    to={isHeat ? '0' : '22'}
+                    dur={sim.compFreqHz > 75 ? '0.46s' : '0.88s'}
+                    repeatCount="indefinite"
+                  />
+                </path>
+                <path
+                  d="M342,192 Q352,182 363,196 L363,238 L350,240"
+                  fill="none"
+                  stroke={isHeat ? '#38bdf8' : '#fb923c'}
+                  strokeWidth="1.7"
+                  strokeDasharray="4 6"
+                  strokeLinecap="round"
+                  opacity="0.82"
+                >
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur={sim.compFreqHz > 75 ? '0.48s' : '0.9s'} repeatCount="indefinite" />
+                </path>
               </>
             )}
 
-            {/* Serial communication pulse riding along green S wire between indoor & outdoor PCBs */}
+            {/* Serial communication pulse riding pixel-for-pixel along the real thin green S wire */}
             {params.fault !== 'comm-error' ? (
               <path
-                d="M162,107 L176,107 Q182,107 182,115 L182,216 L208,216"
+                d="M162,110 L176,110 Q183,110 183,120 L183,205 Q183,212 190,212 L206,212"
                 fill="none"
                 stroke="#34d399"
-                strokeWidth="1.4"
-                strokeDasharray="3 16"
+                strokeWidth="1.8"
+                strokeDasharray="4 14"
                 strokeLinecap="round"
-                opacity="0.9"
+                opacity="0.95"
               >
-                <animate attributeName="stroke-dashoffset" from="38" to="0" dur="1.1s" repeatCount="indefinite" />
+                <animate attributeName="stroke-dashoffset" from="36" to="0" dur="1.05s" repeatCount="indefinite" />
               </path>
             ) : (
               <g>
@@ -1309,18 +1544,635 @@ export const AcCutaway: React.FC<{
               );
             })()}
 
-            {/* Outdoor 3-blade axial fan rotating highlight ring */}
+            {/* Outdoor 3-blade axial fan rotating highlight ring + curved exhaust swirl arcs */}
             {sim.outdoorFanOn && (
-              <circle
-                cx="256"
-                cy="165"
-                r="42"
+              <g transform={`rotate(${(t * 280) % 360} 254 165)`}>
+                <circle
+                  cx="254"
+                  cy="165"
+                  r="45"
+                  fill="none"
+                  stroke={isHeat ? '#38bdf8' : '#f97316'}
+                  strokeWidth="2"
+                  strokeDasharray="16 12"
+                  opacity="0.78"
+                />
+                {[0, 120, 240].map((a) => (
+                  <path
+                    key={a}
+                    d="M254,128 A37,37 0 0 1 284,148"
+                    fill="none"
+                    stroke={isHeat ? '#7dd3fc' : '#fdba74'}
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    transform={`rotate(${a} 254 165)`}
+                    opacity="0.65"
+                  />
+                ))}
+              </g>
+            )}
+          </>
+        }
+      />
+    </CadViewportFrame>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5) Poste de soudure Inverter MMA (IGBT 160 A) — Coupe studio CAO interactive
+// ─────────────────────────────────────────────────────────────────────────────
+export const WeldingCutaway: React.FC<{
+  params: WeldSimParams;
+  sim: ReturnType<typeof computeWeldSim>;
+  lang: Lang;
+  selectedSub: WeldSubId;
+  onSelectSub: (id: WeldSubId) => void;
+}> = ({ params, sim, lang, selectedSub, onSelectSub }) => {
+  const t = useAnimPhase(1);
+  const activeSub = WELD_SUBSYSTEMS.find((s) => s.id === selectedSub) ?? WELD_SUBSYSTEMS[0];
+
+  const pins: HotspotPin<WeldSubId>[] = [
+    {
+      id: 'mains',
+      x: 80,
+      y: 25,
+      code: 'J1',
+      liveText: sim.busOk ? '230 V~' : 'OFF',
+      tone: params.fault === 'rectifier-open' || params.fault === 'igbt-short' ? 'fault' : sim.busOk ? 'active' : 'idle',
+      ariaLabel: tr(lang, 'Entrée 230 V~ & soft-start', 'مدخل 230 V وبدء ناعم', '230 V~ input & soft-start'),
+    },
+    {
+      id: 'igbt',
+      x: 47.5,
+      y: 36,
+      code: 'IGBT',
+      liveText: params.fault === 'igbt-short' ? 'SHORT!' : sim.arcActive ? `${sim.pwmDutyPct}%` : '40 kHz',
+      tone: params.fault === 'igbt-short' || sim.thermalTripped ? 'fault' : sim.arcActive ? 'warn' : sim.busOk ? 'info' : 'idle',
+      ariaLabel: tr(lang, 'Pont IGBT 40 kHz', 'عاكس IGBT 40 kHz', '40 kHz IGBT bridge'),
+    },
+    {
+      id: 'xfmr',
+      x: 66,
+      y: 37.5,
+      code: 'T1',
+      liveText: sim.arcActive ? `${sim.arcVoltageV} V` : sim.busOk ? '65 V' : '0 V',
+      tone: sim.arcActive ? 'warn' : sim.busOk ? 'info' : 'idle',
+      ariaLabel: tr(lang, 'Transformateur ferrite HF', 'محوّل فيرايت عالي التردد', 'HF ferrite transformer'),
+    },
+    {
+      id: 'rectifier',
+      x: 67.5,
+      y: 60.5,
+      code: 'BR1',
+      liveText: `${sim.busVoltageV} V DC`,
+      tone: params.fault === 'rectifier-open' ? 'fault' : sim.busOk ? 'active' : 'idle',
+      ariaLabel: tr(lang, 'Pont & bus continu 325 V', 'التقويم وناقل 325 V', 'Bridge & 325 V DC bus'),
+    },
+    {
+      id: 'shunt',
+      x: 57,
+      y: 73,
+      code: 'SH1',
+      liveText: `${sim.actualCurrentA} A`,
+      tone: sim.isStuck ? 'warn' : sim.arcActive ? 'active' : 'idle',
+      ariaLabel: tr(lang, 'Shunt de mesure courant', 'شانت قياس التيار', 'Current sense shunt'),
+    },
+    {
+      id: 'diodes',
+      x: 36,
+      y: 67,
+      code: 'D1–L',
+      liveText: params.fault === 'sec-diode-short' ? 'SHORT!' : `${sim.actualCurrentA} A`,
+      tone: params.fault === 'sec-diode-short' ? 'fault' : sim.arcActive ? 'warn' : 'idle',
+      ariaLabel: tr(lang, 'Diodes rapides & self de sortie', 'الدايودات السريعة وملف الخرج', 'Fast diodes & output choke'),
+    },
+    {
+      id: 'fan',
+      x: 81,
+      y: 56,
+      code: 'FAN',
+      liveText: params.fault === 'fan-jam' ? 'JAM!' : `${Math.round(params.heatsinkTempC)}°C`,
+      tone: params.fault === 'fan-jam' || sim.thermalTripped ? 'fault' : sim.fanOn ? 'info' : 'idle',
+      ariaLabel: tr(lang, 'Ventilateur & Klixon', 'مروحة التبريد وحسّاس الحرارة', 'Cooling fan & Klixon'),
+    },
+    {
+      id: 'output',
+      x: 16,
+      y: 79,
+      code: 'ARC',
+      liveText: sim.isStuck ? 'STICK' : sim.arcActive ? `${sim.actualCurrentA} A` : `${sim.arcVoltageV} V`,
+      tone: sim.isStuck ? 'warn' : sim.arcActive ? 'warn' : params.fault === 'sec-diode-short' ? 'fault' : 'idle',
+      ariaLabel: tr(lang, 'Bornes Dinse (+ / −) & arc', 'مخارج Dinse والقوس', 'Dinse sockets & arc'),
+    },
+  ];
+
+  const liveReadoutMap: Record<WeldSubId, { text: string; tone: PinTone }> = {
+    mains: { text: sim.busOk ? `230 V~ · ${sim.mainsCurrentA} A` : 'OFF', tone: params.fault === 'rectifier-open' || params.fault === 'igbt-short' ? 'fault' : sim.busOk ? 'active' : 'idle' },
+    rectifier: { text: `${sim.busVoltageV} V DC`, tone: params.fault === 'rectifier-open' ? 'fault' : sim.busOk ? 'active' : 'idle' },
+    igbt: { text: params.fault === 'igbt-short' ? 'E01 · SHORT' : `40 kHz · ${sim.pwmDutyPct}%`, tone: params.fault === 'igbt-short' || sim.thermalTripped ? 'fault' : sim.arcActive ? 'warn' : 'info' },
+    xfmr: { text: `${sim.arcVoltageV} V ${sim.arcActive ? 'ARC' : 'OCV'}`, tone: sim.arcActive ? 'warn' : 'info' },
+    diodes: { text: params.fault === 'sec-diode-short' ? 'E04 · SHORT' : `${sim.actualCurrentA} A DC`, tone: params.fault === 'sec-diode-short' ? 'fault' : sim.arcActive ? 'warn' : 'idle' },
+    shunt: { text: `${sim.actualCurrentA} A (${((sim.actualCurrentA / 160) * 75).toFixed(0)} mV)`, tone: sim.isStuck ? 'warn' : sim.arcActive ? 'active' : 'idle' },
+    fan: { text: params.fault === 'fan-jam' ? 'E05 · JAM' : `${Math.round(params.heatsinkTempC)} °C · ${sim.fanOn ? 'ON' : 'OFF'}`, tone: params.fault === 'fan-jam' || sim.thermalTripped ? 'fault' : sim.fanOn ? 'info' : 'idle' },
+    output: { text: sim.isStuck ? 'Anti-Stick · 12 A' : `${sim.actualCurrentA} A · ${sim.arcVoltageV} V`, tone: sim.isStuck ? 'warn' : sim.arcActive ? 'warn' : 'idle' },
+  };
+
+  return (
+    <CadViewportFrame
+      title={tr(lang, 'Coupe studio CAO — poste de soudure Inverter', 'مقطع هندسي — جهاز لحام إنفرتر MMA', 'Studio CAD cutaway — Inverter welder')}
+      badgeText={sim.errorCode ?? (sim.arcActive ? `${sim.actualCurrentA} A ARC` : `${sim.arcVoltageV} V OCV`)}
+      badgeTone={sim.errorCode ? 'fault' : sim.arcActive ? 'live' : 'ok'}
+      footer={
+        <CadSelectionBar
+          code={activeSub.code}
+          label={activeSub.label[lang]}
+          liveText={liveReadoutMap[selectedSub].text}
+          nominal={activeSub.nominal[lang]}
+          tone={liveReadoutMap[selectedSub].tone}
+          errorCode={sim.errorCode}
+          errorMsg={tr(lang, 'Sécurité ou panne sur l’onduleur de soudage', 'حماية أو عطل في جهاز اللحام', 'Inverter welder safety or fault active')}
+        />
+      }
+    >
+      <InteractiveCadStage
+        imageSrc={weldingImg}
+        alt={tr(lang, 'Coupe studio CAO d’un poste de soudure Inverter 160 A', 'مقطع هندسي لجهاز لحام إنفرتر 160 A', 'Studio CAD cutaway of a 160 A Inverter welder')}
+        fallbackTitle={tr(lang, 'Coupe poste de soudure', 'مقطع جهاز اللحام', 'Inverter welder cutaway')}
+        pins={pins}
+        selectedId={selectedSub}
+        onSelect={onSelectSub}
+        hudTag={
+          <div className="px-2 py-1 rounded bg-slate-950/78 backdrop-blur-md border border-white/20 text-[10px] font-mono tabular-nums flex items-center gap-2">
+            <span className={sim.arcActive ? 'text-amber-300 font-bold' : 'text-sky-300'}>
+              {sim.actualCurrentA} A
+            </span>
+            <span className="text-slate-200">{sim.arcVoltageV} V</span>
+            <span className={params.heatsinkTempC >= 70 ? 'text-rose-300 font-bold' : 'text-emerald-300'}>
+              {Math.round(params.heatsinkTempC)} °C
+            </span>
+          </div>
+        }
+        overlay={
+          <>
+            <defs>
+              <radialGradient id="wd-arc-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.98" />
+                <stop offset="30%" stopColor="#7dd3fc" stopOpacity="0.9" />
+                <stop offset="65%" stopColor="#38bdf8" stopOpacity="0.38" />
+                <stop offset="100%" stopColor="#0284c7" stopOpacity="0" />
+              </radialGradient>
+              <radialGradient id="wd-heat-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#fb923c" stopOpacity="0.72" />
+                <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            {/* Front panel live LED indicator & digital readout glow */}
+            <rect
+              x="59"
+              y="56"
+              width="27"
+              height="18"
+              rx="1.5"
+              fill={sim.errorCode ? '#ef4444' : sim.arcActive ? '#f59e0b' : sim.busOk ? '#22c55e' : '#334155'}
+              opacity={sim.busOk || sim.errorCode ? 0.35 + Math.sin(t * 6) * 0.08 : 0.12}
+            />
+            <circle
+              cx="92"
+              cy="61"
+              r="2.2"
+              fill={sim.thermalTripped || sim.errorCode ? '#f43f5e' : sim.busOk ? '#34d399' : '#64748b'}
+            />
+
+            {/* 1. Mains AC feed from top-right terminal block down to blue DC bulk caps */}
+            {sim.busOk && (
+              <>
+                <path
+                  d="M320,76 L300,76 Q296,76 296,86 L296,158"
+                  fill="none"
+                  stroke="#fb923c"
+                  strokeWidth="2.2"
+                  strokeDasharray="5 5"
+                  strokeLinecap="round"
+                  opacity="0.88"
+                >
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.58s" repeatCount="indefinite" />
+                </path>
+
+                {/* 2. 325 V DC bus up from 4 blue bulk capacitors to 4 TO-247 IGBTs */}
+                <path
+                  d="M270,156 L270,140 L216,140 L216,112 L160,112"
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2.2"
+                  strokeDasharray="5 6"
+                  strokeLinecap="round"
+                  opacity="0.85"
+                >
+                  <animate attributeName="stroke-dashoffset" from="22" to="0" dur={sim.arcActive ? '0.32s' : '0.78s'} repeatCount="indefinite" />
+                </path>
+
+                {/* 3. High-frequency 40 kHz pulse into yellow-taped ferrite transformer T1 */}
+                <path
+                  d="M220,108 L264,108"
+                  fill="none"
+                  stroke="#facc15"
+                  strokeWidth={sim.arcActive ? '3.4' : '2'}
+                  strokeDasharray="4 4"
+                  strokeLinecap="round"
+                  opacity={sim.arcActive ? 0.96 : 0.6}
+                >
+                  <animate attributeName="stroke-dashoffset" from="16" to="0" dur={sim.arcActive ? '0.2s' : '0.55s'} repeatCount="indefinite" />
+                </path>
+              </>
+            )}
+
+            {/* 4. High-current DC output through copper busbars & twin copper chokes to Dinse sockets */}
+            {sim.arcActive && (
+              <>
+                <path
+                  d="M164,136 L133,136 L133,184 L117,196 L117,222 L54,234"
+                  fill="none"
+                  stroke="#fb923c"
+                  strokeWidth="2.8"
+                  strokeDasharray="6 5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.92"
+                >
+                  <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.28s" repeatCount="indefinite" />
+                </path>
+                <path
+                  d="M164,166 L146,166 L146,222 L76,238"
+                  fill="none"
+                  stroke="#fde047"
+                  strokeWidth="2.5"
+                  strokeDasharray="5 5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.9"
+                >
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.28s" repeatCount="indefinite" />
+                </path>
+
+                {/* Live electric plasma arc between Dinse terminals */}
+                <g>
+                  <ellipse cx="59" cy="240" rx="22" ry="18" fill="url(#wd-arc-glow)" opacity={0.78 + Math.sin(t * 28) * 0.2} />
+                  <path
+                    d={`M46,234 L${54 + Math.sin(t * 42) * 3},${240 + Math.cos(t * 36) * 3} L${62 + Math.cos(t * 48) * 2},${233 + Math.sin(t * 31) * 3} L72,237`}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                  {[0, 1, 2, 3].map((i) => {
+                    const ang = t * 8 + i * 1.6;
+                    const dist = 10 + ((t * 40 + i * 9) % 18);
+                    return (
+                      <circle
+                        key={i}
+                        cx={59 + Math.cos(ang) * dist}
+                        cy={239 + Math.sin(ang) * dist * 0.7}
+                        r="1.3"
+                        fill="#fef08a"
+                        opacity={Math.max(0, 1 - dist / 28)}
+                      />
+                    );
+                  })}
+                </g>
+              </>
+            )}
+
+            {/* Anti-Stick amber clamp glow when electrode is stuck */}
+            {sim.isStuck && (
+              <ellipse cx="59" cy="238" rx="18" ry="12" fill="url(#wd-heat-glow)" opacity={0.55 + Math.sin(t * 7) * 0.25} />
+            )}
+
+            {/* Heatsink thermal glow under heavy welding or thermal overload */}
+            {(sim.igbtHeat > 0.5 || sim.thermalTripped) && (
+              <rect
+                x="140"
+                y="56"
+                width="148"
+                height="48"
+                rx="4"
+                fill="url(#wd-heat-glow)"
+                opacity={sim.thermalTripped ? 0.72 + Math.sin(t * 6) * 0.2 : (sim.igbtHeat - 0.45) * 0.9}
+              />
+            )}
+
+            {/* Rear cooling fan spinning halo + horizontal tunnel airflow across heatsink fins */}
+            {sim.fanOn && (
+              <>
+                <circle
+                  cx="320"
+                  cy="166"
+                  r="33"
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2"
+                  strokeDasharray="11 8"
+                  transform={`rotate(${(t * 380) % 360} 320 166)`}
+                  opacity="0.82"
+                />
+                {[66, 78, 90].map((fy, i) => (
+                  <path
+                    key={fy}
+                    d={`M302,${fy} L138,${fy}`}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="1.5"
+                    strokeDasharray="6 9"
+                    strokeLinecap="round"
+                    opacity="0.58"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="0" to="30" dur={`${0.62 + i * 0.08}s`} repeatCount="indefinite" />
+                  </path>
+                ))}
+              </>
+            )}
+          </>
+        }
+      />
+    </CadViewportFrame>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6) Onduleur pour PC (UPS 1000 VA) — Coupe studio CAO photo-réaliste interactive
+// ─────────────────────────────────────────────────────────────────────────────
+export const UpsCutaway: React.FC<{
+  params: UpsSimParams;
+  sim: ReturnType<typeof computeUpsSim>;
+  lang: Lang;
+  selectedSub: UpsSubId;
+  onSelectSub: (id: UpsSubId) => void;
+}> = ({ params, sim, lang, selectedSub, onSelectSub }) => {
+  const t = useAnimPhase(1);
+  const activeSub = UPS_SUBSYSTEMS.find((s) => s.id === selectedSub) ?? UPS_SUBSYSTEMS[0];
+
+  const pins: HotspotPin<UpsSubId>[] = [
+    {
+      id: 'mains',
+      x: 86,
+      y: 23,
+      code: 'IN',
+      liveText: sim.mainsPresent ? `${params.mainsVoltIn} V~` : 'COUPÉ',
+      tone: params.fault === 'mains-surge' ? 'fault' : sim.mainsPresent ? 'active' : 'warn',
+      ariaLabel: tr(lang, 'Entrée IEC, disjoncteur & MOV', 'مدخل IEC وحماية MOV', 'IEC input & MOV surge'),
+    },
+    {
+      id: 'inverter',
+      x: 56,
+      y: 23,
+      code: 'INV',
+      liveText: params.fault === 'mosfet-short' ? 'SHORT!' : sim.onBattery ? '50 Hz ON' : 'VEILLE',
+      tone: params.fault === 'mosfet-short' ? 'fault' : sim.onBattery ? 'warn' : 'idle',
+      ariaLabel: tr(lang, 'Onduleur Push-Pull MOSFET', 'عاكس MOSFET', 'MOSFET push-pull inverter'),
+    },
+    {
+      id: 'charger',
+      x: 35,
+      y: 34,
+      code: 'CHG',
+      liveText: params.fault === 'charger-fail' ? 'FAIL' : sim.chargerOn ? `${sim.batteryVoltV} V` : 'FLOAT',
+      tone: params.fault === 'charger-fail' ? 'fault' : sim.chargerOn ? 'info' : 'idle',
+      ariaLabel: tr(lang, 'Chargeur CC/CV intégré', 'شاحن البطارية', 'CC/CV battery charger'),
+    },
+    {
+      id: 'mcu',
+      x: 47,
+      y: 42,
+      code: 'MCU',
+      liveText: sim.errorCode ?? `${sim.loadPct}%`,
+      tone: sim.errorCode ? 'fault' : sim.outputAlive ? 'active' : 'idle',
+      ariaLabel: tr(lang, 'Contrôleur, LED & USB HID', 'المتحكّم والمؤشرات وUSB', 'MCU, LEDs & USB HID'),
+    },
+    {
+      id: 'transfer',
+      x: 74,
+      y: 41,
+      code: 'RLY',
+      liveText: sim.onBattery ? `${sim.transferMs} ms` : sim.avrBoost ? 'BOOST' : sim.avrTrim ? 'TRIM' : 'DIRECT',
+      tone: params.fault === 'relay-weld' ? 'fault' : sim.avrBoost || sim.avrTrim ? 'warn' : sim.onBattery ? 'warn' : 'active',
+      ariaLabel: tr(lang, 'Relais AVR & transfert 4 ms', 'مرحّلات AVR والتحويل', 'AVR & 4 ms transfer relays'),
+    },
+    {
+      id: 'battery',
+      x: 42,
+      y: 74,
+      code: 'BAT',
+      liveText: `${Math.round(params.batteryPct)}%`,
+      tone: params.fault === 'battery-dead' ? 'fault' : sim.onBattery ? 'warn' : sim.chargerOn ? 'info' : 'active',
+      ariaLabel: tr(lang, 'Batterie AGM 12 V 9 Ah', 'بطارية 12 V 9 Ah AGM', '12 V 9 Ah AGM battery'),
+    },
+    {
+      id: 'avr',
+      x: 70.5,
+      y: 75,
+      code: 'AVR',
+      liveText: sim.onBattery ? 'STEP-UP' : sim.avrBoost ? '+18%' : sim.avrTrim ? '−13%' : 'BYPASS',
+      tone: sim.avrBoost || sim.avrTrim || sim.onBattery ? 'warn' : 'info',
+      ariaLabel: tr(lang, 'Transformateur AVR / élévateur', 'محوّل AVR والرفع', 'AVR / step-up transformer'),
+    },
+    {
+      id: 'output',
+      x: 86,
+      y: 67,
+      code: 'OUT',
+      liveText: sim.outputAlive ? `${sim.vOut} V~` : '0 V',
+      tone: sim.isOverload ? 'fault' : sim.outputAlive ? 'active' : 'idle',
+      ariaLabel: tr(lang, 'Prises protégées PC / écran', 'مخارج الحماية للحاسوب', 'Protected AC outlets'),
+    },
+  ];
+
+  const liveReadoutMap: Record<UpsSubId, { text: string; tone: PinTone }> = {
+    mains: { text: params.fault === 'mains-surge' ? 'U06 · SURGE' : sim.mainsPresent ? `${params.mainsVoltIn} V~` : '0 V (COUPURE)', tone: params.fault === 'mains-surge' ? 'fault' : sim.mainsPresent ? 'active' : 'warn' },
+    avr: { text: sim.onBattery ? 'Élévateur 12→230 V' : sim.avrBoost ? 'AVR Boost (+18%)' : sim.avrTrim ? 'AVR Trim (−13%)' : 'Secteur direct', tone: sim.avrBoost || sim.avrTrim || sim.onBattery ? 'warn' : 'info' },
+    battery: { text: params.fault === 'battery-dead' ? 'B01 · 8.9 V' : `${sim.batteryVoltV} V · ${Math.round(params.batteryPct)}%`, tone: params.fault === 'battery-dead' ? 'fault' : sim.onBattery ? 'warn' : 'active' },
+    charger: { text: params.fault === 'charger-fail' ? 'U05 · FAIL' : sim.chargerOn ? `Charge ${sim.batteryCurrentA} A` : 'Float 13.8 V', tone: params.fault === 'charger-fail' ? 'fault' : sim.chargerOn ? 'info' : 'idle' },
+    inverter: { text: params.fault === 'mosfet-short' ? 'U02 · SHORT' : sim.onBattery ? '50 Hz mod-sine' : 'Veille', tone: params.fault === 'mosfet-short' ? 'fault' : sim.onBattery ? 'warn' : 'idle' },
+    transfer: { text: params.fault === 'relay-weld' ? 'U04 · 28 ms' : sim.onBattery ? 'Bascule 4 ms' : 'Relais ligne', tone: params.fault === 'relay-weld' ? 'fault' : sim.onBattery ? 'warn' : 'active' },
+    mcu: { text: `${params.loadWatts} W (${sim.loadPct}%) · ${sim.runtimeMin} min`, tone: sim.errorCode ? 'fault' : 'active' },
+    output: { text: sim.outputAlive ? `${sim.vOut} V~ · ${params.loadWatts} W` : '0 V (COUPÉ)', tone: sim.isOverload ? 'fault' : sim.outputAlive ? 'active' : 'idle' },
+  };
+
+  return (
+    <CadViewportFrame
+      title={tr(lang, 'Coupe studio CAO — onduleur PC (UPS 1000 VA)', 'مقطع هندسي — جهاز UPS للحاسوب', 'Studio CAD cutaway — PC UPS (1000 VA)')}
+      badgeText={sim.errorCode ?? (sim.onBattery ? `BAT ${sim.runtimeMin} min` : `${sim.vOut} V~`)}
+      badgeTone={sim.errorCode ? 'fault' : sim.onBattery ? 'live' : 'ok'}
+      footer={
+        <CadSelectionBar
+          code={activeSub.code}
+          label={activeSub.label[lang]}
+          liveText={liveReadoutMap[selectedSub].text}
+          nominal={activeSub.nominal[lang]}
+          tone={liveReadoutMap[selectedSub].tone}
+          errorCode={sim.errorCode}
+          errorMsg={tr(lang, 'Protection ou anomalie détectée sur l’onduleur UPS', 'حماية أو عطل في جهاز UPS', 'UPS protection or fault active')}
+        />
+      }
+    >
+      <InteractiveCadStage
+        imageSrc={upsImg}
+        alt={tr(lang, 'Coupe studio CAO d’un onduleur PC Line-Interactive 1000 VA', 'مقطع هندسي لجهاز UPS للحاسوب', 'Studio CAD cutaway of a 1000 VA Line-Interactive PC UPS')}
+        fallbackTitle={tr(lang, 'Coupe onduleur PC', 'مقطع جهاز UPS', 'PC UPS cutaway')}
+        pins={pins}
+        extraZones={[{ id: 'mcu', x: 10, y: 18, w: 9, h: 30, ariaLabel: 'Front LED status bezel' }]}
+        selectedId={selectedSub}
+        onSelect={onSelectSub}
+        hudTag={
+          <div className="px-2 py-1 rounded bg-slate-950/78 backdrop-blur-md border border-white/20 text-[10px] font-mono tabular-nums flex items-center gap-2">
+            <span className={sim.onBattery ? 'text-amber-300 font-bold' : 'text-emerald-300'}>
+              {sim.onBattery ? 'BAT' : sim.avrBoost ? 'BOOST' : sim.avrTrim ? 'TRIM' : 'LINE'}
+            </span>
+            <span className="text-sky-200">{sim.vOut} V~</span>
+            <span className="text-slate-300">{sim.batteryVoltV} V</span>
+            <span className="text-slate-200">{sim.runtimeMin} min</span>
+          </div>
+        }
+        overlay={
+          <>
+            <defs>
+              <radialGradient id="ups-surge-glow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#f43f5e" stopOpacity="0.92" />
+                <stop offset="100%" stopColor="#f43f5e" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            {/* Front bezel status LEDs */}
+            <circle cx="51" cy="126" r="2.2" fill={sim.mainsPresent ? '#34d399' : '#334155'} />
+            <circle cx="57.5" cy="126" r="2.2" fill={sim.onBattery || sim.avrBoost || sim.avrTrim ? '#fbbf24' : '#334155'} opacity={sim.onBattery ? 0.6 + Math.sin(t * 7) * 0.4 : 1} />
+            <circle cx="64" cy="126" r="2.2" fill={sim.errorCode ? '#f43f5e' : '#334155'} opacity={sim.errorCode ? 0.5 + Math.sin(t * 10) * 0.5 : 1} />
+
+            {/* Subtle AGM battery state-of-charge bar tucked along lower battery face */}
+            <g>
+              <rect x="119" y="239" width="102" height="6" rx="2" fill="#0f172a" stroke="#475569" strokeWidth="0.8" />
+              <rect
+                x="120.5"
+                y="240.5"
+                width={Math.max(4, Math.round((params.batteryPct / 100) * 99))}
+                height="3"
+                rx="1"
+                fill={params.fault === 'battery-dead' || params.batteryPct < 25 ? '#f43f5e' : sim.onBattery ? '#fbbf24' : '#34d399'}
+              />
+            </g>
+
+            {/* Surge MOV clamp flash on IEC mains inlet */}
+            {params.fault === 'mains-surge' && (
+              <circle cx="344" cy="70" r="18" fill="url(#ups-surge-glow)" opacity={0.6 + Math.sin(t * 18) * 0.35} />
+            )}
+
+            {/* LINE / AVR path: IEC input -> relays -> EI AVR transformer -> protected IEC outlets */}
+            {sim.mainsPresent && params.running && (
+              <>
+                <path
+                  d="M344,72 L344,123 L254,123"
+                  fill="none"
+                  stroke={sim.avrBoost || sim.avrTrim ? '#fbbf24' : '#34d399'}
+                  strokeWidth="2.4"
+                  strokeDasharray="6 6"
+                  strokeLinecap="round"
+                  opacity="0.88"
+                >
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.58s" repeatCount="indefinite" />
+                </path>
+
+                {/* AVR tap loop through laminated EI transformer */}
+                {(sim.avrBoost || sim.avrTrim) && (
+                  <path
+                    d="M282,126 L282,190 L318,225 L282,250 L282,126"
+                    fill="none"
+                    stroke={sim.avrBoost ? '#38bdf8' : '#fb923c'}
+                    strokeWidth="2.2"
+                    strokeDasharray="5 5"
+                    strokeLinecap="round"
+                    opacity="0.86"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.48s" repeatCount="indefinite" />
+                  </path>
+                )}
+
+                {/* Protected AC down to 6 IEC output outlets */}
+                {sim.outputAlive && (
+                  <path
+                    d="M302,125 L344,125 L344,218"
+                    fill="none"
+                    stroke="#34d399"
+                    strokeWidth="2.3"
+                    strokeDasharray="6 6"
+                    strokeLinecap="round"
+                    opacity="0.88"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.58s" repeatCount="indefinite" />
+                  </path>
+                )}
+
+                {/* Trickle charger flow into battery red lead */}
+                {sim.chargerOn && (
+                  <path
+                    d="M233,140 Q206,136 188,150 Q156,168 125,172"
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth="2.2"
+                    strokeDasharray="4 6"
+                    strokeLinecap="round"
+                    opacity="0.88"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.9s" repeatCount="indefinite" />
+                  </path>
+                )}
+              </>
+            )}
+
+            {/* BATTERY BACKUP path: 12 V surge UP red lead -> dual MOSFET heatsinks -> EI step-up -> IEC outlets */}
+            {sim.onBattery && (
+              <>
+                <path
+                  d="M125,172 Q156,168 188,150 Q206,136 233,140 L233,76 L176,76 L268,76"
+                  fill="none"
+                  stroke={sim.outputAlive ? '#fbbf24' : '#f43f5e'}
+                  strokeWidth="2.8"
+                  strokeDasharray="6 5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.92"
+                >
+                  <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.34s" repeatCount="indefinite" />
+                </path>
+
+                {sim.outputAlive && (
+                  <>
+                    <path
+                      d="M276,84 L282,190 L318,225 L344,210"
+                      fill="none"
+                      stroke="#fb923c"
+                      strokeWidth="2.6"
+                      strokeDasharray="6 5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      opacity="0.9"
+                    >
+                      <animate attributeName="stroke-dashoffset" from="22" to="0" dur="0.4s" repeatCount="indefinite" />
+                    </path>
+                  </>
+                )}
+              </>
+            )}
+
+            {/* Transfer relay ring highlight */}
+            {(sim.onBattery || params.fault === 'relay-weld') && (
+              <rect
+                x="286"
+                y="108"
+                width="32"
+                height="28"
+                rx="3"
                 fill="none"
-                stroke={isHeat ? '#38bdf8' : '#f97316'}
-                strokeWidth="1.9"
-                strokeDasharray="16 10"
-                transform={`rotate(${(t * 280) % 360} 256 165)`}
-                opacity="0.72"
+                stroke={params.fault === 'relay-weld' ? '#f43f5e' : '#fbbf24'}
+                strokeWidth="2"
+                opacity={0.65 + Math.sin(t * 8) * 0.3}
               />
             )}
           </>
@@ -1329,3 +2181,4 @@ export const AcCutaway: React.FC<{
     </CadViewportFrame>
   );
 };
+

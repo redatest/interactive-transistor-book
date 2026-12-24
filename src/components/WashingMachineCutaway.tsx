@@ -251,7 +251,7 @@ export const WashingMachineCutaway: React.FC<Props> = ({
               <CadReticle x={52} y={26} w={92} h={50} active={selectedSub === 'valve'} />
             </g>
 
-            {/* Animated inlet water jet */}
+            {/* Animated inlet water jet + surface splash droplets */}
             {sim.waterJetOn && (
               <g pointerEvents="none">
                 <path
@@ -265,6 +265,16 @@ export const WashingMachineCutaway: React.FC<Props> = ({
                 >
                   <animate attributeName="stroke-dashoffset" from="26" to="0" dur="0.45s" repeatCount="indefinite" />
                 </path>
+                {[-8, 0, 8].map((dx, i) => (
+                  <circle
+                    key={dx}
+                    cx={cx - 58 + dx + Math.sin(wavePhase * 4 + i) * 3}
+                    cy={Math.min(waterY, cy + 8) - 4 - Math.abs(Math.sin(wavePhase * 5 + i)) * 6}
+                    r={2.1}
+                    fill="#bae6fd"
+                    opacity="0.85"
+                  />
+                ))}
               </g>
             )}
 
@@ -670,6 +680,12 @@ export const WashingMachineCutaway: React.FC<Props> = ({
                 >
                   <animate attributeName="stroke-dashoffset" from="28" to="0" dur="0.48s" repeatCount="indefinite" />
                 </path>
+              )}
+              {sim.pumpJammed && (
+                <g pointerEvents="none">
+                  <line x1="274" y1="358" x2="286" y2="370" stroke="#f43f5e" strokeWidth="2.8" strokeLinecap="round" />
+                  <line x1="286" y1="358" x2="274" y2="370" stroke="#f43f5e" strokeWidth="2.8" strokeLinecap="round" />
+                </g>
               )}
               <circle
                 cx="314"

@@ -377,3 +377,246 @@ export function computeAcSim(p: AcSimParams) {
     errorCode,
   };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// M-06 : Poste de soudure Inverter MMA (IGBT 160 A)
+// ─────────────────────────────────────────────────────────────────────────────
+export type WeldMode = 'idle' | 'mma' | 'hotstart' | 'tig';
+export type WeldFaultId = 'none' | 'igbt-short' | 'thermal-trip' | 'rectifier-open' | 'sec-diode-short' | 'fan-jam' | 'electrode-stick';
+export type WeldSubId = 'mains' | 'rectifier' | 'igbt' | 'xfmr' | 'diodes' | 'shunt' | 'fan' | 'output';
+
+export const WELD_MODES: { id: WeldMode; step: string; label: TriText }[] = [
+  { id: 'idle', step: '1', label: { fr: 'Veille (OCV)', ar: 'استعداد (65 V)', en: 'Standby (OCV)' } },
+  { id: 'mma', step: '2', label: { fr: 'Soudage MMA', ar: 'لحام MMA', en: 'MMA Stick' } },
+  { id: 'hotstart', step: '3', label: { fr: 'Hot-Start', ar: 'إشعال سريع', en: 'Hot-Start' } },
+  { id: 'tig', step: '4', label: { fr: 'Lift TIG', ar: 'تيغ TIG', en: 'Lift TIG' } },
+];
+
+export const WELD_FAULTS: { id: WeldFaultId; code: string; label: TriText; hint: TriText }[] = [
+  { id: 'none', code: 'OK', label: { fr: 'Fonctionnement normal', ar: 'تشغيل طبيعي', en: 'Normal operation' }, hint: { fr: 'Bus 325 V stable, PWM 40 kHz propre, arc régulé par shunt.', ar: 'ناقل 325 V مستقر، تقطيع 40 kHz سليم والقوس منظّم.', en: 'Steady 325 V bus, clean 40 kHz PWM, shunt-regulated arc.' } },
+  { id: 'igbt-short', code: 'E01', label: { fr: 'IGBT en court-circuit', ar: 'قصر في ترانزستور IGBT', en: 'IGBT shorted' }, hint: { fr: 'Court-circuit collecteur-émetteur : fait disjoncter le secteur. Testez les 4 TO-247 hors tension et leurs résistances grille (10–22 Ω).', ar: 'قصر بين المجمع والباعث يفصل القاطع. افحص الترانزستورات الأربعة ومقاومات البوابة.', en: 'C-E short trips mains breaker. Test all 4 TO-247s and gate resistors unpowered.' } },
+  { id: 'thermal-trip', code: 'OC', label: { fr: 'Protection thermique (>85 °C)', ar: 'حماية حرارية (>85 °C)', en: 'Thermal overload (OC)' }, hint: { fr: 'La sonde Klixon du radiateur coupe le PWM. Laissez le ventilateur tourner jusqu’au refroidissement.', ar: 'يقطع حسّاس الحرارة إشارة PWM. اترك المروحة تعمل حتى يبرد المبدّد.', en: 'Heatsink Klixon disables PWM output. Keep fan running to cool down.' } },
+  { id: 'rectifier-open', code: 'E03', label: { fr: 'Pont / soft-start ouvert', ar: 'عطل جسر التقويم أو NTC', en: 'Rectifier / soft-start open' }, hint: { fr: 'Plus de 325 V DC sur les gros condensateurs : vérifiez la NTC, le relais de bypass et le pont redresseur.', ar: 'لا يوجد 325 V على المكثّفات: افحص NTC والمرحّل وجسر التقويم.', en: 'Missing 325 V DC on bulk caps: inspect NTC, bypass relay and bridge rectifier.' } },
+  { id: 'sec-diode-short', code: 'E04', label: { fr: 'Diode secondaire en court-circuit', ar: 'قصر في دايود الخرج', en: 'Secondary diode shorted' }, hint: { fr: 'Tension de sortie Dinse nulle (0 V) et mise en sécurité surintensité dès l’allumage.', ar: 'جهد الخرج 0 V وتفعيل حماية التيار الزائد فوراً.', en: 'Zero Dinse output voltage and immediate overcurrent lockout.' } },
+  { id: 'fan-jam', code: 'E05', label: { fr: 'Ventilateur bloqué', ar: 'مروحة التبريد متوقفة', en: 'Cooling fan jammed' }, hint: { fr: 'La température IGBT grimpe rapidement sans flux d’air : vérifiez le 24 V DC ventilateur et la poussière.', ar: 'ترتفع حرارة المبدّد سريعاً دون تهوية: افحص تغذية 24 V والغبار.', en: 'IGBT temperature spikes without airflow: check 24 V fan supply and dust.' } },
+  { id: 'electrode-stick', code: 'E06', label: { fr: 'Électrode collée (Anti-Stick)', ar: 'التصاق الإلكترود (Anti-Stick)', en: 'Electrode stuck (Anti-Stick)' }, hint: { fr: 'V_arc < 10 V détectée : l’électronique réduit aussitôt le courant à ~12 A pour décoller la baguette sans la rougir.', ar: 'عند هبوط الجهد أقل من 10 V يخفض الجهاز التيار إلى ~12 A لفصل السلك بأمان.', en: 'V_arc < 10 V detected: controller drops current to ~12 A so the rod releases safely.' } },
+];
+
+export const WELD_SUBSYSTEMS: { id: WeldSubId; code: string; label: TriText; role: TriText; nominal: TriText }[] = [
+  { id: 'mains', code: 'J1', label: { fr: 'Entrée 230 V~ & soft-start', ar: 'مدخل 230 V وبدء ناعم', en: '230 V~ input & soft-start' }, role: { fr: 'Reçoit le secteur, filtre les parasites EMI et charge doucement les condensateurs via résistance NTC + relais.', ar: 'يستقبل الكهرباء ويصفّي التشويش ويشحن المكثّفات تدريجياً عبر NTC ومرحّل.', en: 'Accepts mains, filters EMI, and soft-charges bulk caps via NTC + bypass relay.' }, nominal: { fr: '230 V~ · Disj. 16 A · NTC 47 Ω', ar: '230 V~ · قاطع 16 A · NTC 47 Ω', en: '230 V~ · 16 A breaker · 47 Ω NTC' } },
+  { id: 'rectifier', code: 'BR1', label: { fr: 'Pont & bus continu 325 V', ar: 'التقويم وناقل 325 V DC', en: 'Bridge & 325 V DC bus' }, role: { fr: 'Transforme le secteur alternatif en tension continue filtrée par 4 condensateurs 470 µF / 400 V.', ar: 'يحوّل التيار المتردّد إلى مستمر مُنعّم عبر 4 مكثّفات 470 µF / 400 V.', en: 'Rectifies AC mains into smoothed DC across four 470 µF / 400 V bulk caps.' }, nominal: { fr: '320–330 V DC · 1880 µF total', ar: '320–330 V DC · سعة 1880 µF', en: '320–330 V DC · 1880 µF bank' } },
+  { id: 'igbt', code: 'IGBT', label: { fr: 'Pont IGBT 40 kHz (×4)', ar: 'عاكس IGBT 40 kHz (×4)', en: '40 kHz IGBT bridge (×4)' }, role: { fr: 'Quatre transistors TO-247 montés sur radiateur aluminium découpent le 325 V en impulsion haute fréquence.', ar: 'أربعة ترانزستورات TO-247 تقطّع 325 V إلى نبضات عالية التردد.', en: 'Four TO-247 IGBTs on aluminum heatsink chop 325 V at high frequency.' }, nominal: { fr: 'f = 40 kHz · Duty 5–48%', ar: 'تردد 40 kHz · نسبة 5–48%', en: 'f = 40 kHz · 5–48% duty' } },
+  { id: 'xfmr', code: 'T1', label: { fr: 'Transformateur ferrite HF', ar: 'محوّل فيرايت عالي التردد', en: 'HF ferrite transformer' }, role: { fr: 'Abaisse la tension élevée 325 V en basse tension / très fort courant grâce au fonctionnement à 40 kHz.', ar: 'يخفض الجهد إلى مستوى لحام آمن بتيار عالٍ جداً بفضل التردد العالي.', en: 'Steps high-voltage pulses down to safe high-current welding output.' }, nominal: { fr: 'OCV ~65 V · Rapport ≈ 5:1', ar: 'جهد لا حمل ~65 V · نسبة ~5:1', en: 'OCV ~65 V · ~5:1 ratio' } },
+  { id: 'diodes', code: 'D1–L', label: { fr: 'Diodes rapides & self de sortie', ar: 'الدايودات السريعة وملف الخرج', en: 'Fast diodes & output choke' }, role: { fr: 'Redressent l’onde HF secondaire et lissent le courant continu vers les barres cuivre et bornes Dinse.', ar: 'تقوّم الموجة السريعة وتنعّم التيار المستمر نحو قضبان النحاس ومخارج Dinse.', en: 'Rectify secondary HF waveform and smooth DC through heavy copper chokes.' }, nominal: { fr: 'MUR / Schottky 200 V · 160 A', ar: 'دايود سريع 200 V · 160 A', en: '200 V fast recovery · 160 A' } },
+  { id: 'shunt', code: 'SH1', label: { fr: 'Shunt de mesure courant', ar: 'شانت قياس التيار', en: 'Current sense shunt' }, role: { fr: 'Renvoie une tension proportionnelle à l’intensité de soudage pour réguler la consigne et déclencher l’Anti-Stick.', ar: 'يعيد إشارة متناسبة مع التيار لضبط PWM وتفعيل حماية الالتصاق.', en: 'Feeds live arc current back to PWM controller for CC regulation & Anti-Stick.' }, nominal: { fr: '75 mV @ 160 A · PID', ar: '75 mV عند 160 A', en: '75 mV @ 160 A · PID loop' } },
+  { id: 'fan', code: 'FAN', label: { fr: 'Ventilateur & Klixon', ar: 'مروحة التبريد وحسّاس الحرارة', en: 'Cooling fan & Klixon' }, role: { fr: 'Refroidit en continu le tunnel radiateur IGBT et le transformateur ; le Klixon coupe à 85 °C.', ar: 'تبرّد مبدّد IGBT والمحوّل باستمرار؛ يفصل Klixon عند 85 °C.', en: 'Draws tunnel airflow over IGBT fins & transformer; trips at 85 °C.' }, nominal: { fr: '24 V DC · Coupure 85 °C', ar: '24 V DC · فصل 85 °C', en: '24 V DC · 85 °C trip' } },
+  { id: 'output', code: 'ARC', label: { fr: 'Bornes Dinse (+ / −) & arc', ar: 'مخارج Dinse والقوس', en: 'Dinse sockets & arc' }, role: { fr: 'Connecteurs rapides haute intensité alimentant la pince porte-électrode (+) et la pince de masse (−).', ar: 'موصلات تيار عالٍ تغذّي ماسك الإلكترود (+) وملقط الأرضي (−).', en: 'High-current twist connectors feeding electrode holder (+) and ground clamp (−).' }, nominal: { fr: '10–160 A · 20–27 V en charge', ar: '10–160 A · 20–27 V أثناء اللحام', en: '10–160 A · 20–27 V arc' } },
+];
+
+export interface WeldSimParams {
+  mode: WeldMode;
+  running: boolean;
+  setCurrentA: number;
+  electrodeMm: number;
+  arcStriking: boolean;
+  heatsinkTempC: number;
+  fault: WeldFaultId;
+  timeSec: number;
+}
+
+export function computeWeldSim(p: WeldSimParams) {
+  const meta = WELD_MODES.find((x) => x.id === p.mode) ?? WELD_MODES[0];
+  const busOk = p.running && p.fault !== 'rectifier-open' && p.fault !== 'igbt-short';
+  const busVoltageV = busOk ? 325 : 0;
+  const thermalTripped = p.fault === 'thermal-trip' || p.heatsinkTempC >= 85;
+  const fanOn = p.running && p.fault !== 'fan-jam' && p.fault !== 'igbt-short' && p.fault !== 'rectifier-open';
+  const outputBlocked = !busOk || thermalTripped || p.fault === 'sec-diode-short';
+
+  const isStuck = p.fault === 'electrode-stick' && !outputBlocked;
+  const arcActive = p.arcStriking && p.mode !== 'idle' && !outputBlocked && !isStuck;
+  const hotBoost = p.mode === 'hotstart' ? Math.min(1.25, 1 + 0.25) : 1;
+  const targetA = p.mode === 'tig' ? Math.min(140, p.setCurrentA) : p.setCurrentA;
+
+  const actualCurrentA = outputBlocked
+    ? 0
+    : isStuck
+    ? 12
+    : arcActive
+    ? Math.min(165, Math.round(targetA * hotBoost + Math.sin(p.timeSec * 14) * 2))
+    : 0;
+
+  const arcVoltageV = outputBlocked
+    ? 0
+    : isStuck
+    ? 4.2
+    : arcActive
+    ? +(20 + 0.04 * actualCurrentA + (p.mode === 'tig' ? -4 : 0)).toFixed(1)
+    : p.mode === 'idle' || p.mode === 'mma' || p.mode === 'hotstart' || p.mode === 'tig'
+    ? 64.5
+    : 0;
+
+  const pwmDutyPct = outputBlocked
+    ? 0
+    : isStuck
+    ? 7
+    : arcActive
+    ? Math.min(48, Math.round(10 + (actualCurrentA / 160) * 36))
+    : 4;
+
+  const arcPowerW = Math.round(actualCurrentA * arcVoltageV);
+  const totalPowerW = outputBlocked ? (p.running ? 14 : 0) : Math.round(28 + arcPowerW / 0.85 + (fanOn ? 16 : 0));
+  const mainsCurrentA = +(totalPowerW / 230).toFixed(1);
+  const igbtHeat = p.fault === 'igbt-short' ? 0.98 : thermalTripped ? 0.94 : Math.min(0.92, (p.heatsinkTempC - 20) / 70);
+  const dutyCyclePct = actualCurrentA > 140 ? 35 : actualCurrentA > 110 ? 60 : 100;
+
+  let errorCode: string | null = null;
+  if (p.fault === 'igbt-short') errorCode = 'E01';
+  else if (p.fault === 'thermal-trip' || p.heatsinkTempC >= 85) errorCode = 'OC';
+  else if (p.fault === 'rectifier-open') errorCode = 'E03';
+  else if (p.fault === 'sec-diode-short') errorCode = 'E04';
+  else if (p.fault === 'fan-jam') errorCode = 'E05';
+  else if (isStuck) errorCode = 'E06';
+
+  return {
+    meta,
+    busOk,
+    busVoltageV,
+    thermalTripped,
+    fanOn,
+    isStuck,
+    arcActive,
+    actualCurrentA,
+    arcVoltageV,
+    pwmDutyPct,
+    arcPowerW,
+    totalPowerW,
+    mainsCurrentA,
+    igbtHeat,
+    dutyCyclePct,
+    errorCode,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// M-07 : Onduleur pour PC — Line-Interactive UPS (1000 VA / 600 W)
+// ─────────────────────────────────────────────────────────────────────────────
+export type UpsMode = 'normal' | 'avr-boost' | 'avr-trim' | 'battery';
+export type UpsFaultId = 'none' | 'battery-dead' | 'mosfet-short' | 'overload' | 'relay-weld' | 'charger-fail' | 'mains-surge';
+export type UpsSubId = 'mains' | 'avr' | 'battery' | 'charger' | 'inverter' | 'transfer' | 'mcu' | 'output';
+
+export const UPS_MODES: { id: UpsMode; step: string; label: TriText; defaultVin: number }[] = [
+  { id: 'normal', step: '1', label: { fr: 'Secteur normal', ar: 'شبكة طبيعية', en: 'Line normal' }, defaultVin: 230 },
+  { id: 'avr-boost', step: '2', label: { fr: 'AVR Boost (185 V)', ar: 'رفع AVR (185 V)', en: 'AVR Boost (185 V)' }, defaultVin: 185 },
+  { id: 'avr-trim', step: '3', label: { fr: 'AVR Trim (258 V)', ar: 'خفض AVR (258 V)', en: 'AVR Trim (258 V)' }, defaultVin: 258 },
+  { id: 'battery', step: '4', label: { fr: 'Coupure (batterie)', ar: 'انقطاع (بطارية)', en: 'Battery backup' }, defaultVin: 0 },
+];
+
+export const UPS_FAULTS: { id: UpsFaultId; code: string; label: TriText; hint: TriText }[] = [
+  { id: 'none', code: 'OK', label: { fr: 'Fonctionnement normal', ar: 'تشغيل طبيعي', en: 'Normal operation' }, hint: { fr: 'Sortie 230 V~ régulée, batterie maintenue à 13,8 V float.', ar: 'الخرج 230 V مستقر والبطارية مشحونة عند 13.8 V.', en: 'Regulated 230 V~ output and battery floated at 13.8 V.' } },
+  { id: 'battery-dead', code: 'B01', label: { fr: 'Batterie AGM HS / sulfatée', ar: 'بطارية تالفة / ضعيفة', en: 'Dead / sulfated battery' }, hint: { fr: 'En coupure secteur, la tension chute sous 9,5 V immédiatement : remplacez la batterie 12 V 9 Ah.', ar: 'يهبط جهد البطارية فوراً تحت 9.5 V عند الانقطاع: استبدل بطارية 12 V 9 Ah.', en: 'Voltage collapses below 9.5 V under load: replace the 12 V 9 Ah SLA block.' } },
+  { id: 'mosfet-short', code: 'U02', label: { fr: 'MOSFET onduleur en court-circuit', ar: 'قصر في ترانزستورات MOSFET', en: 'Inverter MOSFET short' }, hint: { fr: 'Fait fondre le fusible DC 40 A. Testez les MOSFET push-pull sur les deux radiateurs aluminium.', ar: 'يُحرق منصهر 40 A DC. افحص ترانزستورات MOSFET على المبدّدين.', en: 'Blows the 40 A DC fuse. Check push-pull MOSFET banks on both heatsinks.' } },
+  { id: 'overload', code: 'U03', label: { fr: 'Surcharge PC (> 600 W)', ar: 'حمل زائد (> 600 W)', en: 'Output overload (> 600 W)' }, hint: { fr: 'Le buzzer bippe en continu puis coupe la sortie pour protéger le transformateur et les MOSFET.', ar: 'يطلق الجرس إنذاراً متواصلاً ثم يفصل الخرج لحماية المحوّل.', en: 'Continuous alarm then shutdown to shield transformer and MOSFETs.' } },
+  { id: 'relay-weld', code: 'U04', label: { fr: 'Relais de transfert collé', ar: 'مرحّل التحويل عالق', en: 'Transfer relay welded' }, hint: { fr: 'Les contacts charbonnés empêchent une bascule propre en 4 ms : inspectez les relais noirs PCB.', ar: 'التماسات التالفة تمنع التحويل النظيف خلال 4 ms.', en: 'Welded relay contacts prevent clean 4 ms line/battery switching.' } },
+  { id: 'charger-fail', code: 'U05', label: { fr: 'Chargeur 13,8 V en panne', ar: 'عطل دائرة الشحن', en: 'Charger circuit failed' }, hint: { fr: 'Tension batterie reste < 12,1 V même sur secteur : contrôlez le régulateur et la diode de charge.', ar: 'يبقى الجهد تحت 12.1 V رغم وجود الكهرباء: افحص منظم الشحن والدايود.', en: 'Battery voltage stays < 12.1 V on mains: check charger regulator and diode.' } },
+  { id: 'mains-surge', code: 'U06', label: { fr: 'Surtension / pic secteur (MOV)', ar: 'صاعقة / ارتفاع شديد بالشبكة', en: 'Mains surge / MOV clamp' }, hint: { fr: 'La varistance MOV absorbe le pic de foudre et l’onduleur isole immédiatement le PC sur batterie.', ar: 'يمتص الفاريستور MOV الصدمة ويعزل الجهاز الحاسوب على البطارية.', en: 'MOV clamps the surge while the UPS instantly isolates the PC onto battery.' } },
+];
+
+export const UPS_SUBSYSTEMS: { id: UpsSubId; code: string; label: TriText; role: TriText; nominal: TriText }[] = [
+  { id: 'mains', code: 'IN', label: { fr: 'Entrée IEC, disjoncteur & MOV', ar: 'مدخل IEC وحماية MOV', en: 'IEC input & MOV surge' }, role: { fr: 'Filtre les parasites HF et absorbe les surtensions réseau grâce à la varistance MOV.', ar: 'يصفّي التشويش ويمتص الارتفاعات المفاجئة للجهد.', en: 'Filters line noise and suppresses surges using an MOV varistor.' }, nominal: { fr: '230 V~ · Disj. 7 A · MOV 275 V', ar: '230 V~ · قاطع 7 A · MOV 275 V', en: '230 V~ · 7 A breaker · 275 V MOV' } },
+  { id: 'avr', code: 'AVR', label: { fr: 'Transformateur AVR / élévateur', ar: 'محوّل AVR والرفع', en: 'AVR / step-up transformer' }, role: { fr: 'Corrige ±15 % la tension secteur via ses prises intermédiaires et élève le 12 V ondulé vers 230 V~ en mode batterie.', ar: 'يعدّل جهد الشبكة ±15% ويرفع 12 V إلى 230 V~ عند انقطاع الكهرباء.', en: 'Trims/boosts mains ±15% and steps 12 V inverter pulses up to 230 V~.' }, nominal: { fr: '1000 VA / 600 W · EI cuivre', ar: '1000 VA / 600 W · قلب حديدي', en: '1000 VA / 600 W · laminated EI' } },
+  { id: 'battery', code: 'BAT', label: { fr: 'Batterie AGM 12 V 9 Ah', ar: 'بطارية 12 V 9 Ah AGM', en: '12 V 9 Ah AGM battery' }, role: { fr: 'Stocke l’énergie de secours pour maintenir le PC allumé de 6 à 30 minutes selon la charge.', ar: 'تخزّن الطاقة لتشغيل الحاسوب بين 6 و30 دقيقة عند الانقطاع.', en: 'Stores backup energy for 6–30 min runtime depending on PC load.' }, nominal: { fr: '12 V nom. · 13,8 V float · 40 A max', ar: '12 V · شحن عائم 13.8 V', en: '12 V nom · 13.8 V float · 40 A fuse' } },
+  { id: 'charger', code: 'CHG', label: { fr: 'Chargeur CC/CV intégré', ar: 'شاحن البطارية الذكي', en: 'CC/CV battery charger' }, role: { fr: 'Recharge automatiquement la batterie dès le retour du secteur sans surcharge ni échauffement.', ar: 'يشحن البطارية تلقائياً عند عودة الكهرباء بأمان.', en: 'Automatically recharges and floats the battery whenever mains return.' }, nominal: { fr: '13,8 V float / 14,4 V boost · 1,2 A', ar: '13.8 V عائم · تيار 1.2 A', en: '13.8 V float / 14.4 V · 1.2 A' } },
+  { id: 'inverter', code: 'INV', label: { fr: 'Onduleur Push-Pull MOSFET', ar: 'عاكس MOSFET ثنائي المبدّد', en: 'MOSFET push-pull inverter' }, role: { fr: 'Deux rangées de MOSFET sur radiateurs découpent le 12 V DC à 50 Hz pour fabriquer une sinusoïde modifiée.', ar: 'صفّان من MOSFET يقطّعان 12 V إلى 50 Hz لتكوين موجة جيبية معدّلة.', en: 'Dual heatsink MOSFET banks chop 12 V DC into 50 Hz modified sine.' }, nominal: { fr: '50 Hz · ±325 V crête (paliers)', ar: '50 Hz · ذروة ±325 V', en: '50 Hz · ±325 Vpk stepped' } },
+  { id: 'transfer', code: 'RLY', label: { fr: 'Relais AVR & transfert 4 ms', ar: 'مرحّلات AVR والتحويل 4 ms', en: 'AVR & 4 ms transfer relays' }, role: { fr: 'Trois relais commandés par le MCU sélectionnent secteur direct, Boost, Trim ou sortie onduleur batterie.', ar: 'ثلاثة مرحّلات تختار الشبكة أو الرفع أو الخفض أو البطارية بسرعة.', en: 'Three PCB relays pick direct line, Boost, Trim, or battery inverter.' }, nominal: { fr: 'Bascule ≤ 4–8 ms · 10 A', ar: 'زمن تحويل ≤ 4–8 ms', en: 'Transfer ≤ 4–8 ms · 10 A' } },
+  { id: 'mcu', code: 'MCU', label: { fr: 'Contrôleur, LED & USB HID', ar: 'المتحكّم والمؤشرات وUSB', en: 'MCU, LEDs & USB HID' }, role: { fr: 'Surveille en continu V_in, la charge, la batterie, actionne le buzzer et informe l’OS par USB.', ar: 'يراقب الجهد والحمل والبطارية ويشغّل الجرس ومنفذ USB.', en: 'Monitors line, load, and battery; drives alarm buzzer and USB telemetry.' }, nominal: { fr: '5 V logique · synchro secteur', ar: 'منطق 5 V · تزامن 50 Hz', en: '5 V logic · phase-locked 50 Hz' } },
+  { id: 'output', code: 'OUT', label: { fr: 'Prises protégées PC / écran', ar: 'مخارج الحماية للحاسوب', en: 'Protected AC outlets' }, role: { fr: 'Alimentent l’unité centrale, l’écran et le routeur sans micro-coupure ni surtension.', ar: 'تغذّي الحاسوب والشاشة والموجّه دون انقطاع أو تشويش.', en: 'Supply PC tower, monitor, and router cleanly without brownouts.' }, nominal: { fr: '230 V~ ±8% · max 600 W', ar: '230 V~ ±8% · أقصى 600 W', en: '230 V~ ±8% · max 600 W' } },
+];
+
+export interface UpsSimParams {
+  mode: UpsMode;
+  running: boolean;
+  mainsVoltIn: number;
+  loadWatts: number;
+  batteryPct: number;
+  fault: UpsFaultId;
+  timeSec: number;
+}
+
+export function computeUpsSim(p: UpsSimParams) {
+  const meta = UPS_MODES.find((x) => x.id === p.mode) ?? UPS_MODES[0];
+  const surge = p.fault === 'mains-surge';
+  const mainsPresent = p.mode !== 'battery' && p.mainsVoltIn >= 150 && !surge;
+  const avrBoost = mainsPresent && p.mainsVoltIn < 205;
+  const avrTrim = mainsPresent && p.mainsVoltIn > 246;
+  const onBattery = p.running && !mainsPresent;
+
+  const isOverload = p.fault === 'overload' || p.loadWatts > 600;
+  const mosfetDead = p.fault === 'mosfet-short';
+  const batteryCollapsed = p.fault === 'battery-dead' || p.batteryPct <= 3;
+
+  const outputAlive = p.running && !isOverload && !(onBattery && (mosfetDead || batteryCollapsed));
+  const vOut = !outputAlive
+    ? 0
+    : onBattery
+    ? 228
+    : avrBoost
+    ? Math.round(Math.min(242, p.mainsVoltIn * 1.18))
+    : avrTrim
+    ? Math.round(Math.max(212, p.mainsVoltIn * 0.87))
+    : p.mainsVoltIn;
+
+  const chargerOn = p.running && mainsPresent && p.fault !== 'charger-fail' && p.batteryPct < 99;
+  const batteryVoltV = onBattery
+    ? batteryCollapsed
+      ? 8.9
+      : +(11.2 + (p.batteryPct / 100) * 1.4 - (p.loadWatts / 600) * 0.55).toFixed(2)
+    : p.fault === 'charger-fail'
+    ? +(11.6 + (p.batteryPct / 100) * 0.4).toFixed(2)
+    : chargerOn
+    ? +(13.5 + (p.batteryPct / 100) * 0.8).toFixed(2)
+    : 13.78;
+
+  const batteryCurrentA = onBattery
+    ? outputAlive
+      ? +(p.loadWatts / Math.max(9.5, batteryVoltV * 0.82)).toFixed(1)
+      : 0
+    : chargerOn
+    ? +(0.3 + ((100 - p.batteryPct) / 100) * 0.9).toFixed(2)
+    : 0.05;
+
+  const runtimeMin = p.loadWatts > 0 && !batteryCollapsed
+    ? Math.max(1, Math.round(((p.batteryPct / 100) * 108 * 0.82) / (p.loadWatts / 60)))
+    : 0;
+
+  const transferMs = p.fault === 'relay-weld' ? 28 : onBattery ? 4 : 0;
+  const loadPct = Math.round((Math.min(720, p.loadWatts) / 600) * 100);
+  const waveform: 'sine' | 'mod-sine' | 'off' = !outputAlive ? 'off' : onBattery ? 'mod-sine' : 'sine';
+
+  let errorCode: string | null = null;
+  if (mosfetDead && (onBattery || p.running)) errorCode = 'U02';
+  else if (isOverload && p.running) errorCode = 'U03';
+  else if (surge) errorCode = 'U06';
+  else if (p.fault === 'relay-weld' && p.running) errorCode = 'U04';
+  else if (p.fault === 'battery-dead' && p.running) errorCode = 'B01';
+  else if (p.fault === 'charger-fail' && mainsPresent) errorCode = 'U05';
+
+  return {
+    meta,
+    mainsPresent,
+    avrBoost,
+    avrTrim,
+    onBattery,
+    isOverload,
+    outputAlive,
+    vOut,
+    chargerOn,
+    batteryVoltV,
+    batteryCurrentA,
+    runtimeMin,
+    transferMs,
+    loadPct,
+    waveform,
+    errorCode,
+  };
+}
+

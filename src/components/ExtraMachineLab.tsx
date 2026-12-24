@@ -38,15 +38,29 @@ import {
   MicroFaultId,
   MicroSimParams,
   MicroSubId,
+  UPS_FAULTS,
+  UPS_MODES,
+  UPS_SUBSYSTEMS,
+  UpsFaultId,
+  UpsSimParams,
+  UpsSubId,
+  WELD_FAULTS,
+  WELD_MODES,
+  WELD_SUBSYSTEMS,
+  WeldFaultId,
+  WeldSimParams,
+  WeldSubId,
   computeAcSim,
   computeDishSim,
   computeFridgeSim,
   computeMicroSim,
+  computeUpsSim,
+  computeWeldSim,
 } from '../data/appliancesSim';
 import { playRelayClick, playTickSound } from '../utils/sound';
-import { AcCutaway, DishwasherCutaway, FridgeCutaway, MicrowaveCutaway } from './ApplianceCutaways';
-import { AcPcbView, DishwasherPcbView, FridgePcbView, MicrowavePcbView } from './AppliancePcbViews';
-import { AcScopes, DishwasherScopes, FridgeScopes, MicrowaveScopes } from './ApplianceScopes';
+import { AcCutaway, DishwasherCutaway, FridgeCutaway, MicrowaveCutaway, UpsCutaway, WeldingCutaway } from './ApplianceCutaways';
+import { AcPcbView, DishwasherPcbView, FridgePcbView, MicrowavePcbView, UpsPcbView, WeldingPcbView } from './AppliancePcbViews';
+import { AcScopes, DishwasherScopes, FridgeScopes, MicrowaveScopes, UpsScopes, WeldingScopes } from './ApplianceScopes';
 import { AppliancePrincipleCard } from './AppliancePrincipleCard';
 
 type LabTab = 'machine' | 'pcb' | 'scopes';
@@ -725,9 +739,282 @@ const AcLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
   );
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Inverter Welding Machine Lab (M-06)
+// ─────────────────────────────────────────────────────────────────────────────
+const WeldingLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
+  const [tab, setTab] = useState<LabTab>('machine');
+  const [sub, setSub] = useState<WeldSubId>('igbt');
+  const init = (): WeldSimParams => ({
+    mode: 'mma',
+    running: true,
+    setCurrentA: 95,
+    electrodeMm: 2.5,
+    arcStriking: true,
+    heatsinkTempC: 42,
+    fault: 'none',
+    timeSec: 0,
+  });
+  const [p, setP] = useState<WeldSimParams>(init);
+  const sim = useMemo(() => computeWeldSim(p), [p]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setP((cur) => {
+        const s = computeWeldSim(cur);
+        let temp = cur.heatsinkTempC;
+        if (s.arcActive) {
+          const rise = cur.fault === 'fan-jam' ? 1.15 : cur.setCurrentA > 125 ? 0.35 : 0.14;
+          temp = Math.min(92, temp + rise);
+        } else if (s.fanOn) {
+          temp = Math.max(26, temp - 0.35);
+        } else {
+          temp = Math.max(26, temp - 0.06);
+        }
+        return { ...cur, heatsinkTempC: temp, timeSec: cur.timeSec + 0.14 };
+      });
+    }, 140);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <TabBar
+        tab={tab}
+        setTab={setTab}
+        running={p.running}
+        onToggleRun={() => { playRelayClick(muted, !p.running); setP((x) => ({ ...x, running: !x.running })); }}
+        onReset={() => setP(init())}
+        lang={lang}
+      />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {WELD_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, arcStriking: m.id !== 'idle' })); }}
+            className={`px-2.5 py-2 border text-start cursor-pointer ${p.mode === m.id ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950' : 'border-[#0078BF]/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200'}`}
+          >
+            <div className="font-mono-num text-[9px] font-bold opacity-80">0{m.step}</div>
+            <div className="text-xs font-bold">{m.label[lang]}</div>
+          </button>
+        ))}
+      </div>
+      {tab === 'machine' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6"><WeldingCutaway params={p} sim={sim} lang={lang} selectedSub={sub} onSelectSub={setSub} /></div>
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { k: tr(lang, 'Courant arc', 'تيار القوس', 'Arc current'), v: `${sim.actualCurrentA} A` },
+                { k: tr(lang, 'Tension', 'الجهد', 'Voltage'), v: `${sim.arcVoltageV} V` },
+                { k: tr(lang, 'Radiateur', 'المبدّد', 'Heatsink'), v: `${Math.round(p.heatsinkTempC)} °C` },
+                { k: tr(lang, 'Bus DC', 'ناقل DC', 'DC bus'), v: `${sim.busVoltageV} V` },
+              ].map((m) => (
+                <div key={m.k} className="riso-card bg-white dark:bg-[#0d1b2c] p-3">
+                  <div className="text-[10px] font-mono-num uppercase text-[#005892]/75 dark:text-sky-200/70">{m.k}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-[#0078BF] dark:text-sky-300" dir="ltr">{m.v}</div>
+                </div>
+              ))}
+            </div>
+            <SubInspector
+              items={WELD_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as WeldSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'igbt' && (p.fault === 'igbt-short' || sim.thermalTripped)) ||
+                (sub === 'rectifier' && p.fault === 'rectifier-open') ||
+                (sub === 'diodes' && p.fault === 'sec-diode-short') ||
+                (sub === 'fan' && (p.fault === 'fan-jam' || sim.thermalTripped)) ||
+                (sub === 'output' && sim.isStuck)
+              }
+              liveValue={(() => {
+                switch (sub) {
+                  case 'mains': return sim.busOk ? `230 V~ · ${sim.mainsCurrentA} A` : 'OFF';
+                  case 'rectifier': return `${sim.busVoltageV} V DC`;
+                  case 'igbt': return p.fault === 'igbt-short' ? 'E01 · SHORT' : `40 kHz · ${sim.pwmDutyPct}%`;
+                  case 'xfmr': return `${sim.arcVoltageV} V`;
+                  case 'diodes': return p.fault === 'sec-diode-short' ? 'E04 · SHORT' : `${sim.actualCurrentA} A DC`;
+                  case 'shunt': return `${sim.actualCurrentA} A`;
+                  case 'fan': return p.fault === 'fan-jam' ? 'E05 · JAM' : `${Math.round(p.heatsinkTempC)} °C`;
+                  case 'output': return sim.isStuck ? 'E06 · STICK' : `${sim.arcVoltageV} V · ${sim.actualCurrentA} A`;
+                }
+              })()}
+            />
+            <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Consigne courant', 'ضبط التيار', 'Set current')}</span><span className="font-mono-num">{p.setCurrentA} A</span></div>
+                <input type="range" min={20} max={160} step={5} value={p.setCurrentA} onChange={(e) => setP((x) => ({ ...x, setCurrentA: Number(e.target.value) }))} className="accent-[#0078BF]" />
+              </label>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{tr(lang, 'Simulation d’arc', 'محاكاة القوس', 'Arc strike')}</span>
+                <button
+                  type="button"
+                  onClick={() => { playTickSound(muted, p.arcStriking ? 420 : 880, 0.05); setP((x) => ({ ...x, arcStriking: !x.arcStriking, mode: x.mode === 'idle' ? 'mma' : x.mode })); }}
+                  className={`px-3 py-1.5 border text-xs font-bold cursor-pointer ${p.arcStriking && p.mode !== 'idle' ? 'border-amber-500 bg-amber-500 text-slate-950' : 'border-[#0078BF]/40 text-[#004e82] dark:text-sky-200'}`}
+                >
+                  {p.arcStriking && p.mode !== 'idle' ? tr(lang, 'Arc actif', 'القوس مشتعل', 'Arc ON') : tr(lang, 'Amorcer', 'إشعال القوس', 'Strike arc')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {tab === 'pcb' && <WeldingPcbView params={p} sim={sim} lang={lang} />}
+      {tab === 'scopes' && <WeldingScopes params={p} sim={sim} lang={lang} />}
+      <FaultPanel
+        faults={WELD_FAULTS}
+        activeId={p.fault}
+        onSelect={(f) => { playTickSound(muted, f === 'none' ? 880 : 320, 0.05); setP((x) => ({ ...x, fault: f as WeldFaultId, heatsinkTempC: f === 'thermal-trip' ? 88 : f === 'none' ? 42 : x.heatsinkTempC, running: true })); }}
+        lang={lang}
+      />
+      <AppliancePrincipleCard machineId="welding-inverter" lang={lang} />
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PC UPS Lab (M-07)
+// ─────────────────────────────────────────────────────────────────────────────
+const UpsLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
+  const [tab, setTab] = useState<LabTab>('machine');
+  const [sub, setSub] = useState<UpsSubId>('battery');
+  const init = (): UpsSimParams => ({
+    mode: 'normal',
+    running: true,
+    mainsVoltIn: 230,
+    loadWatts: 240,
+    batteryPct: 86,
+    fault: 'none',
+    timeSec: 0,
+  });
+  const [p, setP] = useState<UpsSimParams>(init);
+  const sim = useMemo(() => computeUpsSim(p), [p]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setP((cur) => {
+        const s = computeUpsSim(cur);
+        let pct = cur.batteryPct;
+        if (s.onBattery && s.outputAlive) pct = Math.max(2, pct - (cur.loadWatts / 600) * 0.35);
+        else if (s.chargerOn) pct = Math.min(100, pct + 0.25);
+        return { ...cur, batteryPct: pct, timeSec: cur.timeSec + 0.16 };
+      });
+    }, 160);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <TabBar
+        tab={tab}
+        setTab={setTab}
+        running={p.running}
+        onToggleRun={() => { playRelayClick(muted, !p.running); setP((x) => ({ ...x, running: !x.running })); }}
+        onReset={() => setP(init())}
+        lang={lang}
+      />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {UPS_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, mainsVoltIn: m.defaultVin })); }}
+            className={`px-2.5 py-2 border text-start cursor-pointer ${p.mode === m.id ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950' : 'border-[#0078BF]/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200'}`}
+          >
+            <div className="font-mono-num text-[9px] font-bold opacity-80">0{m.step}</div>
+            <div className="text-xs font-bold">{m.label[lang]}</div>
+          </button>
+        ))}
+      </div>
+      {tab === 'machine' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6"><UpsCutaway params={p} sim={sim} lang={lang} selectedSub={sub} onSelectSub={setSub} /></div>
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { k: tr(lang, 'Sortie PC', 'خرج الحاسوب', 'Output'), v: `${sim.vOut} V~` },
+                { k: tr(lang, 'Batterie', 'البطارية', 'Battery'), v: `${sim.batteryVoltV} V` },
+                { k: tr(lang, 'Charge PC', 'الحمل', 'PC Load'), v: `${sim.loadPct}%` },
+                { k: tr(lang, 'Autonomie', 'المدة', 'Runtime'), v: `${sim.runtimeMin} min` },
+              ].map((m) => (
+                <div key={m.k} className="riso-card bg-white dark:bg-[#0d1b2c] p-3">
+                  <div className="text-[10px] font-mono-num uppercase text-[#005892]/75 dark:text-sky-200/70">{m.k}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-[#0078BF] dark:text-sky-300" dir="ltr">{m.v}</div>
+                </div>
+              ))}
+            </div>
+            <SubInspector
+              items={UPS_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as UpsSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'battery' && p.fault === 'battery-dead') ||
+                (sub === 'inverter' && p.fault === 'mosfet-short') ||
+                (sub === 'output' && sim.isOverload) ||
+                (sub === 'transfer' && p.fault === 'relay-weld') ||
+                (sub === 'charger' && p.fault === 'charger-fail') ||
+                (sub === 'mains' && p.fault === 'mains-surge')
+              }
+              liveValue={(() => {
+                switch (sub) {
+                  case 'mains': return sim.mainsPresent ? `${p.mainsVoltIn} V~` : 'COUPURE';
+                  case 'avr': return sim.onBattery ? 'STEP-UP' : sim.avrBoost ? 'BOOST +18%' : sim.avrTrim ? 'TRIM −13%' : 'BYPASS';
+                  case 'battery': return p.fault === 'battery-dead' ? 'B01 · 8.9 V' : `${sim.batteryVoltV} V · ${Math.round(p.batteryPct)}%`;
+                  case 'charger': return p.fault === 'charger-fail' ? 'U05 · FAIL' : sim.chargerOn ? `${sim.batteryCurrentA} A` : 'FLOAT';
+                  case 'inverter': return p.fault === 'mosfet-short' ? 'U02 · SHORT' : sim.onBattery ? '50 Hz ON' : 'VEILLE';
+                  case 'transfer': return `${sim.transferMs} ms`;
+                  case 'mcu': return `${p.loadWatts} W (${sim.loadPct}%)`;
+                  case 'output': return sim.outputAlive ? `${sim.vOut} V~` : '0 V';
+                }
+              })()}
+            />
+            <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Tension secteur', 'جهد الشبكة', 'Line voltage')}</span><span className="font-mono-num">{p.mainsVoltIn} V~</span></div>
+                <input
+                  type="range"
+                  min={165}
+                  max={270}
+                  step={5}
+                  value={p.mode === 'battery' ? 165 : p.mainsVoltIn}
+                  disabled={p.mode === 'battery'}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    const nextMode = v < 205 ? 'avr-boost' : v > 246 ? 'avr-trim' : 'normal';
+                    setP((x) => ({ ...x, mainsVoltIn: v, mode: nextMode }));
+                  }}
+                  className="accent-[#0078BF]"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Charge PC', 'استهلاك الحاسوب', 'PC load')}</span><span className="font-mono-num">{p.loadWatts} W</span></div>
+                <input type="range" min={60} max={680} step={20} value={p.loadWatts} onChange={(e) => setP((x) => ({ ...x, loadWatts: Number(e.target.value) }))} className="accent-[#00875A]" />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+      {tab === 'pcb' && <UpsPcbView params={p} sim={sim} lang={lang} />}
+      {tab === 'scopes' && <UpsScopes params={p} sim={sim} lang={lang} />}
+      <FaultPanel
+        faults={UPS_FAULTS}
+        activeId={p.fault}
+        onSelect={(f) => { playTickSound(muted, f === 'none' ? 880 : 320, 0.05); setP((x) => ({ ...x, fault: f as UpsFaultId, mode: f === 'battery-dead' || f === 'mosfet-short' ? 'battery' : x.mode, loadWatts: f === 'overload' ? 660 : x.loadWatts > 600 && f === 'none' ? 240 : x.loadWatts, running: true })); }}
+        lang={lang}
+      />
+      <AppliancePrincipleCard machineId="pc-ups" lang={lang} />
+    </div>
+  );
+};
+
 export const ExtraMachineLab: React.FC<Props> = ({ machineId, lang, muted }) => {
   if (machineId === 'dishwasher') return <DishwasherLab lang={lang} muted={muted} />;
   if (machineId === 'fridge-inverter') return <FridgeLab lang={lang} muted={muted} />;
   if (machineId === 'microwave') return <MicrowaveLab lang={lang} muted={muted} />;
+  if (machineId === 'welding-inverter') return <WeldingLab lang={lang} muted={muted} />;
+  if (machineId === 'pc-ups') return <UpsLab lang={lang} muted={muted} />;
   return <AcLab lang={lang} muted={muted} />;
 };

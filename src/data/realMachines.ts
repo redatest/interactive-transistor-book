@@ -5,7 +5,9 @@ export type RealMachineId =
   | 'dishwasher'
   | 'fridge-inverter'
   | 'microwave'
-  | 'ac-inverter';
+  | 'ac-inverter'
+  | 'welding-inverter'
+  | 'pc-ups';
 
 export interface RealMachineMeta {
   id: RealMachineId;
@@ -87,6 +89,32 @@ export const REAL_MACHINES: RealMachineMeta[] = [
     },
     powerSpec: '230 V~ · R32 · 1,4 kW',
     tags: ['Split', 'PFC', 'IPM', 'Vanne 4V', 'EXV'],
+    available: true,
+  },
+  {
+    id: 'welding-inverter',
+    code: 'M-06',
+    title: { fr: 'Poste de soudure Inverter', ar: 'جهاز لحام إنفرتر MMA', en: 'Inverter Welding Machine' },
+    subtitle: {
+      fr: 'Onduleur IGBT 40 kHz, transformateur ferrite HF, redressement 160 A, shunt PID, Anti-Stick et carte PCB 3D.',
+      ar: 'عاكس IGBT بتردد 40 kHz، محوّل فيرايت عالي التردد، تقويم 160 A، شانت PID، حماية الالتصاق ولوحة PCB.',
+      en: '40 kHz IGBT inverter, HF ferrite transformer, 160 A output rectifier, PID shunt, Anti-Stick and 3D PCB.',
+    },
+    powerSpec: '230 V~ · IGBT 40 kHz · 160 A',
+    tags: ['IGBT', 'HF T1', 'Arc MMA', 'Shunt', 'Anti-Stick'],
+    available: true,
+  },
+  {
+    id: 'pc-ups',
+    code: 'M-07',
+    title: { fr: 'Onduleur pour PC (UPS)', ar: 'جهاز UPS للحاسوب', en: 'PC UPS (Line-Interactive)' },
+    subtitle: {
+      fr: 'Régulation AVR (Boost/Trim), batterie 12 V 9 Ah, chargeur CC/CV, push-pull MOSFET, relais 4 ms et carte PCB 3D.',
+      ar: 'منظّم AVR (رفع/خفض)، بطارية 12 V 9 Ah، شاحن ذكي، عاكس MOSFET، مرحّل تحويل 4 ms ولوحة PCB.',
+      en: 'AVR Boost/Trim, 12 V 9 Ah AGM battery, CC/CV charger, MOSFET push-pull inverter, 4 ms relay and 3D PCB.',
+    },
+    powerSpec: '230 V~ · 12 V 9 Ah · 1000 VA',
+    tags: ['AVR', 'Batterie', 'MOSFET', 'Relais 4ms', 'USB'],
     available: true,
   },
 ];
@@ -180,6 +208,42 @@ export const MACHINE_PRINCIPLES: Record<RealMachineId, MachinePrinciple> = {
       fr: 'Sécurité atelier : les condensateurs DC restent chargés à ~370 V après coupure. Toute intervention sur le circuit R32 exige du matériel frigoriste certifié.',
       ar: 'السلامة: تبقى المكثّفات مشحونة بـ ~370 V، وأعمال غاز R32 تتطلّب أدوات تبريد معتمدة.',
       en: 'Bench safety: DC link holds ~370 V after power-off. R32 refrigerant handling requires certified recovery gear.',
+    },
+  },
+  'welding-inverter': {
+    summary: {
+      fr: 'Le poste de soudure Inverter redresse le 230 V~ en bus continu 325 V, le découpe à ~40 kHz via des IGBT pour réduire drastiquement la taille du transformateur, puis redresse le fort courant d’arc (20–160 A).',
+      ar: 'يقوم جهاز اللحام إنفرتر بتقويم 230 V~ إلى 325 V DC، ثم تقطيعه بتردد ~40 kHz عبر IGBT لتصغير حجم المحوّل وتقويم تيار القوس العالي (20–160 A).',
+      en: 'An Inverter welder rectifies 230 V~ to a 325 V DC bus, chops it at ~40 kHz with IGBTs to shrink the transformer, then rectifies high arc current (20–160 A).',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Soft-start & bus 325 V DC', ar: 'بدء ناعم وناقل 325 V', en: 'Soft-start & 325 V bus' }, detail: { fr: 'Une thermistance NTC limite l’appel de courant à l’allumage puis un relais la court-circuite dès que les gros condensateurs atteignent 325 V DC.', ar: 'تحدّ مقاومة NTC من تيار البدء ثم يغلقها المرحّل فور شحن المكثّفات إلى 325 V.', en: 'An NTC thermistor limits inrush until a bypass relay latches once bulk caps reach 325 V DC.' }, spec: '230 V~ → 325 V DC' },
+      { num: '02', title: { fr: 'Découpage IGBT 40 kHz', ar: 'تقطيع IGBT بتردد 40 kHz', en: '40 kHz IGBT chopping' }, detail: { fr: 'Le contrôleur PWM pilote 4 IGBT TO-247 en pont. Leur rapport cyclique détermine la puissance transférée au transformateur.', ar: 'يقود متحكّم PWM أربعة ترانزستورات IGBT لتحديد الطاقة المنقولة للمحوّل.', en: 'A PWM controller drives 4 TO-247 IGBTs; duty cycle directly sets arc energy.' }, spec: 'f = 40 kHz · Duty 5–48%' },
+      { num: '03', title: { fr: 'Transformateur HF & diodes', ar: 'محوّل فيرايت ودايودات سريعة', en: 'HF transformer & diodes' }, detail: { fr: 'Le transformateur ferrite abaisse la tension à ~65 V à vide. Des diodes rapides haute intensité et une self de lissage fournissent un courant continu stable.', ar: 'يخفض المحوّل الجهد إلى ~65 V ثم تقوّم الدايودات السريعة والملف تياراً مستمراً مستقراً.', en: 'Ferrite transformer steps down to ~65 V OCV; fast recovery diodes and choke smooth DC arc current.' }, spec: 'OCV 65 V · I_max 160 A' },
+      { num: '04', title: { fr: 'Shunt PID & Anti-Stick', ar: 'شانت القياس وحماية الالتصاق', en: 'PID shunt & Anti-Stick' }, detail: { fr: 'Le shunt de sortie renvoie l’image du courant réel vers la carte PWM. Si l’électrode colle (< 10 V), le courant chute pour éviter de rougir la baguette.', ar: 'يراقب الشانت التيار الفعلي، وعند التصاق السلك ينخفض التيار فوراً لحمايته.', en: 'Output shunt closes the current loop. If voltage drops < 10 V (stick), current cuts back safely.' }, spec: 'V_arc ≈ 20 + 0,04·I' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : déchargez toujours les condensateurs 325 V avant test diode IGBT. En soudure, portez masque auto-obscurcissant, gants cuir et respectez le facteur de marche.',
+      ar: 'السلامة: فرّغ مكثّفات 325 V قبل فحص ترانزستورات IGBT، واستخدم قناعاً وقفازات عازلة أثناء اللحام.',
+      en: 'Bench safety: discharge 325 V bulk caps before probing IGBTs. When welding, wear auto-darkening shield, leather gloves, and honor duty cycle.',
+    },
+  },
+  'pc-ups': {
+    summary: {
+      fr: 'L’onduleur Line-Interactive protège le PC en permanence : il corrige les baisses et hausses de tension secteur via son transformateur AVR, et bascule en ~4 ms sur sa batterie 12 V lors d’une coupure.',
+      ar: 'يحمي جهاز UPS الحاسوب باستمرار: يعدّل هبوط وارتفاع الجهد عبر محوّل AVR، ويحوّل خلال ~4 ms إلى بطارية 12 V عند انقطاع الكهرباء.',
+      en: 'A Line-Interactive UPS keeps a PC safe by regulating mains dips/surges through its AVR transformer and switching to 12 V battery backup in ~4 ms.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Filtrage EMI & varistance MOV', ar: 'تصفية EMI وحماية MOV', en: 'EMI filter & MOV clamp' }, detail: { fr: 'L’entrée IEC traverse un disjoncteur, un filtre anti-parasites et une varistance MOV qui absorbe les pics de tension ou foudre.', ar: 'يمرّ مدخل الكهرباء عبر قاطع ومرشّح تشويش وفاريستور MOV لامتصاص الارتفاعات المفاجئة.', en: 'IEC mains pass a breaker, EMI filter, and MOV surge suppressor against spikes.' }, spec: '275 V · 320 J' },
+      { num: '02', title: { fr: 'Régulation AVR Boost / Trim', ar: 'تنظيم الجهد AVR رفع/خفض', en: 'AVR Boost / Trim taps' }, detail: { fr: 'Deux relais commutent les prises du transformateur EI pour relever une sous-tension (< 205 V) ou abaisser une surtension (> 248 V) sans user la batterie.', ar: 'تبدّل المرحّلات أطراف المحوّل لرفع الجهد المنخفض أو خفض المرتفع دون استهلاك البطارية.', en: 'Relays switch EI transformer taps to boost sags (< 205 V) or trim swells (> 248 V) off-battery.' }, spec: '185–265 V → 230 V ±8%' },
+      { num: '03', title: { fr: 'Chargeur CC/CV 12 V AGM', ar: 'شاحن بطارية 12 V AGM', en: '12 V AGM CC/CV charger' }, detail: { fr: 'En présence secteur, l’étage chargeur maintient la batterie plomb 9 Ah à 13,8 V (float) avec limitation de courant.', ar: 'عند وجود الكهرباء يحافظ الشاحن على بطارية 9 Ah عند جهد 13.8 V عائم.', en: 'On mains power, the charger floats the 9 Ah SLA battery cleanly at 13.8 V.' }, spec: '13,8 V float · 1,2 A' },
+      { num: '04', title: { fr: 'Onduleur Push-Pull & transfert', ar: 'عاكس MOSFET وتحويل 4 ms', en: 'Push-Pull & 4 ms transfer' }, detail: { fr: 'Dès la coupure secteur, le relais bascule en 4 ms tandis que les MOSFET découpent le 12 V vers le transformateur élévateur pour sortir 230 V~ pseudo-sinus.', ar: 'عند الانقطاع يحوّل المرحّل خلال 4 ms وتولّد MOSFET تيار 230 V~ عبر المحوّل الرافع.', en: 'On outage, the relay transfers in 4 ms while MOSFETs invert 12 V through the transformer to 230 V~.' }, spec: 't_sw ≤ 4–8 ms · 50 Hz' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : attention au courant de court-circuit élevé d’une batterie 12 V (fusible DC 40 A) et à la présence de 230 V~ sur la sortie même prise secteur débranchée !',
+      ar: 'السلامة: احذر من تيار القصر العالي لبطارية 12 V (منصهر 40 A) ومن وجود 230 V~ بالخارج حتى عند فصل القابس!',
+      en: 'Bench safety: watch high 12 V short-circuit current (40 A DC fuse) and lethal 230 V~ present at outlets even while unplugged!',
     },
   },
 };

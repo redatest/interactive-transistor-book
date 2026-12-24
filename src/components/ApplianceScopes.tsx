@@ -5,10 +5,14 @@ import {
   DishSimParams,
   FridgeSimParams,
   MicroSimParams,
+  UpsSimParams,
+  WeldSimParams,
   computeAcSim,
   computeDishSim,
   computeFridgeSim,
   computeMicroSim,
+  computeUpsSim,
+  computeWeldSim,
 } from '../data/appliancesSim';
 
 function sinePath(freqCycles: number, amp: number, phaseDeg: number, mid = 44, w = 280): string {
@@ -181,3 +185,129 @@ export const AcScopes: React.FC<{ params: AcSimParams; sim: ReturnType<typeof co
     </div>
   );
 };
+
+export const WeldingScopes: React.FC<{ params: WeldSimParams; sim: ReturnType<typeof computeWeldSim>; lang: Lang }> = ({ params, sim, lang }) => {
+  // 40 kHz PWM square wave scaled by live pwmDutyPct
+  const pwmPath = (() => {
+    const pts: string[] = [];
+    const cycles = 5;
+    const w = 280 / cycles;
+    const hi = sim.pwmDutyPct > 0 ? Math.max(4, (sim.pwmDutyPct / 100) * w) : 0;
+    for (let i = 0; i < cycles; i += 1) {
+      const x0 = 10 + i * w;
+      if (hi <= 0) {
+        pts.push(`${i === 0 ? 'M' : 'L'}${x0.toFixed(1)},68 L${(x0 + w).toFixed(1)},68`);
+      } else {
+        pts.push(`${i === 0 ? 'M' : 'L'}${x0.toFixed(1)},68 L${x0.toFixed(1)},20 L${(x0 + hi).toFixed(1)},20 L${(x0 + hi).toFixed(1)},68 L${(x0 + w).toFixed(1)},68`);
+      }
+    }
+    return pts.join(' ');
+  })();
+
+  const dotX = 24 + (sim.actualCurrentA / 170) * 246;
+  const dotY = 74 - (sim.arcVoltageV / 70) * 58;
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-mono-num">
+          <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Signal PWM grille IGBT (40 kHz)', 'إشارة PWM لبوابة IGBT', 'IGBT gate PWM (40 kHz)')}</span>
+          <span className={`font-bold ${sim.thermalTripped || params.fault === 'igbt-short' ? 'text-rose-500' : 'text-[#00875A] dark:text-emerald-400'}`} dir="ltr">
+            {sim.pwmDutyPct}% · 40 kHz
+          </span>
+        </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+            <line x1="10" y1="68" x2="290" y2="68" stroke="#334155" strokeDasharray="3 3" />
+            <path d={pwmPath} fill="none" stroke={sim.arcActive ? '#facc15' : '#38bdf8'} strokeWidth="2.3" />
+            <text x="14" y="13" fontSize="8" fill="#94a3b8" fontFamily="monospace">+15 V</text>
+            <text x="14" y="81" fontSize="8" fill="#94a3b8" fontFamily="monospace">0 V</text>
+          </svg>
+        </div>
+      </div>
+
+      <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-mono-num">
+          <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Caractéristique arc V / I (CC)', 'منحنى القوس الكهربائي V / I', 'Arc V/I characteristic (CC)')}</span>
+          <span className="font-bold text-amber-500" dir="ltr">
+            {sim.arcVoltageV} V · {sim.actualCurrentA} A
+          </span>
+        </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+            <line x1="24" y1="14" x2="24" y2="74" stroke="#475569" strokeWidth="1" />
+            <line x1="24" y1="74" x2="282" y2="74" stroke="#475569" strokeWidth="1" />
+            <path d="M24,20 L210,20 Q232,20 232,74" fill="none" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="4 4" opacity="0.5" />
+            <circle cx={dotX} cy={dotY} r="5.5" fill={sim.isStuck ? '#f43f5e' : sim.arcActive ? '#fbbf24' : '#34d399'} />
+            <text x="28" y="21" fontSize="7.5" fill="#94a3b8" fontFamily="monospace">OCV 65V</text>
+            <text x="234" y="83" fontSize="7.5" fill="#94a3b8" fontFamily="monospace">160 A</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const UpsScopes: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof computeUpsSim>; lang: Lang }> = ({ params, sim, lang }) => {
+  const outPath = (() => {
+    if (!sim.outputAlive) return 'M10,44 L290,44';
+    if (sim.waveform === 'sine') {
+      const amp = Math.min(34, (sim.vOut / 250) * 32);
+      return sinePath(3, amp, 0, 44, 280);
+    }
+    // Modified (stepped) sine wave typical of Line-Interactive PC UPS
+    const pts: string[] = [];
+    const cycles = 3;
+    const w = 280 / cycles;
+    for (let i = 0; i < cycles; i += 1) {
+      const x = 10 + i * w;
+      pts.push(
+        `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},44 L${(x + w * 0.1).toFixed(1)},44 L${(x + w * 0.1).toFixed(1)},16 L${(x + w * 0.4).toFixed(1)},16 L${(x + w * 0.4).toFixed(1)},44 L${(x + w * 0.6).toFixed(1)},44 L${(x + w * 0.6).toFixed(1)},72 L${(x + w * 0.9).toFixed(1)},72 L${(x + w * 0.9).toFixed(1)},44 L${(x + w).toFixed(1)},44`
+      );
+    }
+    return pts.join(' ');
+  })();
+
+  const batH = Math.max(4, Math.min(58, ((sim.batteryVoltV - 8) / 7) * 58));
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-mono-num">
+          <span className="font-bold text-[#0078BF] dark:text-sky-300">
+            {tr(lang, 'Forme d’onde de sortie PC', 'شكل موجة الخرج للحاسوب', 'UPS output waveform')}
+          </span>
+          <span className={`font-bold ${sim.onBattery ? 'text-amber-500' : 'text-[#00875A] dark:text-emerald-400'}`} dir="ltr">
+            {sim.waveform === 'mod-sine' ? 'MOD-SINE 50 Hz' : sim.waveform === 'sine' ? 'SINE 50 Hz' : 'OFF'} · {sim.vOut} V~
+          </span>
+        </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+            <line x1="10" y1="44" x2="290" y2="44" stroke="#334155" strokeDasharray="3 3" />
+            <path d={outPath} fill="none" stroke={sim.onBattery ? '#fbbf24' : sim.outputAlive ? '#34d399' : '#f43f5e'} strokeWidth="2.4" />
+            <text x="14" y="13" fontSize="8" fill="#94a3b8" fontFamily="monospace">+325 Vpk</text>
+            <text x="14" y="83" fontSize="8" fill="#94a3b8" fontFamily="monospace">−325 Vpk · {sim.transferMs} ms</text>
+          </svg>
+        </div>
+      </div>
+
+      <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-mono-num">
+          <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Tension batterie AGM & charge PC', 'جهد البطارية ونسبة الحمل', 'AGM battery & load')}</span>
+          <span className="font-bold text-[#00875A] dark:text-emerald-400" dir="ltr">
+            {sim.batteryVoltV} V · {sim.loadPct}% ({sim.runtimeMin} min)
+          </span>
+        </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+            <rect x="44" y={74 - batH} width="64" height={batH} fill={params.fault === 'battery-dead' ? '#f43f5e' : sim.onBattery ? '#fbbf24' : '#38bdf8'} />
+            <rect x="172" y={74 - Math.min(58, (sim.loadPct / 120) * 58)} width="64" height={Math.min(58, (sim.loadPct / 120) * 58)} fill={sim.isOverload ? '#f43f5e' : '#34d399'} />
+            <text x="76" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">BAT {sim.batteryVoltV}V</text>
+            <text x="204" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">LOAD {sim.loadPct}%</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+

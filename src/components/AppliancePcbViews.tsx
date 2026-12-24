@@ -5,10 +5,14 @@ import {
   DishSimParams,
   FridgeSimParams,
   MicroSimParams,
+  UpsSimParams,
+  WeldSimParams,
   computeAcSim,
   computeDishSim,
   computeFridgeSim,
   computeMicroSim,
+  computeUpsSim,
+  computeWeldSim,
 } from '../data/appliancesSim';
 import { Pcb, PcbFrame, clamp } from './pcb/PcbEngine';
 import { PcbBlockDef, PcbBlockLegend } from './PcbBlockLegend';
@@ -639,3 +643,268 @@ export const AcPcbView: React.FC<{ params: AcSimParams; sim: ReturnType<typeof c
     </div>
   );
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5) Poste de soudure Inverter MMA PCB (M-06)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof computeWeldSim>, lang: Lang, focus: string | null): string {
+  const busFlow = sim.busOk ? clamp(sim.mainsCurrentA / 16, 0.08, 1) : 0.02;
+  const secFlow = sim.arcActive ? clamp(sim.actualCurrentA / 160, 0.25, 1) : sim.isStuck ? 0.14 : 0.02;
+
+  b.zone(2, 2.5, 31, 29.5, '230V~ / SOFT-START', '#fb923c', zOpt(focus, 'mains', 'NTC · K1 · EMI'));
+  b.zone(34.5, 2.5, 22, 29.5, 'BUS 325V DC', '#38bdf8', zOpt(focus, 'bus', 'BR1 · C1–C4'));
+  b.zone(58, 2.5, 22, 29.5, 'PONT IGBT 40kHz', '#eab308', zOpt(focus, 'igbt', 'Q1–Q4 TO-247'));
+  b.zone(81.5, 2.5, 16.3, 29.5, 'TRANSFO HF', '#f59e0b', zOpt(focus, 'xfmr', 'T1 5:1'));
+  b.zone(2, 34, 34, 27.5, 'PWM / PID / IHM', '#818cf8', zOpt(focus, 'pwm', 'SG3525 · 40 kHz', 'bottom'));
+  b.zone(37.5, 34, 22, 27.5, 'VENT. / KLIXON', '#22c55e', zOpt(focus, 'fan', '24 V · 85 °C', 'bottom'));
+  b.zone(61, 34, 17, 27.5, 'SHUNT / ANTI-ST.', '#f0abfc', zOpt(focus, 'shunt', 'SH1 · 75 mV', 'bottom'));
+  b.zone(79.5, 34, 18.3, 27.5, 'REDR. 160 A', '#f87171', zOpt(focus, 'diodes', 'D1–D4 · L_OUT', 'bottom'));
+  b.isolationSlot(2, 33, 97.5, 33, 'ISO 325V / 24V·160A', '#fbbf24');
+
+  const jAc = b.terminal('J1', 7, 17, 90, '230V~', ['L', 'N'], 'ac');
+  const f1 = b.fuse('F1', 16, 11, 0, { glow: clamp(sim.mainsCurrentA / 20, 0, 0.4) });
+  const kSoft = b.relay('K1', 26, 12, sim.busOk);
+  const rv = b.mov('RV1', 16, 24, 90, { label: 'NTC' });
+  const br = b.bridge('BR1', 39, 17, 0, { label: 'GBPC' });
+  const c1 = b.cap('C1', 50, 12, 90, 470e-6, 400, { charge: sim.busOk ? 0.92 : 0.05 });
+  const c2 = b.cap('C2', 50, 24, 90, 470e-6, 400, { charge: sim.busOk ? 0.92 : 0.05 });
+
+  b.heatsink(69, 16.5, 16, 5.5, sim.igbtHeat);
+  const q1 = b.to220('Q1', 64, 17, 'IGBT', p.fault === 'igbt-short' ? 1 : sim.arcActive ? 0.65 : 0.1);
+  const q2 = b.to220('Q2', 74, 17, 'IGBT', p.fault === 'igbt-short' ? 1 : sim.arcActive ? 0.65 : 0.1);
+  const t1 = b.inductor('T1', 89.5, 17, 90, 'toroid', 'HF T1', { size: 0.95 });
+
+  const uPwm = b.soic8('U1', 15, 48, 'SG3525');
+  b.seg7('DS1', 29, 48, 0, sim.errorCode ? 'E' : String(Math.round(p.setCurrentA / 20)), sim.errorCode ? '#ef4444' : '#f59e0b');
+  const op1 = b.dip4('OP1', 42, 42, 'DRV', sim.arcActive ? { color: '#facc15', amount: 0.55 } : undefined);
+  const jFan = b.header('J_FN', 51, 48, ['+', '−', 'KLX']);
+  const ldFan = b.led('LD_F', 42, 54, 0, p.fault === 'fan-jam' ? 1 : sim.fanOn ? 0.9 : 0, p.fault === 'fan-jam' ? '#ef4444' : '#22c55e');
+
+  const rShunt = b.powerRes('SH1', 69, 48, '75mV', sim.arcActive ? 0.72 : sim.isStuck ? 0.35 : 0);
+  const dOut = b.bridge('D1–4', 88, 44, 0, { label: 'MUR' });
+  const lOut = b.inductor('L_OUT', 88, 55, 0, 'drum', '160A', { size: 0.85 });
+
+  b.net({ paths: [[jAc.p1, [12, jAc.p1[1]], [12, 11], f1.p1], [f1.p2, kSoft.com], [kSoft.no, [35, 12], br.ac1]], v: sim.busOk ? 1 : 0.05, ac: true, flow: busFlow });
+  b.net({ paths: [[jAc.p2, [12, jAc.p2[1]], [12, 24], rv.p2], [rv.p1, [35, 24], br.ac2]], v: 0.08, ac: true, flow: busFlow * 0.5, w: 0.8 });
+  b.net({ paths: [[br.pos, [44, 12], c1.p1], [c1.p1, [59, 12], q1[1]], [[59, 12], [74, 12], q2[1]]], v: sim.busOk ? 1 : 0.02, flow: busFlow });
+  b.net({ paths: [[br.neg, [44, 24], c2.p2], [c2.p2, [64, 24], q1[2]]], v: 0, flow: busFlow * 0.7 });
+  b.net({ paths: [[q2[2], [81, 17], t1.p1]], v: sim.arcActive ? 0.9 : 0.15, ac: true, flow: secFlow, w: 1.1 });
+  b.net({ paths: [[t1.p2, [93, 30], [93, 44], dOut.ac1]], v: sim.arcActive ? 0.8 : 0.1, ac: true, flow: secFlow, w: 1.05 });
+  b.net({ paths: [[dOut.pos, [88, 51], lOut.p1], [lOut.p2, [76, 55], rShunt.p2]], v: sim.arcActive ? 0.88 : 0.08, flow: secFlow, w: 1.15 });
+  b.net({ paths: [[uPwm[6], [23, 38], [42, 38], op1[2]], [op1[4], [58, 42], [58, 22], q1[0]]], v: sim.arcActive ? 0.75 : 0.12, flow: secFlow * 0.6, w: 0.75 });
+  b.net({ paths: [[rShunt.p1, [60, 56], [20, 56], uPwm[2]]], v: sim.arcActive ? 0.55 : 0.04, flow: secFlow * 0.4, w: 0.7 });
+  b.net({ paths: [[jFan[0], [47, 54], ldFan.p1]], v: sim.fanOn ? 0.65 : 0.02, flow: sim.fanOn ? 0.25 : 0, w: 0.7 });
+
+  b.co(7, 17, 2, `230 V~ · ${sim.mainsCurrentA} A`, ORANGE, -10, -76);
+  b.co(50, 12, 5, `${sim.busVoltageV} V DC`, sim.busOk ? SKY : RED, -18, -76);
+  b.co(69, 17, 6, p.fault === 'igbt-short' ? 'E01 · SHORT' : `PWM ${sim.pwmDutyPct}%`, p.fault === 'igbt-short' || sim.thermalTripped ? RED : AMBER, -4, -84);
+  b.co(69, 48, 3, `SH1 ${sim.actualCurrentA} A`, sim.isStuck ? RED : PINK, 4, 82);
+  b.co(88, 55, 4, sim.arcActive ? `ARC ${sim.arcVoltageV} V` : `OCV ${sim.arcVoltageV} V`, sim.arcActive ? GREEN : SKY, 20, 82);
+
+  return sim.errorCode
+    ? tr(lang, `Carte poste de soudure — Défaut / sécurité ${sim.errorCode} actif`, `لوحة جهاز اللحام — عطل ${sim.errorCode}`, `Inverter welder PCB — Fault / protection ${sim.errorCode} active`)
+    : tr(lang, 'Carte poste de soudure annotée : soft-start K1, bus 325 V, pont IGBT 40 kHz, transfo HF, diodes rapides 160 A et shunt PID', 'لوحة جهاز اللحام الموضّحة: بدء ناعم K1، ناقل 325 V، عاكس IGBT، محوّل HF، دايودات 160 A وشانت PID', 'Annotated welder PCB: K1 soft-start, 325 V bus, 40 kHz IGBT bridge, HF transformer, 160 A diodes & PID shunt');
+}
+
+export const WeldingPcbView: React.FC<{ params: WeldSimParams; sim: ReturnType<typeof computeWeldSim>; lang: Lang }> = ({ params, sim, lang }) => {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const focus = hovered ?? selected;
+
+  const blocks: PcbBlockDef[] = [
+    {
+      id: 'mains', ref: 'J1 · F1 · NTC · K1', color: '#fb923c', icon: 'safety',
+      title: { fr: 'Entrée 230 V~ & soft-start', ar: 'مدخل 230 V والبدء الناعم', en: '230 V~ input & soft-start' },
+      part: { fr: 'Charge progressive bus DC', ar: 'شحن تدريجي للمكثّفات', en: 'Inrush limiter & bypass' },
+      signal: sim.busOk ? `230 V~ · ${sim.mainsCurrentA} A` : 'OFF', state: params.fault === 'rectifier-open' ? 'fault' : sim.busOk ? 'live' : 'off',
+      role: { fr: 'La NTC limite l’appel de courant à l’allumage puis le relais K1 la court-circuite.', ar: 'تحدّ NTC من تيار البدء ثم يغلقها المرحّل K1.', en: 'NTC limits startup inrush before K1 shorts it out.' },
+      checkTip: { fr: 'Si le poste reste éteint ou sans 325 V, mesurer la NTC (~47 Ω) et la bobine 24 V de K1.', ar: 'عند غياب 325 V افحص NTC ومرحّل K1.', en: 'If DC bus stays 0 V, test NTC (~47 Ω) and K1 relay coil.' },
+    },
+    {
+      id: 'bus', ref: 'BR1 · C1–C4', color: '#38bdf8', icon: 'power',
+      title: { fr: 'Redresseur & bus 325 V DC', ar: 'التقويم وناقل 325 V', en: 'Rectifier & 325 V bus' },
+      part: { fr: '4 condensateurs 470 µF / 400 V', ar: '4 مكثّفات 470 µF / 400 V', en: 'Bulk capacitor bank' },
+      signal: `${sim.busVoltageV} V DC`, state: params.fault === 'rectifier-open' ? 'fault' : sim.busOk ? 'on' : 'off',
+      role: { fr: 'Fournit l’énergie continue lissée au pont IGBT.', ar: 'يزوّد عاكس IGBT بجهد مستمر مستقر.', en: 'Supplies stiff filtered DC energy to the IGBT bridge.' },
+      checkTip: { fr: 'Attention : attendre la décharge complète avant tout test ohmmètre !', ar: 'حذر: انتظر تفريغ المكثّفات قبل الفحص!', en: 'Caution: ensure bulk caps are discharged before probing!' },
+    },
+    {
+      id: 'igbt', ref: 'Q1–Q4 (TO-247)', color: '#eab308', icon: 'power',
+      title: { fr: 'Pont IGBT 40 kHz', ar: 'عاكس IGBT 40 kHz', en: '40 kHz IGBT bridge' },
+      part: { fr: 'Découpage haute fréquence', ar: 'تقطيع عالي التردد', en: 'High-frequency chopper' },
+      signal: params.fault === 'igbt-short' ? 'E01 · SHORT' : `Duty ${sim.pwmDutyPct}%`, state: params.fault === 'igbt-short' || sim.thermalTripped ? 'fault' : sim.arcActive ? 'on' : 'live',
+      role: { fr: 'Découpe le 325 V DC en impulsions à 40 kHz pour alimenter le transformateur HF.', ar: 'يقطّع 325 V إلى نبضات 40 kHz للمحوّل.', en: 'Chops 325 V DC at 40 kHz into the HF transformer.' },
+      checkTip: { fr: 'Tester en mode diode entre Collecteur et Émetteur (court-circuit = E01).', ar: 'افحص الترانزستورات بين C وE بوضع الدايود.', en: 'Diode-test Collector-Emitter for shorts on all 4 IGBTs.' },
+    },
+    {
+      id: 'xfmr', ref: 'T1 (Ferrite)', color: '#f59e0b', icon: 'power',
+      title: { fr: 'Transformateur ferrite HF', ar: 'محوّل فيرايت HF', en: 'HF ferrite transformer' },
+      part: { fr: 'Abaisseur 325 V → 65 V OCV', ar: 'خافض إلى 65 V لا حمل', en: 'Step-down 5:1 transformer' },
+      signal: `${sim.arcVoltageV} V`, state: sim.arcActive ? 'on' : 'live',
+      role: { fr: 'Permet de sortir 160 A dans un format compact grâce à la haute fréquence.', ar: 'يوفر تيار 160 A بحجم مدمج بفضل التردد العالي.', en: 'Delivers 160 A from a compact core via 40 kHz switching.' },
+      checkTip: { fr: 'Inspecter les soudures du primaire/secondaire et le vernis isolant jaune.', ar: 'افحص لحامات الملف الابتدائي والثانوي.', en: 'Inspect primary/secondary joints and yellow tape insulation.' },
+    },
+    {
+      id: 'diodes', ref: 'D1–D4 · L_OUT', color: '#f87171', icon: 'power',
+      title: { fr: 'Diodes rapides & self 160 A', ar: 'الدايودات السريعة والملف', en: 'Fast diodes & output choke' },
+      part: { fr: 'Sortie Dinse (+) / (−)', ar: 'مخارج Dinse للحام', en: 'DC arc output stage' },
+      signal: params.fault === 'sec-diode-short' ? 'E04 · SHORT' : `${sim.actualCurrentA} A`, state: params.fault === 'sec-diode-short' ? 'fault' : sim.arcActive ? 'on' : 'off',
+      role: { fr: 'Redresse et lisse le fort courant continu vers la baguette.', ar: 'تقوّم وتنعّم التيار المستمر نحو سلك اللحام.', en: 'Rectifies and smooths heavy DC arc current.' },
+      checkTip: { fr: 'Si tension à vide = 0 V, tester les diodes secondaires (court-circuit = E04).', ar: 'عند انعدام جهد اللا حمل افحص دايودات الخرج.', en: 'On zero OCV, check secondary diodes for C-A shorts.' },
+    },
+    {
+      id: 'shunt', ref: 'SH1 (75 mV)', color: '#f0abfc', icon: 'logic',
+      title: { fr: 'Shunt & protection Anti-Stick', ar: 'الشانت وحماية الالتصاق', en: 'Shunt & Anti-Stick' },
+      part: { fr: 'Boucle courant CC', ar: 'حلقة تنظيم التيار', en: 'Current feedback loop' },
+      signal: `${sim.actualCurrentA} A`, state: sim.isStuck ? 'fault' : 'live',
+      role: { fr: 'Mesure en permanence l’intensité d’arc et bride le courant à 12 A si la baguette colle.', ar: 'يقيس التيار ويخفضه لـ 12 A عند التصاق السلك.', en: 'Measures live amps and cuts to 12 A when electrode sticks.' },
+      checkTip: { fr: 'Vérifier les pistes fines Kelvin allant vers U1.', ar: 'تأكد من سلامة مسارات القياس الدقيقة نحو U1.', en: 'Inspect fine Kelvin sense traces returning to U1.' },
+    },
+    {
+      id: 'pwm', ref: 'U1 (SG3525) · DS1', color: '#818cf8', icon: 'logic',
+      title: { fr: 'Contrôleur PWM & affichage', ar: 'متحكّم PWM والشاشة', en: 'PWM controller & display' },
+      part: { fr: 'Consigne 20–160 A', ar: 'ضبط التيار 20–160 A', en: '20–160 A regulation' },
+      signal: sim.errorCode ? `ERR ${sim.errorCode}` : '40 kHz', state: sim.errorCode ? 'fault' : 'live',
+      role: { fr: 'Ajuste la largeur d’impulsion IGBT selon le potentiomètre et le shunt.', ar: 'يضبط عرض نبضات IGBT حسب المقبض والشانت.', en: 'Modulates IGBT pulse width from knob setting & shunt.' },
+      checkTip: { fr: 'Contrôler le signal carré 40 kHz sur les sorties A/B de U1.', ar: 'افحص موجة 40 kHz على مخارج U1.', en: 'Scope 40 kHz complementary outputs at U1 pins.' },
+    },
+    {
+      id: 'fan', ref: 'J_FN · KLIXON', color: '#22c55e', icon: 'safety',
+      title: { fr: 'Ventilation & sonde Klixon', ar: 'التبريد وحسّاس الحرارة', en: 'Fan & thermal Klixon' },
+      part: { fr: 'Radiateur aluminium IGBT', ar: 'مبدّد حرارة IGBT', en: 'IGBT heatsink cooling' },
+      signal: `${Math.round(params.heatsinkTempC)} °C`, state: params.fault === 'fan-jam' || sim.thermalTripped ? 'fault' : sim.fanOn ? 'on' : 'off',
+      role: { fr: 'Maintient les IGBT sous 85 °C en usage continu.', ar: 'تحافظ على حرارة IGBT دون 85 °C.', en: 'Keeps IGBT junction temperature safely under 85 °C.' },
+      checkTip: { fr: 'En code OC, laisser refroidir et dépoussiérer les ailettes.', ar: 'عند رمز OC اتركه يبرد ونظّف المبدّد.', en: 'On OC trip, allow cool-down and blow dust from fins.' },
+    },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <PcbFrame lang={lang} build={(b) => buildWeldingPcb(b, params, sim, lang, focus)} umax="325 V" tag="WELD·160A rev C · IGBT" />
+      <PcbBlockLegend lang={lang} blocks={blocks} activeId={selected} onSelect={setSelected} onHover={setHovered} />
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6) Onduleur pour PC (UPS 1000 VA) PCB (M-07)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsSim>, lang: Lang, focus: string | null): string {
+  const lineFlow = sim.mainsPresent && p.running ? 0.65 : 0.03;
+  const invFlow = sim.onBattery ? clamp(p.loadWatts / 550, 0.25, 1) : 0.02;
+
+  b.zone(2, 2.5, 29, 29.5, 'ENTRÉE / MOV / EMI', '#fb923c', zOpt(focus, 'mains', 'IEC · F1 · MOV'));
+  b.zone(32.5, 2.5, 31, 29.5, 'RELAIS AVR 4 ms', '#eab308', zOpt(focus, 'avr', 'BOOST / TRIM / TR.'));
+  b.zone(65, 2.5, 32.8, 29.5, 'SORTIE PC / ÉCRAN', '#22c55e', zOpt(focus, 'output', '230V~ · 600 W'));
+  b.zone(2, 34, 29, 27.5, 'CHARGEUR 13.8V', '#38bdf8', zOpt(focus, 'charger', 'CC/CV · 1.2 A', 'bottom'));
+  b.zone(32.5, 34, 29, 27.5, 'MCU / BUZZER / USB', '#818cf8', zOpt(focus, 'mcu', '5V · 50 Hz SYNC', 'bottom'));
+  b.zone(63, 34, 34.8, 27.5, 'PUSH-PULL MOSFET', '#f87171', zOpt(focus, 'inverter', '12V → TRANSFO EI', 'bottom'));
+  b.isolationSlot(2, 33, 97.5, 33, 'ISO 230V~ / 12V BAT', '#fbbf24');
+
+  const jIn = b.terminal('J_IN', 7, 17, 90, 'IEC IN', ['L', 'N'], 'ac');
+  const f1 = b.fuse('F1', 16, 11, 0);
+  const rv = b.mov('RV1', 16, 24, 90, { label: '275V', color: p.fault === 'mains-surge' ? '#ef4444' : '#0284c7' });
+  const lEmi = b.inductor('L1', 25, 11, 0, 'toroid', 'EMI', { size: 0.72 });
+
+  const kBoost = b.relay('K_B', 40, 12, sim.avrBoost);
+  const kTrim = b.relay('K_T', 40, 24, sim.avrTrim);
+  const kTr = b.relay('K_SW', 55, 17, sim.onBattery);
+
+  const jOut = b.terminal('J_OUT', 90, 17, 270, 'OUT', ['L', 'N'], 'ac');
+  const ldOut = b.led('LD_O', 77, 12, 0, sim.outputAlive ? 0.95 : 0, sim.onBattery ? '#fbbf24' : '#22c55e');
+
+  const cChg = b.cap('C_CH', 10, 48, 90, 470e-6, 25, { charge: sim.chargerOn ? 0.9 : 0.4 });
+  const uChg = b.soic8('U_CH', 21, 48, 'LM317');
+  const uMcu = b.soic8('U1', 42, 46, 'MCU');
+  b.crystal('Y1', 42, 55, 0, '16MHz');
+  b.buzzer('BZ1', 54, 48, 0, sim.errorCode || sim.onBattery ? 0.85 : 0);
+
+  const fDc = b.fuse('F_DC', 70, 40, 0, { glow: sim.onBattery ? 0.35 : 0 });
+  b.heatsink(81, 49, 17, 5, sim.onBattery ? 0.65 : p.fault === 'mosfet-short' ? 0.98 : 0.1);
+  const m1 = b.to220('Q1', 76, 49, 'IRF3205', p.fault === 'mosfet-short' ? 1 : sim.onBattery ? 0.65 : 0);
+  const m2 = b.to220('Q2', 88, 49, 'IRF3205', p.fault === 'mosfet-short' ? 1 : sim.onBattery ? 0.65 : 0);
+
+  b.net({ paths: [[jIn.p1, [12, jIn.p1[1]], [12, 11], f1.p1], [f1.p2, lEmi.p1], [lEmi.p2, [34, 11], kBoost.com]], v: sim.mainsPresent ? 1 : 0.03, ac: true, flow: lineFlow });
+  b.net({ paths: [[jIn.p2, [12, jIn.p2[1]], [12, 24], rv.p2], [rv.p1, [34, 24], kTrim.com]], v: 0.08, ac: true, flow: lineFlow * 0.5, w: 0.8 });
+  b.net({ paths: [[kBoost.no, [49, 12], kTr.com], [kTrim.no, [49, 24], kTr.nc]], v: sim.mainsPresent ? 1 : 0.03, ac: true, flow: lineFlow });
+  b.net({ paths: [[kTr.no, [69, 17], jOut.p1], [[69, 17], ldOut.p1]], v: sim.outputAlive ? 1 : 0.02, ac: true, flow: sim.outputAlive ? clamp(p.loadWatts / 600, 0.2, 1) : 0, w: 1.1 });
+  b.net({ paths: [[uChg[5], [14, 48], cChg.p1], [cChg.p2, [70, 40], fDc.p1]], v: sim.chargerOn ? 0.72 : 0.15, flow: sim.chargerOn ? 0.3 : 0.05, w: 0.9 });
+  b.net({ paths: [[fDc.p2, [76, 40], m1[1]], [[76, 40], [88, 40], m2[1]]], v: sim.onBattery ? 0.95 : 0.2, flow: invFlow, w: 1.15 });
+  b.net({ paths: [[m1[0], [72, 57], [46, 57], uMcu[5]], [m2[0], [84, 57], [46, 57]]], v: sim.onBattery ? 0.8 : 0.05, flow: invFlow * 0.6, w: 0.75 });
+  b.net({ paths: [[uMcu[8], [48, 34], [55, 22], kTr.c1]], v: sim.onBattery ? 0.85 : 0.05, flow: sim.onBattery ? 0.45 : 0.05, w: 0.72 });
+
+  b.co(7, 17, 2, `${p.mainsVoltIn} V~`, p.fault === 'mains-surge' ? RED : sim.mainsPresent ? GREEN : ORANGE, -12, -76);
+  b.co(55, 17, 6, sim.onBattery ? 'BAT 4 ms' : sim.avrBoost ? 'BOOST' : sim.avrTrim ? 'TRIM' : 'DIRECT', p.fault === 'relay-weld' ? RED : AMBER, -4, -78);
+  b.co(21, 48, 3, `${sim.batteryVoltV} V`, p.fault === 'charger-fail' || p.fault === 'battery-dead' ? RED : SKY, -12, 82);
+  b.co(81, 49, 6, p.fault === 'mosfet-short' ? 'U02 · SHORT' : sim.onBattery ? '50 Hz ON' : 'VEILLE', p.fault === 'mosfet-short' ? RED : sim.onBattery ? AMBER : SKY, 10, 82);
+  b.co(90, 17, 2, sim.outputAlive ? `${sim.vOut} V~` : '0 V', sim.isOverload ? RED : GREEN, 28, -76);
+
+  return sim.errorCode
+    ? tr(lang, `Carte onduleur PC — Défaut ${sim.errorCode} signalé par buzzer BZ1`, `لوحة UPS — عطل ${sim.errorCode}`, `PC UPS PCB — Fault ${sim.errorCode} flagged on buzzer`)
+    : tr(lang, 'Carte UPS annotée : MOV entrée, relais AVR Boost/Trim, transfert 4 ms, chargeur 13,8 V et push-pull MOSFET', 'لوحة UPS الموضّحة: حماية MOV، مرحّلات AVR، تحويل 4 ms، شاحن 13.8 V وعاكس MOSFET', 'Annotated UPS PCB: MOV input, AVR Boost/Trim relays, 4 ms transfer, 13.8 V charger & MOSFET push-pull');
+}
+
+export const UpsPcbView: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof computeUpsSim>; lang: Lang }> = ({ params, sim, lang }) => {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const focus = hovered ?? selected;
+
+  const blocks: PcbBlockDef[] = [
+    {
+      id: 'mains', ref: 'J_IN · F1 · RV1', color: '#fb923c', icon: 'safety',
+      title: { fr: 'Entrée IEC & MOV parafoudre', ar: 'مدخل IEC وحماية MOV', en: 'IEC input & MOV clamp' },
+      part: { fr: 'Protection surtension 275 V', ar: 'حماية ارتفاع الجهد', en: '275 V surge protection' },
+      signal: sim.mainsPresent ? `${params.mainsVoltIn} V~` : '0 V', state: params.fault === 'mains-surge' ? 'fault' : sim.mainsPresent ? 'live' : 'off',
+      role: { fr: 'Écrête les pics réseau grâce à la varistance RV1 et filtre les parasites.', ar: 'تمتص ارتفاعات الجهد المفاجئة وتصفّي التشويش.', en: 'Clamps mains transients with MOV RV1 and filters EMI.' },
+      checkTip: { fr: 'Inspecter RV1 (souvent fendue après foudre) et tester le disjoncteur F1.', ar: 'افحص RV1 وقاطع الحماية F1 بعد الصواعق.', en: 'Inspect RV1 for cracks after surges and check F1.' },
+    },
+    {
+      id: 'avr', ref: 'K_B · K_T · K_SW', color: '#eab308', icon: 'power',
+      title: { fr: 'Relais AVR & transfert 4 ms', ar: 'مرحّلات AVR والتحويل', en: 'AVR & 4 ms relays' },
+      part: { fr: 'Sélection Boost / Trim / Batterie', ar: 'اختيار الرفع / الخفض / البطارية', en: 'Boost / Trim / Battery switch' },
+      signal: sim.onBattery ? 'BAT (4 ms)' : sim.avrBoost ? 'BOOST +18%' : sim.avrTrim ? 'TRIM −13%' : 'DIRECT', state: params.fault === 'relay-weld' ? 'fault' : 'live',
+      role: { fr: 'Commute les enroulements du transformateur EI pour maintenir ~230 V~.', ar: 'تبدّل أطراف المحوّل للحفاظ على جهد مستقر ~230 V.', en: 'Switches EI transformer taps to keep output near 230 V~.' },
+      checkTip: { fr: 'En cas de coupure lors d’un transfert, contrôler les contacts charbonnés.', ar: 'عند انطفاء الحاسوب أثناء التحويل افحص تماسات المرحّلات.', en: 'Check for welded/pitted relay contacts if PC resets on transfer.' },
+    },
+    {
+      id: 'charger', ref: 'U_CH · C_CH', color: '#38bdf8', icon: 'power',
+      title: { fr: 'Chargeur CC/CV 13,8 V', ar: 'شاحن البطارية 13.8 V', en: '13.8 V CC/CV charger' },
+      part: { fr: 'Entretien batterie AGM 9 Ah', ar: 'شحن عائم لبطارية 9 Ah', en: 'SLA float maintainer' },
+      signal: `${sim.batteryVoltV} V`, state: params.fault === 'charger-fail' || params.fault === 'battery-dead' ? 'fault' : sim.chargerOn ? 'on' : 'off',
+      role: { fr: 'Recharge automatiquement la batterie quand le secteur est présent.', ar: 'يشحن البطارية تلقائياً عند وجود الكهرباء.', en: 'Recharges and floats the battery while on mains.' },
+      checkTip: { fr: 'Mesurer 13,5–13,9 V DC aux cosses batterie sur secteur (sans charge).', ar: 'قِس 13.5–13.9 V على أقطاب البطارية أثناء وجود الشبكة.', en: 'Measure 13.5–13.9 V DC across battery terminals on mains.' },
+    },
+    {
+      id: 'inverter', ref: 'F_DC · Q1 · Q2', color: '#f87171', icon: 'power',
+      title: { fr: 'Onduleur Push-Pull MOSFET', ar: 'عاكس MOSFET', en: 'MOSFET push-pull inverter' },
+      part: { fr: 'Conversion 12 V → 230 V~ 50 Hz', ar: 'تحويل 12 V إلى 230 V', en: '12 V → 230 V~ 50 Hz' },
+      signal: params.fault === 'mosfet-short' ? 'U02 · SHORT' : sim.onBattery ? '50 Hz ON' : 'VEILLE', state: params.fault === 'mosfet-short' ? 'fault' : sim.onBattery ? 'on' : 'off',
+      role: { fr: 'Génère une sinusoïde modifiée 50 Hz dans le transformateur élévateur.', ar: 'يولّد موجة جيبية معدّلة 50 Hz عبر المحوّل الرافع.', en: 'Drives 50 Hz modified sine pulses into the EI transformer.' },
+      checkTip: { fr: 'En panne U02, tester F_DC (40 A) et chaque MOSFET Drain–Source.', ar: 'في عطل U02 افحص منصهر 40 A وكل ترانزستور MOSFET.', en: 'On U02, inspect 40 A DC fuse and Drain–Source shorts.' },
+    },
+    {
+      id: 'output', ref: 'J_OUT · LD_O', color: '#22c55e', icon: 'power',
+      title: { fr: 'Sorties PC protégées', ar: 'مخارج الحاسوب المحمية', en: 'Protected PC outlets' },
+      part: { fr: '6 prises IEC (max 600 W)', ar: '6 مخارج (أقصى 600 W)', en: '6 IEC outlets (600 W max)' },
+      signal: sim.outputAlive ? `${sim.vOut} V~ · ${params.loadWatts} W` : '0 V', state: sim.isOverload ? 'fault' : sim.outputAlive ? 'on' : 'off',
+      role: { fr: 'Alimente le PC sans interruption pendant les coupures ou baisses.', ar: 'تغذّي الحاسوب دون انقطاع أثناء تقلبات الشبكة.', en: 'Feeds PC, monitor, and router cleanly through outages.' },
+      checkTip: { fr: 'Ne jamais dépasser 600 W (ne pas brancher imprimante laser).', ar: 'لا تتجاوز 600 W (تجنّب توصيل طابعة ليزر).', en: 'Keep load under 600 W; avoid laser printers on battery.' },
+    },
+    {
+      id: 'mcu', ref: 'U1 · Y1 · BZ1', color: '#818cf8', icon: 'logic',
+      title: { fr: 'MCU, synchro & buzzer', ar: 'المتحكّم والجرس وUSB', en: 'MCU, buzzer & USB' },
+      part: { fr: 'Surveillance 50 Hz & alarmes', ar: 'مراقبة التردد والإنذارات', en: 'Phase lock & alarms' },
+      signal: sim.errorCode ? `ERR ${sim.errorCode}` : `${sim.loadPct}% LOAD`, state: sim.errorCode ? 'fault' : 'live',
+      role: { fr: 'Synchronise la phase de l’onduleur avec le secteur avant chaque transfert.', ar: 'يزامن الطور مع الشبكة ويطلق الإنذار عند الخطر.', en: 'Phase-locks inverter to mains and triggers fault alarms.' },
+      checkTip: { fr: 'Vérifier le 5 V régulé et la fréquence d’horloge 16 MHz sur Y1.', ar: 'تأكّد من استقرار 5 V وتردد 16 MHz.', en: 'Verify steady 5 V rail and 16 MHz crystal clock.' },
+    },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <PcbFrame lang={lang} build={(b) => buildUpsPcb(b, params, sim, lang, focus)} umax="275 V" tag="UPS·1000VA rev D · AVR" />
+      <PcbBlockLegend lang={lang} blocks={blocks} activeId={selected} onSelect={setSelected} onHover={setHovered} />
+    </div>
+  );
+};
+

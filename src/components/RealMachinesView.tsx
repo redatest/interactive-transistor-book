@@ -213,8 +213,8 @@ export const RealMachinesView: React.FC<Props> = ({ lang, muted, initialMachineI
         </div>
       </section>
 
-      {/* All 5 Real Machines Selector Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+      {/* All 7 Real Machines Selector Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
         {REAL_MACHINES.map((m) => {
           const active = m.id === activeMachineId;
           return (
