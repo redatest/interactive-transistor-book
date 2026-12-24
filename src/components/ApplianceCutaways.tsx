@@ -1062,24 +1062,6 @@ export const MicrowaveCutaway: React.FC<{
                 <stop offset="50%" stopColor="#f97316" stopOpacity="0.32" />
                 <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
               </radialGradient>
-              <radialGradient id="mw-fan-cavity" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#0f172a" />
-                <stop offset="78%" stopColor="#1e293b" />
-                <stop offset="100%" stopColor="#020617" />
-              </radialGradient>
-              <linearGradient id="mw-blade-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#e2e8f0" />
-                <stop offset="52%" stopColor="#94a3b8" />
-                <stop offset="100%" stopColor="#475569" />
-              </linearGradient>
-              <radialGradient id="mw-hub-grad" cx="35%" cy="35%" r="65%">
-                <stop offset="0%" stopColor="#f1f5f9" />
-                <stop offset="70%" stopColor="#cbd5e1" />
-                <stop offset="100%" stopColor="#64748b" />
-              </radialGradient>
-              <clipPath id="mw-fan-clip">
-                <circle cx="304.5" cy="84.5" r="25.2" />
-              </clipPath>
             </defs>
 
             {/* Dim top quartz glow subtly when grill is OFF; radiate downward IR heat when ON */}
@@ -1173,50 +1155,44 @@ export const MicrowaveCutaway: React.FC<{
               </ellipse>
             )}
 
-            {/* Real rotating 11-blade cooling turbine inside the exact microwave fan shroud */}
-            <g clipPath="url(#mw-fan-clip)">
-              <circle cx="304.5" cy="84.5" r="25.5" fill="url(#mw-fan-cavity)" />
-              <g transform={`rotate(${sim.fanOn ? (t * 620) % 360 : 0} 304.5 84.5)`}>
-                {Array.from({ length: 11 }).map((_, idx) => (
-                  <path
-                    key={idx}
-                    d="M304.5,76 Q313.5,69 318.5,59.5 Q311,60.5 304.5,68 Q299,70 301.5,76 Z"
-                    fill="url(#mw-blade-grad)"
-                    stroke="#334155"
-                    strokeWidth="0.35"
-                    transform={`rotate(${(idx * 360) / 11} 304.5 84.5)`}
-                  />
-                ))}
-              </g>
-              {sim.fanOn && (
-                <circle
-                  cx="304.5"
-                  cy="84.5"
-                  r="21"
-                  fill="none"
-                  stroke="#e2e8f0"
-                  strokeWidth="6"
-                  strokeDasharray="12 10"
-                  transform={`rotate(${(t * 980) % 360} 304.5 84.5)`}
-                  opacity="0.16"
-                />
-              )}
-              <circle cx="304.5" cy="84.5" r="9.2" fill="url(#mw-hub-grad)" stroke="#475569" strokeWidth="0.6" />
-              <circle cx="304.5" cy="84.5" r="7" fill="none" stroke="#94a3b8" strokeWidth="0.5" opacity="0.65" />
-            </g>
-
-            {/* Cooling fan airflow streaks cooling magnetron fins below */}
+            {/* Non-destructive translucent spinning shimmer & airflow streaks over the original CAD fan */}
             {sim.fanOn && (
               <>
+                <g transform={`rotate(${(t * 540) % 360} 304.5 84.5)`}>
+                  {[0, 120, 240].map((a) => (
+                    <path
+                      key={a}
+                      d="M304.5,67 A17.5,17.5 0 0 1 320,76"
+                      fill="none"
+                      stroke="#bae6fd"
+                      strokeWidth="5"
+                      strokeLinecap="round"
+                      transform={`rotate(${a} 304.5 84.5)`}
+                      opacity="0.2"
+                    />
+                  ))}
+                  {[60, 180, 300].map((a) => (
+                    <path
+                      key={a}
+                      d="M304.5,64 A20.5,20.5 0 0 1 317,68.5"
+                      fill="none"
+                      stroke="#f8fafc"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      transform={`rotate(${a} 304.5 84.5)`}
+                      opacity="0.22"
+                    />
+                  ))}
+                </g>
                 <circle
                   cx="304.5"
                   cy="84.5"
-                  r="25.6"
+                  r="25.4"
                   fill="none"
                   stroke="#38bdf8"
                   strokeWidth="1.4"
                   strokeDasharray="9 7"
-                  transform={`rotate(${(t * 440) % 360} 304.5 84.5)`}
+                  transform={`rotate(${(t * 420) % 360} 304.5 84.5)`}
                   opacity="0.72"
                 />
                 {[284, 304, 324].map((fx, i) => (
@@ -1432,32 +1408,6 @@ export const AcCutaway: React.FC<{
         }
         overlay={
           <>
-            <defs>
-              <pattern id="ac-cond-fins" width="4" height="2.4" patternUnits="userSpaceOnUse">
-                <rect width="4" height="2.4" fill="#1e293b" />
-                <line x1="0" y1="0.8" x2="4" y2="0.8" stroke="#475569" strokeWidth="0.6" />
-                <line x1="1.8" y1="0" x2="1.8" y2="2.4" stroke="#0f172a" strokeWidth="0.45" opacity="0.65" />
-              </pattern>
-              <linearGradient id="ac-blade-metal" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#e2e8f0" />
-                <stop offset="42%" stopColor="#cbd5e1" />
-                <stop offset="76%" stopColor="#94a3b8" />
-                <stop offset="100%" stopColor="#64748b" />
-              </linearGradient>
-              <radialGradient id="ac-hub-metal" cx="35%" cy="32%" r="68%">
-                <stop offset="0%" stopColor="#f1f5f9" />
-                <stop offset="65%" stopColor="#94a3b8" />
-                <stop offset="100%" stopColor="#475569" />
-              </radialGradient>
-              <radialGradient id="ac-shroud-shade" cx="50%" cy="50%" r="50%">
-                <stop offset="72%" stopColor="#020617" stopOpacity="0" />
-                <stop offset="100%" stopColor="#020617" stopOpacity="0.45" />
-              </radialGradient>
-              <clipPath id="ac-fan-clip">
-                <ellipse cx="253.5" cy="165.5" rx="45.2" ry="47.2" />
-              </clipPath>
-            </defs>
-
             {/* Soft thermal sheen inside indoor unit V-coil (cool blue / heat amber) */}
             {sim.compFreqHz > 0 && (
               <ellipse
@@ -1620,82 +1570,53 @@ export const AcCutaway: React.FC<{
               );
             })()}
 
-            {/* Real rotating 3-blade brushed-aluminum axial propeller inside the exact outdoor shroud */}
-            <g clipPath="url(#ac-fan-clip)">
-              {/* Condenser louvered dark coil mesh backing */}
-              <ellipse cx="253.5" cy="165.5" rx="45.5" ry="47.5" fill="url(#ac-cond-fins)" />
-              <ellipse cx="253.5" cy="165.5" rx="45.5" ry="47.5" fill="url(#ac-shroud-shade)" />
-
-              {/* Rotating 3 broad swept aluminum blades */}
-              <g
-                transform={`translate(253.5 165.5) scale(0.96 1) rotate(${
-                  sim.outdoorFanOn
-                    ? (t * (190 + sim.compFreqHz * 2.8)) % 360
-                    : 0
-                })`}
-              >
-                {[0, 120, 240].map((a) => (
-                  <g key={a} transform={`rotate(${a})`}>
-                    <path
-                      d="M-4,-10 C-8,-22 -2,-38 14,-40 C28,-38 33,-22 24,-10 C18,-2 11,4 6,6 L-4,2 Z"
-                      fill="url(#ac-blade-metal)"
-                      stroke="#475569"
-                      strokeWidth="0.6"
-                      opacity={sim.outdoorFanOn ? 0.94 : 1}
-                    />
-                    <path
-                      d="M-2,-11 C0,-24 8,-34 19,-36"
-                      fill="none"
-                      stroke="#f8fafc"
-                      strokeWidth="0.9"
-                      opacity="0.55"
-                    />
-                  </g>
-                ))}
-              </g>
-
-              {/* Soft motion-blur shimmer arcs while propeller spins */}
-              {sim.outdoorFanOn && (
+            {/* Non-destructive translucent motion-blur & thermal rim overlay over the original CAD propeller */}
+            {sim.outdoorFanOn && (
+              <>
                 <g
                   transform={`translate(253.5 165.5) scale(0.96 1) rotate(${
-                    (t * (290 + sim.compFreqHz * 3.8)) % 360
+                    (t * (260 + sim.compFreqHz * 3.4)) % 360
                   })`}
                 >
                   {[0, 120, 240].map((a) => (
                     <path
-                      key={a}
-                      d="M0,-33 A33,33 0 0 1 28,-16"
+                      key={`outer-${a}`}
+                      d="M0,-36 A36,36 0 0 1 30,-19"
                       fill="none"
-                      stroke="#e2e8f0"
-                      strokeWidth="12"
+                      stroke={isHeat ? '#bae6fd' : '#fed7aa'}
+                      strokeWidth="6.5"
                       strokeLinecap="round"
                       transform={`rotate(${a})`}
-                      opacity="0.16"
+                      opacity="0.22"
+                    />
+                  ))}
+                  {[60, 180, 300].map((a) => (
+                    <path
+                      key={`inner-${a}`}
+                      d="M0,-24 A24,24 0 0 1 19,-14"
+                      fill="none"
+                      stroke="#f8fafc"
+                      strokeWidth="3.2"
+                      strokeLinecap="round"
+                      transform={`rotate(${a})`}
+                      opacity="0.18"
                     />
                   ))}
                 </g>
-              )}
-
-              {/* Metallic center rotor hub */}
-              <ellipse cx="253.5" cy="165.5" rx="11.2" ry="11.7" fill="url(#ac-hub-metal)" stroke="#334155" strokeWidth="0.7" />
-              <ellipse cx="253.5" cy="165.5" rx="8.2" ry="8.6" fill="none" stroke="#e2e8f0" strokeWidth="0.55" opacity="0.55" />
-            </g>
-
-            {/* Subtle thermal rim ring showing airflow direction (cool vs heat) */}
-            {sim.outdoorFanOn && (
-              <ellipse
-                cx="253.5"
-                cy="165.5"
-                rx="46"
-                ry="48"
-                fill="none"
-                stroke={isHeat ? '#38bdf8' : '#f97316'}
-                strokeWidth="1.5"
-                strokeDasharray="16 14"
-                opacity="0.6"
-              >
-                <animate attributeName="stroke-dashoffset" from="60" to="0" dur={sim.compFreqHz > 75 ? '0.65s' : '1.1s'} repeatCount="indefinite" />
-              </ellipse>
+                <ellipse
+                  cx="253.5"
+                  cy="165.5"
+                  rx="46"
+                  ry="48"
+                  fill="none"
+                  stroke={isHeat ? '#38bdf8' : '#f97316'}
+                  strokeWidth="1.5"
+                  strokeDasharray="16 14"
+                  opacity="0.62"
+                >
+                  <animate attributeName="stroke-dashoffset" from="60" to="0" dur={sim.compFreqHz > 75 ? '0.65s' : '1.1s'} repeatCount="indefinite" />
+                </ellipse>
+              </>
             )}
 
             {/* Subtle rotation arc on indoor cross-flow blower wheel */}
@@ -1707,9 +1628,9 @@ export const AcCutaway: React.FC<{
                 ry="14.5"
                 fill="none"
                 stroke={isHeat ? '#fb923c' : '#38bdf8'}
-                strokeWidth="1.6"
+                strokeWidth="1.5"
                 strokeDasharray="7 6"
-                opacity="0.75"
+                opacity="0.58"
               >
                 <animate attributeName="stroke-dashoffset" from="26" to="0" dur="0.55s" repeatCount="indefinite" />
               </ellipse>
