@@ -1,563 +1,506 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Download,
   Eye,
   Gauge,
-  Info,
-  Layers,
   Maximize2,
   Minimize2,
-  ZoomIn,
-  ZoomOut,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import { Lang, tr } from '../../types';
 
-export type Pcb2DTheme = 'paper' | 'blueprint' | 'kicad';
+export type Pcb2DTheme = 'paper' | 'dark' | 'blueprint';
 
-export type Pcb2DSymbolKind =
-  | 'terminal'
-  | 'fuse'
-  | 'mov'
-  | 'inductor'
-  | 'bridge'
-  | 'cap'
-  | 'smps'
-  | 'relay'
+export type SchematicOrganKind =
   | 'heater'
-  | 'triac'
-  | 'opto'
-  | 'igbt'
-  | 'mosfet'
-  | 'transformer'
-  | 'diode'
-  | 'shunt'
-  | 'mcu'
-  | 'display'
-  | 'buzzer'
-  | 'sensor'
+  | 'motor'
+  | 'pump'
+  | 'valve'
   | 'door'
+  | 'compressor'
   | 'fan'
-  | 'led'
-  | 'connector';
+  | 'magnetron'
+  | 'arc'
+  | 'pc'
+  | 'battery'
+  | 'reversing'
+  | 'exv'
+  | 'alarm';
 
-export interface Pcb2DPart {
+export type SchematicSwitchKind =
+  | 'relay'
+  | 'triac'
+  | 'inverter'
+  | 'hv'
+  | 'lock'
+  | 'stepper'
+  | 'rectifier';
+
+export interface L10nText {
+  fr: string;
+  ar: string;
+  en: string;
+}
+
+export interface SchematicSource {
   id: string;
+  title: L10nText;
+  value: string;
+  sub: L10nText;
+  protectionRef: string;
+  protectionOk: boolean;
+  protectionLabel: L10nText;
+  kind: 'mains' | 'battery';
+  state: 'live' | 'off' | 'fault';
+  explain: L10nText;
+}
+
+export interface SchematicSensor {
+  id: string;
+  zoneId: string;
+  label: L10nText;
+  value: string;
   ref: string;
-  label: string;
-  kind: Pcb2DSymbolKind;
-  /** Coordonnées centre en repère 0..1000 × 0..600 */
-  x: number;
-  y: number;
-  scale?: number;
-  active?: boolean;
-  fault?: boolean;
-  value?: string;
-  accent?: string;
+  state: 'ok' | 'active' | 'warn' | 'fault' | 'off';
+  explain: L10nText;
 }
 
-export interface Pcb2DZone {
+export interface SchematicConverter {
   id: string;
-  /** Numéro d'étape dans le parcours de l'énergie (1, 2, 3...) */
-  step?: number;
-  title: string;
-  subtitle?: string;
-  /** Explication ultra-simple affichée en bas de la zone / dans la barre d'aide */
-  plainRole?: { fr: string; ar: string; en: string };
-  /** Lien vers la pièce réelle de la machine (ex. "→ Moteur tambour") */
-  connectsTo?: { fr: string; ar: string; en: string };
-  color: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  state: 'on' | 'off' | 'live' | 'safe' | 'fault';
-  parts: Pcb2DPart[];
-  badge?: string;
-}
-
-export interface Pcb2DTrace {
-  id: string;
-  /** Polyligne orthogonale [[x,y], ...] */
-  points: [number, number][];
-  kind: 'ac' | 'hv-dc' | 'lv-dc' | 'pwm' | 'sensor' | 'gnd' | 'fault';
-  active?: boolean;
-  fault?: boolean;
-  label?: string;
-  labelPos?: [number, number];
-  reverse?: boolean;
-  width?: number;
-  dots?: ('start' | 'end')[];
-  /** Afficher une flèche directionnelle */
-  arrow?: boolean;
-}
-
-export interface Pcb2DIsolation {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  label: string;
+  zoneId: string;
+  title: L10nText;
+  inputLabel: string;
+  outputLabel: string;
+  ref: string;
+  state: 'live' | 'off' | 'fault';
   danger?: boolean;
+  explain: L10nText;
 }
 
-export interface Pcb2DTestPoint {
-  id: string;
+export interface SchematicRule {
+  text: L10nText;
+  state: 'ok' | 'active' | 'warn' | 'fault' | 'off';
+}
+
+export interface SchematicBrain {
+  zoneId: string;
+  title: L10nText;
   ref: string;
-  x: number;
-  y: number;
-  reading: string;
-  expected: string;
-  note: { fr: string; ar: string; en: string };
-  kind: 'ac' | 'hv-dc' | 'lv-dc' | 'pwm' | 'sensor' | 'fault';
+  badge: string;
+  state: 'live' | 'fault';
+  rules: SchematicRule[];
+  explain: L10nText;
+}
+
+export interface SchematicBranch {
+  id: string;
+  /** Corresponds to PcbBlockLegend block ID so clicking legend syncs with schematic */
+  zoneId: string;
+  /** Optional sensor zoneIds that feed this branch's decision */
+  sensorIds?: string[];
+  powerRail: 'ac' | 'hv-dc' | 'lv-dc' | 'battery';
+  switchKind: SchematicSwitchKind;
+  switchLabel: L10nText;
+  switchRef: string;
+  switchStateText?: L10nText;
+  /** 0..1 visual power fill for dimmers/inverters */
+  dutyPct?: number;
+  organKind: SchematicOrganKind;
+  organLabel: L10nText;
+  organValue: string;
+  state: 'on' | 'off' | 'fault' | 'safe';
+  /** One-sentence plain-language cause -> effect explanation shown when focused */
+  causalText: L10nText;
+  /** Short technical measurement hint shown in technician mode */
+  techCheck?: L10nText;
+  /** Optional multimeter test point reading */
+  tpRef?: string;
+  tpReading?: string;
+  tpExpected?: string;
+  /** Label drawn on the output wire when active (e.g. "230 V~", "−4 kV") */
+  wireLabel?: string;
+  danger?: boolean;
 }
 
 export interface Pcb2DSpec {
   boardCode: string;
-  title: { fr: string; ar: string; en: string };
   rev: string;
   voltageClass: string;
+  title: L10nText;
   statusText: string;
   errorCode?: string | null;
-  /** Parcours guidé en 3 à 5 étapes simples affiché en bandeau au-dessus du plan */
-  flowSummary?: { fr: string; ar: string; en: string }[];
-  zones: Pcb2DZone[];
-  traces: Pcb2DTrace[];
-  isolations: Pcb2DIsolation[];
-  testPoints: Pcb2DTestPoint[];
+  summary: L10nText;
+  source: SchematicSource;
+  converter: SchematicConverter;
+  brain: SchematicBrain;
+  sensors: SchematicSensor[];
+  branches: SchematicBranch[];
 }
 
 interface Palette {
   bg: string;
-  gridMinor: string;
-  gridMajor: string;
-  frame: string;
-  frameText: string;
-  zoneBg: string;
-  zoneHeaderBg: string;
-  zoneFooterBg: string;
-  symStroke: string;
-  symFill: string;
-  refText: string;
-  valText: string;
-  subText: string;
-  titleBg: string;
-  titleBorder: string;
-  traceColor: Record<Pcb2DTrace['kind'], string>;
-  isoBg: string;
+  surface: string;
+  surfaceAlt: string;
+  colBg: string;
+  colBorder: string;
+  border: string;
+  borderStrong: string;
+  text: string;
+  textMuted: string;
+  sub: string;
+  wireOff: string;
+  ac: string;
+  hvDc: string;
+  lvDc: string;
+  battery: string;
+  cmd: string;
+  sensor: string;
+  ok: string;
+  warn: string;
+  fault: string;
   halo: string;
 }
 
 const PALETTES: Record<Pcb2DTheme, Palette> = {
   paper: {
-    bg: '#faf8f2',
-    gridMinor: '#efeae0',
-    gridMajor: '#e2dac8',
-    frame: '#0078bf',
-    frameText: '#004e82',
-    zoneBg: '#ffffff',
-    zoneHeaderBg: '#f1f5f9',
-    zoneFooterBg: '#f8fafc',
-    symStroke: '#0f2d46',
-    symFill: '#f1f5f9',
-    refText: '#0f172a',
-    valText: '#004e82',
-    subText: '#475569',
-    titleBg: '#f1ede1',
-    titleBorder: '#0078bf',
-    traceColor: {
-      ac: '#ea580c',
-      'hv-dc': '#0284c7',
-      'lv-dc': '#059669',
-      pwm: '#4f46e5',
-      sensor: '#a21caf',
-      gnd: '#64748b',
-      fault: '#e11d48',
-    },
-    isoBg: '#faf8f2',
-    halo: '#faf8f2',
+    bg: '#f8fafc',
+    surface: '#ffffff',
+    surfaceAlt: '#f1f5f9',
+    colBg: '#f1f5f9',
+    colBorder: '#e2e8f0',
+    border: '#cbd5e1',
+    borderStrong: '#94a3b8',
+    text: '#0f172a',
+    textMuted: '#475569',
+    sub: '#64748b',
+    wireOff: '#cbd5e1',
+    ac: '#ea580c',
+    hvDc: '#0284c7',
+    lvDc: '#059669',
+    battery: '#0ea5e9',
+    cmd: '#4f46e5',
+    sensor: '#a21caf',
+    ok: '#059669',
+    warn: '#d97706',
+    fault: '#dc2626',
+    halo: '#f8fafc',
+  },
+  dark: {
+    bg: '#0b1220',
+    surface: '#111c30',
+    surfaceAlt: '#16243d',
+    colBg: '#0f192b',
+    colBorder: '#1e2f4b',
+    border: '#263a5a',
+    borderStrong: '#3b5680',
+    text: '#f1f5f9',
+    textMuted: '#cbd5e1',
+    sub: '#94a3b8',
+    wireOff: '#334155',
+    ac: '#fb923c',
+    hvDc: '#38bdf8',
+    lvDc: '#34d399',
+    battery: '#38bdf8',
+    cmd: '#818cf8',
+    sensor: '#e879f9',
+    ok: '#34d399',
+    warn: '#fbbf24',
+    fault: '#fb7185',
+    halo: '#0b1220',
   },
   blueprint: {
-    bg: '#081a2f',
-    gridMinor: '#102b4b',
-    gridMajor: '#183f6b',
-    frame: '#38bdf8',
-    frameText: '#7dd3fc',
-    zoneBg: '#0c233f',
-    zoneHeaderBg: '#123257',
-    zoneFooterBg: '#0a1d34',
-    symStroke: '#e0f2fe',
-    symFill: '#0b223d',
-    refText: '#f8fafc',
-    valText: '#bae6fd',
-    subText: '#93c5fd',
-    titleBg: '#061527',
-    titleBorder: '#38bdf8',
-    traceColor: {
-      ac: '#fb923c',
-      'hv-dc': '#38bdf8',
-      'lv-dc': '#4ade80',
-      pwm: '#a5b4fc',
-      sensor: '#f0abfc',
-      gnd: '#94a3b8',
-      fault: '#f43f5e',
-    },
-    isoBg: '#081a2f',
-    halo: '#081a2f',
-  },
-  kicad: {
-    bg: '#0d2b1d',
-    gridMinor: '#143c29',
-    gridMajor: '#1e543b',
-    frame: '#86efac',
-    frameText: '#bbf7d0',
-    zoneBg: '#0b2418',
-    zoneHeaderBg: '#123826',
-    zoneFooterBg: '#091d13',
-    symStroke: '#f1f5f9',
-    symFill: '#0b2217',
-    refText: '#fef08a',
-    valText: '#bbf7d0',
-    subText: '#86efac',
-    titleBg: '#091f14',
-    titleBorder: '#4ade80',
-    traceColor: {
-      ac: '#fb923c',
-      'hv-dc': '#38bdf8',
-      'lv-dc': '#4ade80',
-      pwm: '#c4b5fd',
-      sensor: '#f5d0fe',
-      gnd: '#94a3b8',
-      fault: '#fb7185',
-    },
-    isoBg: '#0d2b1d',
-    halo: '#0d2b1d',
+    bg: '#07192e',
+    surface: '#0b2442',
+    surfaceAlt: '#103057',
+    colBg: '#091f38',
+    colBorder: '#1a4270',
+    border: '#255a96',
+    borderStrong: '#38bdf8',
+    text: '#f0f9ff',
+    textMuted: '#bae6fd',
+    sub: '#7dd3fc',
+    wireOff: '#1e4268',
+    ac: '#fb923c',
+    hvDc: '#38bdf8',
+    lvDc: '#4ade80',
+    battery: '#38bdf8',
+    cmd: '#a5b4fc',
+    sensor: '#f0abfc',
+    ok: '#4ade80',
+    warn: '#fcd34d',
+    fault: '#fb7185',
+    halo: '#07192e',
   },
 };
 
-function renderSymbol(part: Pcb2DPart, pal: Palette, zoneColor: string, detailMode: 'simple' | 'expert') {
-  const s = (part.scale ?? 1) * (detailMode === 'simple' ? 1.08 : 1);
-  const stroke = part.fault ? '#e11d48' : part.active ? part.accent ?? zoneColor : pal.symStroke;
-  const fill = part.fault ? 'rgba(244, 63, 94, 0.16)' : pal.symFill;
-  const sw = 2;
+function clip(txt: string, max: number): string {
+  return txt.length > max ? `${txt.slice(0, max - 1)}…` : txt;
+}
 
-  let glyph: React.ReactNode = null;
-  switch (part.kind) {
-    case 'terminal':
-    case 'connector':
-      glyph = (
-        <g>
-          <rect x={-16} y={-14} width={32} height={28} rx={3} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <circle cx={-6} cy={-5} r={3.6} fill="none" stroke={stroke} strokeWidth={1.6} />
-          <circle cx={6} cy={-5} r={3.6} fill="none" stroke={stroke} strokeWidth={1.6} />
-          <circle cx={-6} cy={6} r={3.6} fill="none" stroke={stroke} strokeWidth={1.6} />
-          <circle cx={6} cy={6} r={3.6} fill="none" stroke={stroke} strokeWidth={1.6} />
-        </g>
-      );
-      break;
-    case 'fuse':
-      glyph = (
-        <g>
-          <line x1={-22} y1={0} x2={-13} y2={0} stroke={stroke} strokeWidth={sw} />
-          <rect x={-13} y={-6} width={26} height={12} rx={2} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <path
-            d={part.fault ? 'M-10,0 L-3,-3 M3,3 L10,0' : 'M-12,0 Q-6,-5 0,0 T12,0'}
-            fill="none"
-            stroke={part.fault ? '#e11d48' : stroke}
-            strokeWidth={1.7}
-          />
-          <line x1={13} y1={0} x2={22} y2={0} stroke={stroke} strokeWidth={sw} />
-        </g>
-      );
-      break;
-    case 'mov':
-      glyph = (
-        <g>
-          <line x1={-20} y1={0} x2={-11} y2={0} stroke={stroke} strokeWidth={sw} />
-          <rect x={-11} y={-7} width={22} height={14} rx={2} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <path d="M-11,10 L-5,10 L7,-10 L12,-10" fill="none" stroke={stroke} strokeWidth={1.6} />
-          <line x1={11} y1={0} x2={20} y2={0} stroke={stroke} strokeWidth={sw} />
-        </g>
-      );
-      break;
-    case 'inductor':
-      glyph = (
-        <g>
-          <line x1={-22} y1={2} x2={-16} y2={2} stroke={stroke} strokeWidth={sw} />
-          <path d="M-16,2 A4,5 0 0 1 -8,2 A4,5 0 0 1 0,2 A4,5 0 0 1 8,2 A4,5 0 0 1 16,2" fill="none" stroke={stroke} strokeWidth={sw} />
-          <line x1={16} y1={2} x2={22} y2={2} stroke={stroke} strokeWidth={sw} />
-          <line x1={-15} y1={-7} x2={15} y2={-7} stroke={stroke} strokeWidth={1.5} />
-          <line x1={-15} y1={-10} x2={15} y2={-10} stroke={stroke} strokeWidth={1.1} strokeDasharray="3 2" />
-        </g>
-      );
-      break;
-    case 'bridge':
-      glyph = (
-        <g>
-          <polygon points="0,-16 17,0 0,16 -17,0" fill={fill} stroke={stroke} strokeWidth={sw} />
-          <text x={0} y={-5.5} textAnchor="middle" fontSize={8} fontWeight={800} fill={stroke} fontFamily="ui-monospace, monospace">~</text>
-          <text x={0} y={11.5} textAnchor="middle" fontSize={8} fontWeight={800} fill={stroke} fontFamily="ui-monospace, monospace">~</text>
-          <text x={9} y={3} textAnchor="middle" fontSize={9} fontWeight={900} fill="#10b981" fontFamily="ui-monospace, monospace">+</text>
-          <text x={-9} y={3} textAnchor="middle" fontSize={10} fontWeight={900} fill="#64748b" fontFamily="ui-monospace, monospace">−</text>
-        </g>
-      );
-      break;
-    case 'cap':
-      glyph = (
-        <g>
-          <line x1={0} y1={-16} x2={0} y2={-4} stroke={stroke} strokeWidth={sw} />
-          <line x1={-12} y1={-4} x2={12} y2={-4} stroke={stroke} strokeWidth={2.5} />
-          <path d="M-12,6 Q0,1 12,6" fill="none" stroke={stroke} strokeWidth={2.2} />
-          <line x1={0} y1={4} x2={0} y2={16} stroke={stroke} strokeWidth={sw} />
-          <text x={9} y={-8} fontSize={8.5} fontWeight={900} fill={stroke} fontFamily="ui-monospace, monospace">+</text>
-        </g>
-      );
-      break;
-    case 'smps':
-    case 'mcu':
-      glyph = (
-        <g>
-          <rect x={-20} y={-14} width={40} height={28} rx={3} fill={fill} stroke={stroke} strokeWidth={sw} />
-          {[-14, -7, 0, 7, 14].map((dx) => (
-            <React.Fragment key={dx}>
-              <line x1={dx} y1={-14} x2={dx} y2={-19} stroke={stroke} strokeWidth={1.6} />
-              <line x1={dx} y1={14} x2={dx} y2={19} stroke={stroke} strokeWidth={1.6} />
-            </React.Fragment>
-          ))}
-          <circle cx={-15} cy={-9} r={1.8} fill={stroke} />
-          <text x={0} y={3.5} textAnchor="middle" fontSize={8.5} fontWeight={900} fill={stroke} fontFamily="ui-monospace, monospace">
-            {part.kind === 'mcu' ? 'MCU' : 'ALIM'}
-          </text>
-        </g>
-      );
-      break;
+function renderSwitchGlyph(
+  kind: SchematicSwitchKind,
+  state: SchematicBranch['state'],
+  pal: Palette,
+  dutyPct?: number,
+  danger?: boolean
+) {
+  const isOn = state === 'on';
+  const isFault = state === 'fault';
+  const stroke = isFault ? pal.fault : isOn ? (danger ? pal.fault : pal.ok) : pal.sub;
+  const muted = pal.wireOff;
+
+  switch (kind) {
     case 'relay':
-      glyph = (
+      return (
         <g>
-          <rect x={-22} y={-13} width={44} height={26} rx={3} fill={fill} stroke={stroke} strokeWidth={1.6} strokeDasharray="3 2" />
-          <rect x={-16} y={-6} width={12} height={12} fill="none" stroke={stroke} strokeWidth={1.6} />
-          <line x1={-16} y1={6} x2={-4} y2={-6} stroke={stroke} strokeWidth={1.2} />
-          <line x1={3} y1={6} x2={16} y2={6} stroke={stroke} strokeWidth={1.6} />
-          <circle cx={4} cy={6} r={2} fill={stroke} />
-          <circle cx={15} cy={-5} r={2.2} fill="none" stroke={stroke} strokeWidth={1.5} />
+          {/* Left & right contact posts */}
+          <line x1={-32} y1={2} x2={-14} y2={2} stroke={stroke} strokeWidth={2.4} />
+          <line x1={14} y1={2} x2={32} y2={2} stroke={isOn ? stroke : muted} strokeWidth={2.4} />
+          <circle cx={-12} cy={2} r={3.2} fill={pal.surface} stroke={stroke} strokeWidth={2} />
+          <circle cx={12} cy={2} r={3.2} fill={pal.surface} stroke={isOn ? stroke : muted} strokeWidth={2} />
+          {/* Moving contact blade — literally CLOSED or OPEN */}
           <line
-            x1={4}
-            y1={6}
-            x2={part.active ? 15 : 9}
-            y2={part.active ? -5 : -8}
-            stroke={part.active ? '#16a34a' : stroke}
-            strokeWidth={2.6}
+            x1={-12}
+            y1={2}
+            x2={isOn ? 12 : 8}
+            y2={isOn ? 2 : -11}
+            stroke={stroke}
+            strokeWidth={3}
             strokeLinecap="round"
           />
+          {isFault && (
+            <path d="M-4,-8 L4,0 M4,-8 L-4,0" stroke={pal.fault} strokeWidth={2.2} strokeLinecap="round" />
+          )}
         </g>
       );
-      break;
-    case 'heater':
-      glyph = (
+    case 'lock':
+      return (
         <g>
-          <line x1={-22} y1={0} x2={-15} y2={0} stroke={stroke} strokeWidth={sw} />
-          <rect x={-15} y={-7} width={30} height={14} rx={2} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <path d="M-9,-7 L-9,7 M-3,-7 L-3,7 M3,-7 L3,7 M9,-7 L9,7" stroke={part.active ? '#ea580c' : stroke} strokeWidth={1.5} />
-          <line x1={15} y1={0} x2={22} y2={0} stroke={stroke} strokeWidth={sw} />
+          <line x1={-32} y1={2} x2={-14} y2={2} stroke={stroke} strokeWidth={2.4} />
+          <line x1={14} y1={2} x2={32} y2={2} stroke={isOn ? stroke : muted} strokeWidth={2.4} />
+          <rect x={-10} y={-5} width={20} height={14} rx={2.5} fill={isOn ? `${stroke}22` : pal.surface} stroke={stroke} strokeWidth={1.8} />
+          <path
+            d={isOn ? 'M-5,-5 V-10 A5,5 0 0 1 5,-10 V-5' : 'M-5,-5 V-11 A5,5 0 0 1 5,-11'}
+            fill="none"
+            stroke={stroke}
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          <circle cx={0} cy={2} r={2} fill={stroke} />
         </g>
       );
-      break;
     case 'triac':
-      glyph = (
+      return (
         <g>
-          <line x1={0} y1={-17} x2={0} y2={-7} stroke={stroke} strokeWidth={sw} />
-          <polygon points="-10,-7 0,-7 -5,7" fill={fill} stroke={stroke} strokeWidth={1.6} />
-          <polygon points="0,7 10,7 5,-7" fill={fill} stroke={stroke} strokeWidth={1.6} />
-          <line x1={-11} y1={-7} x2={11} y2={-7} stroke={stroke} strokeWidth={1.8} />
-          <line x1={-11} y1={7} x2={11} y2={7} stroke={stroke} strokeWidth={1.8} />
-          <line x1={0} y1={7} x2={0} y2={17} stroke={stroke} strokeWidth={sw} />
-          <path d="M6,7 L12,13 L18,13" fill="none" stroke={stroke} strokeWidth={1.6} />
+          <line x1={-32} y1={0} x2={-14} y2={0} stroke={stroke} strokeWidth={2.4} />
+          <line x1={14} y1={0} x2={32} y2={0} stroke={isOn ? stroke : muted} strokeWidth={2.4} />
+          <polygon points="-11,-7 2,0 -11,7" fill={isOn ? `${stroke}33` : pal.surface} stroke={stroke} strokeWidth={1.8} />
+          <polygon points="11,7 -2,0 11,-7" fill={isOn ? `${stroke}33` : pal.surface} stroke={stroke} strokeWidth={1.8} />
+          {typeof dutyPct === 'number' && (
+            <g transform="translate(-18, 12)">
+              <rect width={36} height={4} rx={2} fill={pal.surfaceAlt} stroke={pal.border} strokeWidth={0.7} />
+              <rect width={Math.max(0, Math.min(36, (dutyPct / 100) * 36))} height={4} rx={2} fill={stroke} />
+            </g>
+          )}
         </g>
       );
-      break;
-    case 'opto':
-      glyph = (
+    case 'inverter':
+      return (
         <g>
-          <rect x={-19} y={-13} width={38} height={26} rx={3} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <polygon points="-12,-5 -4,0 -12,5" fill={part.active ? '#eab308' : 'none'} stroke={stroke} strokeWidth={1.5} />
-          <line x1={-4} y1={-5} x2={-4} y2={5} stroke={stroke} strokeWidth={1.6} />
-          <path d="M-1,-3 L4,-1 M-1,2 L4,4" stroke={part.active ? '#eab308' : stroke} strokeWidth={1.4} strokeDasharray="1.5 1.5" />
-          <line x1={7} y1={-6} x2={7} y2={6} stroke={stroke} strokeWidth={1.8} />
-          <path d="M7,-3 L13,-8 M7,3 L13,8" stroke={stroke} strokeWidth={1.6} />
+          <line x1={-32} y1={0} x2={-16} y2={0} stroke={stroke} strokeWidth={2.4} />
+          <line x1={16} y1={0} x2={32} y2={0} stroke={isOn ? stroke : muted} strokeWidth={2.4} />
+          <rect x={-16} y={-11} width={32} height={22} rx={3} fill={isOn ? `${stroke}22` : pal.surface} stroke={stroke} strokeWidth={1.8} />
+          <path d="M-11,2 Q-6,-7 0,0 T11,-2" fill="none" stroke={stroke} strokeWidth={2} strokeLinecap="round" />
         </g>
       );
-      break;
-    case 'igbt':
-    case 'mosfet':
-      glyph = (
+    case 'hv':
+      return (
         <g>
-          <circle cx={0} cy={0} r={16} fill={fill} stroke={stroke} strokeWidth={1.7} />
-          <line x1={-16} y1={4} x2={-7} y2={4} stroke={stroke} strokeWidth={1.7} />
-          <line x1={-7} y1={-8} x2={-7} y2={8} stroke={stroke} strokeWidth={2} />
-          <line x1={-3} y1={-9} x2={-3} y2={9} stroke={stroke} strokeWidth={2} />
-          <path d="M-3,-5 L6,-10 L6,-15 M-3,5 L6,10 L6,15" fill="none" stroke={stroke} strokeWidth={1.8} />
-          <text x={1} y={3} fontSize={6} fontWeight={900} fill={stroke} fontFamily="ui-monospace, monospace">
-            {part.kind === 'igbt' ? 'IG' : 'M'}
-          </text>
+          <line x1={-32} y1={0} x2={-16} y2={0} stroke={stroke} strokeWidth={2.4} />
+          <line x1={16} y1={0} x2={32} y2={0} stroke={isOn ? pal.fault : muted} strokeWidth={2.6} />
+          <rect x={-16} y={-12} width={32} height={24} rx={3} fill={isOn ? `${pal.fault}22` : pal.surface} stroke={isOn ? pal.fault : stroke} strokeWidth={1.8} />
+          <polygon points="1,-8 -5,1 0,1 -2,8 5,-1 0,-1" fill={isOn ? pal.fault : pal.sub} />
         </g>
       );
-      break;
-    case 'transformer':
-      glyph = (
+    case 'stepper':
+      return (
         <g>
-          <path d="M-10,-12 A4,4 0 0 1 -10,-4 A4,4 0 0 1 -10,4 A4,4 0 0 1 -10,12" fill="none" stroke={stroke} strokeWidth={sw} />
-          <line x1={-2} y1={-13} x2={-2} y2={13} stroke={stroke} strokeWidth={1.8} />
-          <line x1={2} y1={-13} x2={2} y2={13} stroke={stroke} strokeWidth={1.8} />
-          <path d="M10,-12 A4,4 0 0 0 10,-4 A4,4 0 0 0 10,4 A4,4 0 0 0 10,12" fill="none" stroke={stroke} strokeWidth={sw} />
-          <line x1={-20} y1={-12} x2={-10} y2={-12} stroke={stroke} strokeWidth={1.6} />
-          <line x1={-20} y1={12} x2={-10} y2={12} stroke={stroke} strokeWidth={1.6} />
-          <line x1={10} y1={-12} x2={20} y2={-12} stroke={stroke} strokeWidth={1.6} />
-          <line x1={10} y1={12} x2={20} y2={12} stroke={stroke} strokeWidth={1.6} />
+          <line x1={-32} y1={0} x2={-16} y2={0} stroke={stroke} strokeWidth={2.2} />
+          <line x1={16} y1={0} x2={32} y2={0} stroke={isOn ? stroke : muted} strokeWidth={2.2} />
+          <rect x={-16} y={-10} width={32} height={20} rx={3} fill={isOn ? `${stroke}1f` : pal.surface} stroke={stroke} strokeWidth={1.8} />
+          <path d="M-9,5 L-9,-1 L-3,-1 L-3,-5 L3,-5 L3,-1 L9,-1 L9,5" fill="none" stroke={stroke} strokeWidth={1.8} />
         </g>
       );
-      break;
-    case 'diode':
-      glyph = (
+    case 'rectifier':
+      return (
         <g>
-          <line x1={-20} y1={0} x2={-8} y2={0} stroke={stroke} strokeWidth={sw} />
-          <polygon points="-8,-8 8,0 -8,8" fill={fill} stroke={stroke} strokeWidth={sw} />
-          <line x1={8} y1={-8} x2={8} y2={8} stroke={stroke} strokeWidth={2.4} />
-          <line x1={8} y1={0} x2={20} y2={0} stroke={stroke} strokeWidth={sw} />
+          <line x1={-32} y1={0} x2={-16} y2={0} stroke={stroke} strokeWidth={2.4} />
+          <line x1={16} y1={0} x2={32} y2={0} stroke={isOn ? stroke : muted} strokeWidth={2.4} />
+          <polygon points="-9,-9 9,0 -9,9" fill={isOn ? `${stroke}2c` : pal.surface} stroke={stroke} strokeWidth={1.8} />
+          <line x1={9} y1={-9} x2={9} y2={9} stroke={stroke} strokeWidth={2.6} />
         </g>
       );
-      break;
-    case 'shunt':
-      glyph = (
+  }
+}
+
+function renderOrganGlyph(kind: SchematicOrganKind, state: SchematicBranch['state'], pal: Palette) {
+  const on = state === 'on';
+  const fault = state === 'fault';
+  const col = fault ? pal.fault : on ? pal.ok : pal.sub;
+  const hot = fault ? pal.fault : on ? '#ea580c' : pal.sub;
+
+  switch (kind) {
+    case 'heater':
+      return (
         <g>
-          <line x1={-22} y1={0} x2={-14} y2={0} stroke={stroke} strokeWidth={2.4} />
-          <path d="M-14,0 L-11,-7 L-6,7 L0,-7 L6,7 L11,-7 L14,0" fill="none" stroke={stroke} strokeWidth={2} />
-          <line x1={14} y1={0} x2={22} y2={0} stroke={stroke} strokeWidth={2.4} />
-          <path d="M-14,8 L-14,13 M14,8 L14,13" stroke={pal.valText} strokeWidth={1.2} strokeDasharray="2 2" />
+          <rect x={-18} y={-15} width={36} height={30} rx={5} fill={on ? 'rgba(234,88,12,0.14)' : pal.surfaceAlt} stroke={hot} strokeWidth={1.6} />
+          <path d="M-11,4 C-11,-7 -5,-7 -5,4 C-5,-7 1,-7 1,4 C1,-7 7,-7 7,4 C7,-7 11,-7 11,4" fill="none" stroke={hot} strokeWidth={2.2} strokeLinecap="round" />
+          {on && (
+            <path d="M-6,-9 Q-4,-13 -6,-16 M2,-9 Q4,-13 2,-16" fill="none" stroke="#f59e0b" strokeWidth={1.4} opacity={0.85} />
+          )}
         </g>
       );
-      break;
-    case 'display':
-      glyph = (
+    case 'motor':
+      return (
         <g>
-          <rect x={-18} y={-14} width={36} height={28} rx={3} fill="#0f172a" stroke={stroke} strokeWidth={1.8} />
-          <text x={0} y={5.5} textAnchor="middle" fontSize={13.5} fontWeight={900} fill={part.fault ? '#fb7185' : part.accent ?? '#4ade80'} fontFamily="ui-monospace, monospace">
-            {part.value ?? '88'}
-          </text>
+          <circle cx={0} cy={0} r={16} fill={on ? 'rgba(5,150,105,0.12)' : pal.surfaceAlt} stroke={col} strokeWidth={1.8} />
+          <g>
+            {on && !fault && (
+              <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="1.4s" repeatCount="indefinite" />
+            )}
+            <circle cx={0} cy={0} r={9.5} fill="none" stroke={col} strokeWidth={1.8} strokeDasharray="10 5" />
+            <line x1={-6} y1={0} x2={6} y2={0} stroke={col} strokeWidth={2} />
+            <line x1={0} y1={-6} x2={0} y2={6} stroke={col} strokeWidth={2} />
+          </g>
+          <circle cx={0} cy={0} r={2.5} fill={col} />
         </g>
       );
-      break;
-    case 'buzzer':
-      glyph = (
+    case 'pump':
+      return (
         <g>
-          <circle cx={0} cy={0} r={13} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <circle cx={0} cy={0} r={4.5} fill={part.active ? '#f59e0b' : 'none'} stroke={stroke} strokeWidth={1.5} />
-          {part.active && (
+          <circle cx={-2} cy={0} r={13} fill={on ? 'rgba(2,132,199,0.14)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={1.8} />
+          <g>
+            {on && !fault && (
+              <animateTransform attributeName="transform" type="rotate" from="0 -2 0" to="360 -2 0" dur="0.9s" repeatCount="indefinite" />
+            )}
+            <line x1={-10} y1={0} x2={6} y2={0} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={2} />
+            <line x1={-2} y1={-8} x2={-2} y2={8} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={2} />
+          </g>
+          <path d="M11,0 H19" stroke={on ? '#0284c7' : pal.sub} strokeWidth={2.5} />
+          {on && <polygon points="17,-3.5 22,0 17,3.5" fill="#0284c7" />}
+        </g>
+      );
+    case 'valve':
+      return (
+        <g>
+          <rect x={-18} y={-14} width={36} height={28} rx={5} fill={on ? 'rgba(2,132,199,0.14)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={1.6} />
+          <path d="M0,-9 C-5,-2 -8,2 -8,6 A8,8 0 0 0 8,6 C8,2 5,-2 0,-9 Z" fill={on ? '#0284c7' : 'none'} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={1.8} />
+        </g>
+      );
+    case 'door':
+      return (
+        <g>
+          <rect x={-18} y={-14} width={36} height={28} rx={5} fill={on ? 'rgba(5,150,105,0.12)' : pal.surfaceAlt} stroke={col} strokeWidth={1.6} />
+          <rect x={-8} y={-2} width={16} height={12} rx={2} fill={on ? col : 'none'} stroke={col} strokeWidth={1.8} />
+          <path d={on ? 'M-5,-2 V-6 A5,5 0 0 1 5,-6 V-2' : 'M-5,-2 V-7 A5,5 0 0 1 5,-7'} fill="none" stroke={col} strokeWidth={2} strokeLinecap="round" />
+        </g>
+      );
+    case 'compressor':
+      return (
+        <g>
+          <rect x={-16} y={-15} width={32} height={30} rx={10} fill={on ? 'rgba(2,132,199,0.14)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? pal.hvDc : pal.sub} strokeWidth={1.8} />
+          <g>
+            {on && !fault && (
+              <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="1.1s" repeatCount="indefinite" />
+            )}
+            <path d="M0,-8 A8,8 0 1 1 -7,4" fill="none" stroke={fault ? pal.fault : on ? pal.hvDc : pal.sub} strokeWidth={2.3} strokeLinecap="round" />
+          </g>
+          <circle cx={0} cy={0} r={2.5} fill={fault ? pal.fault : on ? pal.hvDc : pal.sub} />
+        </g>
+      );
+    case 'fan':
+      return (
+        <g>
+          <circle cx={0} cy={0} r={16} fill={on ? 'rgba(5,150,105,0.12)' : pal.surfaceAlt} stroke={col} strokeWidth={1.8} />
+          <g>
+            {on && !fault && (
+              <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="0.95s" repeatCount="indefinite" />
+            )}
+            <path d="M0,-12 C6,-12 5,-2 0,0 C-5,-2 -6,-12 0,-12 Z" fill={col} />
+            <path d="M0,-12 C6,-12 5,-2 0,0 C-5,-2 -6,-12 0,-12 Z" fill={col} transform="rotate(120)" />
+            <path d="M0,-12 C6,-12 5,-2 0,0 C-5,-2 -6,-12 0,-12 Z" fill={col} transform="rotate(240)" />
+          </g>
+          <circle cx={0} cy={0} r={3} fill={pal.surface} stroke={col} strokeWidth={1.5} />
+        </g>
+      );
+    case 'magnetron':
+      return (
+        <g>
+          <rect x={-18} y={-14} width={36} height={28} rx={5} fill={on ? 'rgba(220,38,38,0.14)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#dc2626' : pal.sub} strokeWidth={1.8} />
+          <rect x={-12} y={-6} width={10} height={12} rx={2} fill={on ? '#dc2626' : pal.sub} />
+          <path d="M2,-5 Q6,0 2,5" fill="none" stroke={on ? '#ea580c' : pal.sub} strokeWidth={1.9} />
+          <path d="M7,-8 Q13,0 7,8" fill="none" stroke={on ? '#f59e0b' : pal.sub} strokeWidth={1.7} opacity={on ? 1 : 0.45} />
+        </g>
+      );
+    case 'arc':
+      return (
+        <g>
+          <rect x={-18} y={-14} width={36} height={28} rx={5} fill={on ? 'rgba(56,189,248,0.18)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={1.8} />
+          <line x1={-12} y1={-9} x2={-2} y2={1} stroke={pal.textMuted} strokeWidth={3} strokeLinecap="round" />
+          <line x1={-10} y1={9} x2={12} y2={9} stroke={pal.textMuted} strokeWidth={2.5} />
+          <polygon points="0,-2 -4,5 2,4 0,9 6,1 1,2" fill={on ? '#38bdf8' : pal.sub} />
+        </g>
+      );
+    case 'pc':
+      return (
+        <g>
+          <rect x={-15} y={-12} width={30} height={19} rx={2.5} fill={on ? 'rgba(5,150,105,0.14)' : pal.surfaceAlt} stroke={col} strokeWidth={1.8} />
+          <line x1={-8} y1={11} x2={8} y2={11} stroke={col} strokeWidth={2.2} strokeLinecap="round" />
+          <line x1={0} y1={7} x2={0} y2={11} stroke={col} strokeWidth={2} />
+          {on && <circle cx={0} cy={-2.5} r={3} fill={col} />}
+        </g>
+      );
+    case 'battery':
+      return (
+        <g>
+          <rect x={-16} y={-10} width={30} height={20} rx={3} fill={pal.surfaceAlt} stroke={col} strokeWidth={1.8} />
+          <rect x={14} y={-4} width={4} height={8} rx={1} fill={col} />
+          <rect x={-12} y={-6} width={on ? 18 : 8} height={12} rx={1.5} fill={col} opacity={0.85} />
+        </g>
+      );
+    case 'reversing':
+      return (
+        <g>
+          <rect x={-18} y={-14} width={36} height={28} rx={5} fill={on ? 'rgba(234,88,12,0.14)' : 'rgba(2,132,199,0.12)'} stroke={fault ? pal.fault : on ? '#ea580c' : '#0284c7'} strokeWidth={1.7} />
+          <path d="M-10,-4 H10 M4,-8 L10,-4 L4,0" fill="none" stroke={on ? '#ea580c' : '#0284c7'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M10,5 H-10 M-4,1 L-10,5 L-4,9" fill="none" stroke={on ? '#0284c7' : '#64748b'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      );
+    case 'exv':
+      return (
+        <g>
+          <rect x={-18} y={-14} width={36} height={28} rx={5} fill={on ? 'rgba(124,58,237,0.14)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#7c3aed' : pal.sub} strokeWidth={1.7} />
+          <polygon points="-10,-6 0,0 -10,6" fill={on ? '#7c3aed' : 'none'} stroke={on ? '#7c3aed' : pal.sub} strokeWidth={1.6} />
+          <polygon points="10,-6 0,0 10,6" fill={on ? '#7c3aed' : 'none'} stroke={on ? '#7c3aed' : pal.sub} strokeWidth={1.6} />
+        </g>
+      );
+    case 'alarm':
+      return (
+        <g>
+          <circle cx={-3} cy={0} r={12} fill={on ? 'rgba(245,158,11,0.16)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#d97706' : pal.sub} strokeWidth={1.8} />
+          <circle cx={-3} cy={0} r={4} fill={fault ? pal.fault : on ? '#d97706' : 'none'} stroke={fault ? pal.fault : on ? '#d97706' : pal.sub} strokeWidth={1.5} />
+          {on && (
             <>
-              <path d="M16,-6 A10,10 0 0 1 16,6" fill="none" stroke="#f59e0b" strokeWidth={1.8} />
-              <path d="M20,-9 A14,14 0 0 1 20,9" fill="none" stroke="#f59e0b" strokeWidth={1.4} opacity={0.75} />
+              <path d="M12,-6 Q16,0 12,6" fill="none" stroke="#d97706" strokeWidth={1.8} strokeLinecap="round" />
+              <path d="M16,-9 Q21,0 16,9" fill="none" stroke="#d97706" strokeWidth={1.5} strokeLinecap="round" opacity={0.75} />
             </>
           )}
         </g>
       );
-      break;
-    case 'sensor':
-      glyph = (
-        <g>
-          <circle cx={0} cy={0} r={13} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <path d="M-6,4 Q0,-9 6,4" fill="none" stroke={stroke} strokeWidth={1.8} />
-          <line x1={0} y1={-4} x2={5} y2={-9} stroke={stroke} strokeWidth={1.8} />
-        </g>
-      );
-      break;
-    case 'door':
-      glyph = (
-        <g>
-          <rect x={-16} y={-12} width={32} height={24} rx={3} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <circle cx={-8} cy={0} r={2.3} fill={stroke} />
-          <circle cx={8} cy={0} r={2.3} fill={stroke} />
-          <line
-            x1={-6}
-            y1={0}
-            x2={part.active ? 6 : 4}
-            y2={part.active ? 0 : -7}
-            stroke={part.fault ? '#e11d48' : part.active ? '#16a34a' : '#d97706'}
-            strokeWidth={2.5}
-          />
-        </g>
-      );
-      break;
-    case 'fan':
-      glyph = (
-        <g>
-          <circle cx={0} cy={0} r={14} fill={fill} stroke={stroke} strokeWidth={sw} />
-          <g>
-            {part.active && !part.fault && (
-              <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="1.1s" repeatCount="indefinite" />
-            )}
-            <path d="M0,-10 C5,-10 5,-2 0,0 C-5,-2 -5,-10 0,-10 Z" fill={stroke} opacity={0.88} />
-            <path d="M0,-10 C5,-10 5,-2 0,0 C-5,-2 -5,-10 0,-10 Z" fill={stroke} opacity={0.88} transform="rotate(120)" />
-            <path d="M0,-10 C5,-10 5,-2 0,0 C-5,-2 -5,-10 0,-10 Z" fill={stroke} opacity={0.88} transform="rotate(240)" />
-          </g>
-          <circle cx={0} cy={0} r={2.6} fill={pal.bg} stroke={stroke} strokeWidth={1.3} />
-        </g>
-      );
-      break;
-    case 'led':
-      glyph = (
-        <g>
-          <circle cx={0} cy={0} r={8.5} fill={part.active ? part.accent ?? '#22c55e' : fill} stroke={stroke} strokeWidth={1.7} opacity={part.active ? 0.96 : 0.72} />
-          {part.active && <circle cx={0} cy={0} r={14} fill={part.accent ?? '#22c55e'} opacity={0.22} />}
-        </g>
-      );
-      break;
   }
-
-  return (
-    <g transform={`translate(${part.x}, ${part.y}) scale(${s})`}>
-      {glyph}
-      {detailMode === 'expert' && (
-        <text
-          x={0}
-          y={-21}
-          textAnchor="middle"
-          fontSize={9}
-          fontWeight={800}
-          fill={part.fault ? '#e11d48' : pal.subText}
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-        >
-          {part.ref}
-        </text>
-      )}
-      <text
-        x={0}
-        y={25}
-        textAnchor="middle"
-        fontSize={detailMode === 'simple' ? 9.8 : 8.6}
-        fontWeight={800}
-        fill={part.fault ? '#e11d48' : pal.refText}
-        fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-      >
-        {part.label}
-      </text>
-      {part.value && part.kind !== 'display' && (
-        <text
-          x={0}
-          y={36}
-          textAnchor="middle"
-          fontSize={8.2}
-          fontWeight={700}
-          fill={zoneColor}
-          fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-        >
-          {part.value}
-        </text>
-      )}
-    </g>
-  );
-}
-
-function buildPathD(pts: [number, number][]): string {
-  return pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
 }
 
 interface Props {
@@ -578,22 +521,150 @@ export const AppliancePcb2D: React.FC<Props> = ({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [theme, setTheme] = useState<Pcb2DTheme>('paper');
-  const [detailMode, setDetailMode] = useState<'simple' | 'expert'>('simple');
-  const [zoom, setZoom] = useState<number>(1);
+  const [techMode, setTechMode] = useState<boolean>(false);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
-  const [showTraces, setShowTraces] = useState<boolean>(true);
-  const [activeTpId, setActiveTpId] = useState<string | null>(spec.testPoints[0]?.id ?? null);
 
   const pal = PALETTES[theme];
-  const isExpert = detailMode === 'expert';
-  const focusedZoneObj = useMemo(
-    () => (focusZone ? spec.zones.find((z) => z.id === focusZone) ?? null : null),
-    [spec.zones, focusZone]
+
+  // Fixed, ultra-clean 4-column LTR layout geometry (1080 × dynamic height)
+  const nBranches = Math.max(1, spec.branches.length);
+  const rowGap = 12;
+  const rowH = nBranches <= 3 ? 112 : nBranches === 4 ? 96 : nBranches === 5 ? 82 : 70;
+  const colTop = 58;
+  const totalBranchH = nBranches * rowH + (nBranches - 1) * rowGap;
+  const canvasH = Math.max(540, colTop + totalBranchH + 64);
+
+  const col1 = { x: 20, w: 218 };
+  const col2 = { x: 280, w: 222 };
+  const col3 = { x: 556, w: 222 };
+  const col4 = { x: 830, w: 230 };
+
+  const sourceBox = { x: col1.x, y: colTop, w: col1.w, h: 120 };
+  const convBox = { x: col2.x, y: colTop, w: col2.w, h: 120 };
+
+  const sensorsTop = sourceBox.y + sourceBox.h + 22;
+  const sensorsAvailH = totalBranchH - sourceBox.h - 22;
+  const nSensors = Math.max(1, spec.sensors.length);
+  const sensorGap = 10;
+  const sensorH = Math.min(76, Math.max(54, Math.floor((sensorsAvailH - (nSensors - 1) * sensorGap) / nSensors)));
+
+  const brainBox = {
+    x: col2.x,
+    y: sensorsTop,
+    w: col2.w,
+    h: Math.max(200, colTop + totalBranchH - sensorsTop),
+  };
+
+  // Match active focusZone to branch / sensor / source / converter / brain
+  const activeBranch = useMemo(
+    () => (focusZone ? spec.branches.find((b) => b.zoneId === focusZone || b.id === focusZone) ?? null : null),
+    [spec.branches, focusZone]
   );
-  const activeTp = useMemo(
-    () => spec.testPoints.find((tp) => tp.id === activeTpId) ?? spec.testPoints[0] ?? null,
-    [spec.testPoints, activeTpId]
+  const activeSensor = useMemo(
+    () => (focusZone ? spec.sensors.find((s) => s.zoneId === focusZone || s.id === focusZone) ?? null : null),
+    [spec.sensors, focusZone]
   );
+
+  const isSourceFocused =
+    !focusZone ||
+    focusZone === spec.source.id ||
+    focusZone === 'emi' ||
+    focusZone === 'mains' ||
+    Boolean(activeBranch);
+  const isConvFocused =
+    !focusZone ||
+    focusZone === spec.converter.zoneId ||
+    focusZone === spec.converter.id ||
+    Boolean(activeBranch);
+  const isBrainFocused =
+    !focusZone ||
+    focusZone === spec.brain.zoneId ||
+    Boolean(activeBranch) ||
+    Boolean(activeSensor);
+
+  const activeExplanation = useMemo(() => {
+    if (activeBranch) {
+      return {
+        title: `${activeBranch.organLabel[lang]}`,
+        text: activeBranch.causalText[lang],
+        tip: techMode && activeBranch.techCheck ? activeBranch.techCheck[lang] : null,
+        tp:
+          techMode && activeBranch.tpRef
+            ? `${activeBranch.tpRef}: ${activeBranch.tpReading ?? ''} (${activeBranch.tpExpected ?? ''})`
+            : null,
+        isFault: activeBranch.state === 'fault',
+      };
+    }
+    if (activeSensor) {
+      return {
+        title: activeSensor.label[lang],
+        text: activeSensor.explain[lang],
+        tip: null,
+        tp: null,
+        isFault: activeSensor.state === 'fault',
+      };
+    }
+    if (focusZone === spec.source.id || focusZone === 'emi' || focusZone === 'mains') {
+      return {
+        title: spec.source.title[lang],
+        text: spec.source.explain[lang],
+        tip: null,
+        tp: null,
+        isFault: spec.source.state === 'fault',
+      };
+    }
+    if (focusZone === spec.converter.zoneId) {
+      return {
+        title: spec.converter.title[lang],
+        text: spec.converter.explain[lang],
+        tip: null,
+        tp: null,
+        isFault: spec.converter.state === 'fault',
+      };
+    }
+    if (focusZone === spec.brain.zoneId) {
+      return {
+        title: spec.brain.title[lang],
+        text: spec.brain.explain[lang],
+        tip: null,
+        tp: null,
+        isFault: spec.brain.state === 'fault',
+      };
+    }
+    return {
+      title: tr(lang, 'Principe général', 'المبدأ العام', 'Overall flow'),
+      text: spec.summary[lang],
+      tip: null,
+      tp: null,
+      isFault: Boolean(spec.errorCode),
+    };
+  }, [activeBranch, activeSensor, focusZone, spec, lang, techMode]);
+
+  const railColor = (rail: SchematicBranch['powerRail']) => {
+    switch (rail) {
+      case 'ac':
+        return pal.ac;
+      case 'hv-dc':
+        return pal.hvDc;
+      case 'lv-dc':
+        return pal.lvDc;
+      case 'battery':
+        return pal.battery;
+    }
+  };
+
+  const stateBadge = (st: SchematicBranch['state']) => {
+    switch (st) {
+      case 'on':
+        return { txt: tr(lang, 'ACTIF', 'يعمل', 'ON'), col: pal.ok };
+      case 'safe':
+        return { txt: tr(lang, 'SÉC.', 'آمن', 'SAFE'), col: pal.hvDc };
+      case 'fault':
+        return { txt: tr(lang, 'PANNE', 'عطل', 'FAULT'), col: pal.fault };
+      default:
+        return { txt: tr(lang, 'ARRÊT', 'متوقف', 'OFF'), col: pal.sub };
+    }
+  };
 
   const handleExportSvg = () => {
     const node = svgRef.current;
@@ -603,140 +674,94 @@ export const AppliancePcb2D: React.FC<Props> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${spec.boardCode.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-2d.svg`;
+    a.download = `${spec.boardCode.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-schema.svg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
   };
 
-  const stateLabel = (st: Pcb2DZone['state']) => {
-    switch (st) {
-      case 'on':
-        return tr(lang, 'ACTIF', 'نشط', 'ON');
-      case 'live':
-        return tr(lang, 'ALIM.', 'مغذّى', 'LIVE');
-      case 'safe':
-        return tr(lang, 'SÉC.', 'أمان', 'SAFE');
-      case 'fault':
-        return tr(lang, 'PANNE', 'عطل', 'FAULT');
-      default:
-        return tr(lang, 'ARRÊT', 'متوقف', 'OFF');
-    }
-  };
-
   const containerCls = fullscreen
-    ? 'fixed inset-3 z-50 flex flex-col border-2 border-[#0078BF] dark:border-sky-400 bg-white dark:bg-[#071525] shadow-2xl'
-    : 'flex flex-col border-2 border-[var(--line)] bg-[var(--bg-surface)]';
+    ? 'fixed inset-3 z-50 flex flex-col border border-[var(--line)] bg-[var(--bg-surface)] shadow-2xl rounded-lg overflow-hidden'
+    : 'flex flex-col border border-[var(--line)] bg-[var(--bg-surface)] rounded-lg overflow-hidden';
 
-  const traceKinds: Pcb2DTrace['kind'][] = ['ac', 'hv-dc', 'lv-dc', 'pwm', 'sensor', 'gnd', 'fault'];
+  const powerBusX = 520;
+  const cmdBusX = 538;
 
   return (
     <div className={containerCls}>
-      {/* Barre d'outils 2D épurée */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b-2 border-[var(--line)] bg-[var(--bg-muted)] text-[11px]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 font-mono font-black uppercase tracking-wider text-[var(--ink)] me-1">
-            <Layers className="w-3.5 h-3.5 text-[#0078BF] dark:text-sky-400" />
-            {tr(lang, 'Schéma 2D', 'مخطّط 2D', '2D Diagram')}
+      {/* Barre supérieure compacte */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--line)] bg-[var(--bg-muted)]">
+        <div className="flex flex-wrap items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Zap className="w-4 h-4 text-[#0078BF] dark:text-sky-400 shrink-0" />
+            <span className="font-semibold text-sm text-[var(--ink)] truncate">
+              {spec.title[lang]}
+            </span>
+          </div>
+          <span className="text-xs text-[var(--ink-2)] hidden md:inline whitespace-nowrap">
+            {spec.boardCode} · {spec.voltageClass}
           </span>
+        </div>
 
-          {/* Mode Clair / Expert */}
-          <div className="inline-flex border border-[var(--line)] bg-[var(--bg-surface)]">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Mode Clair / Technicien */}
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--line)]">
             <button
               type="button"
-              onClick={() => setDetailMode('simple')}
-              className={`px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer ${
-                !isExpert
-                  ? 'bg-[#00875A] text-white dark:bg-emerald-500 dark:text-slate-950'
-                  : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Eye className="w-3 h-3" />
-              {tr(lang, 'Clair', 'مبسّط', 'Simple')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDetailMode('expert')}
-              className={`px-2.5 py-1 font-bold border-s border-[var(--line)] cursor-pointer ${
-                isExpert
+              onClick={() => setTechMode(false)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                !techMode
                   ? 'bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950'
                   : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
             >
-              {tr(lang, 'Expert', 'خبير', 'Expert')}
+              <Eye className="w-3.5 h-3.5" />
+              {tr(lang, 'Clair', 'مبسّط', 'Simple')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTechMode(true)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                techMode
+                  ? 'bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950'
+                  : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+              }`}
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              {tr(lang, 'Technicien', 'تقني', 'Technician')}
             </button>
           </div>
 
-          {/* Thèmes */}
-          <div className="flex items-center gap-1 ms-1">
+          {/* Thème du plan */}
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--line)]">
             {(
               [
-                { id: 'paper', label: tr(lang, 'Papier', 'ورق', 'Paper'), swatch: '#faf8f2' },
-                { id: 'blueprint', label: tr(lang, 'Bleu', 'أزرق', 'Blue'), swatch: '#081a2f' },
-                { id: 'kicad', label: tr(lang, 'Vert', 'أخضر', 'Green'), swatch: '#0d2b1d' },
+                { id: 'paper', label: tr(lang, 'Clair', 'فاتح', 'Light') },
+                { id: 'dark', label: tr(lang, 'Sombre', 'داكن', 'Dark') },
+                { id: 'blueprint', label: tr(lang, 'Bleu', 'أزرق', 'Blue') },
               ] as const
             ).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTheme(t.id)}
-                className={`inline-flex items-center gap-1 px-2 py-1 border font-bold cursor-pointer ${
+                className={`px-2 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                   theme === t.id
-                    ? 'border-[#0078BF] bg-[#0078BF]/12 text-[#004e82] dark:border-sky-400 dark:bg-sky-500/20 dark:text-white'
-                    : 'border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink-2)]'
+                    ? 'bg-[var(--bg-muted)] text-[var(--ink)] font-semibold'
+                    : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                 }`}
               >
-                <span className="w-2.5 h-2.5 border border-black/35 shrink-0" style={{ backgroundColor: t.swatch }} />
-                <span className="hidden sm:inline">{t.label}</span>
+                {t.label}
               </button>
             ))}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowTraces((v) => !v)}
-            className={`px-2 py-1 border font-mono font-bold cursor-pointer ${
-              showTraces
-                ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950'
-                : 'border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink-2)]'
-            }`}
-          >
-            {tr(lang, 'Flux', 'التدفق', 'Flow')}
-          </button>
-
-          <div className="inline-flex items-center border border-[var(--line)] bg-[var(--bg-surface)]" dir="ltr">
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.9, +(z - 0.15).toFixed(2)))}
-              aria-label={tr(lang, 'Zoom arrière', 'تصغير', 'Zoom out')}
-              className="px-1.5 py-1 hover:bg-[var(--bg-muted)] cursor-pointer text-[var(--ink)]"
-            >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom(1)}
-              className="px-1.5 py-1 font-mono font-bold text-[10px] border-x border-[var(--line)] text-[var(--ink)] cursor-pointer"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(2, +(z + 0.15).toFixed(2)))}
-              aria-label={tr(lang, 'Zoom avant', 'تكبير', 'Zoom in')}
-              className="px-1.5 py-1 hover:bg-[var(--bg-muted)] cursor-pointer text-[var(--ink)]"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
-            </button>
           </div>
 
           <button
             type="button"
             onClick={handleExportSvg}
-            className="inline-flex items-center gap-1 px-2 py-1 border border-[var(--line)] bg-[var(--bg-surface)] font-mono font-bold text-[var(--ink)] hover:border-[#0078BF] cursor-pointer"
+            aria-label={tr(lang, 'Télécharger SVG', 'تحميل SVG', 'Download SVG')}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--line)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--ink)] hover:border-[#0078BF] cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>SVG</span>
@@ -745,485 +770,664 @@ export const AppliancePcb2D: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setFullscreen((f) => !f)}
-            className="p-1 border border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-[#0078BF] cursor-pointer"
+            aria-label={tr(lang, 'Plein écran', 'ملء الشاشة', 'Fullscreen')}
+            className="p-1.5 rounded-md border border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-[#0078BF] cursor-pointer"
           >
             {fullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
 
-      {/* Bandeau de lecture rapide : Comment lire la carte en 1 coup d'œil */}
-      {spec.flowSummary && spec.flowSummary.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-b border-[var(--line)] bg-[var(--bg-paper)] text-[11px]">
-          <span className="font-mono font-black uppercase text-[10px] tracking-wider text-[#0078BF] dark:text-sky-400 me-1">
-            {tr(lang, 'Sens de lecture :', 'اتجاه القراءة:', 'How to read:')}
-          </span>
-          {spec.flowSummary.map((st, idx, arr) => (
-            <React.Fragment key={idx}>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 border border-[var(--line)] bg-[var(--bg-surface)] font-semibold text-[var(--ink)]">
-                <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#0078BF] dark:bg-sky-500 text-white dark:text-slate-950 font-mono text-[9px] font-black shrink-0">
-                  {idx + 1}
-                </span>
-                <span>{st[lang]}</span>
-              </span>
-              {idx < arr.length - 1 && (
-                <ArrowRight className="w-3.5 h-3.5 text-[#00875A] dark:text-emerald-400 shrink-0 rtl:rotate-180" />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
-      )}
-
-      {/* Bandeau d'explication immédiate au survol / clic */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--line)] bg-[var(--bg-surface)] text-[11px]">
-        <div className="flex items-center gap-2 min-w-0">
-          <Info className="w-3.5 h-3.5 shrink-0" style={{ color: focusedZoneObj?.color ?? '#0078BF' }} />
-          {focusedZoneObj ? (
-            <span className="text-[var(--ink)] truncate">
-              <strong>{focusedZoneObj.title} :</strong>{' '}
-              {focusedZoneObj.plainRole?.[lang] ?? focusedZoneObj.subtitle ?? ''}{' '}
-              {focusedZoneObj.connectsTo && (
-                <span className="font-bold text-[#00875A] dark:text-emerald-400">
-                  ({focusedZoneObj.connectsTo[lang]})
-                </span>
-              )}
-            </span>
-          ) : (
-            <span className="text-[var(--ink-2)]">
-              {tr(
-                lang,
-                'Survolez ou cliquez n’importe quel bloc pour voir son rôle exact et ce qu’il commande dans la machine.',
-                'مرّر المؤشر أو انقر على أي كتلة لمعرفة دورها وما تتحكم به في الجهاز.',
-                'Hover or click any block to see its exact role and which real part it controls.'
-              )}
-            </span>
-          )}
-        </div>
-        {focusZone && (
-          <button
-            type="button"
-            onClick={() => onSelectZone(null)}
-            className="text-[10px] font-mono font-bold px-2 py-0.5 border border-[var(--line)] hover:border-[#0078BF] cursor-pointer text-[var(--ink)]"
-          >
-            {tr(lang, 'Tout afficher', 'إظهار الكل', 'Show all')}
-          </button>
-        )}
+      {/* Sélecteur rapide de chaîne : Suivre un trajet exact de gauche à droite */}
+      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 border-b border-[var(--line)] bg-[var(--bg-surface)]">
+        <span className="text-xs font-medium text-[var(--ink-2)] me-1 whitespace-nowrap">
+          {tr(lang, 'Suivre une chaîne :', 'تتبّع مسار:', 'Trace a path:')}
+        </span>
+        <button
+          type="button"
+          onClick={() => onSelectZone(null)}
+          className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+            focusZone === null
+              ? 'bg-[var(--ink)] text-[var(--bg-surface)]'
+              : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--bg-muted)]'
+          }`}
+        >
+          {tr(lang, 'Vue complète', 'الكل', 'All paths')}
+        </button>
+        {spec.branches.map((br) => {
+          const isSel = focusZone === br.zoneId || focusZone === br.id;
+          return (
+            <button
+              key={br.id}
+              type="button"
+              onClick={() => onSelectZone(isSel ? null : br.zoneId)}
+              className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                isSel
+                  ? br.state === 'fault'
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950'
+                  : br.state === 'fault'
+                  ? 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
+                  : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--bg-muted)]'
+              }`}
+            >
+              {br.state === 'fault' ? '⚠ ' : br.state === 'on' ? '● ' : ''}
+              {br.organLabel[lang]}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Canevas vectoriel 2D orthogonal */}
+      {/* Canevas vectoriel 4 colonnes — Lecture strictement de GAUCHE → DROITE */}
       <div
         dir="ltr"
         className={`relative overflow-auto ${fullscreen ? 'flex-1 min-h-0' : ''}`}
         style={{ backgroundColor: pal.bg }}
       >
-        <div
-          className="mx-auto transition-[width] duration-150"
-          style={{ width: `${Math.round(zoom * 100)}%`, minWidth: zoom > 1 ? `${Math.round(zoom * 100)}%` : undefined }}
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 1080 ${canvasH}`}
+          className="w-full h-auto min-w-[760px] block select-none"
+          role="img"
+          aria-label={spec.title[lang]}
         >
-          <svg
-            ref={svgRef}
-            viewBox="0 0 1000 600"
-            className="w-full h-auto block select-none"
-            role="img"
-            aria-label={spec.title[lang]}
-          >
-            <defs>
-              <pattern id={`${uid}-gmin`} width="20" height="20" patternUnits="userSpaceOnUse">
-                <path d="M 20 0 L 0 0 0 20" fill="none" stroke={pal.gridMinor} strokeWidth="0.6" />
-              </pattern>
-              <pattern id={`${uid}-gmaj`} width="100" height="100" patternUnits="userSpaceOnUse">
-                <rect width="100" height="100" fill={`url(#${uid}-gmin)`} />
-                <path d="M 100 0 L 0 0 0 100" fill="none" stroke={pal.gridMajor} strokeWidth="1" />
-              </pattern>
-              <pattern id={`${uid}-hatch-warn`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="8" height="8" fill={pal.isoBg} />
-                <line x1="0" y1="0" x2="0" y2="8" stroke="#f59e0b" strokeWidth="2.4" opacity="0.55" />
-              </pattern>
-              <pattern id={`${uid}-hatch-danger`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="8" height="8" fill={pal.isoBg} />
-                <line x1="0" y1="0" x2="0" y2="8" stroke="#ef4444" strokeWidth="2.8" opacity="0.68" />
-              </pattern>
-              {traceKinds.map((k) => (
-                <marker
-                  key={k}
-                  id={`${uid}-arr-${k}`}
-                  viewBox="0 0 10 10"
-                  refX="8.5"
-                  refY="5"
-                  markerWidth="5.5"
-                  markerHeight="5.5"
-                  orient="auto-start-reverse"
-                >
-                  <path d="M 0 1 L 9 5 L 0 9 z" fill={pal.traceColor[k]} />
-                </marker>
-              ))}
-            </defs>
+          <defs>
+            <marker id={`${uid}-arr-ac`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.ac} />
+            </marker>
+            <marker id={`${uid}-arr-hv`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.hvDc} />
+            </marker>
+            <marker id={`${uid}-arr-lv`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.lvDc} />
+            </marker>
+            <marker id={`${uid}-arr-cmd`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.cmd} />
+            </marker>
+            <marker id={`${uid}-arr-sens`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.sensor} />
+            </marker>
+            <marker id={`${uid}-arr-fault`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.fault} />
+            </marker>
+            <marker id={`${uid}-arr-off`} viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+              <path d="M0 1 L9 5 L0 9 z" fill={pal.sub} />
+            </marker>
+          </defs>
 
-            {/* Fond quadrillé (doux en mode Clair, complet en mode Expert) */}
-            <rect width="1000" height="600" fill={pal.bg} />
-            <rect x="20" y="20" width="960" height="560" fill={`url(#${uid}-gmaj)`} opacity={isExpert ? 1 : 0.55} />
+          <rect width="1080" height={canvasH} fill={pal.bg} />
 
-            {/* Cadre technique */}
-            <rect x="14" y="14" width="972" height="572" fill="none" stroke={pal.frame} strokeWidth={isExpert ? 1.8 : 1.2} opacity={isExpert ? 1 : 0.55} />
-            {isExpert &&
-              Array.from({ length: 8 }).map((_, i) => {
-                const cx = 80 + i * 120;
-                return (
-                  <g key={`c-${i}`} opacity="0.78">
-                    <text x={cx} y={11.5} textAnchor="middle" fontSize="8.5" fontWeight={800} fill={pal.frameText} fontFamily="ui-monospace, monospace">{i + 1}</text>
-                    <text x={cx} y={596} textAnchor="middle" fontSize="8.5" fontWeight={800} fill={pal.frameText} fontFamily="ui-monospace, monospace">{i + 1}</text>
-                  </g>
-                );
-              })}
-
-            {/* Étiquettes de lignes (Étage Puissance / Étage Logique) */}
-            <g opacity={0.9}>
-              <rect x="26" y="21" width="164" height="13" rx="2" fill="#ea580c" opacity="0.14" />
-              <text x="32" y="30.5" fontSize="7.8" fontWeight={900} fill={theme === 'paper' ? '#9a3412' : '#fdba74'} fontFamily="ui-monospace, monospace" letterSpacing="0.06em">
-                {tr(lang, 'ÉTAGE PUISSANCE (230V~ / HT)', 'قسم القدرة (230V~)', 'POWER STAGE (230V~ / HV)')}
+          {/* 4 colonnes structurales de fond avec en-têtes clairs */}
+          {[
+            { x: col1.x - 6, w: col1.w + 12, title: tr(lang, '1. Entrées & capteurs', '1. المدخلات والحسّاسات', '1. Inputs & sensors'), col: pal.ac },
+            { x: col2.x - 6, w: col2.w + 12, title: tr(lang, '2. Alimentation & cerveau', '2. التغذية والمعالج', '2. Power & brain'), col: pal.cmd },
+            { x: col3.x - 6, w: col3.w + 12, title: tr(lang, '3. Interrupteurs', '3. مفاتيح التحكّم', '3. Power switches'), col: pal.hvDc },
+            { x: col4.x - 6, w: col4.w + 12, title: tr(lang, '4. Organes réels', '4. أجزاء الجهاز الفعلية', '4. Real machine parts'), col: pal.ok },
+          ].map((c, idx) => (
+            <g key={idx}>
+              <rect
+                x={c.x}
+                y={14}
+                width={c.w}
+                height={canvasH - 64}
+                rx={10}
+                fill={pal.colBg}
+                stroke={pal.colBorder}
+                strokeWidth={1}
+                opacity={0.72}
+              />
+              <text
+                x={c.x + c.w / 2}
+                y={37}
+                textAnchor="middle"
+                fontSize="12"
+                fontWeight={700}
+                fill={pal.text}
+                fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
+              >
+                {c.title}
               </text>
-              <rect x="26" y="324" width="174" height="13" rx="2" fill="#0284c7" opacity="0.14" />
-              <text x="32" y="333.5" fontSize="7.8" fontWeight={900} fill={theme === 'paper' ? '#075985' : '#7dd3fc'} fontFamily="ui-monospace, monospace" letterSpacing="0.06em">
-                {tr(lang, 'ÉTAGE LOGIQUE & CAPTEURS (5V)', 'قسم التحكم والحسّاسات (5V)', 'LOGIC & SENSORS STAGE (5V)')}
-              </text>
+              <line x1={c.x + 12} y1={46} x2={c.x + c.w - 12} y2={46} stroke={c.col} strokeWidth={2} opacity={0.55} />
             </g>
+          ))}
 
-            {/* 1) COUCHE DES ZONES FONCTIONNELLES */}
-            {spec.zones.map((z) => {
-              const isSelected = focusZone === z.id;
-              const isDim = focusZone !== null && !isSelected;
-              const borderCol = z.state === 'fault' ? '#e11d48' : z.color;
-              const badgeColor =
-                z.state === 'fault'
-                  ? '#e11d48'
-                  : z.state === 'on'
-                  ? '#16a34a'
-                  : z.state === 'live'
-                  ? '#d97706'
-                  : z.state === 'safe'
-                  ? '#0284c7'
-                  : '#64748b';
-              const badgeText = z.badge ?? stateLabel(z.state);
-              const badgeW = Math.max(38, Math.min(54, badgeText.length * 5.8 + 10));
-              const showStep = z.step !== undefined;
-              const titleX = z.x + (showStep ? 28 : 10);
-              const maxTitleChars = Math.max(8, Math.floor((z.w - badgeW - (showStep ? 40 : 20)) / 5.7));
-              const displayTitle = z.title.length > maxTitleChars ? `${z.title.slice(0, maxTitleChars - 1)}…` : z.title;
-
-              return (
-                <g
-                  key={z.id}
-                  opacity={isDim ? 0.28 : 1}
-                  className="cursor-pointer transition-opacity duration-150"
-                  onClick={() => onSelectZone(focusZone === z.id ? null : z.id)}
-                  onMouseEnter={() => onHoverZone(z.id)}
-                  onMouseLeave={() => onHoverZone(null)}
-                >
-                  <rect
-                    x={z.x}
-                    y={z.y}
-                    width={z.w}
-                    height={z.h}
-                    rx={6}
-                    fill={pal.zoneBg}
-                    stroke={borderCol}
-                    strokeWidth={isSelected ? 3.2 : z.state === 'fault' ? 2.6 : 1.7}
-                  />
-                  {/* En-tête de zone coloré */}
-                  <rect x={z.x + 1} y={z.y + 1} width={z.w - 2} height={26} rx={5} fill={pal.zoneHeaderBg} />
-                  <rect x={z.x + 1} y={z.y + 18} width={z.w - 2} height={9} fill={pal.zoneHeaderBg} />
-                  <line x1={z.x} y1={z.y + 27} x2={z.x + z.w} y2={z.y + 27} stroke={borderCol} strokeWidth="1.2" opacity="0.8" />
-
-                  {/* Numéro d'étape rond */}
-                  {showStep && (
-                    <g transform={`translate(${z.x + 15}, ${z.y + 14})`}>
-                      <circle r={8.5} fill={borderCol} />
-                      <text y={3.4} textAnchor="middle" fontSize="9.5" fontWeight={900} fill="#ffffff" fontFamily="ui-monospace, monospace">
-                        {z.step}
-                      </text>
-                    </g>
-                  )}
-
-                  <text
-                    x={titleX}
-                    y={z.y + 17.5}
-                    fontSize="10"
-                    fontWeight={900}
-                    fill={pal.refText}
-                    fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-                  >
-                    {displayTitle}
-                  </text>
-
-                  {/* Pastille d'état dynamique sans collision */}
-                  <g transform={`translate(${z.x + z.w - 6}, ${z.y + 14})`}>
-                    <rect x={-badgeW} y={-8} width={badgeW} height={16} rx={3} fill={badgeColor} opacity={z.state === 'off' ? 0.14 : 0.18} stroke={badgeColor} strokeWidth="1" />
-                    <text
-                      x={-badgeW / 2}
-                      y={3}
-                      textAnchor="middle"
-                      fontSize="7.4"
-                      fontWeight={900}
-                      fill={theme === 'paper' ? (z.state === 'off' ? '#475569' : badgeColor) : z.state === 'off' ? '#cbd5e1' : '#f8fafc'}
-                      fontFamily="ui-monospace, monospace"
-                    >
-                      {badgeText}
-                    </text>
-                  </g>
-
-                  {/* Bandeau inférieur « Lien vers l'organe réel » ou réf. technique */}
-                  <rect x={z.x + 1} y={z.y + z.h - 21} width={z.w - 2} height={20} rx={5} fill={pal.zoneFooterBg} />
-                  <rect x={z.x + 1} y={z.y + z.h - 21} width={z.w - 2} height={8} fill={pal.zoneFooterBg} />
-                  <line x1={z.x} y1={z.y + z.h - 21} x2={z.x + z.w} y2={z.y + z.h - 21} stroke={borderCol} strokeWidth="0.6" opacity="0.45" />
-                  <text
-                    x={z.x + z.w / 2}
-                    y={z.y + z.h - 8}
-                    textAnchor="middle"
-                    fontSize={isExpert ? '7.8' : '8.4'}
-                    fontWeight={isExpert ? 700 : 800}
-                    fill={isExpert ? pal.subText : theme === 'paper' ? '#0f172a' : borderCol}
-                    fontFamily={isExpert ? 'ui-monospace, monospace' : 'ui-sans-serif, system-ui, sans-serif'}
-                  >
-                    {isExpert
-                      ? z.subtitle ?? z.connectsTo?.[lang] ?? ''
-                      : z.connectsTo?.[lang] ?? z.subtitle ?? ''}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* 2) BARRIÈRES D'ISOLEMENT GALVANIQUE */}
-            {spec.isolations.map((iso, i) => {
-              const horiz = Math.abs(iso.y1 - iso.y2) < 4;
-              const mx = (iso.x1 + iso.x2) / 2;
-              const my = (iso.y1 + iso.y2) / 2;
-              const col = iso.danger ? '#dc2626' : '#d97706';
-              const pat = iso.danger ? `url(#${uid}-hatch-danger)` : `url(#${uid}-hatch-warn)`;
-              return (
-                <g key={`iso-${i}`} pointerEvents="none">
-                  {horiz ? (
-                    <rect x={iso.x1} y={iso.y1 - 4} width={iso.x2 - iso.x1} height={8} fill={pat} stroke={col} strokeWidth="1" strokeDasharray="5 3" />
-                  ) : (
-                    <rect x={iso.x1 - 4} y={iso.y1} width={8} height={iso.y2 - iso.y1} fill={pat} stroke={col} strokeWidth="1" strokeDasharray="5 3" />
-                  )}
-                  <rect x={mx - 74} y={my - 9} width={148} height={18} rx={3} fill={pal.bg} stroke={col} strokeWidth="1.4" />
-                  <text x={mx} y={my + 3} textAnchor="middle" fontSize="8.2" fontWeight={900} fill={col} fontFamily="ui-monospace, monospace">
-                    ⚡ {iso.label}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* 3) BUS ET PISTES ORTHOGONALES AVEC FLÈCHES */}
-            {showTraces &&
-              spec.traces.map((trc) => {
-                const d = buildPathD(trc.points);
-                const k: Pcb2DTrace['kind'] = trc.fault ? 'fault' : trc.kind;
-                const col = pal.traceColor[k];
-                const sw = trc.width ?? (trc.kind === 'ac' || trc.kind === 'hv-dc' ? 2.8 : trc.kind === 'gnd' ? 1.8 : 2.3);
-                const startPt = trc.points[0];
-                const endPt = trc.points[trc.points.length - 1];
-                const mid = trc.labelPos ?? trc.points[Math.floor(trc.points.length / 2)];
-                const useArrow = trc.arrow !== false;
-                return (
-                  <g key={trc.id} pointerEvents="none" opacity={focusZone ? 0.45 : 0.96}>
-                    <path d={d} fill="none" stroke={pal.halo} strokeWidth={sw + 2.6} strokeLinejoin="round" strokeLinecap="round" opacity="0.72" />
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke={col}
-                      strokeWidth={sw}
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                      opacity={trc.active || trc.fault ? 0.95 : 0.42}
-                      strokeDasharray={trc.kind === 'sensor' ? '5 4' : undefined}
-                      markerEnd={useArrow && !trc.reverse ? `url(#${uid}-arr-${k})` : undefined}
-                      markerStart={useArrow && trc.reverse ? `url(#${uid}-arr-${k})` : undefined}
-                    />
-                    {trc.active && !trc.fault && (
-                      <path
-                        d={d}
-                        fill="none"
-                        stroke="#ffffff"
-                        strokeWidth={Math.max(1.2, sw * 0.48)}
-                        strokeLinejoin="round"
-                        strokeLinecap="round"
-                        strokeDasharray="6 14"
-                        opacity={theme === 'paper' ? 0.9 : 0.95}
-                      >
-                        <animate
-                          attributeName="stroke-dashoffset"
-                          from={trc.reverse ? '0' : '40'}
-                          to={trc.reverse ? '40' : '0'}
-                          dur={trc.kind === 'pwm' ? '0.62s' : trc.kind === 'ac' || trc.kind === 'hv-dc' ? '0.95s' : '1.35s'}
-                          repeatCount="indefinite"
-                        />
-                      </path>
-                    )}
-                    {trc.fault && (
-                      <g transform={`translate(${mid[0]}, ${mid[1]})`}>
-                        <circle r={7.5} fill="#e11d48" stroke="#fff" strokeWidth="1.4" />
-                        <path d="M-3,-3 L3,3 M3,-3 L-3,3" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
-                      </g>
-                    )}
-                    {trc.dots?.includes('start') && <circle cx={startPt[0]} cy={startPt[1]} r={3.5} fill={col} stroke={pal.bg} strokeWidth="1.1" />}
-                    {trc.dots?.includes('end') && <circle cx={endPt[0]} cy={endPt[1]} r={3.5} fill={col} stroke={pal.bg} strokeWidth="1.1" />}
-                    {trc.label && (
-                      <g transform={`translate(${mid[0]}, ${mid[1] - 10})`}>
-                        <rect x={-trc.label.length * 3.3 - 5} y={-7.5} width={trc.label.length * 6.6 + 10} height={14} rx={2.5} fill={pal.bg} stroke={col} strokeWidth="1" />
-                        <text x={0} y={2.8} textAnchor="middle" fontSize="7.6" fontWeight={900} fill={col} fontFamily="ui-monospace, monospace">
-                          {trc.label}
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-
-            {/* 4) SYMBOLES ÉLECTRONIQUES AU-DESSUS DES PISTES */}
-            {spec.zones.map((z) => {
-              const isSelected = focusZone === z.id;
-              const isDim = focusZone !== null && !isSelected;
-              return (
-                <g
-                  key={`parts-${z.id}`}
-                  opacity={isDim ? 0.25 : 1}
-                  className="pointer-events-none transition-opacity duration-150"
-                >
-                  {z.parts.map((pt) => (
-                    <React.Fragment key={pt.id}>
-                      {renderSymbol(pt, pal, z.color, detailMode)}
-                    </React.Fragment>
-                  ))}
-                </g>
-              );
-            })}
-
-            {/* 5) POINTS DE TEST MULTIMÈTRE (TP) — mode Expert */}
-            {isExpert &&
-              spec.testPoints.map((tp) => {
-                const isSel = activeTp?.id === tp.id;
-                const col = tp.kind === 'fault' ? '#e11d48' : pal.traceColor[tp.kind];
-                return (
-                  <g
-                    key={tp.id}
-                    transform={`translate(${tp.x}, ${tp.y})`}
-                    className="cursor-pointer"
-                    onClick={() => setActiveTpId(tp.id)}
-                    onMouseEnter={() => setActiveTpId(tp.id)}
-                  >
-                    {isSel && <circle r={13} fill={col} opacity="0.24" />}
-                    <circle r={8.5} fill={pal.bg} stroke="#f59e0b" strokeWidth={isSel ? 2.4 : 1.7} />
-                    <circle r={3.5} fill={tp.kind === 'fault' ? '#e11d48' : '#f59e0b'} />
-                    <rect x={-16} y={-22} width={32} height={11} rx={2} fill={isSel ? '#f59e0b' : pal.titleBg} stroke="#f59e0b" strokeWidth="0.9" />
-                    <text x={0} y={-13.8} textAnchor="middle" fontSize="7.4" fontWeight={900} fill={isSel ? '#0f172a' : theme === 'paper' ? '#92400e' : '#fbbf24'} fontFamily="ui-monospace, monospace">
-                      {tp.ref}
-                    </text>
-                  </g>
-                );
-              })}
-
-            {/* Légende couleur des pistes (en bas) */}
-            <g transform="translate(30, 536)">
-              {(
-                [
-                  { k: 'ac', t: tr(lang, '230V~ Puiss.', '230V~ قدرة', '230V~ Power') },
-                  { k: 'hv-dc', t: tr(lang, 'HT continue', 'تيار عالٍ DC', 'HV DC Bus') },
-                  { k: 'lv-dc', t: tr(lang, 'Alim. 5V/12V', 'تغذية 5V/12V', '5V/12V Rail') },
-                  { k: 'pwm', t: tr(lang, 'Ordres MCU', 'أوامر المعالج', 'MCU Control') },
-                  { k: 'sensor', t: tr(lang, 'Capteurs ↩', 'حسّاسات ↩', 'Sensors ↩') },
-                ] as const
-              ).map((it, idx) => (
-                <g key={it.k} transform={`translate(${idx * (isExpert ? 116 : 148)}, 0)`}>
-                  <rect width={isExpert ? 110 : 140} height="26" rx="3" fill={pal.titleBg} stroke={pal.titleBorder} strokeWidth="0.8" />
-                  <line
-                    x1="8"
-                    y1="13"
-                    x2="32"
-                    y2="13"
-                    stroke={pal.traceColor[it.k]}
-                    strokeWidth="2.8"
-                    strokeDasharray={it.k === 'sensor' ? '4 3' : undefined}
-                    markerEnd={`url(#${uid}-arr-${it.k})`}
-                  />
-                  <text x="39" y="16.5" fontSize="8.8" fontWeight={800} fill={pal.refText} fontFamily="ui-sans-serif, system-ui, sans-serif">
-                    {it.t}
-                  </text>
-                </g>
-              ))}
+          {/* Petites flèches directionnelles entre les en-têtes de colonnes */}
+          {[246, 514, 788].map((ax) => (
+            <g key={ax} transform={`translate(${ax}, 33)`} opacity={0.65}>
+              <path d="M0,0 H16 M11,-4.5 L16,0 L11,4.5" fill="none" stroke={pal.textMuted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
             </g>
+          ))}
 
-            {/* Cartouche technique (en mode Expert, ou résumé compact en mode Clair) */}
-            {isExpert ? (
-              <g transform="translate(650, 520)">
-                <rect width="322" height="54" fill={pal.titleBg} stroke={pal.titleBorder} strokeWidth="1.4" />
-                <line x1="0" y1="22" x2="322" y2="22" stroke={pal.titleBorder} strokeWidth="0.8" />
-                <line x1="210" y1="22" x2="210" y2="54" stroke={pal.titleBorder} strokeWidth="0.8" />
-                <text x="8" y="14.5" fontSize="9.8" fontWeight={900} fill={pal.refText} fontFamily="ui-monospace, monospace">
-                  {spec.boardCode} · {spec.rev}
-                </text>
-                <text x="314" y="14.5" textAnchor="end" fontSize="9" fontWeight={800} fill={spec.errorCode ? '#e11d48' : pal.frameText} fontFamily="ui-monospace, monospace">
-                  {spec.errorCode ? `ERR ${spec.errorCode}` : spec.voltageClass}
-                </text>
-                <text x="8" y="36" fontSize="8.3" fontWeight={700} fill={pal.valText} fontFamily="ui-monospace, monospace">
-                  {spec.title[lang].slice(0, 38)}
-                </text>
-                <text x="8" y="48" fontSize="7.8" fontWeight={800} fill={spec.errorCode ? '#e11d48' : '#059669'} fontFamily="ui-monospace, monospace">
-                  {spec.statusText.slice(0, 40)}
-                </text>
-                <text x="218" y="35" fontSize="7.4" fontWeight={700} fill={pal.subText} fontFamily="ui-monospace, monospace">
-                  2D EDA · 1:1
-                </text>
-                <text x="218" y="47" fontSize="7.4" fontWeight={800} fill={pal.frameText} fontFamily="ui-monospace, monospace">
-                  IEC 60617
-                </text>
-              </g>
-            ) : (
-              <g transform="translate(778, 536)">
-                <rect width="192" height="26" rx="3" fill={pal.titleBg} stroke={spec.errorCode ? '#e11d48' : pal.titleBorder} strokeWidth="1" />
-                <text x="96" y="16.5" textAnchor="middle" fontSize="9" fontWeight={900} fill={spec.errorCode ? '#e11d48' : pal.frameText} fontFamily="ui-monospace, monospace">
-                  {spec.errorCode ? `⚠ ERR ${spec.errorCode}` : spec.statusText.slice(0, 28)}
-                </text>
-              </g>
+          {/* ── PISTES CONTINUES : SOURCE → CONVERTISSEUR → BUS PUISSANCE ── */}
+          {/* Source → Convertisseur */}
+          <g opacity={isSourceFocused && isConvFocused ? 1 : 0.25}>
+            <line
+              x1={sourceBox.x + sourceBox.w}
+              y1={sourceBox.y + 60}
+              x2={convBox.x - 2}
+              y2={convBox.y + 60}
+              stroke={spec.source.state === 'fault' ? pal.fault : spec.source.kind === 'battery' ? pal.battery : pal.ac}
+              strokeWidth={3.4}
+              markerEnd={`url(#${uid}-arr-${spec.source.state === 'fault' ? 'fault' : spec.source.kind === 'battery' ? 'hv' : 'ac'})`}
+            />
+            {spec.source.state === 'live' && (
+              <line
+                x1={sourceBox.x + sourceBox.w}
+                y1={sourceBox.y + 60}
+                x2={convBox.x - 2}
+                y2={convBox.y + 60}
+                stroke="#ffffff"
+                strokeWidth={1.6}
+                strokeDasharray="6 10"
+              >
+                <animate attributeName="stroke-dashoffset" from="16" to="0" dur="0.8s" repeatCount="indefinite" />
+              </line>
             )}
-          </svg>
-        </div>
+          </g>
+
+          {/* Rail d'alimentation vertical dans la gouttière B (Col 2 → Col 3) */}
+          {spec.branches.length > 0 && (() => {
+            const firstCy = colTop + rowH / 2;
+            const lastCy = colTop + (nBranches - 1) * (rowH + rowGap) + rowH / 2;
+            const anyPowerOn = spec.source.state === 'live' && spec.source.protectionOk;
+            const busCol = spec.source.state === 'fault' ? pal.fault : spec.source.kind === 'battery' ? pal.battery : pal.ac;
+            return (
+              <g opacity={focusZone && !activeBranch ? 0.25 : 0.95}>
+                {/* From converter right edge to vertical bus */}
+                <line x1={convBox.x + convBox.w} y1={convBox.y + 52} x2={powerBusX} y2={convBox.y + 52} stroke={anyPowerOn ? busCol : pal.wireOff} strokeWidth={3.2} />
+                {/* Vertical distribution rail */}
+                <line
+                  x1={powerBusX}
+                  y1={Math.min(convBox.y + 52, firstCy)}
+                  x2={powerBusX}
+                  y2={lastCy}
+                  stroke={anyPowerOn ? busCol : pal.wireOff}
+                  strokeWidth={3.2}
+                />
+                {anyPowerOn && (
+                  <line
+                    x1={powerBusX}
+                    y1={Math.min(convBox.y + 52, firstCy)}
+                    x2={powerBusX}
+                    y2={lastCy}
+                    stroke="#ffffff"
+                    strokeWidth={1.3}
+                    strokeDasharray="6 12"
+                    opacity={0.85}
+                  >
+                    <animate attributeName="stroke-dashoffset" from="18" to="0" dur="1.1s" repeatCount="indefinite" />
+                  </line>
+                )}
+              </g>
+            );
+          })()}
+
+          {/* Bus vertical de commande (Cerveau → Interrupteurs) */}
+          {spec.branches.length > 0 && (() => {
+            const firstCy = colTop + rowH / 2 + 14;
+            const lastCy = colTop + (nBranches - 1) * (rowH + rowGap) + rowH / 2 + 14;
+            const brainOutY = brainBox.y + Math.min(90, brainBox.h / 2);
+            return (
+              <g opacity={focusZone && !activeBranch ? 0.22 : 0.9}>
+                <line x1={brainBox.x + brainBox.w} y1={brainOutY} x2={cmdBusX} y2={brainOutY} stroke={pal.cmd} strokeWidth={2.2} />
+                <line
+                  x1={cmdBusX}
+                  y1={Math.min(brainOutY, firstCy)}
+                  x2={cmdBusX}
+                  y2={Math.max(brainOutY, lastCy)}
+                  stroke={pal.cmd}
+                  strokeWidth={2}
+                  strokeDasharray="4 3"
+                />
+              </g>
+            );
+          })()}
+
+          {/* ── CAPTEURS → CERVEAU (Gouttière A) ── */}
+          {spec.sensors.map((s, idx) => {
+            const sy = sensorsTop + idx * (sensorH + sensorGap);
+            const cy = sy + sensorH / 2;
+            const isDim =
+              focusZone !== null &&
+              focusZone !== s.zoneId &&
+              focusZone !== s.id &&
+              !(activeBranch?.sensorIds?.includes(s.id));
+            const sCol = s.state === 'fault' ? pal.fault : s.state === 'warn' ? pal.warn : s.state === 'active' || s.state === 'ok' ? pal.sensor : pal.sub;
+            return (
+              <g key={`sw-${s.id}`} opacity={isDim ? 0.2 : 1}>
+                <line
+                  x1={col1.x + col1.w}
+                  y1={cy}
+                  x2={col2.x - 2}
+                  y2={cy}
+                  stroke={sCol}
+                  strokeWidth={2}
+                  strokeDasharray={s.state === 'off' ? '4 4' : undefined}
+                  markerEnd={`url(#${uid}-arr-${s.state === 'fault' ? 'fault' : 'sens'})`}
+                />
+                {s.state === 'active' && (
+                  <circle cx={col1.x + col1.w + 18} cy={cy} r={2.8} fill={sCol}>
+                    <animate attributeName="cx" from={`${col1.x + col1.w + 4}`} to={`${col2.x - 8}`} dur="1.6s" repeatCount="indefinite" />
+                  </circle>
+                )}
+              </g>
+            );
+          })}
+
+          {/* ── LIGNES HORIZONTALES PAR BRANCHE (BUS → INTERRUPTEUR → ORGANE) ── */}
+          {spec.branches.map((br, idx) => {
+            const y = colTop + idx * (rowH + rowGap);
+            const pY = y + rowH / 2 - 4;
+            const cY = y + rowH / 2 + 14;
+            const isSelected = focusZone === br.zoneId || focusZone === br.id;
+            const isDim = focusZone !== null && !isSelected;
+            const pCol = br.state === 'fault' ? pal.fault : railColor(br.powerRail);
+            const outCol = br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pCol) : pal.wireOff;
+            const outArr = br.state === 'fault' ? 'fault' : br.state === 'on' ? (br.danger ? 'fault' : br.powerRail === 'ac' ? 'ac' : br.powerRail === 'lv-dc' ? 'lv' : 'hv') : 'off';
+
+            return (
+              <g key={`wire-${br.id}`} opacity={isDim ? 0.18 : 1}>
+                {/* Alimentation : Rail → Entrée Interrupteur */}
+                <circle cx={powerBusX} cy={pY} r={3.6} fill={spec.source.protectionOk ? pCol : pal.wireOff} />
+                <line
+                  x1={powerBusX}
+                  y1={pY}
+                  x2={col3.x - 2}
+                  y2={pY}
+                  stroke={spec.source.protectionOk ? pCol : pal.wireOff}
+                  strokeWidth={isSelected ? 3.2 : 2.5}
+                />
+
+                {/* Commande : Rail MCU → Bobine / Grille Interrupteur */}
+                <circle cx={cmdBusX} cy={cY} r={3} fill={br.state === 'on' ? pal.cmd : pal.wireOff} />
+                <line
+                  x1={cmdBusX}
+                  y1={cY}
+                  x2={col3.x - 2}
+                  y2={cY}
+                  stroke={br.state === 'on' || br.state === 'fault' ? pal.cmd : pal.wireOff}
+                  strokeWidth={isSelected ? 2.4 : 1.7}
+                  strokeDasharray="4 3"
+                  markerEnd={`url(#${uid}-arr-cmd)`}
+                />
+
+                {/* Sortie directe : Interrupteur → Organe réel */}
+                <line
+                  x1={col3.x + col3.w}
+                  y1={pY}
+                  x2={col4.x - 3}
+                  y2={pY}
+                  stroke={outCol}
+                  strokeWidth={br.state === 'on' || isSelected ? 3.4 : 2.2}
+                  strokeDasharray={br.state === 'off' ? '5 4' : undefined}
+                  markerEnd={`url(#${uid}-arr-${outArr})`}
+                />
+                {br.state === 'on' && (
+                  <line
+                    x1={col3.x + col3.w}
+                    y1={pY}
+                    x2={col4.x - 6}
+                    y2={pY}
+                    stroke="#ffffff"
+                    strokeWidth={1.5}
+                    strokeDasharray="5 10"
+                  >
+                    <animate attributeName="stroke-dashoffset" from="15" to="0" dur={br.switchKind === 'inverter' ? '0.6s' : '0.95s'} repeatCount="indefinite" />
+                  </line>
+                )}
+                {br.state === 'fault' && (
+                  <g transform={`translate(${(col3.x + col3.w + col4.x) / 2}, ${pY})`}>
+                    <circle r={8} fill={pal.fault} stroke="#ffffff" strokeWidth={1.5} />
+                    <path d="M-3.5,-3.5 L3.5,3.5 M3.5,-3.5 L-3.5,3.5" stroke="#ffffff" strokeWidth={1.8} strokeLinecap="round" />
+                  </g>
+                )}
+                {br.wireLabel && br.state !== 'fault' && (
+                  <text
+                    x={(col3.x + col3.w + col4.x) / 2}
+                    y={pY - 8}
+                    textAnchor="middle"
+                    fontSize="8.5"
+                    fontWeight={700}
+                    fill={br.state === 'on' ? outCol : pal.sub}
+                    fontFamily="ui-monospace, monospace"
+                  >
+                    {br.wireLabel}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* ── COL 1 (HAUT) : SOURCE D'ENTRÉE & PROTECTION ── */}
+          <g
+            className="cursor-pointer"
+            opacity={isSourceFocused ? 1 : 0.25}
+            onClick={() => onSelectZone(focusZone === spec.source.id ? null : spec.source.id)}
+            onMouseEnter={() => onHoverZone(spec.source.id)}
+            onMouseLeave={() => onHoverZone(null)}
+          >
+            <rect
+              x={sourceBox.x}
+              y={sourceBox.y}
+              width={sourceBox.w}
+              height={sourceBox.h}
+              rx={8}
+              fill={pal.surface}
+              stroke={spec.source.state === 'fault' ? pal.fault : spec.source.kind === 'battery' ? pal.battery : pal.ac}
+              strokeWidth={2}
+            />
+            <text x={sourceBox.x + 14} y={sourceBox.y + 24} fontSize="11.5" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+              {clip(spec.source.title[lang], 24)}
+            </text>
+            <text x={sourceBox.x + 14} y={sourceBox.y + 52} fontSize="18" fontWeight={800} fill={spec.source.state === 'fault' ? pal.fault : spec.source.kind === 'battery' ? pal.battery : pal.ac} fontFamily="ui-monospace, monospace">
+              {spec.source.value}
+            </text>
+            <text x={sourceBox.x + 14} y={sourceBox.y + 71} fontSize="10.2" fill={pal.textMuted} fontFamily="ui-sans-serif, system-ui, sans-serif">
+              {clip(spec.source.sub[lang], 30)}
+            </text>
+            <line x1={sourceBox.x + 12} y1={sourceBox.y + 84} x2={sourceBox.x + sourceBox.w - 12} y2={sourceBox.y + 84} stroke={pal.colBorder} strokeWidth={1} />
+            <text
+              x={sourceBox.x + 14}
+              y={sourceBox.y + 104}
+              fontSize="10"
+              fontWeight={700}
+              fill={spec.source.protectionOk ? pal.ok : pal.fault}
+              fontFamily="ui-sans-serif, system-ui, sans-serif"
+            >
+              {spec.source.protectionOk ? '✓ ' : '✕ '}
+              {clip(spec.source.protectionLabel[lang], 24)}
+              {techMode ? ` (${spec.source.protectionRef})` : ''}
+            </text>
+          </g>
+
+          {/* ── COL 1 (BAS) : CAPTEURS & SÉCURITÉS ── */}
+          {spec.sensors.map((s, idx) => {
+            const sy = sensorsTop + idx * (sensorH + sensorGap);
+            const isDim =
+              focusZone !== null &&
+              focusZone !== s.zoneId &&
+              focusZone !== s.id &&
+              !(activeBranch?.sensorIds?.includes(s.id));
+            const sCol = s.state === 'fault' ? pal.fault : s.state === 'warn' ? pal.warn : s.state === 'active' || s.state === 'ok' ? pal.sensor : pal.sub;
+            return (
+              <g
+                key={s.id}
+                className="cursor-pointer"
+                opacity={isDim ? 0.22 : 1}
+                onClick={() => onSelectZone(focusZone === s.zoneId ? null : s.zoneId)}
+                onMouseEnter={() => onHoverZone(s.zoneId)}
+                onMouseLeave={() => onHoverZone(null)}
+              >
+                <rect
+                  x={col1.x}
+                  y={sy}
+                  width={col1.w}
+                  height={sensorH}
+                  rx={7}
+                  fill={pal.surface}
+                  stroke={s.state === 'fault' ? pal.fault : s.state === 'warn' ? pal.warn : pal.border}
+                  strokeWidth={s.state === 'fault' ? 2.2 : 1.3}
+                />
+                <circle cx={col1.x + 16} cy={sy + sensorH / 2} r={4.5} fill={sCol} />
+                <text x={col1.x + 28} y={sy + (sensorH >= 64 ? 25 : 22)} fontSize="11" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+                  {clip(s.label[lang], 20)}
+                </text>
+                <text x={col1.x + 28} y={sy + (sensorH >= 64 ? 44 : 40)} fontSize="12" fontWeight={800} fill={sCol} fontFamily="ui-monospace, monospace">
+                  {s.value}
+                </text>
+                {techMode && (
+                  <text x={col1.x + col1.w - 10} y={sy + 20} textAnchor="end" fontSize="8.8" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
+                    {s.ref}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* ── COL 2 (HAUT) : CONVERSION / BUS INTERNE ── */}
+          <g
+            className="cursor-pointer"
+            opacity={isConvFocused ? 1 : 0.25}
+            onClick={() => onSelectZone(focusZone === spec.converter.zoneId ? null : spec.converter.zoneId)}
+            onMouseEnter={() => onHoverZone(spec.converter.zoneId)}
+            onMouseLeave={() => onHoverZone(null)}
+          >
+            <rect
+              x={convBox.x}
+              y={convBox.y}
+              width={convBox.w}
+              height={convBox.h}
+              rx={8}
+              fill={pal.surface}
+              stroke={spec.converter.state === 'fault' ? pal.fault : spec.converter.danger ? pal.warn : pal.hvDc}
+              strokeWidth={2}
+            />
+            <text x={convBox.x + 14} y={convBox.y + 24} fontSize="11.5" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+              {clip(spec.converter.title[lang], 24)}
+            </text>
+            {/* Transformation badge visuelle Entrée → Sortie */}
+            <rect x={convBox.x + 14} y={convBox.y + 38} width={convBox.w - 28} height={38} rx={6} fill={pal.surfaceAlt} stroke={pal.colBorder} strokeWidth={1} />
+            <text x={convBox.x + 24} y={convBox.y + 62} fontSize="12" fontWeight={800} fill={pal.ac} fontFamily="ui-monospace, monospace">
+              {spec.converter.inputLabel}
+            </text>
+            <text x={convBox.x + convBox.w / 2} y={convBox.y + 62} textAnchor="middle" fontSize="14" fontWeight={900} fill={pal.textMuted}>
+              →
+            </text>
+            <text x={convBox.x + convBox.w - 24} y={convBox.y + 62} textAnchor="end" fontSize="12" fontWeight={800} fill={spec.converter.danger ? pal.fault : pal.hvDc} fontFamily="ui-monospace, monospace">
+              {spec.converter.outputLabel}
+            </text>
+            <text x={convBox.x + 14} y={convBox.y + 101} fontSize="10" fontWeight={600} fill={pal.textMuted} fontFamily={techMode ? 'ui-monospace, monospace' : 'ui-sans-serif, system-ui, sans-serif'}>
+              {techMode ? spec.converter.ref : clip(spec.converter.explain[lang], 32)}
+            </text>
+          </g>
+
+          {/* ── COL 2 (BAS) : CERVEAU & RÈGLES DE DÉCISION EN DIRECT ── */}
+          <g
+            className="cursor-pointer"
+            opacity={isBrainFocused ? 1 : 0.25}
+            onClick={() => onSelectZone(focusZone === spec.brain.zoneId ? null : spec.brain.zoneId)}
+            onMouseEnter={() => onHoverZone(spec.brain.zoneId)}
+            onMouseLeave={() => onHoverZone(null)}
+          >
+            <rect
+              x={brainBox.x}
+              y={brainBox.y}
+              width={brainBox.w}
+              height={brainBox.h}
+              rx={8}
+              fill={pal.surface}
+              stroke={spec.brain.state === 'fault' ? pal.fault : pal.cmd}
+              strokeWidth={2}
+            />
+            <text x={brainBox.x + 14} y={brainBox.y + 24} fontSize="12" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+              {clip(spec.brain.title[lang], 18)}
+            </text>
+            <text x={brainBox.x + brainBox.w - 14} y={brainBox.y + 24} textAnchor="end" fontSize="10.5" fontWeight={800} fill={spec.brain.state === 'fault' ? pal.fault : pal.cmd} fontFamily="ui-monospace, monospace">
+              {spec.brain.badge}
+            </text>
+            {techMode && (
+              <text x={brainBox.x + 14} y={brainBox.y + 40} fontSize="9.2" fill={pal.sub} fontFamily="ui-monospace, monospace">
+                {spec.brain.ref}
+              </text>
+            )}
+            <line x1={brainBox.x + 12} y1={brainBox.y + (techMode ? 48 : 36)} x2={brainBox.x + brainBox.w - 12} y2={brainBox.y + (techMode ? 48 : 36)} stroke={pal.colBorder} strokeWidth={1} />
+
+            {/* Règles Si → Alors en direct */}
+            <text
+              x={brainBox.x + 14}
+              y={brainBox.y + (techMode ? 66 : 56)}
+              fontSize="10"
+              fontWeight={700}
+              fill={pal.sub}
+              fontFamily="ui-sans-serif, system-ui, sans-serif"
+            >
+              {tr(lang, 'Décisions en direct :', 'قرارات لحظية:', 'Live decisions:')}
+            </text>
+            {spec.brain.rules.map((r, rIdx) => {
+              const ry = brainBox.y + (techMode ? 88 : 80) + rIdx * Math.min(34, Math.max(24, Math.floor((brainBox.h - 102) / Math.max(1, spec.brain.rules.length))));
+              const rc = r.state === 'fault' ? pal.fault : r.state === 'warn' ? pal.warn : r.state === 'active' || r.state === 'ok' ? pal.ok : pal.sub;
+              const sym = r.state === 'fault' ? '✕' : r.state === 'warn' ? '!' : r.state === 'active' ? '▶' : r.state === 'ok' ? '✓' : '○';
+              return (
+                <g key={rIdx}>
+                  <rect x={brainBox.x + 12} y={ry - 14} width={brainBox.w - 24} height={22} rx={4} fill={pal.surfaceAlt} />
+                  <text x={brainBox.x + 20} y={ry + 1} fontSize="10" fontWeight={900} fill={rc} fontFamily="ui-monospace, monospace">
+                    {sym}
+                  </text>
+                  <text x={brainBox.x + 34} y={ry + 0.5} fontSize="10" fontWeight={600} fill={r.state === 'fault' ? pal.fault : pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+                    {clip(r.text[lang], 26)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+
+          {/* ── COL 3 : INTERRUPTEURS DE PUISSANCE ── */}
+          {spec.branches.map((br, idx) => {
+            const y = colTop + idx * (rowH + rowGap);
+            const isSelected = focusZone === br.zoneId || focusZone === br.id;
+            const isDim = focusZone !== null && !isSelected;
+            const st = stateBadge(br.state);
+            const borderCol = isSelected ? pal.cmd : br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pal.ok) : pal.border;
+
+            return (
+              <g
+                key={`swb-${br.id}`}
+                className="cursor-pointer"
+                opacity={isDim ? 0.22 : 1}
+                onClick={() => onSelectZone(focusZone === br.zoneId ? null : br.zoneId)}
+                onMouseEnter={() => onHoverZone(br.zoneId)}
+                onMouseLeave={() => onHoverZone(null)}
+              >
+                <rect
+                  x={col3.x}
+                  y={y}
+                  width={col3.w}
+                  height={rowH}
+                  rx={8}
+                  fill={pal.surface}
+                  stroke={borderCol}
+                  strokeWidth={isSelected ? 2.6 : br.state === 'fault' || br.state === 'on' ? 1.9 : 1.2}
+                />
+                <text x={col3.x + 12} y={y + 19} fontSize="10.8" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+                  {clip(br.switchLabel[lang], 19)}
+                </text>
+                <text x={col3.x + col3.w - 10} y={y + 19} textAnchor="end" fontSize="9.5" fontWeight={800} fill={st.col} fontFamily="ui-monospace, monospace">
+                  {br.switchStateText?.[lang] ?? (br.state === 'on' ? tr(lang, 'FERMÉ', 'مغلق', 'CLOSED') : br.state === 'fault' ? tr(lang, 'PANNE', 'عطل', 'FAULT') : tr(lang, 'OUVERT', 'مفتوح', 'OPEN'))}
+                </text>
+
+                {/* Symbole électrique vivant */}
+                <g transform={`translate(${col3.x + col3.w / 2}, ${y + rowH / 2 + 4})`}>
+                  {renderSwitchGlyph(br.switchKind, br.state, pal, br.dutyPct, br.danger)}
+                </g>
+
+                {techMode && (
+                  <text x={col3.x + 12} y={y + rowH - 8} fontSize="8.8" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
+                    {br.switchRef}
+                    {br.tpRef ? ` · ${br.tpRef}` : ''}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+
+          {/* ── COL 4 : ORGANES RÉELS DE LA MACHINE ── */}
+          {spec.branches.map((br, idx) => {
+            const y = colTop + idx * (rowH + rowGap);
+            const isSelected = focusZone === br.zoneId || focusZone === br.id;
+            const isDim = focusZone !== null && !isSelected;
+            const st = stateBadge(br.state);
+            const borderCol = isSelected ? pal.cmd : br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pal.ok) : pal.border;
+
+            return (
+              <g
+                key={`org-${br.id}`}
+                className="cursor-pointer"
+                opacity={isDim ? 0.22 : 1}
+                onClick={() => onSelectZone(focusZone === br.zoneId ? null : br.zoneId)}
+                onMouseEnter={() => onHoverZone(br.zoneId)}
+                onMouseLeave={() => onHoverZone(null)}
+              >
+                <rect
+                  x={col4.x}
+                  y={y}
+                  width={col4.w}
+                  height={rowH}
+                  rx={8}
+                  fill={pal.surface}
+                  stroke={borderCol}
+                  strokeWidth={isSelected ? 2.6 : br.state === 'fault' || br.state === 'on' ? 1.9 : 1.2}
+                />
+                <g transform={`translate(${col4.x + 30}, ${y + rowH / 2})`}>
+                  {renderOrganGlyph(br.organKind, br.state, pal)}
+                </g>
+                <text x={col4.x + 58} y={y + rowH / 2 - 11} fontSize="11.5" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
+                  {clip(br.organLabel[lang], 18)}
+                </text>
+                <text x={col4.x + 58} y={y + rowH / 2 + 6} fontSize="11.5" fontWeight={800} fill={br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pal.ok) : pal.textMuted} fontFamily="ui-monospace, monospace">
+                  {clip(br.organValue, 18)}
+                </text>
+                <text x={col4.x + 58} y={y + rowH / 2 + 21} fontSize="9.2" fontWeight={700} fill={st.col} fontFamily="ui-sans-serif, system-ui, sans-serif">
+                  {st.txt}
+                  {br.danger && br.state === 'on' ? ' · DANGER' : ''}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* ── LÉGENDE COMPACTE EN BAS ── */}
+          <g transform={`translate(20, ${canvasH - 36})`}>
+            {[
+              { col: pal.ac, txt: tr(lang, 'Puissance 230 V~ / source', 'قدرة 230 V / مصدر', 'Mains / power'), dash: false },
+              { col: pal.hvDc, txt: tr(lang, 'Bus continu HT', 'ناقل مستمر عالٍ', 'HV DC bus'), dash: false },
+              { col: pal.cmd, txt: tr(lang, 'Ordres du cerveau', 'أوامر المعالج', 'Brain commands'), dash: true },
+              { col: pal.sensor, txt: tr(lang, 'Mesures capteurs', 'قراءات الحسّاسات', 'Sensor feedback'), dash: false },
+              { col: pal.wireOff, txt: tr(lang, 'Circuit ouvert (bloqué)', 'دارة مفتوحة (متوقف)', 'Open / blocked'), dash: true },
+            ].map((it, i) => (
+              <g key={i} transform={`translate(${i * 164}, 0)`}>
+                <line x1={0} y1={10} x2={22} y2={10} stroke={it.col} strokeWidth={2.8} strokeDasharray={it.dash ? '4 3' : undefined} />
+                <text x={28} y={14} fontSize="9.8" fontWeight={600} fill={pal.textMuted} fontFamily="ui-sans-serif, system-ui, sans-serif">
+                  {it.txt}
+                </text>
+              </g>
+            ))}
+            <text x={1040} y={14} textAnchor="end" fontSize="9.8" fontWeight={700} fill={spec.errorCode ? pal.fault : pal.sub} fontFamily="ui-monospace, monospace">
+              {spec.statusText}
+            </text>
+          </g>
+        </svg>
       </div>
 
-      {/* Barre multimètre live pour les points de test TP (affichée en mode Expert) */}
-      {isExpert && activeTp && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t-2 border-[var(--line)] bg-[var(--bg-muted)] text-[11px]">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500 text-slate-950 font-mono font-black">
-              <Gauge className="w-3.5 h-3.5" />
-              {activeTp.ref}
-            </span>
-            <span className="font-mono font-black text-[var(--ink)] bg-[var(--bg-surface)] border border-[var(--line)] px-2 py-0.5" dir="ltr">
-              {activeTp.reading}
-            </span>
-            <span className="text-[var(--ink-2)] truncate">{activeTp.note[lang]}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="font-mono text-[10px] text-[var(--ink-2)] me-1" dir="ltr">
-              {tr(lang, 'Attendu :', 'المتوقع:', 'Expected:')} {activeTp.expected}
-            </span>
-            {spec.testPoints.map((tp) => (
-              <button
-                key={tp.id}
-                type="button"
-                onClick={() => setActiveTpId(tp.id)}
-                className={`px-1.5 py-0.5 border font-mono text-[10px] font-bold cursor-pointer ${
-                  activeTp.id === tp.id
-                    ? 'border-amber-500 bg-amber-500 text-slate-950'
-                    : 'border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-amber-500'
-                }`}
-              >
-                {tp.ref}
-              </button>
-            ))}
+      {/* Explication causale claire en français / arabe / anglais */}
+      <div
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-[var(--line)] ${
+          activeExplanation.isFault ? 'bg-rose-500/8' : 'bg-[var(--bg-muted)]'
+        }`}
+      >
+        <div className="flex items-start gap-2.5 min-w-0">
+          {activeExplanation.isFault ? (
+            <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+          ) : (
+            <ArrowRight className="w-4 h-4 text-[#0078BF] dark:text-sky-400 shrink-0 mt-0.5 rtl:rotate-180" />
+          )}
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm text-[var(--ink)] leading-snug">
+              <strong className="font-semibold">{activeExplanation.title} :</strong>{' '}
+              {activeExplanation.text}
+            </p>
+            {activeExplanation.tip && (
+              <p className="mt-1 text-xs text-[var(--ink-2)] flex items-center gap-1.5">
+                <Gauge className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>{activeExplanation.tip}</span>
+              </p>
+            )}
           </div>
         </div>
-      )}
+        {activeExplanation.tp && (
+          <span className="text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap shrink-0" dir="ltr">
+            {activeExplanation.tp}
+          </span>
+        )}
+      </div>
     </div>
   );
 };
