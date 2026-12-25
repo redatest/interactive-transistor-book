@@ -47,6 +47,7 @@ import acImg from '../assets/images/cad_ac_inverter_cutaway_1798033174146.jpg';
 import weldingImg from '../assets/images/cad_welding_inverter_cutaway_1798112720646.jpg';
 import upsImg from '../assets/images/cad_pc_ups_cutaway_1798112719949.jpg';
 import inductionImg from '../assets/images/cad_induction_cooktop_cutaway_1798211995404.jpg';
+import inductionNoPanImg from '../assets/images/cad_induction_cooktop_nopan_1798235438747.jpg';
 import bmsImg from '../assets/images/cad_liion_bms_cutaway_1798211997730.jpg';
 import boilerImg from '../assets/images/cad_gas_boiler_cutaway_1798211995787.jpg';
 
@@ -128,6 +129,8 @@ function pinChipClass(tone: PinTone, selected: boolean): string {
 
 function InteractiveCadStage<T extends string>({
   imageSrc,
+  altImageSrc,
+  showAltImage = false,
   alt,
   fallbackTitle,
   pins,
@@ -138,6 +141,8 @@ function InteractiveCadStage<T extends string>({
   hudTag,
 }: {
   imageSrc: string;
+  altImageSrc?: string;
+  showAltImage?: boolean;
   alt: string;
   fallbackTitle: string;
   pins: HotspotPin<T>[];
@@ -155,14 +160,30 @@ function InteractiveCadStage<T extends string>({
       className="relative w-full aspect-[4/3] max-w-[660px] mx-auto rounded-md overflow-hidden border border-slate-300/80 dark:border-slate-600/60 bg-[#e5ebf2] dark:bg-[#d6dee7] shadow-inner select-none"
     >
       {!imgError ? (
-        <img
-          src={imageSrc}
-          alt={alt}
-          referrerPolicy="no-referrer"
-          draggable={false}
-          onError={() => setImgError(true)}
-          className="absolute inset-0 w-full h-full object-cover dark:brightness-[0.94] dark:contrast-[1.03]"
-        />
+        <>
+          <img
+            src={imageSrc}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onError={() => setImgError(true)}
+            className={`absolute inset-0 w-full h-full object-cover dark:brightness-[0.94] dark:contrast-[1.03] transition-opacity duration-300 ease-out ${
+              altImageSrc && showAltImage ? 'opacity-0' : 'opacity-100'
+            }`}
+          />
+          {altImageSrc && (
+            <img
+              src={altImageSrc}
+              alt={alt}
+              referrerPolicy="no-referrer"
+              draggable={false}
+              onError={() => setImgError(true)}
+              className={`absolute inset-0 w-full h-full object-cover dark:brightness-[0.94] dark:contrast-[1.03] transition-opacity duration-300 ease-out ${
+                showAltImage ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              }`}
+            />
+          )}
+        </>
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-600 bg-slate-200">
           <Cpu className="w-8 h-8 opacity-60" />
@@ -2275,7 +2296,7 @@ export const InductionCutaway: React.FC<{
   const activeSub = IND_SUBSYSTEMS.find((x) => x.id === selectedSub) ?? IND_SUBSYSTEMS[3];
 
   const pins: HotspotPin<IndSubId>[] = [
-    { id: 'pan', x: 53, y: 20, code: 'PAN', liveText: sim.hasPan ? `${Math.round(params.glassTempC)}°C` : 'ABS.', tone: !sim.hasPan ? 'warn' : sim.heating ? 'active' : 'idle', ariaLabel: tr(lang, 'Casserole ferromagnétique', 'الإناء الحديدي', 'Ferromagnetic pan') },
+    { id: 'pan', x: 53, y: sim.hasPan ? 20 : 25, code: 'PAN', liveText: sim.hasPan ? `${Math.round(params.glassTempC)}°C` : 'ABS.', tone: !sim.hasPan ? 'warn' : sim.heating ? 'active' : 'idle', ariaLabel: tr(lang, 'Casserole ferromagnétique', 'الإناء الحديدي', 'Ferromagnetic pan') },
     { id: 'coil', x: 50, y: 40, code: 'L1', liveText: sim.heating ? `${sim.rawPowerW} W` : 'OFF', tone: params.fault === 'mkp-open' ? 'fault' : sim.heating ? 'active' : 'idle', ariaLabel: tr(lang, 'Bobine cuivre spirale', 'الملف النحاسي', 'Copper spiral coil') },
     { id: 'ntc', x: 49, y: 31, code: 'NTC', liveText: `${Math.round(params.glassTempC)}°C`, tone: params.fault === 'ntc-glass' ? 'fault' : params.glassTempC > 160 ? 'warn' : 'info', ariaLabel: tr(lang, 'Sonde verre NTC', 'حسّاس حرارة الزجاج', 'Center glass NTC') },
     { id: 'fan', x: 19, y: 40, code: 'FAN', liveText: params.fault === 'fan-jam' ? 'E6' : sim.fanOn ? 'ON' : 'OFF', tone: params.fault === 'fan-jam' ? 'fault' : sim.fanOn ? 'info' : 'idle', ariaLabel: tr(lang, 'Ventilateur IGBT 18 V', 'مروحة التبريد', 'Cooling fan') },
@@ -2314,20 +2335,34 @@ export const InductionCutaway: React.FC<{
     >
       <InteractiveCadStage
         imageSrc={inductionImg}
-        alt={tr(lang, 'Coupe studio CAO d’une plaque à induction', 'مقطع هندسي لموقد الحثّ', 'Studio CAD cutaway of an induction cooktop')}
+        altImageSrc={inductionNoPanImg}
+        showAltImage={!sim.hasPan}
+        alt={
+          sim.hasPan
+            ? tr(lang, 'Coupe studio CAO d’une plaque à induction avec casserole', 'مقطع هندسي لموقد الحثّ مع الإناء', 'Studio CAD cutaway of an induction cooktop with pan')
+            : tr(lang, 'Coupe studio CAO d’une plaque à induction sans casserole', 'مقطع هندسي لموقد الحثّ دون إناء', 'Studio CAD cutaway of an induction cooktop without pan')
+        }
         fallbackTitle={tr(lang, 'Coupe induction', 'مقطع موقد الحث', 'Induction cutaway')}
         pins={pins}
         selectedId={selectedSub}
         onSelect={onSelectSub}
         hudTag={
           <div className="px-2 py-1 rounded bg-slate-950/78 backdrop-blur-md border border-white/20 text-[10px] font-mono tabular-nums flex items-center gap-2">
-            <span className={sim.heating ? 'text-amber-300 font-bold' : 'text-slate-300'}>{sim.heating ? `${sim.freqKhz} kHz` : 'IDLE'}</span>
+            <span className={sim.heating ? 'text-amber-300 font-bold' : !sim.hasPan && params.running ? 'text-amber-300 font-bold' : 'text-slate-300'}>
+              {sim.heating ? `${sim.freqKhz} kHz` : !sim.hasPan && params.running ? 'E0' : 'IDLE'}
+            </span>
             <span className="text-sky-200">{sim.rawPowerW} W</span>
             <span className="text-orange-200">{Math.round(params.glassTempC)}°C</span>
           </div>
         }
         overlay={
           <>
+            {/* Empty burner pan-detection pulse ring when pan is removed */}
+            {!sim.hasPan && params.running && (
+              <g opacity={0.45 + Math.sin(t * 6) * 0.35}>
+                <ellipse cx="200" cy="108" rx="64" ry="20" fill="none" stroke="#f59e0b" strokeWidth="1.6" strokeDasharray="6 6" />
+              </g>
+            )}
             {/* Subtle magnetic flux shimmer rings above copper spiral coil (x:50%,y:40% -> 200,120) */}
             {sim.heating && (
               <g opacity={0.5 + Math.sin(t * 5) * 0.2}>

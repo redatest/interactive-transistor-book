@@ -1077,7 +1077,7 @@ const InductionLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted })
           <button
             key={m.id}
             type="button"
-            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, powerPct: m.defaultLvl, panPresent: m.id !== 'no-pan' })); }}
+            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, powerPct: m.defaultLvl, panPresent: m.id !== 'no-pan', fault: m.id !== 'no-pan' && x.fault === 'no-pan' ? 'none' : x.fault })); }}
             className={`px-2.5 py-2 border text-start cursor-pointer ${p.mode === m.id ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950' : 'border-[#0078BF]/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200'}`}
           >
             <div className="font-mono-num text-[9px] font-bold opacity-80">0{m.step}</div>
@@ -1124,7 +1124,7 @@ const InductionLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted })
                 <span className="font-bold">{tr(lang, 'Casserole acier', 'إناء حديدي', 'Steel pan')}</span>
                 <button
                   type="button"
-                  onClick={() => { playTickSound(muted, p.panPresent ? 420 : 880, 0.05); setP((x) => ({ ...x, panPresent: !x.panPresent, mode: !x.panPresent ? 'medium' : 'no-pan' })); }}
+                  onClick={() => { playTickSound(muted, p.panPresent ? 420 : 880, 0.05); setP((x) => { const nextPan = !x.panPresent; return { ...x, panPresent: nextPan, mode: nextPan ? 'medium' : 'no-pan', fault: nextPan && x.fault === 'no-pan' ? 'none' : x.fault }; }); }}
                   className={`px-3 py-1.5 border text-xs font-bold cursor-pointer ${p.panPresent ? 'border-[#00875A] bg-[#00875A] text-white' : 'border-[#0078BF]/40 text-[#004e82] dark:text-sky-200'}`}
                 >
                   {p.panPresent ? tr(lang, 'Posée', 'موضوع', 'Present') : tr(lang, 'Retirée', 'غير موجود', 'Removed')}
