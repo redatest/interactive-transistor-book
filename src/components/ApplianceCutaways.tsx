@@ -5,12 +5,21 @@ import {
   AC_SUBSYSTEMS,
   AcSimParams,
   AcSubId,
+  BMS_SUBSYSTEMS,
+  BmsSimParams,
+  BmsSubId,
+  BOILER_SUBSYSTEMS,
+  BoilerSimParams,
+  BoilerSubId,
   DISH_SUBSYSTEMS,
   DishSimParams,
   DishSubId,
   FRIDGE_SUBSYSTEMS,
   FridgeSimParams,
   FridgeSubId,
+  IND_SUBSYSTEMS,
+  IndSimParams,
+  IndSubId,
   MICRO_SUBSYSTEMS,
   MicroSimParams,
   MicroSubId,
@@ -21,8 +30,11 @@ import {
   WeldSimParams,
   WeldSubId,
   computeAcSim,
+  computeBmsSim,
+  computeBoilerSim,
   computeDishSim,
   computeFridgeSim,
+  computeIndSim,
   computeMicroSim,
   computeUpsSim,
   computeWeldSim,
@@ -34,6 +46,9 @@ import microwaveImg from '../assets/images/cad_microwave_cutaway_1798033175018.j
 import acImg from '../assets/images/cad_ac_inverter_cutaway_1798033174146.jpg';
 import weldingImg from '../assets/images/cad_welding_inverter_cutaway_1798112720646.jpg';
 import upsImg from '../assets/images/cad_pc_ups_cutaway_1798112719949.jpg';
+import inductionImg from '../assets/images/cad_induction_cooktop_cutaway_1798211995404.jpg';
+import bmsImg from '../assets/images/cad_liion_bms_cutaway_1798211997730.jpg';
+import boilerImg from '../assets/images/cad_gas_boiler_cutaway_1798211995787.jpg';
 
 function useAnimPhase(speed = 1) {
   const [t, setT] = useState(0);
@@ -2245,4 +2260,298 @@ export const UpsCutaway: React.FC<{
     </CadViewportFrame>
   );
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7) PLAQUE À INDUCTION (M-08)
+// ─────────────────────────────────────────────────────────────────────────────
+export const InductionCutaway: React.FC<{
+  params: IndSimParams;
+  sim: ReturnType<typeof computeIndSim>;
+  lang: Lang;
+  selectedSub: IndSubId;
+  onSelectSub: (id: IndSubId) => void;
+}> = ({ params, sim, lang, selectedSub, onSelectSub }) => {
+  const t = useAnimPhase(params.running ? 1.2 : 0.25);
+  const activeSub = IND_SUBSYSTEMS.find((x) => x.id === selectedSub) ?? IND_SUBSYSTEMS[3];
+
+  const pins: HotspotPin<IndSubId>[] = [
+    { id: 'pan', x: 53, y: 20, code: 'PAN', liveText: sim.hasPan ? `${Math.round(params.glassTempC)}°C` : 'ABS.', tone: !sim.hasPan ? 'warn' : sim.heating ? 'active' : 'idle', ariaLabel: tr(lang, 'Casserole ferromagnétique', 'الإناء الحديدي', 'Ferromagnetic pan') },
+    { id: 'coil', x: 50, y: 40, code: 'L1', liveText: sim.heating ? `${sim.rawPowerW} W` : 'OFF', tone: params.fault === 'mkp-open' ? 'fault' : sim.heating ? 'active' : 'idle', ariaLabel: tr(lang, 'Bobine cuivre spirale', 'الملف النحاسي', 'Copper spiral coil') },
+    { id: 'ntc', x: 49, y: 31, code: 'NTC', liveText: `${Math.round(params.glassTempC)}°C`, tone: params.fault === 'ntc-glass' ? 'fault' : params.glassTempC > 160 ? 'warn' : 'info', ariaLabel: tr(lang, 'Sonde verre NTC', 'حسّاس حرارة الزجاج', 'Center glass NTC') },
+    { id: 'fan', x: 19, y: 40, code: 'FAN', liveText: params.fault === 'fan-jam' ? 'E6' : sim.fanOn ? 'ON' : 'OFF', tone: params.fault === 'fan-jam' ? 'fault' : sim.fanOn ? 'info' : 'idle', ariaLabel: tr(lang, 'Ventilateur IGBT 18 V', 'مروحة التبريد', 'Cooling fan') },
+    { id: 'igbt', x: 40, y: 55, code: 'IGBT', liveText: sim.heating ? `${sim.freqKhz} kHz` : 'OFF', tone: params.fault === 'igbt-short' ? 'fault' : sim.heating ? 'warn' : 'idle', ariaLabel: tr(lang, 'IGBT quasi-résonant', 'ترانزستور IGBT', 'Resonant IGBT') },
+    { id: 'rectifier', x: 68, y: 65, code: 'BR1', liveText: params.fault === 'mkp-open' ? 'E3' : '310 V', tone: params.fault === 'mkp-open' ? 'fault' : 'info', ariaLabel: tr(lang, 'Pont & condensateurs MKP', 'جسر التقويم وMKP', 'Bridge & MKP cap') },
+    { id: 'mcu', x: 80, y: 60, code: 'MCU', liveText: sim.errorCode ?? 'PWM', tone: sim.errorCode ? 'fault' : 'active', ariaLabel: tr(lang, 'Carte commande MCU', 'لوحة التحكّم', 'MCU control board') },
+  ];
+
+  const liveMap: Record<IndSubId, { text: string; tone: PinTone }> = {
+    mains: { text: params.fault === 'igbt-short' ? 'F1 · FUSIBLE' : `${sim.mainsCurrentA.toFixed(1)} A · 230 V~`, tone: params.fault === 'igbt-short' ? 'fault' : 'active' },
+    rectifier: { text: params.fault === 'mkp-open' ? 'E3 · MKP HS' : '310 V pulsé', tone: params.fault === 'mkp-open' ? 'fault' : 'info' },
+    igbt: { text: params.fault === 'igbt-short' ? 'F1 · SHORT' : sim.heating ? `${sim.freqKhz} kHz · ${sim.igbtPeakV} Vpk` : 'Arrêt', tone: params.fault === 'igbt-short' ? 'fault' : sim.heating ? 'warn' : 'idle' },
+    coil: { text: sim.heating ? `${sim.rawPowerW} W induction` : 'Arrêt', tone: sim.heating ? 'active' : 'idle' },
+    pan: { text: sim.hasPan ? `Acier OK · ${Math.round(params.glassTempC)} °C` : 'E0 · Absente', tone: !sim.hasPan ? 'warn' : sim.heating ? 'active' : 'idle' },
+    ntc: { text: params.fault === 'ntc-glass' ? 'E2 · NTC HS' : `${Math.round(params.glassTempC)} °C`, tone: params.fault === 'ntc-glass' ? 'fault' : params.glassTempC > 160 ? 'warn' : 'info' },
+    fan: { text: params.fault === 'fan-jam' ? 'E6 · Bloqué' : sim.fanOn ? '18 V ON' : 'Arrêt', tone: params.fault === 'fan-jam' ? 'fault' : sim.fanOn ? 'info' : 'idle' },
+    mcu: { text: sim.errorCode ? `Erreur ${sim.errorCode}` : `PWM ${sim.freqKhz || 0} kHz`, tone: sim.errorCode ? 'fault' : 'active' },
+  };
+
+  return (
+    <CadViewportFrame
+      title={tr(lang, 'Coupe studio CAO — plaque à induction 2100 W', 'مقطع هندسي — موقد الحثّ المغناطيسي', 'Studio CAD cutaway — 2100 W induction cooktop')}
+      badgeText={sim.errorCode ?? `${sim.rawPowerW} W`}
+      badgeTone={sim.errorCode ? 'fault' : sim.heating ? 'live' : 'ok'}
+      footer={
+        <CadSelectionBar
+          code={activeSub.code}
+          label={activeSub.label[lang]}
+          liveText={liveMap[selectedSub].text}
+          nominal={activeSub.nominal[lang]}
+          tone={liveMap[selectedSub].tone}
+          errorCode={sim.errorCode}
+          errorMsg={tr(lang, 'Défaut de sécurité actif sur la plaque à induction', 'عطل أمان نشط في الموقد', 'Induction cooktop safety fault active')}
+        />
+      }
+    >
+      <InteractiveCadStage
+        imageSrc={inductionImg}
+        alt={tr(lang, 'Coupe studio CAO d’une plaque à induction', 'مقطع هندسي لموقد الحثّ', 'Studio CAD cutaway of an induction cooktop')}
+        fallbackTitle={tr(lang, 'Coupe induction', 'مقطع موقد الحث', 'Induction cutaway')}
+        pins={pins}
+        selectedId={selectedSub}
+        onSelect={onSelectSub}
+        hudTag={
+          <div className="px-2 py-1 rounded bg-slate-950/78 backdrop-blur-md border border-white/20 text-[10px] font-mono tabular-nums flex items-center gap-2">
+            <span className={sim.heating ? 'text-amber-300 font-bold' : 'text-slate-300'}>{sim.heating ? `${sim.freqKhz} kHz` : 'IDLE'}</span>
+            <span className="text-sky-200">{sim.rawPowerW} W</span>
+            <span className="text-orange-200">{Math.round(params.glassTempC)}°C</span>
+          </div>
+        }
+        overlay={
+          <>
+            {/* Subtle magnetic flux shimmer rings above copper spiral coil (x:50%,y:40% -> 200,120) */}
+            {sim.heating && (
+              <g opacity={0.5 + Math.sin(t * 5) * 0.2}>
+                <ellipse cx="200" cy="118" rx="68" ry="20" fill="none" stroke="#f59e0b" strokeWidth="1.8" strokeDasharray="7 5">
+                  <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.55s" repeatCount="indefinite" />
+                </ellipse>
+                <ellipse cx="200" cy="94" rx="54" ry="15" fill="none" stroke="#fb923c" strokeWidth="1.5" strokeDasharray="5 5" opacity="0.75">
+                  <animate attributeName="stroke-dashoffset" from="0" to="20" dur="0.5s" repeatCount="indefinite" />
+                </ellipse>
+                <ellipse cx="200" cy="70" rx="44" ry="12" fill="#f97316" opacity={0.08 + Math.sin(t * 4) * 0.04} />
+              </g>
+            )}
+            {/* Subtle airflow streamlines leaving cooling fan (x:19%,y:40% -> 76,120) */}
+            {sim.fanOn && (
+              <g stroke="#38bdf8" strokeWidth="1.6" strokeLinecap="round" fill="none" opacity="0.55" strokeDasharray="5 5">
+                <path d="M96,124 Q128,132 158,154">
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.45s" repeatCount="indefinite" />
+                </path>
+                <path d="M92,136 Q126,148 158,166">
+                  <animate attributeName="stroke-dashoffset" from="20" to="0" dur="0.5s" repeatCount="indefinite" />
+                </path>
+              </g>
+            )}
+            {/* Subtle fault pulse ring on IGBT */}
+            {params.fault === 'igbt-short' && (
+              <circle cx="160" cy="165" r="20" fill="none" stroke="#f43f5e" strokeWidth="2.4" opacity={0.5 + Math.sin(t * 14) * 0.45} />
+            )}
+          </>
+        }
+      />
+    </CadViewportFrame>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8) CHARGEUR & BMS LI-ION 4S (M-09)
+// ─────────────────────────────────────────────────────────────────────────────
+export const BmsCutaway: React.FC<{
+  params: BmsSimParams;
+  sim: ReturnType<typeof computeBmsSim>;
+  lang: Lang;
+  selectedSub: BmsSubId;
+  onSelectSub: (id: BmsSubId) => void;
+}> = ({ params, sim, lang, selectedSub, onSelectSub }) => {
+  const t = useAnimPhase(params.running ? 1.1 : 0.25);
+  const activeSub = BMS_SUBSYSTEMS.find((x) => x.id === selectedSub) ?? BMS_SUBSYSTEMS[4];
+
+  const pins: HotspotPin<BmsSubId>[] = [
+    { id: 'charger', x: 34, y: 33, code: 'CHG', liveText: sim.chgMosfetOn ? `+${sim.currentA} A` : 'OFF', tone: sim.ovpTrip ? 'fault' : sim.chgMosfetOn ? 'active' : 'idle', ariaLabel: tr(lang, 'Chargeur CC/CV 16,8 V', 'شاحن CC/CV', 'CC/CV charger') },
+    { id: 'balance', x: 56, y: 34, code: 'BAL', liveText: sim.balancing ? `${sim.deltaMv} mV` : 'OK', tone: params.fault === 'imbalance' ? 'fault' : sim.balancing ? 'warn' : 'info', ariaLabel: tr(lang, 'Équilibrage cellules', 'موازنة الخلايا', 'Cell balancing') },
+    { id: 'mosfets', x: 62, y: 46, code: 'FET', liveText: sim.dsgMosfetOn && sim.chgMosfetOn ? 'ON' : 'TRIP', tone: sim.ovpTrip || sim.uvpTrip || sim.scpTrip ? 'fault' : 'active', ariaLabel: tr(lang, 'MOSFET CHG/DSG', 'ترانزستورات CHG/DSG', 'CHG/DSG MOSFETs') },
+    { id: 'cells', x: 52, y: 63, code: '4S', liveText: `${sim.packV} V`, tone: sim.ovpTrip || sim.uvpTrip ? 'fault' : 'active', ariaLabel: tr(lang, '4 cellules 18650', '4 خلايا 18650', '4S 18650 pack') },
+    { id: 'ntc', x: 42, y: 63, code: 'NTC', liveText: `${Math.round(params.cellTempC)}°C`, tone: sim.otpTrip ? 'fault' : params.cellTempC > 45 ? 'warn' : 'info', ariaLabel: tr(lang, 'Sonde thermique NTC', 'حسّاس الحرارة', 'Cell NTC') },
+    { id: 'output', x: 84, y: 54, code: 'OUT', liveText: sim.dsgMosfetOn ? `${sim.packV} V` : 'OFF', tone: sim.scpTrip ? 'fault' : sim.dsgMosfetOn ? 'active' : 'idle', ariaLabel: tr(lang, 'Sortie P+/P−', 'مخرج P+/P−', 'Output P+/P−') },
+  ];
+
+  const liveMap: Record<BmsSubId, { text: string; tone: PinTone }> = {
+    charger: { text: sim.chgMosfetOn ? `CC/CV ${sim.currentA} A` : 'Bloqué / veille', tone: sim.ovpTrip ? 'fault' : sim.chgMosfetOn ? 'active' : 'idle' },
+    bus: { text: sim.scpTrip ? 'SCP · Court-circuit' : `${sim.packV} V · ${sim.currentA} A`, tone: sim.scpTrip ? 'fault' : 'info' },
+    mosfets: { text: `CHG ${sim.chgMosfetOn ? 'ON' : 'OFF'} · DSG ${sim.dsgMosfetOn ? 'ON' : 'OFF'}`, tone: sim.errorCode && sim.errorCode !== 'BAL' ? 'fault' : 'active' },
+    balance: { text: sim.balancing ? `Actif · Δ${sim.deltaMv} mV` : `Aligné · Δ${sim.deltaMv} mV`, tone: params.fault === 'imbalance' ? 'fault' : sim.balancing ? 'warn' : 'info' },
+    cells: { text: `${sim.cells.join(' / ')} V`, tone: sim.ovpTrip || sim.uvpTrip ? 'fault' : 'active' },
+    ntc: { text: sim.otpTrip ? `OTP · ${Math.round(params.cellTempC)} °C` : `${Math.round(params.cellTempC)} °C`, tone: sim.otpTrip ? 'fault' : 'info' },
+    shunt: { text: `${Math.abs(sim.currentA).toFixed(1)} A mesuré`, tone: sim.scpTrip ? 'fault' : 'info' },
+    output: { text: sim.dsgMosfetOn ? `${sim.packV} V actif` : 'Isolé', tone: sim.scpTrip ? 'fault' : sim.dsgMosfetOn ? 'active' : 'idle' },
+  };
+
+  return (
+    <CadViewportFrame
+      title={tr(lang, 'Coupe studio CAO — chargeur & BMS Li-Ion 4S', 'مقطع هندسي — شاحن وBMS لبطارية 4S', 'Studio CAD cutaway — 4S Li-Ion charger & BMS')}
+      badgeText={sim.errorCode ?? `${sim.packV} V`}
+      badgeTone={sim.errorCode && sim.errorCode !== 'BAL' ? 'fault' : sim.chgMosfetOn ? 'live' : 'ok'}
+      footer={
+        <CadSelectionBar
+          code={activeSub.code}
+          label={activeSub.label[lang]}
+          liveText={liveMap[selectedSub].text}
+          nominal={activeSub.nominal[lang]}
+          tone={liveMap[selectedSub].tone}
+          errorCode={sim.errorCode}
+          errorMsg={tr(lang, 'Protection BMS enclenchée (OVP/UVP/OTP/SCP)', 'حماية BMS مفعّلة', 'BMS safety protection tripped')}
+        />
+      }
+    >
+      <InteractiveCadStage
+        imageSrc={bmsImg}
+        alt={tr(lang, 'Coupe studio CAO d’un chargeur et BMS Li-Ion 4S 18650', 'مقطع هندسي لشاحن وBMS لبطارية ليثيوم', 'Studio CAD cutaway of a 4S Li-Ion charger and BMS')}
+        fallbackTitle={tr(lang, 'Coupe BMS 4S', 'مقطع BMS 4S', '4S BMS cutaway')}
+        pins={pins}
+        selectedId={selectedSub}
+        onSelect={onSelectSub}
+        hudTag={
+          <div className="px-2 py-1 rounded bg-slate-950/78 backdrop-blur-md border border-white/20 text-[10px] font-mono tabular-nums flex items-center gap-2">
+            <span className="text-sky-300 font-bold">{sim.packV} V</span>
+            <span className={sim.currentA > 0 ? 'text-emerald-300' : sim.currentA < 0 ? 'text-amber-300' : 'text-slate-300'}>
+              {sim.currentA > 0 ? '+' : ''}{sim.currentA} A
+            </span>
+            <span className="text-slate-300">Δ{sim.deltaMv}mV</span>
+          </div>
+        }
+        overlay={
+          <>
+            {/* Subtle current flow tracer between charger, BMS, and cells */}
+            {sim.currentA !== 0 && (
+              <path
+                d={sim.currentA > 0 ? 'M136,108 L224,108 L248,138 L208,186' : 'M208,186 L248,138 L334,162'}
+                fill="none"
+                stroke={sim.currentA > 0 ? '#34d399' : '#fbbf24'}
+                strokeWidth="2.4"
+                strokeDasharray="6 6"
+                strokeLinecap="round"
+                opacity="0.8"
+              >
+                <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.55s" repeatCount="indefinite" />
+              </path>
+            )}
+            {/* Subtle fault flash on output cables for short circuit */}
+            {sim.scpTrip && (
+              <circle cx="336" cy="162" r="18" fill="none" stroke="#f43f5e" strokeWidth="2.5" opacity={0.45 + Math.sin(t * 16) * 0.45} />
+            )}
+          </>
+        }
+      />
+    </CadViewportFrame>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9) CHAUDIÈRE MURALE À GAZ (M-10)
+// ─────────────────────────────────────────────────────────────────────────────
+export const BoilerCutaway: React.FC<{
+  params: BoilerSimParams;
+  sim: ReturnType<typeof computeBoilerSim>;
+  lang: Lang;
+  selectedSub: BoilerSubId;
+  onSelectSub: (id: BoilerSubId) => void;
+}> = ({ params, sim, lang, selectedSub, onSelectSub }) => {
+  const t = useAnimPhase(params.running ? 1.15 : 0.25);
+  const activeSub = BOILER_SUBSYSTEMS.find((x) => x.id === selectedSub) ?? BOILER_SUBSYSTEMS[2];
+
+  const pins: HotspotPin<BoilerSubId>[] = [
+    { id: 'exchanger', x: 50, y: 22, code: 'HEX', liveText: `${Math.round(params.flowTempC)}°C`, tone: sim.overheat ? 'fault' : sim.burnerOn ? 'warn' : 'info', ariaLabel: tr(lang, 'Échangeur inox', 'المبادل الحراري', 'Heat exchanger') },
+    { id: 'fan', x: 62, y: 27, code: 'FAN', liveText: !sim.airOk ? 'F32' : sim.fanOn ? 'ON' : 'OFF', tone: !sim.airOk ? 'fault' : sim.fanOn ? 'info' : 'idle', ariaLabel: tr(lang, 'Extracteur fumées', 'مروحة سحب الدخان', 'Flue extractor fan') },
+    { id: 'burner', x: 50, y: 51, code: 'BRN', liveText: sim.burnerOn ? `${sim.powerKw} kW` : 'OFF', tone: params.fault === 'no-flame' ? 'fault' : sim.burnerOn ? 'active' : 'idle', ariaLabel: tr(lang, 'Brûleur flamme bleue', 'الشعلة الزرقاء', 'Blue-flame burner') },
+    { id: 'gasvalve', x: 40, y: 74, code: 'GV1', liveText: sim.gasValveOpen ? 'OPEN' : 'SHUT', tone: sim.gasValveOpen ? 'warn' : 'idle', ariaLabel: tr(lang, 'Vanne gaz proportionnelle', 'صمّام الغاز', 'Gas valve') },
+    { id: 'vessel', x: 56, y: 66, code: 'EXP', liveText: `${params.pressureBar.toFixed(1)} bar`, tone: !sim.pressureOk ? 'fault' : 'info', ariaLabel: tr(lang, 'Vase d’expansion', 'خزّان التمدّد', 'Expansion vessel') },
+    { id: 'pump', x: 66, y: 72, code: 'PMP', liveText: sim.pumpFault ? 'F24' : sim.pumpOn ? 'ON' : 'OFF', tone: sim.pumpFault ? 'fault' : sim.pumpOn ? 'active' : 'idle', ariaLabel: tr(lang, 'Circulateur chauffage', 'مضخّة التدوير', 'Circulation pump') },
+    { id: 'pcb', x: 56, y: 88, code: 'PCB', liveText: sim.errorCode ?? 'OK', tone: sim.errorCode ? 'fault' : 'active', ariaLabel: tr(lang, 'Carte régulation & sécurité', 'لوحة الأمان', 'Safety PCB') },
+  ];
+
+  const liveMap: Record<BoilerSubId, { text: string; tone: PinTone }> = {
+    fan: { text: !sim.airOk ? 'F32 · Air KO' : sim.fanOn ? 'Extraction active' : 'Veille', tone: !sim.airOk ? 'fault' : sim.fanOn ? 'info' : 'idle' },
+    exchanger: { text: sim.overheat ? `F20 · ${Math.round(params.flowTempC)} °C` : `Départ ${Math.round(params.flowTempC)} °C`, tone: sim.overheat ? 'fault' : 'warn' },
+    burner: { text: params.fault === 'no-flame' ? 'F28 · Pas de flamme' : sim.burnerOn ? `${sim.powerKw} kW · ${sim.flameIonUa} µA` : 'Éteint', tone: params.fault === 'no-flame' ? 'fault' : sim.burnerOn ? 'active' : 'idle' },
+    ionization: { text: `${sim.flameIonUa} µA`, tone: params.fault === 'no-flame' ? 'fault' : sim.burnerOn ? 'active' : 'idle' },
+    gasvalve: { text: sim.gasValveOpen ? 'Ouverte (24 V DC)' : 'Fermée', tone: sim.gasValveOpen ? 'warn' : 'idle' },
+    vessel: { text: !sim.pressureOk ? `F22 · ${params.pressureBar.toFixed(1)} bar` : `${params.pressureBar.toFixed(1)} bar`, tone: !sim.pressureOk ? 'fault' : 'info' },
+    pump: { text: sim.pumpFault ? 'F24 · Bloquée' : sim.pumpOn ? 'Circulation active' : 'Arrêt', tone: sim.pumpFault ? 'fault' : sim.pumpOn ? 'active' : 'idle' },
+    pcb: { text: sim.errorCode ? `Erreur ${sim.errorCode}` : 'Séquence OK', tone: sim.errorCode ? 'fault' : 'active' },
+  };
+
+  return (
+    <CadViewportFrame
+      title={tr(lang, 'Coupe studio CAO — chaudière murale à gaz 24 kW', 'مقطع هندسي — المرجل الجداري بالغاز 24 kW', 'Studio CAD cutaway — 24 kW wall-hung gas boiler')}
+      badgeText={sim.errorCode ?? `${sim.powerKw} kW`}
+      badgeTone={sim.errorCode ? 'fault' : sim.burnerOn ? 'live' : 'ok'}
+      footer={
+        <CadSelectionBar
+          code={activeSub.code}
+          label={activeSub.label[lang]}
+          liveText={liveMap[selectedSub].text}
+          nominal={activeSub.nominal[lang]}
+          tone={liveMap[selectedSub].tone}
+          errorCode={sim.errorCode}
+          errorMsg={tr(lang, 'Mise en sécurité chaudière (vérifier gaz, eau, air)', 'توقّف أمان في المرجل', 'Boiler safety lockout active')}
+        />
+      }
+    >
+      <InteractiveCadStage
+        imageSrc={boilerImg}
+        alt={tr(lang, 'Coupe studio CAO d’une chaudière murale à gaz', 'مقطع هندسي لمرجل جداري بالغاز', 'Studio CAD cutaway of a wall-hung gas boiler')}
+        fallbackTitle={tr(lang, 'Coupe chaudière', 'مقطع المرجل', 'Gas boiler cutaway')}
+        pins={pins}
+        selectedId={selectedSub}
+        onSelect={onSelectSub}
+        hudTag={
+          <div className="px-2 py-1 rounded bg-slate-950/78 backdrop-blur-md border border-white/20 text-[10px] font-mono tabular-nums flex items-center gap-2">
+            <span className={sim.burnerOn ? 'text-sky-300 font-bold' : 'text-slate-300'}>{sim.burnerOn ? `${sim.flameIonUa} µA` : 'NO FLAME'}</span>
+            <span className="text-orange-200">{Math.round(params.flowTempC)}°C</span>
+            <span className="text-emerald-200">{params.pressureBar.toFixed(1)} bar</span>
+          </div>
+        }
+        overlay={
+          <>
+            {/* Subtle blue flame shimmer glow centered on burner (x:50%,y:51% -> 200,153) */}
+            {sim.burnerOn && (
+              <ellipse
+                cx="200"
+                cy="152"
+                rx="38"
+                ry="12"
+                fill="#38bdf8"
+                opacity={0.18 + Math.sin(t * 9) * 0.08}
+              />
+            )}
+            {/* Subtle hot water circulation flow between exchanger and pump */}
+            {sim.pumpOn && (
+              <path
+                d="M200,72 Q265,92 264,212"
+                fill="none"
+                stroke="#f97316"
+                strokeWidth="2.2"
+                strokeDasharray="6 6"
+                strokeLinecap="round"
+                opacity="0.72"
+              >
+                <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.58s" repeatCount="indefinite" />
+              </path>
+            )}
+          </>
+        }
+      />
+    </CadViewportFrame>
+  );
+};
+
 

@@ -2,14 +2,20 @@ import React from 'react';
 import { Lang, tr } from '../types';
 import {
   AcSimParams,
+  BmsSimParams,
+  BoilerSimParams,
   DishSimParams,
   FridgeSimParams,
+  IndSimParams,
   MicroSimParams,
   UpsSimParams,
   WeldSimParams,
   computeAcSim,
+  computeBmsSim,
+  computeBoilerSim,
   computeDishSim,
   computeFridgeSim,
+  computeIndSim,
   computeMicroSim,
   computeUpsSim,
   computeWeldSim,
@@ -310,4 +316,118 @@ export const UpsScopes: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof 
     </div>
   );
 };
+
+export const InductionScopes: React.FC<{ params: IndSimParams; sim: ReturnType<typeof computeIndSim>; lang: Lang }> = ({ params, sim, lang }) => {
+  const cycles = sim.heating ? Math.max(2, (sim.freqKhz / 20) * 3.8) : 0;
+  const amp = sim.heating ? Math.min(32, 10 + (params.powerPct / 100) * 22) : 0;
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-mono-num">
+          <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Résonance LC / tension IGBT', 'موجة الرنين LC / جهد IGBT', 'LC resonance / IGBT Vce')}</span>
+          <span className="font-bold text-amber-500" dir="ltr">{sim.heating ? `${sim.freqKhz} kHz · ${sim.igbtPeakV} Vpk` : 'OFF'}</span>
+        </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+            <line x1="10" y1="68" x2="290" y2="68" stroke="#334155" strokeDasharray="3 3" />
+            <path d={sinePath(cycles, amp, 0, 44, 280)} fill="none" stroke={params.fault === 'mkp-open' ? '#f43f5e' : '#fb923c'} strokeWidth="2.3" />
+          </svg>
+        </div>
+      </div>
+      <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+        <div className="flex justify-between text-xs font-mono-num">
+          <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Puissance & sonde vitre NTC', 'القدرة وحرارة الزجاج', 'Power & glass NTC')}</span>
+          <span className="font-bold text-[#00875A] dark:text-emerald-400" dir="ltr">{sim.rawPowerW} W · {Math.round(params.glassTempC)} °C</span>
+        </div>
+        <div dir="ltr">
+          <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+            <rect x="44" y={74 - Math.min(58, (sim.rawPowerW / 2100) * 58)} width="68" height={Math.min(58, (sim.rawPowerW / 2100) * 58)} fill="#fb923c" />
+            <rect x="174" y={74 - Math.min(58, (params.glassTempC / 240) * 58)} width="68" height={Math.min(58, (params.glassTempC / 240) * 58)} fill={params.fault === 'ntc-glass' ? '#f43f5e' : '#38bdf8'} />
+            <text x="78" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">{sim.rawPowerW} W</text>
+            <text x="208" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">{Math.round(params.glassTempC)} °C</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const BmsScopes: React.FC<{ params: BmsSimParams; sim: ReturnType<typeof computeBmsSim>; lang: Lang }> = ({ params, sim, lang }) => (
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+      <div className="flex justify-between text-xs font-mono-num">
+        <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Tension individuelle B1–B4', 'جهد كل خلية B1–B4', 'Per-cell voltage B1–B4')}</span>
+        <span className="font-bold text-[#00875A] dark:text-emerald-400" dir="ltr">Δ{sim.deltaMv} mV</span>
+      </div>
+      <div dir="ltr">
+        <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+          <line x1="12" y1="18" x2="288" y2="18" stroke="#f43f5e" strokeDasharray="3 3" opacity="0.6" />
+          <line x1="12" y1="62" x2="288" y2="62" stroke="#fbbf24" strokeDasharray="3 3" opacity="0.5" />
+          {sim.cells.map((v, i) => {
+            const h = Math.max(8, Math.min(60, ((v - 2.4) / 2.0) * 58));
+            const bad = v >= 4.25 || v <= 2.75;
+            return (
+              <g key={i}>
+                <rect x={28 + i * 66} y={74 - h} width="44" height={h} fill={bad ? '#f43f5e' : sim.balancing && i === 2 ? '#fbbf24' : '#38bdf8'} />
+                <text x={50 + i * 66} y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">B{i + 1} {v}V</text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+    <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+      <div className="flex justify-between text-xs font-mono-num">
+        <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Courant pack & température NTC', 'تيار الحزمة وحرارة NTC', 'Pack current & NTC temp')}</span>
+        <span className="font-bold text-sky-400" dir="ltr">{sim.currentA} A · {Math.round(params.cellTempC)} °C</span>
+      </div>
+      <div dir="ltr">
+        <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+          <rect x="44" y={74 - Math.min(58, (Math.abs(sim.currentA) / 8) * 58)} width="68" height={Math.min(58, (Math.abs(sim.currentA) / 8) * 58)} fill={sim.currentA < 0 ? '#fbbf24' : '#34d399'} />
+          <rect x="174" y={74 - Math.min(58, (params.cellTempC / 70) * 58)} width="68" height={Math.min(58, (params.cellTempC / 70) * 58)} fill={sim.otpTrip ? '#f43f5e' : '#38bdf8'} />
+          <text x="78" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">{sim.currentA} A</text>
+          <text x="208" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">{Math.round(params.cellTempC)} °C</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+);
+
+export const BoilerScopes: React.FC<{ params: BoilerSimParams; sim: ReturnType<typeof computeBoilerSim>; lang: Lang }> = ({ params, sim, lang }) => (
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+      <div className="flex justify-between text-xs font-mono-num">
+        <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Courant d’ionisation flamme (µA)', 'تيار تأيّن اللهب (µA)', 'Flame ionization (µA)')}</span>
+        <span className={`font-bold ${params.fault === 'no-flame' ? 'text-rose-500' : 'text-sky-400'}`} dir="ltr">{sim.flameIonUa} µA</span>
+      </div>
+      <div dir="ltr">
+        <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+          <line x1="10" y1="64" x2="290" y2="64" stroke="#334155" strokeDasharray="3 3" />
+          <path
+            d={sim.burnerOn ? sinePath(5, 5, 0, 64 - Math.min(46, sim.flameIonUa * 4.5), 280) : 'M10,72 L290,72'}
+            fill="none"
+            stroke={sim.burnerOn ? '#38bdf8' : '#f43f5e'}
+            strokeWidth="2.4"
+          />
+          <text x="14" y="14" fontSize="8" fill="#94a3b8" fontFamily="monospace">Seuil min 2 µA</text>
+        </svg>
+      </div>
+    </div>
+    <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 flex flex-col gap-2">
+      <div className="flex justify-between text-xs font-mono-num">
+        <span className="font-bold text-[#0078BF] dark:text-sky-300">{tr(lang, 'Température départ & pression eau', 'حرارة الماء والضغط', 'Flow temp & loop pressure')}</span>
+        <span className="font-bold text-[#00875A] dark:text-emerald-400" dir="ltr">{Math.round(params.flowTempC)} °C · {params.pressureBar.toFixed(1)} bar</span>
+      </div>
+      <div dir="ltr">
+        <svg viewBox="0 0 300 88" className="w-full bg-slate-950 border border-[#0078BF]/40">
+          <rect x="44" y={74 - Math.min(58, (params.flowTempC / 100) * 58)} width="68" height={Math.min(58, (params.flowTempC / 100) * 58)} fill={sim.overheat ? '#f43f5e' : '#fb923c'} />
+          <rect x="174" y={74 - Math.min(58, (params.pressureBar / 3.0) * 58)} width="68" height={Math.min(58, (params.pressureBar / 3.0) * 58)} fill={!sim.pressureOk ? '#f43f5e' : '#34d399'} />
+          <text x="78" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">{Math.round(params.flowTempC)} °C</text>
+          <text x="208" y="85" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontFamily="monospace">{params.pressureBar.toFixed(1)} bar</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+);
+
 

@@ -2,14 +2,20 @@ import React, { useState } from 'react';
 import { Lang, tr } from '../types';
 import {
   AcSimParams,
+  BmsSimParams,
+  BoilerSimParams,
   DishSimParams,
   FridgeSimParams,
+  IndSimParams,
   MicroSimParams,
   UpsSimParams,
   WeldSimParams,
   computeAcSim,
+  computeBmsSim,
+  computeBoilerSim,
   computeDishSim,
   computeFridgeSim,
+  computeIndSim,
   computeMicroSim,
   computeUpsSim,
   computeWeldSim,
@@ -18,8 +24,11 @@ import { Pcb, PcbFrame, clamp } from './pcb/PcbEngine';
 import { AppliancePcb2D } from './pcb/AppliancePcb2D';
 import {
   buildAcPcb2DSpec,
+  buildBmsPcb2DSpec,
+  buildBoilerPcb2DSpec,
   buildDishPcb2DSpec,
   buildFridgePcb2DSpec,
+  buildIndPcb2DSpec,
   buildMicroPcb2DSpec,
   buildUpsPcb2DSpec,
   buildWeldPcb2DSpec,
@@ -940,4 +949,189 @@ export const UpsPcbView: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof
     </div>
   );
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7) Plaque à induction PCB (M-08)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildIndPcb(b: Pcb, p: IndSimParams, sim: ReturnType<typeof computeIndSim>, lang: Lang, focus: string | null): string {
+  const flow = sim.heating ? clamp(sim.mainsCurrentA / 10, 0.2, 1) : 0.04;
+  b.zone(2, 2.5, 30, 29, '230V~ / F1 12A', '#fb923c', zOpt(focus, 'mains', 'L/N · RV1 · EMI'));
+  b.zone(33.5, 2.5, 31, 29, 'PONT & MKP', '#38bdf8', zOpt(focus, 'rectifier', 'BR1 · 310V'));
+  b.zone(66, 2.5, 31.8, 29, 'BOBINE L1 / PAN', '#f59e0b', zOpt(focus, 'pan', '20–35 kHz'));
+  b.zone(2, 33.5, 33, 28, 'IGBT Q1 (ZVS)', '#f87171', zOpt(focus, 'igbt', 'TO-247 · 1200V', 'bottom'));
+  b.zone(36.5, 33.5, 26, 28, 'VENTILATEUR 18V', '#22c55e', zOpt(focus, 'fan', 'J_FN · Q_FAN', 'bottom'));
+  b.zone(64, 33.5, 33.8, 28, 'MCU / NTC', '#818cf8', zOpt(focus, 'mcu', 'PWM 25 kHz', 'bottom'));
+  b.isolationSlot(62.8, 33.5, 62.8, 61.5, 'ISO', '#fbbf24');
+
+  const jIn = b.terminal('J1', 7, 17, 90, '230V~', ['L', 'N'], 'ac');
+  const f1 = b.fuse('F1', 17, 11, 0, { glow: p.fault === 'igbt-short' ? 0.95 : 0.15 });
+  const rv = b.mov('RV1', 17, 23, 90, { label: '275V', color: '#0284c7' });
+  const lEmi = b.inductor('L_EMI', 26, 11, 0, 'toroid', 'EMI', { size: 0.7 });
+  const br = b.bridge('BR1', 42, 16, 0, { label: 'GBJ2510' });
+  const cMk = b.cap('C_MKP', 56, 16, 90, 5e-6, 400, { x2: true, charge: p.fault === 'mkp-open' ? 0.1 : 0.88 });
+  const jCoil = b.terminal('L1', 82, 16, 270, 'COIL', ['A', 'B'], 'ac');
+  b.heatsink(18, 47, 18, 5, sim.heating ? 0.72 : p.fault === 'igbt-short' ? 1 : 0.12);
+  const q1 = b.to220('Q1', 18, 47, 'IGBT 1200V', p.fault === 'igbt-short' ? 1 : sim.heating ? 0.75 : 0);
+  const jFan = b.header('J_FN', 49, 47, ['18V', 'GND']);
+  const uMcu = b.soic8('U1', 78, 45, 'MCU');
+  b.crystal('Y1', 78, 54, 0, '16MHz');
+  const jNtc = b.header('J_NTC', 92, 47, ['T', 'G']);
+
+  b.net({ paths: [[jIn.p1, [12, 17], [12, 11], f1.p1], [f1.p2, lEmi.p1], [lEmi.p2, br.ac1]], v: 1, ac: true, flow });
+  b.net({ paths: [[jIn.p2, [12, 23], rv.p2], [rv.p1, [35, 23], br.ac2]], v: 0.1, ac: true, flow: flow * 0.5, w: 0.85 });
+  b.net({ paths: [[br.pos, cMk.p1], [cMk.p1, [72, 16], jCoil.p1]], v: 0.95, flow, w: 1.15 });
+  b.net({ paths: [[br.pos, [42, 31], [18, 31], q1[1]], [q1[2], [28, 47], [72, 26], jCoil.p2]], v: 0.95, flow, w: 1.1 });
+  b.net({ paths: [[uMcu[5], [64, 45], [30, 56], q1[0]]], v: sim.heating ? 0.8 : 0.05, flow: sim.heating ? 0.4 : 0.05, w: 0.7 });
+  b.net({ paths: [[uMcu[1], [56, 47], jFan[0]], [uMcu[8], jNtc[0]]], v: 0.45, flow: 0.25, w: 0.65 });
+
+  b.co(17, 11, 2, p.fault === 'igbt-short' ? 'F1 HS' : '230V~', p.fault === 'igbt-short' ? RED : GREEN, -12, -76);
+  b.co(18, 47, 6, sim.heating ? `${sim.freqKhz} kHz` : 'IGBT', p.fault === 'igbt-short' ? RED : ORANGE, -16, 82);
+  b.co(82, 16, 2, sim.heating ? `${sim.rawPowerW} W` : 'OFF', sim.hasPan ? AMBER : ORANGE, 22, -76);
+  return tr(lang, 'Carte puissance induction : pont GBJ2510, condensateur MKP, IGBT quasi-résonant et sonde NTC vitre', 'لوحة موقد الحث: جسر التقويم، مكثّف MKP وIGBT', 'Induction power PCB: GBJ2510 bridge, MKP film cap, resonant IGBT & glass NTC');
+}
+
+export const InductionPcbView: React.FC<{ params: IndSimParams; sim: ReturnType<typeof computeIndSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const focus = hovered ?? selected;
+
+  const blocks: PcbBlockDef[] = [
+    { id: 'mains', ref: 'F1 · RV1', color: '#fb923c', icon: 'safety', title: { fr: 'Entrée 230 V~ & fusible', ar: 'دخل 230 V والمصهر', en: 'Mains & fuse' }, part: { fr: 'Protection 12 A', ar: 'حماية 12 A', en: '12 A protection' }, signal: `${sim.mainsCurrentA.toFixed(1)} A`, state: params.fault === 'igbt-short' ? 'fault' : 'live', role: { fr: 'Isole instantanément la plaque si l’IGBT claque.', ar: 'تفصل التيار فوراً عند قصر IGBT.', en: 'Protects mains if IGBT shorts.' }, checkTip: { fr: 'Ne jamais remplacer le fusible sans tester Q1 et BR1.', ar: 'افحص Q1 وBR1 قبل تبديل المصهر.', en: 'Test Q1 and BR1 before replacing F1.' } },
+    { id: 'rectifier', ref: 'BR1 · C_MKP', color: '#38bdf8', icon: 'power', title: { fr: 'Pont & filtre MKP', ar: 'التقويم ومكثّف MKP', en: 'Bridge & MKP cap' }, part: { fr: 'Bus continu pulsé 310 V', ar: 'جهد ~310 V', en: 'Pulsed 310 V bus' }, signal: params.fault === 'mkp-open' ? 'E3 · MKP' : '310 V', state: params.fault === 'mkp-open' ? 'fault' : 'live', role: { fr: 'Redresse le secteur pour la résonance LC.', ar: 'يقوّم الجهد لدارة الرنين.', en: 'Feeds pulsed DC to the LC tank.' }, checkTip: { fr: 'Mesurer la capacité des condensateurs verts 0,33 µF.', ar: 'قِس سعة مكثّف الرنين الأخضر.', en: 'Measure the green 0.33 µF resonant film cap.' } },
+    { id: 'igbt', ref: 'Q1 (1200 V)', color: '#f87171', icon: 'power', title: { fr: 'IGBT quasi-résonant', ar: 'ترانزستور IGBT', en: 'Resonant IGBT' }, part: { fr: 'Commutation 20–35 kHz', ar: 'تقطيع 20–35 kHz', en: '20–35 kHz ZVS switch' }, signal: sim.heating ? `${sim.freqKhz} kHz` : 'OFF', state: params.fault === 'igbt-short' ? 'fault' : sim.heating ? 'on' : 'off', role: { fr: 'Découpe le courant dans la bobine spirale.', ar: 'يقطّع التيار داخل الملف الحلزوني.', en: 'Switches coil current cleanly.' }, checkTip: { fr: 'Contrôler court-circuit Collecteur–Émetteur.', ar: 'افحص قصر المجمع والباعث.', en: 'Test C-E continuity out of circuit.' } },
+    { id: 'pan', ref: 'L1 ↔ ACIER', color: '#f59e0b', icon: 'power', title: { fr: 'Bobine & casserole', ar: 'الملف والإناء', en: 'Coil & pan load' }, part: { fr: 'Couplage magnétique', ar: 'اقتران مغناطيسي', en: 'Magnetic coupling' }, signal: sim.heating ? `${sim.rawPowerW} W` : sim.hasPan ? 'PRÊTE' : 'E0', state: !sim.hasPan ? 'off' : sim.heating ? 'on' : 'off', role: { fr: 'Transfère l’énergie directement dans le métal.', ar: 'ينقل الحرارة مباشرة لقاع الإناء.', en: 'Transfers power directly into the steel base.' }, checkTip: { fr: 'Vérifier avec un aimant la compatibilité du fond.', ar: 'اختبر الإناء بمغناطيس.', en: 'Verify pan base with a magnet.' } },
+    { id: 'fan', ref: 'J_FN · 18 V', color: '#22c55e', icon: 'safety', title: { fr: 'Ventilateur IGBT', ar: 'مروحة التبريد', en: 'Cooling fan' }, part: { fr: '18 V DC / 0,22 A', ar: '18 V DC', en: '18 V DC fan' }, signal: params.fault === 'fan-jam' ? 'E6' : sim.fanOn ? 'ON' : 'OFF', state: params.fault === 'fan-jam' ? 'fault' : sim.fanOn ? 'on' : 'off', role: { fr: 'Évacue la chaleur du radiateur IGBT.', ar: 'تبرّد مبدّد حرارة IGBT.', en: 'Cools IGBT heatsink fins.' }, checkTip: { fr: 'Nettoyer les grilles d’aspiration sous la plaque.', ar: 'نظّف فتحات الهواء السفلية.', en: 'Clean intake vents beneath the glass.' } },
+    { id: 'mcu', ref: 'U1 · NTC', color: '#818cf8', icon: 'logic', title: { fr: 'MCU & sonde vitre', ar: 'المعالج وحسّاس الزجاج', en: 'MCU & glass NTC' }, part: { fr: 'Régulation & détection', ar: 'تنظيم وكشف الأواني', en: 'Control & sensing' }, signal: sim.errorCode ?? `${Math.round(params.glassTempC)} °C`, state: sim.errorCode ? 'fault' : 'live', role: { fr: 'Pilote la fréquence et bloque la chauffe à sec.', ar: 'يتحكّم بالتردد ويحمي من الجفاف.', en: 'Sets frequency and prevents dry boil.' }, checkTip: { fr: 'NTC 100 kΩ @ 25 °C sous la vitre.', ar: 'NTC 100 kΩ عند 25°C.', en: 'Expect ~100 kΩ at 25 °C on the NTC.' } },
+  ];
+
+  return (
+    <div className="space-y-3">
+      {mode === '2d' ? (
+        <AppliancePcb2D spec={buildIndPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : (
+        <PcbFrame lang={lang} build={(b) => buildIndPcb(b, params, sim, lang, focus)} umax="310 V" tag="IND·2100W rev B · IGBT" />
+      )}
+      <PcbBlockLegend lang={lang} blocks={blocks} activeId={selected} onSelect={setSelected} onHover={setHovered} />
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8) Chargeur & BMS Li-Ion 4S PCB (M-09)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildBmsPcb(b: Pcb, p: BmsSimParams, sim: ReturnType<typeof computeBmsSim>, lang: Lang, focus: string | null): string {
+  const flow = sim.currentA !== 0 ? clamp(Math.abs(sim.currentA) / 6.5, 0.2, 1) : 0.04;
+  b.zone(2, 2.5, 29, 29, 'CHARGEUR 16.8V', '#38bdf8', zOpt(focus, 'charger', 'CC/CV · 4A'));
+  b.zone(32.5, 2.5, 32, 29, 'BUS & SHUNT SH1', '#eab308', zOpt(focus, 'bus', '5 mΩ · 30A'));
+  b.zone(66, 2.5, 31.8, 29, 'SORTIE P+/P−', '#22c55e', zOpt(focus, 'output', '14.8V nom'));
+  b.zone(2, 33.5, 32, 28, 'MOSFET CHG/DSG', '#f87171', zOpt(focus, 'mosfets', 'Q1/Q2 · 8mΩ', 'bottom'));
+  b.zone(35.5, 33.5, 29, 28, 'ÉQUILIBRAGE 47Ω', '#f59e0b', zOpt(focus, 'balance', 'B1–B4 BLEED', 'bottom'));
+  b.zone(66, 33.5, 31.8, 28, 'CELLULES & NTC', '#f0abfc', zOpt(focus, 'cells', '4× 18650', 'bottom'));
+
+  const jIn = b.terminal('J_IN', 8, 17, 90, '16.8V', ['+', '−'], 'dc');
+  const dChg = b.bridge('BR1', 21, 16, 0, { label: 'CC/CV' });
+  const sh = b.powerRes('SH1', 48, 16, '5mΩ', sim.scpTrip ? 1 : sim.currentA !== 0 ? 0.35 : 0);
+  const jOut = b.terminal('P_OUT', 86, 17, 270, 'P+/P−', ['+', '−'], 'dc');
+  b.heatsink(18, 47, 17, 5, sim.scpTrip ? 1 : sim.chgMosfetOn || sim.dsgMosfetOn ? 0.35 : 0.05);
+  const q1 = b.to220('Q1', 12, 47, 'CHG', sim.ovpTrip ? 0.95 : sim.chgMosfetOn ? 0.4 : 0);
+  const q2 = b.to220('Q2', 24, 47, 'DSG', sim.uvpTrip || sim.scpTrip ? 0.95 : sim.dsgMosfetOn ? 0.4 : 0);
+  const uBms = b.soic8('U1', 50, 46, 'BMS4S');
+  b.powerRes('RB1', 42, 55, '47Ω', sim.balancing ? 0.85 : 0);
+  b.powerRes('RB2', 58, 55, '47Ω', sim.balancing ? 0.6 : 0);
+  const jTap = b.header('B_TAP', 82, 47, ['B1', 'B2', 'B3', 'B4']);
+
+  b.net({ paths: [[jIn.p1, dChg.ac1], [dChg.pos, sh.p1], [sh.p2, jOut.p1]], v: 0.72, flow, w: 1.15 });
+  b.net({ paths: [[q1[1], [12, 34], [38, 34], sh.p1], [q2[1], [24, 34], [60, 34], sh.p2]], v: 0.8, flow, w: 1.0 });
+  b.net({ paths: [[uBms[1], [34, 46], q2[0]], [uBms[8], jTap[0]]], v: 0.55, flow: 0.35, w: 0.7 });
+
+  b.co(48, 16, 2, sim.scpTrip ? 'SCP !' : `${sim.currentA} A`, sim.scpTrip ? RED : SKY, -12, -76);
+  b.co(18, 47, 6, `CHG:${sim.chgMosfetOn ? 'ON' : 'OFF'}`, sim.errorCode ? RED : GREEN, -14, 82);
+  b.co(82, 47, 3, `${sim.packV} V`, sim.ovpTrip || sim.uvpTrip ? RED : GREEN, 16, 82);
+  return tr(lang, 'Carte BMS 4S annotée : chargeur CC/CV, shunt 5 mΩ, MOSFET dos-à-dos CHG/DSG et équilibrage 47 Ω', 'لوحة BMS 4S الموضّحة: شاحن CC/CV، شانت 5 mΩ وترانزستورات CHG/DSG', 'Annotated 4S BMS PCB: CC/CV charger, 5 mΩ shunt, back-to-back MOSFETs & 47 Ω bleed bank');
+}
+
+export const BmsPcbView: React.FC<{ params: BmsSimParams; sim: ReturnType<typeof computeBmsSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const focus = hovered ?? selected;
+
+  const blocks: PcbBlockDef[] = [
+    { id: 'charger', ref: 'J_IN · 16,8 V', color: '#38bdf8', icon: 'power', title: { fr: 'Chargeur CC/CV 16,8 V', ar: 'شاحن CC/CV', en: '16.8 V charger' }, part: { fr: '4 A max · précision 50 mV', ar: '4 A كحد أقصى', en: '4 A CC/CV' }, signal: `${sim.currentA > 0 ? '+' : ''}${sim.currentA} A`, state: sim.ovpTrip ? 'fault' : sim.chgMosfetOn ? 'on' : 'off', role: { fr: 'Charge en douceur les 4 cellules en série.', ar: 'يشحن الخلايا الأربع بأمان.', en: 'Safely charges the 4S pack.' }, checkTip: { fr: 'Vérifier 16,80 V à vide aux bornes du chargeur.', ar: 'قِس 16.80 V دون حمل.', en: 'Confirm 16.80 V no-load output.' } },
+    { id: 'bus', ref: 'SH1 (5 mΩ)', color: '#eab308', icon: 'safety', title: { fr: 'Barrette cuivre & shunt', ar: 'الناقل والشانت', en: 'Busbar & shunt' }, part: { fr: 'Mesure courant & SCP', ar: 'قياس التيار والقصر', en: 'Current & SCP sense' }, signal: sim.scpTrip ? 'SCP' : `${Math.abs(sim.currentA).toFixed(1)} A`, state: sim.scpTrip ? 'fault' : 'live', role: { fr: 'Coupe en < 300 µs lors d’un court-circuit.', ar: 'يفصل فوراً عند القصر.', en: 'Trips SCP in < 300 µs.' }, checkTip: { fr: 'Contrôler les soudures fortes du shunt.', ar: 'افحص لحام مقاومة الشانت.', en: 'Inspect heavy shunt solder joints.' } },
+    { id: 'mosfets', ref: 'Q1 / Q2', color: '#f87171', icon: 'power', title: { fr: 'MOSFET CHG / DSG', ar: 'ترانزستورات CHG / DSG', en: 'Back-to-back MOSFETs' }, part: { fr: 'Rds(on) < 8 mΩ', ar: '< 8 mΩ', en: 'Rds(on) < 8 mΩ' }, signal: sim.errorCode ?? 'ON', state: sim.ovpTrip || sim.uvpTrip || sim.scpTrip ? 'fault' : 'on', role: { fr: 'Isole charge et décharge séparément.', ar: 'تفصل الشحن أو التفريغ باستقلال.', en: 'Independently isolate CHG/DSG.' }, checkTip: { fr: 'Un MOSFET en court-circuit bloque la coupure OVP.', ar: 'تلف MOSFET يلغي الحماية.', en: 'Shorted MOSFET bypasses protection.' } },
+    { id: 'balance', ref: 'RB1–RB4 (47 Ω)', color: '#f59e0b', icon: 'logic', title: { fr: 'Résistances d’équilibrage', ar: 'مقاومات الموازنة', en: 'Balance bleed bank' }, part: { fr: '~85 mA par cellule', ar: '~85 mA', en: '~85 mA bleed' }, signal: sim.balancing ? `Δ${sim.deltaMv} mV` : 'OK', state: params.fault === 'imbalance' ? 'fault' : sim.balancing ? 'on' : 'off', role: { fr: 'Égalise les cellules au-dessus de 4,18 V.', ar: 'توازن الخلايا المرتفعة.', en: 'Bleeds high cells above 4.18 V.' }, checkTip: { fr: 'Mesurer chaque cellule séparément au multimètre.', ar: 'قِس جهد كل خلية منفردة.', en: 'Log each B1–B4 tap individually.' } },
+    { id: 'cells', ref: 'B1–B4 · NTC', color: '#f0abfc', icon: 'logic', title: { fr: '4 cellules 18650 & NTC', ar: 'خلايا 18650 وNTC', en: '4S cells & NTC' }, part: { fr: '14,8 V nom. · 16,8 V max', ar: '14.8–16.8 V', en: '14.8–16.8 V' }, signal: `${sim.packV} V`, state: sim.ovpTrip || sim.uvpTrip || sim.otpTrip ? 'fault' : 'live', role: { fr: 'Chaque cellule est suivie entre 2,75 et 4,25 V.', ar: 'مراقبة فردية لكل خلية.', en: 'Each cell guarded 2.75–4.25 V.' }, checkTip: { fr: 'Ne jamais charger sous 0 °C ou au-dessus de 55 °C.', ar: 'لا تشحن في الحرارة الشديدة.', en: 'Never charge outside 0–55 °C.' } },
+    { id: 'output', ref: 'P+ / P−', color: '#22c55e', icon: 'power', title: { fr: 'Sortie protégée P+/P−', ar: 'مخرج P+/P−', en: 'Protected output' }, part: { fr: '12 AWG silicone', ar: 'كابل سيليكون', en: '12 AWG silicone' }, signal: sim.dsgMosfetOn ? `${sim.packV} V` : '0 V', state: sim.scpTrip ? 'fault' : sim.dsgMosfetOn ? 'on' : 'off', role: { fr: 'Alimente la charge uniquement si tout est vert.', ar: 'تغذّي الحمل فقط عند الأمان.', en: 'Powers load only when all limits pass.' }, checkTip: { fr: 'En UVP/SCP, débrancher la charge pour réarmer.', ar: 'افصل الحمل لإعادة الضبط.', en: 'Remove load to reset latched SCP.' } },
+  ];
+
+  return (
+    <div className="space-y-3">
+      {mode === '2d' ? (
+        <AppliancePcb2D spec={buildBmsPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : (
+        <PcbFrame lang={lang} build={(b) => buildBmsPcb(b, params, sim, lang, focus)} umax="16.8 V" tag="BMS·4S30A rev A · Li-Ion" />
+      )}
+      <PcbBlockLegend lang={lang} blocks={blocks} activeId={selected} onSelect={setSelected} onHover={setHovered} />
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9) Chaudière murale à gaz PCB (M-10)
+// ─────────────────────────────────────────────────────────────────────────────
+function buildBoilerPcb(b: Pcb, p: BoilerSimParams, sim: ReturnType<typeof computeBoilerSim>, lang: Lang, focus: string | null): string {
+  const flow = p.running ? 0.65 : 0.04;
+  b.zone(2, 2.5, 29, 29, '230V~ / F1 / TRANSFO', '#fb923c', zOpt(focus, 'pcb', '230V → 24V'));
+  b.zone(32.5, 2.5, 31, 29, 'EXTRACTEUR FUMÉES', '#38bdf8', zOpt(focus, 'fan', 'TR_FAN · AIR'));
+  b.zone(65, 2.5, 32.8, 29, 'CIRCULATEUR CHAUF.', '#22c55e', zOpt(focus, 'pump', 'K_PMP · 230V'));
+  b.zone(2, 33.5, 31, 28, 'DOUBLE VANNE GAZ', '#f87171', zOpt(focus, 'burner', 'GV1 · 24V DC', 'bottom'));
+  b.zone(34.5, 33.5, 30, 28, 'ALLUMEUR / IONIS.', '#f59e0b', zOpt(focus, 'ionization', 'HV + µA SENSE', 'bottom'));
+  b.zone(66, 33.5, 31.8, 28, 'CAPTEURS EAU/°C', '#f0abfc', zOpt(focus, 'vessel', 'BAR · KLIXON', 'bottom'));
+  b.isolationSlot(2, 32.5, 97.5, 32.5, 'ISO 230V~ / 24V', '#fbbf24');
+
+  const jIn = b.terminal('J1', 8, 17, 90, '230V~', ['L', 'N'], 'ac');
+  const f1 = b.fuse('F1', 20, 11, 0);
+  const trFan = b.to220('TR1', 46, 16, 'BTA08', !sim.airOk ? 0.95 : sim.fanOn ? 0.45 : 0);
+  const kPmp = b.relay('K_PMP', 78, 16, sim.pumpOn);
+  const kGas = b.relay('GV1', 16, 47, sim.gasValveOpen);
+  const uMcu = b.soic8('U1', 48, 46, 'SAFETY');
+  b.crystal('Y1', 48, 55, 0, '8MHz');
+  b.buzzer('BZ1', 60, 46, 0, sim.errorCode ? 0.9 : 0);
+  const jSens = b.header('J_S', 82, 47, ['BAR', 'NTC', 'KLX', 'ION']);
+
+  b.net({ paths: [[jIn.p1, f1.p1], [f1.p2, [38, 11], trFan[1]], [[38, 11], [70, 11], kPmp.com]], v: 1, ac: true, flow });
+  b.net({ paths: [[uMcu[1], [30, 46], kGas.c1], [uMcu[8], jSens[0]]], v: sim.burnerOn ? 0.9 : 0.15, flow: sim.burnerOn ? 0.65 : 0.08, w: 0.85 });
+
+  b.co(46, 16, 2, !sim.airOk ? 'F32' : sim.fanOn ? 'FAN ON' : 'OFF', !sim.airOk ? RED : SKY, -12, -76);
+  b.co(78, 16, 2, sim.pumpFault ? 'F24' : sim.pumpOn ? 'PMP ON' : 'OFF', sim.pumpFault ? RED : GREEN, 16, -76);
+  b.co(16, 47, 3, sim.burnerOn ? 'GAS 24V' : 'FERMÉ', p.fault === 'no-flame' ? RED : sim.burnerOn ? AMBER : SKY, -14, 82);
+  return tr(lang, 'Carte chaudière murale annotée : chaîne de sécurité 24 V, triac extracteur, relais circulateur et ionisation µA', 'لوحة المرجل الجداري الموضّحة: سلسلة الأمان 24 V ومروحة السحب والمضخّة والتأيّن', 'Annotated gas boiler PCB: 24 V safety chain, flue fan triac, pump relay & µA flame sense');
+}
+
+export const BoilerPcbView: React.FC<{ params: BoilerSimParams; sim: ReturnType<typeof computeBoilerSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+  const [selected, setSelected] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const focus = hovered ?? selected;
+
+  const blocks: PcbBlockDef[] = [
+    { id: 'pcb', ref: 'F1 · 230/24 V', color: '#fb923c', icon: 'safety', title: { fr: 'Alimentation & fusible', ar: 'التغذية والمصهر', en: 'Power & fuse' }, part: { fr: '230 V~ + chaîne 24 V', ar: '230 V و24 V', en: '230 V~ & 24 V rail' }, signal: sim.errorCode ?? 'OK', state: sim.overheat ? 'fault' : 'live', role: { fr: 'Alimente la pompe, le ventilateur et les vannes gaz.', ar: 'تغذّي المضخّة والسحب وصمّام الغاز.', en: 'Feeds pump, flue fan, and gas valve.' }, checkTip: { fr: 'Contrôler le fusible verre 2 A en cas d’écran éteint.', ar: 'افحص منصهر 2 A عند انطفاء الشاشة.', en: 'Check 2 A glass fuse if display is dead.' } },
+    { id: 'fan', ref: 'TR_FAN', color: '#38bdf8', icon: 'power', title: { fr: 'Extracteur fumées', ar: 'مروحة سحب الدخان', en: 'Flue extractor' }, part: { fr: 'Triac 230 V~', ar: 'ترياك 230 V', en: '230 V~ triac' }, signal: !sim.airOk ? 'F32' : sim.fanOn ? 'ON' : 'OFF', state: !sim.airOk ? 'fault' : sim.fanOn ? 'on' : 'off', role: { fr: 'Crée la dépression avant toute ouverture de gaz.', ar: 'تخلق السحب اللازم قبل فتح الغاز.', en: 'Proves flue draft before gas opens.' }, checkTip: { fr: 'Vérifier le tube silicone du pressostat d’air.', ar: 'افحص خرطوم حسّاس ضغط الهواء.', en: 'Check air pressure switch tubing for condensate.' } },
+    { id: 'burner', ref: 'GV1 (24 V)', color: '#f87171', icon: 'power', title: { fr: 'Vanne gaz & brûleur', ar: 'صمّام الغاز والشعلة', en: 'Gas valve & burner' }, part: { fr: 'Double sécurité < 1 s', ar: 'أمان مزدوج < 1 ث', en: 'Dual solenoid < 1 s' }, signal: sim.burnerOn ? `${sim.powerKw} kW` : 'FERMÉ', state: params.fault === 'no-flame' || sim.overheat ? 'fault' : sim.burnerOn ? 'on' : 'off', role: { fr: 'Dose le gaz uniquement quand toutes les sécurités passent.', ar: 'تضبط الغاز فقط بعد نجاح كل الفحوص.', en: 'Opens gas only when all limits prove safe.' }, checkTip: { fr: 'Vérifier le robinet gaz et la tension bobine 24 V.', ar: 'تأكد من فتح الغاز وجهد 24 V.', en: 'Confirm gas supply and 24 V coil drive.' } },
+    { id: 'ionization', ref: 'ION (µA)', color: '#f59e0b', icon: 'logic', title: { fr: 'Sonde d’ionisation', ar: 'قطب التأيّن', en: 'Flame rod' }, part: { fr: 'Courant flamme 2–15 µA', ar: '2–15 µA', en: '2–15 µA signal' }, signal: `${sim.flameIonUa} µA`, state: params.fault === 'no-flame' ? 'fault' : sim.burnerOn ? 'on' : 'off', role: { fr: 'Confirme la présence réelle de la flamme bleue.', ar: 'يؤكّد وجود اللهب الأزرق فعلياً.', en: 'Proves live blue flame presence.' }, checkTip: { fr: 'En F28, nettoyer l’électrode et vérifier la phase/neutre.', ar: 'في F28 نظّف قطب التأيّن.', en: 'On F28, clean flame rod and check earth/polarity.' } },
+    { id: 'pump', ref: 'K_PMP', color: '#22c55e', icon: 'power', title: { fr: 'Circulateur chauffage', ar: 'مضخّة التدوير', en: 'Circulation pump' }, part: { fr: 'Relais 230 V~ / 55 W', ar: 'مرحّل 230 V', en: '230 V~ relay' }, signal: sim.pumpFault ? 'F24' : sim.pumpOn ? 'ON' : 'OFF', state: sim.pumpFault ? 'fault' : sim.pumpOn ? 'on' : 'off', role: { fr: 'Fait circuler l’eau chaude vers les radiateurs.', ar: 'تدفع الماء الساخن للرادياتورات.', en: 'Circulates hot water to radiators.' }, checkTip: { fr: 'En F24, dégommer l’axe avec un tournevis plat.', ar: 'في F24 حرّك محور المضخّة برفق.', en: 'On F24, unseize pump rotor shaft carefully.' } },
+    { id: 'vessel', ref: 'BAR · KLIXON', color: '#f0abfc', icon: 'safety', title: { fr: 'Pression & surchauffe', ar: 'الضغط والحرارة', en: 'Pressure & high-limit' }, part: { fr: '1,2–1,5 bar · < 95 °C', ar: '1.2–1.5 بار', en: '1.2–1.5 bar' }, signal: `${params.pressureBar.toFixed(1)} bar`, state: !sim.pressureOk || sim.overheat ? 'fault' : 'live', role: { fr: 'Bloque l’allumage en manque d’eau ou surchauffe.', ar: 'تمنع الإشعال عند نقص الماء أو السخونة.', en: 'Locks out on low water or overheat.' }, checkTip: { fr: 'Remplir lentement jusqu’à 1,3 bar à froid.', ar: 'املأ الدورة حتى 1.3 بار بارداً.', en: 'Top up cold loop pressure to ~1.3 bar.' } },
+  ];
+
+  return (
+    <div className="space-y-3">
+      {mode === '2d' ? (
+        <AppliancePcb2D spec={buildBoilerPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : (
+        <PcbFrame lang={lang} build={(b) => buildBoilerPcb(b, params, sim, lang, focus)} umax="230 V" tag="BOILER·24KW rev C · SAFETY" />
+      )}
+      <PcbBlockLegend lang={lang} blocks={blocks} activeId={selected} onSelect={setSelected} onHover={setHovered} />
+    </div>
+  );
+};
+
 

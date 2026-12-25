@@ -28,7 +28,10 @@ export type SchematicOrganKind =
   | 'battery'
   | 'reversing'
   | 'exv'
-  | 'alarm';
+  | 'alarm'
+  | 'coil'
+  | 'cells'
+  | 'flame';
 
 export type SchematicSwitchKind =
   | 'relay'
@@ -498,6 +501,49 @@ function renderOrganGlyph(kind: SchematicOrganKind, state: SchematicBranch['stat
               <path d="M16,-9 Q21,0 16,9" fill="none" stroke="#d97706" strokeWidth={1.5} strokeLinecap="round" opacity={0.75} />
             </>
           )}
+        </g>
+      );
+    case 'coil':
+      return (
+        <g>
+          <rect x={-18} y={-15} width={36} height={30} rx={6} fill={on ? 'rgba(234,88,12,0.14)' : pal.surfaceAlt} stroke={hot} strokeWidth={1.6} />
+          <circle cx={0} cy={0} r={10.5} fill="none" stroke={on ? '#ea580c' : pal.sub} strokeWidth={1.9} />
+          <circle cx={0} cy={0} r={6.5} fill="none" stroke={on ? '#f59e0b' : pal.sub} strokeWidth={1.7} />
+          <circle cx={0} cy={0} r={2.8} fill={on ? '#fb923c' : pal.sub}>
+            {on && !fault && <animate attributeName="r" values="2.2;3.6;2.2" dur="1.1s" repeatCount="indefinite" />}
+          </circle>
+          {on && !fault && (
+            <path d="M-12,-10 Q0,-15 12,-10 M-12,10 Q0,15 12,10" fill="none" stroke="#f59e0b" strokeWidth={1.3} strokeDasharray="3 2" opacity={0.85}>
+              <animate attributeName="stroke-dashoffset" from="10" to="0" dur="0.7s" repeatCount="indefinite" />
+            </path>
+          )}
+        </g>
+      );
+    case 'cells':
+      return (
+        <g>
+          <rect x={-18} y={-13} width={36} height={26} rx={4} fill={on ? 'rgba(14,165,233,0.12)' : pal.surfaceAlt} stroke={col} strokeWidth={1.5} />
+          {[-12, -4, 4, 12].map((cx, idx) => (
+            <g key={cx}>
+              <rect x={cx - 2.7} y={-8} width={5.4} height={16} rx={1.2} fill={fault && idx === 2 ? pal.fault : on ? '#0ea5e9' : pal.sub} opacity={on ? 0.85 : 0.45} />
+              <rect x={cx - 1.4} y={-9.8} width={2.8} height={2} rx={0.5} fill={col} />
+            </g>
+          ))}
+        </g>
+      );
+    case 'flame':
+      return (
+        <g>
+          <rect x={-18} y={-15} width={36} height={30} rx={5} fill={on ? 'rgba(14,165,233,0.16)' : pal.surfaceAlt} stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub} strokeWidth={1.6} />
+          <path
+            d="M0,10 C-7,10 -9,4 -5,-2 C-3,-6 -1,-9 0,-11 C2,-8 4,-4 6,-1 C9,5 6,10 0,10 Z"
+            fill={fault ? pal.fault : on ? '#38bdf8' : 'none'}
+            stroke={fault ? pal.fault : on ? '#0284c7' : pal.sub}
+            strokeWidth={1.6}
+          >
+            {on && !fault && <animate attributeName="opacity" values="0.82;1;0.82" dur="0.65s" repeatCount="indefinite" />}
+          </path>
+          {on && !fault && <path d="M0,8 C-3,8 -3.5,4 -1,0 C0,-2 1,-2 1.5,0 C3.5,4 3,8 0,8 Z" fill="#e0f2fe" />}
         </g>
       );
   }

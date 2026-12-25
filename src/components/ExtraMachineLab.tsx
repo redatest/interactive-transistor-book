@@ -21,6 +21,18 @@ import {
   AcFaultId,
   AcSimParams,
   AcSubId,
+  BMS_FAULTS,
+  BMS_MODES,
+  BMS_SUBSYSTEMS,
+  BmsFaultId,
+  BmsSimParams,
+  BmsSubId,
+  BOILER_FAULTS,
+  BOILER_MODES,
+  BOILER_SUBSYSTEMS,
+  BoilerFaultId,
+  BoilerSimParams,
+  BoilerSubId,
   DISH_FAULTS,
   DISH_PHASES,
   DISH_SUBSYSTEMS,
@@ -33,6 +45,12 @@ import {
   FridgeFaultId,
   FridgeSimParams,
   FridgeSubId,
+  IND_FAULTS,
+  IND_MODES,
+  IND_SUBSYSTEMS,
+  IndFaultId,
+  IndSimParams,
+  IndSubId,
   MICRO_FAULTS,
   MICRO_MODES,
   MICRO_SUBSYSTEMS,
@@ -52,16 +70,19 @@ import {
   WeldSimParams,
   WeldSubId,
   computeAcSim,
+  computeBmsSim,
+  computeBoilerSim,
   computeDishSim,
   computeFridgeSim,
+  computeIndSim,
   computeMicroSim,
   computeUpsSim,
   computeWeldSim,
 } from '../data/appliancesSim';
 import { playRelayClick, playTickSound } from '../utils/sound';
-import { AcCutaway, DishwasherCutaway, FridgeCutaway, MicrowaveCutaway, UpsCutaway, WeldingCutaway } from './ApplianceCutaways';
-import { AcPcbView, DishwasherPcbView, FridgePcbView, MicrowavePcbView, UpsPcbView, WeldingPcbView } from './AppliancePcbViews';
-import { AcScopes, DishwasherScopes, FridgeScopes, MicrowaveScopes, UpsScopes, WeldingScopes } from './ApplianceScopes';
+import { AcCutaway, BmsCutaway, BoilerCutaway, DishwasherCutaway, FridgeCutaway, InductionCutaway, MicrowaveCutaway, UpsCutaway, WeldingCutaway } from './ApplianceCutaways';
+import { AcPcbView, BmsPcbView, BoilerPcbView, DishwasherPcbView, FridgePcbView, InductionPcbView, MicrowavePcbView, UpsPcbView, WeldingPcbView } from './AppliancePcbViews';
+import { AcScopes, BmsScopes, BoilerScopes, DishwasherScopes, FridgeScopes, InductionScopes, MicrowaveScopes, UpsScopes, WeldingScopes } from './ApplianceScopes';
 import { AppliancePrincipleCard } from './AppliancePrincipleCard';
 
 type LabTab = 'machine' | 'pcb' | 'pcb2d' | 'scopes';
@@ -1018,11 +1039,320 @@ const UpsLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
   );
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Induction Cooktop Lab (M-08)
+// ─────────────────────────────────────────────────────────────────────────────
+const InductionLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
+  const [tab, setTab] = useState<LabTab>('machine');
+  const [sub, setSub] = useState<IndSubId>('coil');
+  const init = (): IndSimParams => ({
+    mode: 'medium',
+    running: true,
+    powerPct: 60,
+    panPresent: true,
+    glassTempC: 84,
+    fault: 'none',
+    timeSec: 0,
+  });
+  const [p, setP] = useState<IndSimParams>(init);
+  const sim = useMemo(() => computeIndSim(p), [p]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setP((cur) => {
+        const s = computeIndSim(cur);
+        const target = s.heating ? 60 + (cur.powerPct / 100) * 145 : 28;
+        const glassTempC = cur.glassTempC + (target - cur.glassTempC) * 0.04;
+        return { ...cur, glassTempC, timeSec: cur.timeSec + 0.16 };
+      });
+    }, 160);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <TabBar tab={tab} setTab={setTab} running={p.running} onToggleRun={() => { playRelayClick(muted, !p.running); setP((x) => ({ ...x, running: !x.running })); }} onReset={() => setP(init())} lang={lang} />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {IND_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, powerPct: m.defaultLvl, panPresent: m.id !== 'no-pan' })); }}
+            className={`px-2.5 py-2 border text-start cursor-pointer ${p.mode === m.id ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950' : 'border-[#0078BF]/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200'}`}
+          >
+            <div className="font-mono-num text-[9px] font-bold opacity-80">0{m.step}</div>
+            <div className="text-xs font-bold">{m.label[lang]}</div>
+          </button>
+        ))}
+      </div>
+      {tab === 'machine' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6"><InductionCutaway params={p} sim={sim} lang={lang} selectedSub={sub} onSelectSub={setSub} /></div>
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { k: tr(lang, 'Puissance', 'القدرة', 'Power'), v: `${sim.rawPowerW} W` },
+                { k: tr(lang, 'Fréquence', 'التردد', 'Freq'), v: sim.heating ? `${sim.freqKhz} kHz` : 'OFF' },
+                { k: tr(lang, 'Courant', 'التيار', 'Current'), v: `${sim.mainsCurrentA.toFixed(1)} A` },
+                { k: tr(lang, 'Vitre NTC', 'حرارة الزجاج', 'Glass NTC'), v: `${Math.round(p.glassTempC)} °C` },
+              ].map((m) => (
+                <div key={m.k} className="riso-card bg-white dark:bg-[#0d1b2c] p-3">
+                  <div className="text-[10px] font-mono-num uppercase text-[#005892]/75 dark:text-sky-200/70">{m.k}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-[#0078BF] dark:text-sky-300" dir="ltr">{m.v}</div>
+                </div>
+              ))}
+            </div>
+            <SubInspector
+              items={IND_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as IndSubId)}
+              lang={lang}
+              isFault={
+                (sub === 'igbt' && p.fault === 'igbt-short') ||
+                (sub === 'ntc' && p.fault === 'ntc-glass') ||
+                (sub === 'fan' && p.fault === 'fan-jam') ||
+                (sub === 'rectifier' && p.fault === 'mkp-open')
+              }
+              liveValue={sim.errorCode ? `ERR ${sim.errorCode}` : `${sim.rawPowerW} W · ${sim.freqKhz} kHz`}
+            />
+            <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Puissance demandée', 'القدرة المطلوبة', 'Power level')}</span><span className="font-mono-num">{p.powerPct}%</span></div>
+                <input type="range" min={10} max={100} step={5} value={p.powerPct} onChange={(e) => setP((x) => ({ ...x, powerPct: Number(e.target.value) }))} className="accent-[#0078BF]" />
+              </label>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{tr(lang, 'Casserole acier', 'إناء حديدي', 'Steel pan')}</span>
+                <button
+                  type="button"
+                  onClick={() => { playTickSound(muted, p.panPresent ? 420 : 880, 0.05); setP((x) => ({ ...x, panPresent: !x.panPresent, mode: !x.panPresent ? 'medium' : 'no-pan' })); }}
+                  className={`px-3 py-1.5 border text-xs font-bold cursor-pointer ${p.panPresent ? 'border-[#00875A] bg-[#00875A] text-white' : 'border-[#0078BF]/40 text-[#004e82] dark:text-sky-200'}`}
+                >
+                  {p.panPresent ? tr(lang, 'Posée', 'موضوع', 'Present') : tr(lang, 'Retirée', 'غير موجود', 'Removed')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {tab === 'pcb' && <InductionPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcb2d' && <InductionPcbView params={p} sim={sim} lang={lang} mode="2d" />}
+      {tab === 'scopes' && <InductionScopes params={p} sim={sim} lang={lang} />}
+      <FaultPanel
+        faults={IND_FAULTS}
+        activeId={p.fault}
+        onSelect={(f) => { playTickSound(muted, f === 'none' ? 880 : 320, 0.05); setP((x) => ({ ...x, fault: f as IndFaultId, running: true })); }}
+        lang={lang}
+      />
+      <AppliancePrincipleCard machineId="induction-cooktop" lang={lang} />
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4S Li-Ion Charger & BMS Lab (M-09)
+// ─────────────────────────────────────────────────────────────────────────────
+const BmsLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
+  const [tab, setTab] = useState<LabTab>('machine');
+  const [sub, setSub] = useState<BmsSubId>('cells');
+  const init = (): BmsSimParams => ({
+    mode: 'cc',
+    running: true,
+    socPct: 58,
+    cellTempC: 29,
+    fault: 'none',
+    timeSec: 0,
+  });
+  const [p, setP] = useState<BmsSimParams>(init);
+  const sim = useMemo(() => computeBmsSim(p), [p]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setP((cur) => {
+        const s = computeBmsSim(cur);
+        let soc = cur.socPct;
+        if (s.currentA > 0) soc = Math.min(99, soc + 0.12);
+        else if (s.currentA < 0) soc = Math.max(8, soc - 0.18);
+        return { ...cur, socPct: soc, timeSec: cur.timeSec + 0.16 };
+      });
+    }, 160);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <TabBar tab={tab} setTab={setTab} running={p.running} onToggleRun={() => { playRelayClick(muted, !p.running); setP((x) => ({ ...x, running: !x.running })); }} onReset={() => setP(init())} lang={lang} />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {BMS_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, socPct: m.defaultSoc })); }}
+            className={`px-2.5 py-2 border text-start cursor-pointer ${p.mode === m.id ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950' : 'border-[#0078BF]/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200'}`}
+          >
+            <div className="font-mono-num text-[9px] font-bold opacity-80">0{m.step}</div>
+            <div className="text-xs font-bold">{m.label[lang]}</div>
+          </button>
+        ))}
+      </div>
+      {tab === 'machine' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6"><BmsCutaway params={p} sim={sim} lang={lang} selectedSub={sub} onSelectSub={setSub} /></div>
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { k: tr(lang, 'Tension pack', 'جهد الحزمة', 'Pack V'), v: `${sim.packV} V` },
+                { k: tr(lang, 'Courant', 'التيار', 'Current'), v: `${sim.currentA > 0 ? '+' : ''}${sim.currentA} A` },
+                { k: tr(lang, 'Écart ΔV', 'فرق الخلايا', 'Delta V'), v: `${sim.deltaMv} mV` },
+                { k: tr(lang, 'Température', 'الحرارة', 'Temp'), v: `${Math.round(p.cellTempC)} °C` },
+              ].map((m) => (
+                <div key={m.k} className="riso-card bg-white dark:bg-[#0d1b2c] p-3">
+                  <div className="text-[10px] font-mono-num uppercase text-[#005892]/75 dark:text-sky-200/70">{m.k}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-[#0078BF] dark:text-sky-300" dir="ltr">{m.v}</div>
+                </div>
+              ))}
+            </div>
+            <SubInspector
+              items={BMS_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as BmsSubId)}
+              lang={lang}
+              isFault={Boolean(sim.errorCode && sim.errorCode !== 'BAL')}
+              liveValue={sim.errorCode ? `PROT ${sim.errorCode}` : `${sim.packV} V · Δ${sim.deltaMv} mV`}
+            />
+            <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'État de charge (SoC)', 'نسبة الشحن', 'State of charge')}</span><span className="font-mono-num">{Math.round(p.socPct)}%</span></div>
+                <input type="range" min={5} max={100} step={1} value={Math.round(p.socPct)} onChange={(e) => setP((x) => ({ ...x, socPct: Number(e.target.value) }))} className="accent-[#0078BF]" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Température pack', 'حرارة الخلايا', 'Cell temp')}</span><span className="font-mono-num">{Math.round(p.cellTempC)} °C</span></div>
+                <input type="range" min={15} max={68} step={1} value={Math.round(p.cellTempC)} onChange={(e) => setP((x) => ({ ...x, cellTempC: Number(e.target.value) }))} className="accent-[#00875A]" />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+      {tab === 'pcb' && <BmsPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcb2d' && <BmsPcbView params={p} sim={sim} lang={lang} mode="2d" />}
+      {tab === 'scopes' && <BmsScopes params={p} sim={sim} lang={lang} />}
+      <FaultPanel
+        faults={BMS_FAULTS}
+        activeId={p.fault}
+        onSelect={(f) => { playTickSound(muted, f === 'none' ? 880 : 320, 0.05); setP((x) => ({ ...x, fault: f as BmsFaultId, cellTempC: f === 'overtemp' ? 60 : f === 'none' ? 29 : x.cellTempC, running: true })); }}
+        lang={lang}
+      />
+      <AppliancePrincipleCard machineId="liion-bms" lang={lang} />
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Wall-Hung Gas Boiler Lab (M-10)
+// ─────────────────────────────────────────────────────────────────────────────
+const BoilerLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
+  const [tab, setTab] = useState<LabTab>('machine');
+  const [sub, setSub] = useState<BoilerSubId>('burner');
+  const init = (): BoilerSimParams => ({
+    mode: 'heating',
+    running: true,
+    targetTempC: 65,
+    flowTempC: 54,
+    pressureBar: 1.4,
+    fault: 'none',
+    timeSec: 0,
+  });
+  const [p, setP] = useState<BoilerSimParams>(init);
+  const sim = useMemo(() => computeBoilerSim(p), [p]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setP((cur) => {
+        const s = computeBoilerSim(cur);
+        const target = s.burnerOn ? cur.targetTempC : 28;
+        const flowTempC = cur.fault === 'overheat' ? 98 : cur.flowTempC + (target - cur.flowTempC) * 0.04;
+        return { ...cur, flowTempC, timeSec: cur.timeSec + 0.16 };
+      });
+    }, 160);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <TabBar tab={tab} setTab={setTab} running={p.running} onToggleRun={() => { playRelayClick(muted, !p.running); setP((x) => ({ ...x, running: !x.running })); }} onReset={() => setP(init())} lang={lang} />
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        {BOILER_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => { playRelayClick(muted, true); setP((x) => ({ ...x, mode: m.id, targetTempC: m.targetC })); }}
+            className={`px-2.5 py-2 border text-start cursor-pointer ${p.mode === m.id ? 'border-[#0078BF] bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950' : 'border-[#0078BF]/35 bg-white dark:bg-[#0d1b2c] text-[#004e82] dark:text-sky-200'}`}
+          >
+            <div className="font-mono-num text-[9px] font-bold opacity-80">0{m.step}</div>
+            <div className="text-xs font-bold">{m.label[lang]}</div>
+          </button>
+        ))}
+      </div>
+      {tab === 'machine' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6"><BoilerCutaway params={p} sim={sim} lang={lang} selectedSub={sub} onSelectSub={setSub} /></div>
+          <div className="lg:col-span-6 flex flex-col gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {[
+                { k: tr(lang, 'Puissance', 'القدرة', 'Power'), v: `${sim.powerKw} kW` },
+                { k: tr(lang, 'Départ eau', 'حرارة الماء', 'Flow T'), v: `${Math.round(p.flowTempC)} °C` },
+                { k: tr(lang, 'Pression', 'الضغط', 'Pressure'), v: `${p.pressureBar.toFixed(1)} bar` },
+                { k: tr(lang, 'Ionisation', 'التأيّن', 'Flame µA'), v: `${sim.flameIonUa} µA` },
+              ].map((m) => (
+                <div key={m.k} className="riso-card bg-white dark:bg-[#0d1b2c] p-3">
+                  <div className="text-[10px] font-mono-num uppercase text-[#005892]/75 dark:text-sky-200/70">{m.k}</div>
+                  <div className="text-sm font-mono-num font-extrabold text-[#0078BF] dark:text-sky-300" dir="ltr">{m.v}</div>
+                </div>
+              ))}
+            </div>
+            <SubInspector
+              items={BOILER_SUBSYSTEMS}
+              selected={sub}
+              onSelect={(id) => setSub(id as BoilerSubId)}
+              lang={lang}
+              isFault={Boolean(sim.errorCode)}
+              liveValue={sim.errorCode ? `ERR ${sim.errorCode}` : `${sim.powerKw} kW · ${sim.flameIonUa} µA`}
+            />
+            <div className="riso-card bg-white dark:bg-[#0d1b2c] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Consigne départ', 'الحرارة المطلوبة', 'Target flow °C')}</span><span className="font-mono-num">{p.targetTempC} °C</span></div>
+                <input type="range" min={35} max={80} step={5} value={p.targetTempC} onChange={(e) => setP((x) => ({ ...x, targetTempC: Number(e.target.value) }))} className="accent-[#0078BF]" />
+              </label>
+              <label className="flex flex-col gap-1">
+                <div className="flex justify-between font-bold"><span>{tr(lang, 'Pression d’eau', 'ضغط الماء', 'Water pressure')}</span><span className="font-mono-num">{p.pressureBar.toFixed(1)} bar</span></div>
+                <input type="range" min={0.3} max={2.8} step={0.1} value={p.pressureBar} onChange={(e) => setP((x) => ({ ...x, pressureBar: Number(e.target.value) }))} className="accent-[#00875A]" />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+      {tab === 'pcb' && <BoilerPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcb2d' && <BoilerPcbView params={p} sim={sim} lang={lang} mode="2d" />}
+      {tab === 'scopes' && <BoilerScopes params={p} sim={sim} lang={lang} />}
+      <FaultPanel
+        faults={BOILER_FAULTS}
+        activeId={p.fault}
+        onSelect={(f) => { playTickSound(muted, f === 'none' ? 880 : 320, 0.05); setP((x) => ({ ...x, fault: f as BoilerFaultId, pressureBar: f === 'low-pressure' ? 0.5 : f === 'none' ? 1.4 : x.pressureBar, running: true })); }}
+        lang={lang}
+      />
+      <AppliancePrincipleCard machineId="gas-boiler" lang={lang} />
+    </div>
+  );
+};
+
 export const ExtraMachineLab: React.FC<Props> = ({ machineId, lang, muted }) => {
   if (machineId === 'dishwasher') return <DishwasherLab lang={lang} muted={muted} />;
   if (machineId === 'fridge-inverter') return <FridgeLab lang={lang} muted={muted} />;
   if (machineId === 'microwave') return <MicrowaveLab lang={lang} muted={muted} />;
   if (machineId === 'welding-inverter') return <WeldingLab lang={lang} muted={muted} />;
   if (machineId === 'pc-ups') return <UpsLab lang={lang} muted={muted} />;
+  if (machineId === 'induction-cooktop') return <InductionLab lang={lang} muted={muted} />;
+  if (machineId === 'liion-bms') return <BmsLab lang={lang} muted={muted} />;
+  if (machineId === 'gas-boiler') return <BoilerLab lang={lang} muted={muted} />;
   return <AcLab lang={lang} muted={muted} />;
 };
+

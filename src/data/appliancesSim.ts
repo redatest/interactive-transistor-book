@@ -620,3 +620,226 @@ export function computeUpsSim(p: UpsSimParams) {
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 7) PLAQUE À INDUCTION (M-08)
+// ─────────────────────────────────────────────────────────────────────────────
+export type IndMode = 'simmer' | 'medium' | 'boost' | 'no-pan';
+export type IndFaultId = 'none' | 'no-pan' | 'igbt-short' | 'ntc-glass' | 'fan-jam' | 'mkp-open';
+export type IndSubId = 'mains' | 'rectifier' | 'igbt' | 'coil' | 'ntc' | 'fan' | 'mcu' | 'pan';
+
+export const IND_MODES: { id: IndMode; step: string; label: TriText; defaultLvl: number }[] = [
+  { id: 'simmer', step: '1', label: { fr: 'Mijoter (400 W)', ar: 'طهي هادئ (400 W)', en: 'Simmer (400 W)' }, defaultLvl: 25 },
+  { id: 'medium', step: '2', label: { fr: 'Cuisson (1200 W)', ar: 'طهي متوسط (1200 W)', en: 'Medium (1200 W)' }, defaultLvl: 60 },
+  { id: 'boost', step: '3', label: { fr: 'Boost (2100 W)', ar: 'أقصى قدرة (2100 W)', en: 'Boost (2100 W)' }, defaultLvl: 100 },
+  { id: 'no-pan', step: '4', label: { fr: 'Sans casserole', ar: 'دون إناء', en: 'No pan' }, defaultLvl: 60 },
+];
+
+export const IND_FAULTS: { id: IndFaultId; code: string; label: TriText; hint: TriText }[] = [
+  { id: 'none', code: 'OK', label: { fr: 'Fonctionnement normal', ar: 'تشغيل طبيعي', en: 'Normal operation' }, hint: { fr: 'Casserole détectée, résonance LC stable autour de 25 kHz.', ar: 'الإناء مكتشف والرنين مستقر عند ~25 kHz.', en: 'Pan detected and LC resonance stable near 25 kHz.' } },
+  { id: 'no-pan', code: 'E0', label: { fr: 'Casserole absente / non compatible', ar: 'لا يوجد إناء حديدي', en: 'No / non-magnetic pan' }, hint: { fr: 'Le MCU émet des impulsions de recherche toutes les 2 s. Posez un fond acier/fonte.', ar: 'يرسل المعالج نبضات فحص كل ثانيتين: ضع إناءً حديدياً.', en: 'MCU sends search pings every 2 s. Place a steel or cast-iron pan.' } },
+  { id: 'igbt-short', code: 'F1', label: { fr: 'IGBT en court-circuit (fusible)', ar: 'قصر IGBT واحتراق المصهر', en: 'IGBT shorted (fuse blown)' }, hint: { fr: 'Fusible 12 A coupé instantanément : remplacez IGBT, pont redresseur et résistances grille.', ar: 'يحترق مصهر 12 A فوراً: استبدل IGBT وجسر التقويم.', en: '12 A fuse blows immediately: inspect IGBT, bridge, and gate driver.' } },
+  { id: 'ntc-glass', code: 'E2', label: { fr: 'Surchauffe / sonde vitre NTC HS', ar: 'حرارة زائدة / عطل NTC', en: 'Glass overheat / NTC fault' }, hint: { fr: 'Coupure sécurité : vérifiez la thermistance centrale (100 kΩ @ 25 °C) sous la vitre.', ar: 'إيقاف أمان: افحص حسّاس NTC أسفل الزجاج (100 kΩ @ 25°C).', en: 'Thermal cutout: check center glass NTC (100 kΩ @ 25 °C).' } },
+  { id: 'fan-jam', code: 'E6', label: { fr: 'Ventilateur de refroidissement bloqué', ar: 'المروحة متوقفة', en: 'Cooling fan stalled' }, hint: { fr: 'Le radiateur IGBT chauffe vite et déclenche la mise en veille thermique.', ar: 'يسخن مبدّد IGBT بسرعة وتفصل اللوحة للحماية.', en: 'IGBT heatsink climbs rapidly and trips thermal shutdown.' } },
+  { id: 'mkp-open', code: 'E3', label: { fr: 'Condensateur résonance MKP dégradé', ar: 'عطل مكثّف الرنين MKP', en: 'Resonant MKP cap open' }, hint: { fr: 'La fréquence dérive et la puissance chute : vérifiez les condensateurs verts 0,33 µF / 1200 V.', ar: 'ينحرف التردد وتهبط القدرة: افحص المكثّفات الخضراء.', en: 'Frequency drifts and power drops: test the 0.33 µF / 1200 V film cap.' } },
+];
+
+export const IND_SUBSYSTEMS: { id: IndSubId; code: string; label: TriText; role: TriText; nominal: TriText }[] = [
+  { id: 'mains', code: 'IN', label: { fr: 'Entrée 230 V~ & fusible', ar: 'دخل 230 V والمصهر', en: 'Mains input & fuse' }, role: { fr: 'Protège le circuit contre tout court-circuit IGBT et filtre les parasites HF.', ar: 'يحمي الدارة من قصر IGBT ويصفّي التشويش.', en: 'Protects against IGBT shorts and suppresses HF EMI.' }, nominal: { fr: '230 V~ · Fusible 12 A', ar: '230 V~ · مصهر 12 A', en: '230 V~ · 12 A fuse' } },
+  { id: 'rectifier', code: 'BR1', label: { fr: 'Pont redresseur & MKP', ar: 'جسر التقويم ومكثّف MKP', en: 'Bridge & MKP filter' }, role: { fr: 'Redresse le 230 V~ en bus continu pulsé ~310 V sans gros électrolytique.', ar: 'يقوّم 230 V~ إلى جهد ~310 V DC لدارة الرنين.', en: 'Rectifies 230 V~ into a ~310 V low-capacitance DC bus.' }, nominal: { fr: 'GBJ2510 · 5 µF / 400 V', ar: 'GBJ2510 · 5 µF / 400 V', en: 'GBJ2510 · 5 µF / 400 V' } },
+  { id: 'igbt', code: 'Q1', label: { fr: 'IGBT quasi-résonant', ar: 'ترانزستور IGBT', en: 'Resonant IGBT' }, role: { fr: 'Commute le courant dans la bobine à 20–35 kHz au passage par zéro (ZVS).', ar: 'يقطّع التيار في الملف بتردد 20–35 kHz لتقليل الحرارة.', en: 'Switches coil current at 20–35 kHz zero-voltage crossing.' }, nominal: { fr: '1200 V / 25 A · TO-247', ar: '1200 V / 25 A · TO-247', en: '1200 V / 25 A · TO-247' } },
+  { id: 'coil', code: 'L1', label: { fr: 'Bobine cuivre spirale', ar: 'الملف النحاسي الحلزوني', en: 'Copper spiral coil' }, role: { fr: 'Génère un champ magnétique alternatif qui crée des courants de Foucault dans la casserole.', ar: 'يولّد مجالاً مغناطيسياً يسخّن قاع الإناء مباشرة.', en: 'Radiates alternating magnetic flux heating the pan steel.' }, nominal: { fr: '80–110 µH · barres ferrite', ar: '80–110 µH · قضبان فيرايت', en: '80–110 µH · ferrite spokes' } },
+  { id: 'pan', code: 'PAN', label: { fr: 'Casserole (charge magnétique)', ar: 'الإناء الحديدي', en: 'Ferromagnetic pan' }, role: { fr: 'Joue le rôle de secondaire en court-circuit : la chaleur naît directement dans le métal.', ar: 'يمثّل الثانوي في المحوّل فتتولّد الحرارة داخل القاع.', en: 'Acts as shorted secondary: heat forms directly in the base.' }, nominal: { fr: 'Acier / fonte · Ø 14–26 cm', ar: 'فولاذ / زهر · قطر 14–26 سم', en: 'Steel / iron · Ø 14–26 cm' } },
+  { id: 'ntc', code: 'NTC', label: { fr: 'Sonde verre centrale', ar: 'حسّاس حرارة الزجاج', en: 'Center glass NTC' }, role: { fr: 'Surveille la température du fond de casserole pour stopper la chauffe à sec.', ar: 'يراقب حرارة قاع الإناء لمنع الاحتراق.', en: 'Monitors pan base temp to prevent dry-boil damage.' }, nominal: { fr: '100 kΩ @ 25 °C · max 240 °C', ar: '100 kΩ @ 25°C', en: '100 kΩ @ 25 °C · max 240 °C' } },
+  { id: 'fan', code: 'FAN', label: { fr: 'Ventilateur IGBT 18 V', ar: 'مروحة التبريد 18 V', en: '18 V cooling fan' }, role: { fr: 'Souffle de l’air frais à travers les ailettes aluminium pour protéger l’IGBT et le pont.', ar: 'تدفع الهواء البارد عبر المبدّد لحماية IGBT.', en: 'Forces air across heatsink fins protecting IGBT & bridge.' }, nominal: { fr: '18 V DC · 0,22 A', ar: '18 V DC · 0.22 A', en: '18 V DC · 0.22 A' } },
+  { id: 'mcu', code: 'MCU', label: { fr: 'Contrôleur & détection', ar: 'المتحكّم وكشف الأواني', en: 'MCU & pan sense' }, role: { fr: 'Mesure la fréquence, le courant d’entrée, la NTC et gère le découpage de puissance.', ar: 'يقيس التردد والتيار والحرارة ويدير القدرة.', en: 'Tracks resonance, current, NTC and power duty.' }, nominal: { fr: '5 V logique · PWM 25 kHz', ar: '5 V · نبضات 25 kHz', en: '5 V logic · 25 kHz PWM' } },
+];
+
+export interface IndSimParams {
+  mode: IndMode;
+  running: boolean;
+  powerPct: number;
+  panPresent: boolean;
+  glassTempC: number;
+  fault: IndFaultId;
+  timeSec: number;
+}
+
+export function computeIndSim(p: IndSimParams) {
+  const meta = IND_MODES.find((x) => x.id === p.mode) ?? IND_MODES[1];
+  const hasPan = p.panPresent && p.mode !== 'no-pan' && p.fault !== 'no-pan';
+  const igbtShort = p.fault === 'igbt-short';
+  const ntcFault = p.fault === 'ntc-glass';
+  const fanFault = p.fault === 'fan-jam';
+  const mkpFault = p.fault === 'mkp-open';
+
+  const heating = p.running && hasPan && !igbtShort && !ntcFault && p.powerPct > 0;
+  const rawPowerW = heating ? Math.round((p.powerPct / 100) * 2100 * (mkpFault ? 0.35 : 1)) : 0;
+  const freqKhz = heating ? +(mkpFault ? 39.5 : 31 - (p.powerPct / 100) * 10.5).toFixed(1) : 0;
+  const mainsCurrentA = +(rawPowerW / 230).toFixed(1);
+  const fanOn = p.running && !fanFault && (heating || p.glassTempC > 48);
+  const igbtPeakV = heating ? Math.round(680 + (p.powerPct / 100) * 340) : 0;
+
+  let errorCode: string | null = null;
+  if (igbtShort) errorCode = 'F1';
+  else if (ntcFault) errorCode = 'E2';
+  else if (fanFault && p.running) errorCode = 'E6';
+  else if (mkpFault && p.running) errorCode = 'E3';
+  else if (p.running && !hasPan) errorCode = 'E0';
+
+  return { meta, hasPan, heating, rawPowerW, freqKhz, mainsCurrentA, fanOn, igbtPeakV, errorCode };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8) CHARGEUR & BMS LI-ION 4S (M-09)
+// ─────────────────────────────────────────────────────────────────────────────
+export type BmsMode = 'cc' | 'cv' | 'balance' | 'discharge';
+export type BmsFaultId = 'none' | 'ovp' | 'uvp' | 'imbalance' | 'overtemp' | 'short';
+export type BmsSubId = 'charger' | 'bus' | 'mosfets' | 'balance' | 'cells' | 'ntc' | 'shunt' | 'output';
+
+export const BMS_MODES: { id: BmsMode; step: string; label: TriText; defaultSoc: number }[] = [
+  { id: 'cc', step: '1', label: { fr: 'Charge rapide CC', ar: 'شحن تيار ثابت CC', en: 'CC Fast Charge' }, defaultSoc: 42 },
+  { id: 'cv', step: '2', label: { fr: 'Finition CV (16,8 V)', ar: 'شحن جهد ثابت CV', en: 'CV Taper (16.8 V)' }, defaultSoc: 88 },
+  { id: 'balance', step: '3', label: { fr: 'Équilibrage actif', ar: 'موازنة الخلايا', en: 'Cell Balancing' }, defaultSoc: 96 },
+  { id: 'discharge', step: '4', label: { fr: 'Décharge charge', ar: 'تفريغ على حمل', en: 'Load Discharge' }, defaultSoc: 68 },
+];
+
+export const BMS_FAULTS: { id: BmsFaultId; code: string; label: TriText; hint: TriText }[] = [
+  { id: 'none', code: 'OK', label: { fr: 'Pack sain & équilibré', ar: 'الحزمة سليمة ومتوازنة', en: 'Healthy balanced pack' }, hint: { fr: 'Les 4 cellules 18650 restent dans une plage sûre de 3,0 à 4,20 V.', ar: 'الخلايا الأربع ضمن النطاق الآمن 3.0–4.20 V.', en: 'All four 18650 cells stay within 3.0–4.20 V.' } },
+  { id: 'ovp', code: 'OVP', label: { fr: 'Surtension cellule (> 4,25 V)', ar: 'زيادة جهد خلية', en: 'Cell over-voltage' }, hint: { fr: 'Le BMS coupe immédiatement le MOSFET de charge (CHG OFF) pour éviter tout gonflement.', ar: 'يفصل BMS ترانزستور الشحن فوراً لحماية الخلية.', en: 'BMS trips the CHG MOSFET immediately to prevent overcharge.' } },
+  { id: 'uvp', code: 'UVP', label: { fr: 'Décharge profonde (< 2,75 V)', ar: 'تفريغ مفرط للخلية', en: 'Cell under-voltage' }, hint: { fr: 'Le MOSFET de décharge (DSG) s’ouvre pour sauver les cellules au lithium.', ar: 'يفتح ترانزستور التفريغ لحماية الخلايا من التلف.', en: 'DSG MOSFET opens to prevent irreversible lithium damage.' } },
+  { id: 'imbalance', code: 'BAL', label: { fr: 'Déséquilibre cellules (ΔV fort)', ar: 'عدم توازن الخلايا', en: 'Severe cell imbalance' }, hint: { fr: 'Une cellule est nettement plus haute : la résistance SMD 47 Ω la ramène au niveau des autres.', ar: 'تعمل مقاومة الموازنة لتفريغ الخلية المرتفعة.', en: 'High cell triggers SMD bleed resistor to equalize the string.' } },
+  { id: 'overtemp', code: 'OTP', label: { fr: 'Surchauffe pack (> 55 °C)', ar: 'سخونة زائدة بالبطارية', en: 'Pack over-temperature' }, hint: { fr: 'La sonde NTC coupe charge et décharge tant que les cellules ne refroidissent pas.', ar: 'يفصل حسّاس NTC الشحن والتفريغ حتى تبرد الخلايا.', en: 'NTC probe shuts off both CHG & DSG until cells cool.' } },
+  { id: 'short', code: 'SCP', label: { fr: 'Court-circuit sortie (P+/P−)', ar: 'قصر في المخارج', en: 'Output short circuit' }, hint: { fr: 'Le shunt détecte un pic de courant et coupe les MOSFET en < 300 µs.', ar: 'يكشف الشانت التيار العالي ويفصل خلال أقل من 300 µs.', en: 'Shunt trips back-to-back MOSFETs in under 300 µs.' } },
+];
+
+export const BMS_SUBSYSTEMS: { id: BmsSubId; code: string; label: TriText; role: TriText; nominal: TriText }[] = [
+  { id: 'charger', code: 'CHG', label: { fr: 'Chargeur CC/CV 16,8 V', ar: 'شاحن CC/CV 16.8 V', en: '16.8 V CC/CV charger' }, role: { fr: 'Convertit 230 V~ en courant constant puis tension constante précise pour 4S.', ar: 'يحوّل 230 V~ إلى شحن آمن بتيار ثم جهد ثابت.', en: 'Converts 230 V~ into precision 4S CC/CV charging.' }, nominal: { fr: '16,80 V ±0,05 V · 4 A', ar: '16.80 V · 4 A', en: '16.80 V ±0.05 V · 4 A' } },
+  { id: 'bus', code: 'BUS', label: { fr: 'Barrette cuivre puissance', ar: 'ناقل نحاسي للتيار', en: 'Copper power busbar' }, role: { fr: 'Transporte les forts courants de charge et décharge avec une très faible chute ohmique.', ar: 'ينقل التيارات العالية بأقل فقد ممكن.', en: 'Carries high pack current with minimal voltage drop.' }, nominal: { fr: '30 A continu · cuivre étamé', ar: '30 A مستمر', en: '30 A continuous' } },
+  { id: 'mosfets', code: 'Q1/2', label: { fr: 'MOSFET CHG / DSG dos-à-dos', ar: 'ترانزستورات CHG / DSG', en: 'Back-to-back MOSFETs' }, role: { fr: 'Coupent indépendamment la charge (OVP) ou la décharge (UVP / court-circuit).', ar: 'تفصل الشحن أو التفريغ بشكل مستقل عند الخطر.', en: 'Independently isolate charging or discharging on faults.' }, nominal: { fr: 'Rds(on) < 8 mΩ · 40 V', ar: 'Rds(on) < 8 mΩ', en: 'Rds(on) < 8 mΩ · 40 V' } },
+  { id: 'balance', code: 'BAL', label: { fr: 'Résistances d’équilibrage', ar: 'مقاومات موازنة الخلايا', en: 'Balance bleed bank' }, role: { fr: 'Déchargent doucement toute cellule dépassant 4,18 V afin d’aligner tout le pack.', ar: 'تفرّغ الخلايا المرتفعة تدريجياً لتتساوى جميعها.', en: 'Bleeds cells above 4.18 V so all 4 reach full together.' }, nominal: { fr: '47 Ω SMD · ~85 mA', ar: '47 Ω · ~85 mA', en: '47 Ω SMD · ~85 mA' } },
+  { id: 'cells', code: '4S', label: { fr: '4 cellules 18650 (B1–B4)', ar: '4 خلايا 18650', en: '4× 18650 Li-Ion cells' }, role: { fr: 'Stockent l’énergie chimique ; chaque cellule est mesurée séparément.', ar: 'تخزّن الطاقة وتُقاس كل خلية منفردة.', en: 'Store energy; each cell tap is individually sensed.' }, nominal: { fr: '14,8 V nom. · 16,8 V max', ar: '14.8 V اسمي · 16.8 V أقصى', en: '14.8 V nom · 16.8 V max' } },
+  { id: 'ntc', code: 'NTC', label: { fr: 'Sonde thermique cellules', ar: 'حسّاس حرارة الخلايا', en: 'Cell temp NTC' }, role: { fr: 'Interdit la charge sous 0 °C et toute utilisation au-delà de 55 °C.', ar: 'تمنع الشحن في البرودة الشديدة أو السخونة.', en: 'Blocks charging below 0 °C or above 55 °C.' }, nominal: { fr: '10 kΩ @ 25 °C', ar: '10 kΩ @ 25°C', en: '10 kΩ @ 25 °C' } },
+  { id: 'shunt', code: 'SH1', label: { fr: 'Shunt de mesure courant', ar: 'مقاومة قياس التيار', en: 'Current sense shunt' }, role: { fr: 'Mesure chaque ampère entrant/sortant pour déclencher la protection court-circuit.', ar: 'يقيس التيار الداخل والخارج ويكشف القصر فوراً.', en: 'Measures live pack current and triggers SCP cutoff.' }, nominal: { fr: '5 mΩ · précision 1%', ar: '5 mΩ · دقة 1%', en: '5 mΩ · 1% precision' } },
+  { id: 'output', code: 'OUT', label: { fr: 'Câbles sortie P+ / P−', ar: 'كابلات الخرج P+ / P−', en: 'Output leads P+ / P−' }, role: { fr: 'Alimentent l’outil ou le vélo électrique uniquement si toutes les sécurités sont vertes.', ar: 'تغذّي الحمل فقط عندما تكون جميع الحمايات سليمة.', en: 'Power the load only when all BMS safety checks pass.' }, nominal: { fr: 'Silicone 12 AWG · 16,8 V max', ar: 'سلك سيليكون 12 AWG', en: '12 AWG silicone · 16.8 V max' } },
+];
+
+export interface BmsSimParams {
+  mode: BmsMode;
+  running: boolean;
+  socPct: number;
+  cellTempC: number;
+  fault: BmsFaultId;
+  timeSec: number;
+}
+
+export function computeBmsSim(p: BmsSimParams) {
+  const meta = BMS_MODES.find((x) => x.id === p.mode) ?? BMS_MODES[0];
+  const baseV = 3.0 + (p.socPct / 100) * 1.18;
+  const cells = [
+    +(baseV + (p.fault === 'uvp' ? -0.45 : 0)).toFixed(2),
+    +(baseV + 0.01).toFixed(2),
+    +(baseV + (p.fault === 'ovp' ? 0.42 : p.fault === 'imbalance' || p.mode === 'balance' ? 0.14 : -0.01)).toFixed(2),
+    +(baseV + (p.fault === 'imbalance' ? -0.12 : 0.01)).toFixed(2),
+  ].map((v) => Math.max(2.4, Math.min(4.35, v)));
+
+  const packV = +cells.reduce((a, b) => a + b, 0).toFixed(2);
+  const deltaMv = Math.round((Math.max(...cells) - Math.min(...cells)) * 1000);
+
+  const ovpTrip = p.fault === 'ovp' || Math.max(...cells) >= 4.25;
+  const uvpTrip = p.fault === 'uvp' || Math.min(...cells) <= 2.75;
+  const otpTrip = p.fault === 'overtemp' || p.cellTempC > 55;
+  const scpTrip = p.fault === 'short';
+
+  const chgMosfetOn = p.running && p.mode !== 'discharge' && !ovpTrip && !otpTrip && !scpTrip;
+  const dsgMosfetOn = p.running && !uvpTrip && !otpTrip && !scpTrip;
+  const balancing = p.running && (p.mode === 'balance' || p.fault === 'imbalance' || deltaMv >= 80) && !otpTrip && !scpTrip;
+
+  const currentA = !p.running
+    ? 0
+    : p.mode === 'discharge'
+    ? dsgMosfetOn ? -6.5 : 0
+    : chgMosfetOn
+    ? p.mode === 'cc' ? 4.0 : p.mode === 'cv' ? +Math.max(0.4, (100 - p.socPct) * 0.14).toFixed(1) : 0.25
+    : 0;
+
+  let errorCode: string | null = null;
+  if (scpTrip) errorCode = 'SCP';
+  else if (ovpTrip) errorCode = 'OVP';
+  else if (uvpTrip) errorCode = 'UVP';
+  else if (otpTrip) errorCode = 'OTP';
+  else if (p.fault === 'imbalance') errorCode = 'BAL';
+
+  return { meta, cells, packV, deltaMv, chgMosfetOn, dsgMosfetOn, balancing, currentA, ovpTrip, uvpTrip, otpTrip, scpTrip, errorCode };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9) CHAUDIÈRE MURALE À GAZ (M-10)
+// ─────────────────────────────────────────────────────────────────────────────
+export type BoilerMode = 'standby' | 'heating' | 'dhw' | 'purge';
+export type BoilerFaultId = 'none' | 'no-flame' | 'air-switch' | 'low-pressure' | 'overheat' | 'pump-jam';
+export type BoilerSubId = 'fan' | 'exchanger' | 'burner' | 'ionization' | 'gasvalve' | 'vessel' | 'pump' | 'pcb';
+
+export const BOILER_MODES: { id: BoilerMode; step: string; label: TriText; targetC: number }[] = [
+  { id: 'standby', step: '1', label: { fr: 'Veille été', ar: 'استعداد', en: 'Standby' }, targetC: 40 },
+  { id: 'heating', step: '2', label: { fr: 'Chauffage (65 °C)', ar: 'تدفئة (65°C)', en: 'Heating (65 °C)' }, targetC: 65 },
+  { id: 'dhw', step: '3', label: { fr: 'Eau chaude (ECS)', ar: 'ماء ساخن فوري', en: 'Hot water (DHW)' }, targetC: 50 },
+  { id: 'purge', step: '4', label: { fr: 'Pré-purge fumées', ar: 'طرد الغازات', en: 'Flue pre-purge' }, targetC: 45 },
+];
+
+export const BOILER_FAULTS: { id: BoilerFaultId; code: string; label: TriText; hint: TriText }[] = [
+  { id: 'none', code: 'OK', label: { fr: 'Fonctionnement normal', ar: 'تشغيل طبيعي', en: 'Normal operation' }, hint: { fr: 'Dépression d’air OK, flamme bleue stable détectée par ionisation.', ar: 'ضغط الهواء سليم واللهب الأزرق مستقر.', en: 'Draft OK and stable blue flame confirmed by ionization rod.' } },
+  { id: 'no-flame', code: 'F28', label: { fr: 'Défaut allumage / ionisation', ar: 'فشل الإشعال / غياب اللهب', en: 'Ignition / flame loss' }, hint: { fr: 'Aucun courant µA sur la sonde d’ionisation : la vanne gaz se referme aussitôt (vérifier gaz/électrode).', ar: 'لا تيار تأيّن على القطب: يُغلق صمّام الغاز فوراً.', en: 'No µA flame signal: gas valve shuts immediately.' } },
+  { id: 'air-switch', code: 'F32', label: { fr: 'Extracteur / pressostat air KO', ar: 'عطل مروحة السحب / الهواء', en: 'Flue fan / air fault' }, hint: { fr: 'Sans confirmation de tirage, l’étincelle et le gaz sont interdits.', ar: 'دون تأكيد التهوية يُمنع الإشعال وفتح الغاز.', en: 'Without draft proof, spark and gas remain locked out.' } },
+  { id: 'low-pressure', code: 'F22', label: { fr: 'Manque d’eau (< 0,7 bar)', ar: 'نقص ضغط الماء', en: 'Low water pressure' }, hint: { fr: 'Ouvrez le robinet de remplissage jusqu’à 1,2–1,5 bar pour réarmer la chaudière.', ar: 'افتح صمّام التعبئة حتى 1.2–1.5 بار.', en: 'Refill heating loop to 1.2–1.5 bar to clear lockout.' } },
+  { id: 'overheat', code: 'F20', label: { fr: 'Surchauffe échangeur (> 95 °C)', ar: 'سخونة زائدة بالمبادل', en: 'Overheat limit (> 95 °C)' }, hint: { fr: 'Le limiteur Klixon coupe immédiatement la vanne gaz pour éviter l’ébullition.', ar: 'يفصل قاطع الحرارة صمّام الغاز لمنع الغليان.', en: 'High-limit Klixon cuts gas immediately to prevent boiling.' } },
+  { id: 'pump-jam', code: 'F24', label: { fr: 'Circulateur bloqué', ar: 'مضخّة التدوير عالقة', en: 'Circulation pump jammed' }, hint: { fr: 'L’eau ne circule plus dans l’échangeur : montée rapide en °C puis sécurité.', ar: 'الماء لا يدور فترتفع الحرارة بسرعة وتفصل الحماية.', en: 'Stagnant coil spikes temperature into safety cutoff.' } },
+];
+
+export const BOILER_SUBSYSTEMS: { id: BoilerSubId; code: string; label: TriText; role: TriText; nominal: TriText }[] = [
+  { id: 'fan', code: 'FAN', label: { fr: 'Extracteur de fumées', ar: 'مروحة سحب الدخان', en: 'Flue extractor fan' }, role: { fr: 'Purge la chambre avant allumage et évacue les fumées vers l’extérieur.', ar: 'تطرد الغازات قبل الإشعال وتخرج الدخان بأمان.', en: 'Purges combustion chamber and exhausts flue gases.' }, nominal: { fr: '230 V~ modulé · pressostat OK', ar: '230 V~ متغيّر السرعة', en: 'Variable speed · draft proven' } },
+  { id: 'exchanger', code: 'HEX', label: { fr: 'Échangeur serpentin inox', ar: 'المبادل الحراري اللولبي', en: 'Spiral heat exchanger' }, role: { fr: 'Capte la chaleur des flammes pour chauffer rapidement l’eau du circuit.', ar: 'يمتص حرارة اللهب لتسخين الماء بسرعة.', en: 'Transfers burner heat cleanly into circulating water.' }, nominal: { fr: '24 kW · inox 316L', ar: '24 kW · ستانلس', en: '24 kW · 316L stainless' } },
+  { id: 'burner', code: 'BRN', label: { fr: 'Brûleur flamme bleue', ar: 'شعلة الغاز الزرقاء', en: 'Premix gas burner' }, role: { fr: 'Mélange air et gaz pour une combustion propre modulée selon la température.', ar: 'يمزج الهواء والغاز لاحتراق نظيف وفعّال.', en: 'Modulating air-gas mix for clean blue flame.' }, nominal: { fr: '3,5–24 kW modulable', ar: '3.5–24 kW', en: '3.5–24 kW modulating' } },
+  { id: 'ionization', code: 'ION', label: { fr: 'Allumeur & sonde ionisation', ar: 'شرارة وقطب التأيّن', en: 'Igniter & flame rod' }, role: { fr: 'L’électrode allume le gaz puis la sonde confirme la flamme par courant µA.', ar: 'تشعل الغاز ثم تؤكّد وجود اللهب بتيار دقيق µA.', en: 'Sparks the gas and senses flame presence in µA.' }, nominal: { fr: 'I_ion = 2–15 µA', ar: '2–15 µA', en: '2–15 µA flame current' } },
+  { id: 'gasvalve', code: 'GV1', label: { fr: 'Vanne gaz proportionnelle', ar: 'صمّام الغاز النسبي', en: 'Proportional gas valve' }, role: { fr: 'Double électrovanne de sécurité qui ouvre et dose le débit de gaz.', ar: 'صمّام أمان مزدوج ينظّم تدفق الغاز بدقّة.', en: 'Dual safety solenoid modulating gas flow.' }, nominal: { fr: '24 V DC · fermeture < 1 s', ar: '24 V DC · إغلاق < 1 ث', en: '24 V DC · shut < 1 s' } },
+  { id: 'vessel', code: 'EXP', label: { fr: 'Vase d’expansion rouge', ar: 'خزّان التمدّد', en: 'Expansion vessel' }, role: { fr: 'Absorbe la dilatation de l’eau chaude pour maintenir la pression entre 1 et 2 bar.', ar: 'يمتص تمدّد الماء الساخن للحفاظ على الضغط.', en: 'Absorbs hot water expansion to stabilize pressure.' }, nominal: { fr: '1,2–1,5 bar à froid', ar: '1.2–1.5 بار', en: '1.2–1.5 bar cold' } },
+  { id: 'pump', code: 'PMP', label: { fr: 'Circulateur chauffage', ar: 'مضخّة تدوير الماء', en: 'Circulation pump' }, role: { fr: 'Fait circuler l’eau chaude vers les radiateurs et empêche la surchauffe.', ar: 'تدفع الماء الساخن للرادياتورات وتمنع الغليان.', en: 'Circulates hot water through radiators & exchanger.' }, nominal: { fr: '230 V~ · 45–65 W', ar: '230 V~ · 45–65 W', en: '230 V~ · 45–65 W' } },
+  { id: 'pcb', code: 'PCB', label: { fr: 'Carte sécurité & régulation', ar: 'لوحة الأمان والتحكّم', en: 'Safety & control PCB' }, role: { fr: 'Orchestre la séquence complète (purge → étincelle → gaz → ionisation) et affiche F20–F32.', ar: 'تدير تسلسل الأمان الكامل وتعرض رموز الأعطال.', en: 'Runs full safety sequence and reports F20–F32 faults.' }, nominal: { fr: '230 V~ / 24 V DC', ar: '230 V~ / 24 V DC', en: '230 V~ / 24 V DC' } },
+];
+
+export interface BoilerSimParams {
+  mode: BoilerMode;
+  running: boolean;
+  targetTempC: number;
+  flowTempC: number;
+  pressureBar: number;
+  fault: BoilerFaultId;
+  timeSec: number;
+}
+
+export function computeBoilerSim(p: BoilerSimParams) {
+  const meta = BOILER_MODES.find((x) => x.id === p.mode) ?? BOILER_MODES[1];
+  const demand = p.running && (p.mode === 'heating' || p.mode === 'dhw');
+  const pressureOk = p.fault !== 'low-pressure' && p.pressureBar >= 0.7;
+  const airOk = p.fault !== 'air-switch';
+  const overheat = p.fault === 'overheat' || p.flowTempC >= 95;
+  const pumpFault = p.fault === 'pump-jam';
+  const noFlame = p.fault === 'no-flame';
+
+  const fanOn = p.running && airOk && (demand || p.mode === 'purge');
+  const pumpOn = p.running && !pumpFault && pressureOk && (demand || p.flowTempC > 60);
+  const gasValveOpen = demand && pressureOk && airOk && !overheat && !noFlame && p.flowTempC < p.targetTempC + 3;
+  const burnerOn = gasValveOpen;
+  const flameIonUa = burnerOn ? +(6.5 + Math.sin(p.timeSec * 3) * 0.6 + (p.targetTempC - 40) * 0.08).toFixed(1) : 0;
+  const powerKw = burnerOn ? +(Math.min(24, Math.max(4, (p.targetTempC - p.flowTempC + 10) * 0.6))).toFixed(1) : 0;
+
+  let errorCode: string | null = null;
+  if (noFlame && demand) errorCode = 'F28';
+  else if (!airOk && p.running) errorCode = 'F32';
+  else if (!pressureOk) errorCode = 'F22';
+  else if (overheat) errorCode = 'F20';
+  else if (pumpFault && demand) errorCode = 'F24';
+
+  return { meta, demand, pressureOk, airOk, overheat, pumpFault, fanOn, pumpOn, gasValveOpen, burnerOn, flameIonUa, powerKw, errorCode };
+}
+
+

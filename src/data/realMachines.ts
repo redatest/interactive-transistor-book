@@ -7,7 +7,10 @@ export type RealMachineId =
   | 'microwave'
   | 'ac-inverter'
   | 'welding-inverter'
-  | 'pc-ups';
+  | 'pc-ups'
+  | 'induction-cooktop'
+  | 'liion-bms'
+  | 'gas-boiler';
 
 export interface RealMachineMeta {
   id: RealMachineId;
@@ -115,6 +118,45 @@ export const REAL_MACHINES: RealMachineMeta[] = [
     },
     powerSpec: '230 V~ · 12 V 9 Ah · 1000 VA',
     tags: ['AVR', 'Batterie', 'MOSFET', 'Relais 4ms', 'USB'],
+    available: true,
+  },
+  {
+    id: 'induction-cooktop',
+    code: 'M-08',
+    title: { fr: 'Plaque à induction', ar: 'موقد حثّي (إندكشن)', en: 'Induction Cooktop' },
+    subtitle: {
+      fr: 'Bobine cuivre plate, résonance LC 25 kHz, IGBT, détection casserole, sonde verre NTC et carte PCB 3D.',
+      ar: 'ملف نحاسي حلزوني، رنين LC بتردد 25 kHz، IGBT، كشف الأواني، حسّاس NTC ولوحة PCB ثلاثية الأبعاد.',
+      en: 'Flat copper spiral coil, 25 kHz LC resonance, IGBT switch, pan detection, glass NTC and 3D PCB.',
+    },
+    powerSpec: '230 V~ · 25 kHz · 2,1 kW',
+    tags: ['IGBT', 'Bobine LC', 'Pan Detect', 'NTC', 'MKP'],
+    available: true,
+  },
+  {
+    id: 'liion-bms',
+    code: 'M-09',
+    title: { fr: 'Chargeur & BMS Li-Ion', ar: 'شاحن ونظام BMS ليثيوم', en: 'Li-Ion Charger & BMS' },
+    subtitle: {
+      fr: 'Pack 4S 18650, chargeur CC/CV, équilibrage actif/passif, MOSFET dos-à-dos, shunt et protections OVP/UVP.',
+      ar: 'حزمة 4S 18650، شاحن CC/CV، موازنة الخلايا، ترانزستورات MOSFET وحمايات OVP/UVP.',
+      en: '4S 18650 pack, CC/CV buck charger, cell balancing, back-to-back MOSFETs and OVP/UVP protection.',
+    },
+    powerSpec: '230 V~ → 16,8 V · 4S 5 A',
+    tags: ['BMS 4S', 'CC/CV', 'Balance', 'MOSFET', 'NTC'],
+    available: true,
+  },
+  {
+    id: 'gas-boiler',
+    code: 'M-10',
+    title: { fr: 'Chaudière murale à gaz', ar: 'سخّان/مرجل غاز جداري', en: 'Wall-Hung Gas Boiler' },
+    subtitle: {
+      fr: 'Extracteur fumées, pressostat air, allumage HT, sonde ionisation flamme, vanne gaz proportionnelle et pompe.',
+      ar: 'مروحة سحب الدخان، حسّاس الهواء، شرارة إشعال، قطب تأيّن اللهب، صمّام غاز ومضخّة تدوير.',
+      en: 'Flue extractor fan, air switch, HV igniter, ionization flame rod, gas valve and hydronic pump.',
+    },
+    powerSpec: '230 V~ · 24 kW gaz',
+    tags: ['Ionisation', 'Vanne gaz', 'Allumeur', 'Pompe', 'CTN'],
     available: true,
   },
 ];
@@ -244,6 +286,60 @@ export const MACHINE_PRINCIPLES: Record<RealMachineId, MachinePrinciple> = {
       fr: 'Sécurité atelier : attention au courant de court-circuit élevé d’une batterie 12 V (fusible DC 40 A) et à la présence de 230 V~ sur la sortie même prise secteur débranchée !',
       ar: 'السلامة: احذر من تيار القصر العالي لبطارية 12 V (منصهر 40 A) ومن وجود 230 V~ بالخارج حتى عند فصل القابس!',
       en: 'Bench safety: watch high 12 V short-circuit current (40 A DC fuse) and lethal 230 V~ present at outlets even while unplugged!',
+    },
+  },
+  'induction-cooktop': {
+    summary: {
+      fr: 'La plaque à induction chauffe directement le fond ferromagnétique de la casserole par courants de Foucault, grâce à un champ magnétique alternant à ~25 kHz produit par un IGBT et un condensateur de résonance MKP.',
+      ar: 'يسخّن الموقد الحثّي قاع الإناء مباشرة بتيارات إيدي عبر مجال مغناطيسي بتردد ~25 kHz يولّده ترانزستور IGBT ومكثّف رنين MKP.',
+      en: 'An induction cooktop heats the steel pan directly via eddy currents from a ~25 kHz magnetic field driven by an IGBT and MKP resonant capacitor.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Redressement & filtre LC', ar: 'التقويم ومرشّح LC', en: 'Rectifier & LC filter' }, detail: { fr: 'Le pont redresseur (25 A) transforme 230 V~ en bus continu pulsé ~310 V filtré par une self et un condensateur MKP 5 µF.', ar: 'يحوّل الجسر 230 V~ إلى جهد مستمر ~310 V ينعّمه ملف ومكثّف فيلم.', en: '25 A bridge rectifies 230 V~ to a ~310 V bus filtered by choke and MKP film cap.' }, spec: '230 V~ → 310 V DC' },
+      { num: '02', title: { fr: 'Détection de casserole', ar: 'كشف وجود الإناء', en: 'Pan presence detect' }, detail: { fr: 'Le MCU envoie une brève impulsion sur la bobine : si un récipient acier/fonte est posé, l’oscillation s’amortit rapidement.', ar: 'يرسل المعالج نبضة اختبار: إذا وُضع إناء حديدي يتخمّد الرنين فوراً.', en: 'MCU pulses the coil: a ferromagnetic pan damps the ring-down rapidly.' }, spec: 'Q < seuil → OK' },
+      { num: '03', title: { fr: 'Résonance quasi-résonante 25 kHz', ar: 'رنين 25 kHz عبر IGBT', en: '25 kHz quasi-resonant IGBT' }, detail: { fr: 'L’IGBT commute à 20–35 kHz au zéro de tension (ZVS) pour réduire les pertes et chauffer efficacement jusqu’à 2100 W.', ar: 'يقطّع IGBT عند الصفر لتقليل الفقد وتسخين الإناء حتى 2100 W.', en: 'IGBT switches at 20–35 kHz ZVS to minimize loss up to 2100 W.' }, spec: '20–35 kHz · 2100 W' },
+      { num: '04', title: { fr: 'Thermistance vitre & ventilateur', ar: 'حسّاس الزجاج والمروحة', en: 'Glass NTC & cooling fan' }, detail: { fr: 'La sonde NTC centrale coupe la puissance si la casserole brûle à sec, pendant que la turbine refroidit le radiateur IGBT.', ar: 'يفصل حسّاس NTC القدرة عند جفاف الإناء بينما تبرّد المروحة المبدّد.', en: 'Center NTC prevents dry-boil overheating while the fan cools the IGBT sink.' }, spec: 'NTC ≤ 240 °C' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : les condensateurs MKP gardent une haute tension après coupure. Remplacez toujours le pont redresseur et le driver si l’IGBT est en court-circuit.',
+      ar: 'السلامة: تبقى المكثّفات مشحونة بجهد عالٍ بعد الفصل. افحص الجسر ودارة القيادة عند تلف IGBT.',
+      en: 'Bench safety: MKP bus caps hold HV after unplugging. Always inspect bridge rectifier and gate driver after an IGBT short.',
+    },
+  },
+  'liion-bms': {
+    summary: {
+      fr: 'Le système combine un chargeur régulé CC/CV (16,8 V max) et une carte BMS 4S qui surveille individuellement chaque cellule 18650, équilibre leurs tensions et coupe la puissance instantanément en cas de danger.',
+      ar: 'يجمع النظام بين شاحن CC/CV (حد 16.8 V) ودارة BMS 4S تراقب كل خلية 18650 على حدة وتوازن جهدها وتفصل فوراً عند الخطر.',
+      en: 'Combines a CC/CV charger (16.8 V max) with a 4S BMS that monitors every 18650 cell, balances voltages, and cuts off instantly on any fault.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Phase courant constant (CC)', ar: 'طور التيار الثابت (CC)', en: 'Constant current (CC)' }, detail: { fr: 'Sous 16,4 V, le chargeur injecte un courant limité (ex. 2–4 A) afin de recharger rapidement sans échauffer les cellules.', ar: 'تحت 16.4 V يضخّ الشاحن تياراً ثابتاً محدوداً لشحن آمن وسريع.', en: 'Below 16.4 V the buck stage injects fixed current for fast, safe charging.' }, spec: 'CC · 2–5 A' },
+      { num: '02', title: { fr: 'Phase tension constante (CV)', ar: 'طور الجهد الثابت (CV)', en: 'Constant voltage (CV)' }, detail: { fr: 'À 16,80 V (4 × 4,20 V), la tension est maintenue exacte pendant que le courant diminue progressivement jusqu’à la fin de charge.', ar: 'عند 16.80 V يُثبَّت الجهد بينما يتناقص التيار تدريجياً حتى الامتلاء.', en: 'At 16.80 V (4 × 4.20 V), voltage holds steady as current tapers off.' }, spec: 'CV · 16,80 V' },
+      { num: '03', title: { fr: 'Équilibrage passif (Balance)', ar: 'موازنة الخلايا السلبية', en: 'Passive cell balancing' }, detail: { fr: 'Dès qu’une cellule dépasse 4,18 V avant les autres, le BMS active sa petite résistance SMD (~47 Ω) pour dissiper l’excédent.', ar: 'عندما تتجاوز خلية 4.18 V تُفرَّغ قليلاً عبر مقاومة الموازنة لتتساوى.', en: 'Cells reaching > 4.18 V bleed gently through ~47 Ω resistors to equalize.' }, spec: 'ΔV < 20 mV' },
+      { num: '04', title: { fr: 'Coupure MOSFET dos-à-dos', ar: 'حماية MOSFET ثنائية الاتجاه', en: 'Back-to-back MOSFET cutoff' }, detail: { fr: 'Deux groupes de MOSFET (Charge et Décharge) ouvrent instantanément le pack sur surtension (>4,25 V), décharge profonde (<2,7 V) ou court-circuit.', ar: 'تفصل الترانزستورات الحزمة فوراً عند زيادة الشحن أو التفريغ أو القصر.', en: 'Dedicated CHG/DSG MOSFETs trip on OVP (>4.25 V), UVP (<2.7 V), or short.' }, spec: 'OVP 4,25 / UVP 2,7 V' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : ne court-circuitez jamais une cellule Li-Ion (risque d’emballement thermique). Vérifiez l’ordre des fils d’équilibrage (B−, B1, B2, B3, B+) avant de brancher le connecteur.',
+      ar: 'السلامة: لا تُحدِث قصراً أبداً على خلية ليثيوم، وتأكّد من ترتيب أسلاك الموازنة قبل توصيل BMS.',
+      en: 'Bench safety: never short a Li-Ion cell (thermal runaway hazard). Verify balance lead order (B− to B+) before plugging in.',
+    },
+  },
+  'gas-boiler': {
+    summary: {
+      fr: 'La chaudière murale à gaz applique une séquence de sécurité stricte avant d’ouvrir le gaz : purge des fumées, contrôle d’air, étincelle d’allumage, puis surveillance continue de la flamme par courant d’ionisation.',
+      ar: 'يتّبع المرجل الجداري تسلسل أمان صارماً قبل فتح الغاز: طرد الدخان، تأكيد تدفق الهواء، شرارة الإشعال، ومراقبة اللهب باستمرار بتيار التأيّن.',
+      en: 'A gas combi boiler follows a strict safety sequence before opening gas: flue purge, air-flow check, ignition spark, and continuous flame ionization sensing.',
+    },
+    steps: [
+      { num: '01', title: { fr: 'Extraction & pressostat d’air', ar: 'سحب الدخان وحسّاس الهواء', en: 'Flue purge & air switch' }, detail: { fr: 'La turbine d’extraction démarre d’abord pour évacuer tout gaz résiduel ; le pressostat vérifie la dépression avant d’autoriser la suite.', ar: 'تعمل المروحة أولاً لطرد أي غاز متبقٍ ويؤكّد الحسّاس سلامة التهوية.', en: 'Extractor fan purges the chamber first; air switch confirms safe draft.' }, spec: 'Pré-purge 3–5 s' },
+      { num: '02', title: { fr: 'Allumage HT & vanne gaz', ar: 'الإشعال وفتح صمّام الغاز', en: 'HV spark & gas valve' }, detail: { fr: 'La carte alimente l’électrode céramique haute tension et ouvre simultanément la vanne gaz proportionnelle modulante.', ar: 'يولّد القطب شرارة الإشعال بالتزامن مع فتح صمّام الغاز التدريجي.', en: 'High-voltage igniter sparks as the proportional gas valve opens.' }, spec: '24 kW modulable' },
+      { num: '03', title: { fr: 'Sécurité flamme par ionisation', ar: 'حماية اللهب بتيار التأيّن', en: 'Ionization flame safety' }, detail: { fr: 'La flamme redresse un minuscule courant (µA) capté par la sonde. Si la flamme disparaît, la vanne gaz se referme en < 1 seconde.', ar: 'يقيس القطب تياراً دقيقاً (µA) يمرّ عبر اللهب؛ عند انطفائه يُغلق الغاز فوراً.', en: 'Flame rectifies a µA signal onto the rod. Loss of flame shuts gas in < 1 s.' }, spec: 'I_ion = 2–15 µA' },
+      { num: '04', title: { fr: 'Échangeur & circulateur', ar: 'المبادل ومضخّة التدوير', en: 'Heat exchanger & pump' }, detail: { fr: 'La chaleur passe dans le serpentin inox puis la pompe fait circuler l’eau chaude vers les radiateurs ou l’eau sanitaire.', ar: 'تنتقل الحرارة للمبادل وتدفع المضخّة الماء الساخن للتدفئة والاستحمام.', en: 'Stainless coil transfers heat while the pump circulates hot water.' }, spec: 'CTN 35–80 °C' },
+    ],
+    safety: {
+      fr: 'Sécurité atelier : les interventions sur le circuit gaz doivent être effectuées par un technicien habilité. Hors tension, vérifiez la continuité du limiteur de surchauffe (Klixon) et le câble de masse ionisation.',
+      ar: 'السلامة: أعمال الغاز تتطلّب فنياً مختصاً. تأكّد من سلامة قاطع السخونة وتأريض قطب التأيّن.',
+      en: 'Bench safety: gas circuit work requires a licensed technician. Unpowered, check overheat limit switch and ionization earth bonding.',
     },
   },
 };
