@@ -308,20 +308,20 @@ export const MACHINE_PRINCIPLES: Record<RealMachineId, MachinePrinciple> = {
   },
   'liion-bms': {
     summary: {
-      fr: 'Le système combine un chargeur régulé CC/CV (16,8 V max) et une carte BMS 4S qui surveille individuellement chaque cellule 18650, équilibre leurs tensions et coupe la puissance instantanément en cas de danger.',
-      ar: 'يجمع النظام بين شاحن CC/CV (حد 16.8 V) ودارة BMS 4S تراقب كل خلية 18650 على حدة وتوازن جهدها وتفصل فوراً عند الخطر.',
-      en: 'Combines a CC/CV charger (16.8 V max) with a 4S BMS that monitors every 18650 cell, balances voltages, and cuts off instantly on any fault.',
+      fr: 'Le système associe un chargeur régulé CC/CV (16,8 V max, entrée J_IN/BR1) et un superviseur U1 (BMS4S) qui lit chaque cellule 18650 (B1–B4), commande l’équilibrage RB1/RB2 (47 Ω) et pilote les MOSFET Q1 (CHG) et Q2 (DSG).',
+      ar: 'يجمع النظام بين شاحن CC/CV (J_IN/BR1، حد 16.8 V) وشريحة U1 (BMS4S) التي تقرأ كل خلية 18650 (B1–B4)، وتفعّل الموازنة RB1/RB2 (47 Ω)، وتقود الترانزستورين Q1 (CHG) وQ2 (DSG).',
+      en: 'Combines a CC/CV charger (J_IN/BR1, 16.8 V max) with a U1 (BMS4S) controller that monitors every 18650 cell (B1–B4), switches RB1/RB2 (47 Ω) bleed resistors, and drives Q1 (CHG) and Q2 (DSG).',
     },
     steps: [
-      { num: '01', title: { fr: 'Phase courant constant (CC)', ar: 'طور التيار الثابت (CC)', en: 'Constant current (CC)' }, detail: { fr: 'Sous 16,4 V, le chargeur injecte un courant limité (ex. 2–4 A) afin de recharger rapidement sans échauffer les cellules.', ar: 'تحت 16.4 V يضخّ الشاحن تياراً ثابتاً محدوداً لشحن آمن وسريع.', en: 'Below 16.4 V the buck stage injects fixed current for fast, safe charging.' }, spec: 'CC · 2–5 A' },
+      { num: '01', title: { fr: 'Phase courant constant (CC)', ar: 'طور التيار الثابت (CC)', en: 'Constant current (CC)' }, detail: { fr: 'Sous 16,4 V, le chargeur injecte un courant limité (ex. 2–4 A) via BR1 et SH1 afin de recharger rapidement sans échauffer les cellules.', ar: 'تحت 16.4 V يضخّ الشاحن تياراً ثابتاً محدوداً عبر BR1 وSH1 لشحن آمن وسريع.', en: 'Below 16.4 V the charger feeds fixed current via BR1 and SH1 for fast, safe charging.' }, spec: 'CC · 2–5 A' },
       { num: '02', title: { fr: 'Phase tension constante (CV)', ar: 'طور الجهد الثابت (CV)', en: 'Constant voltage (CV)' }, detail: { fr: 'À 16,80 V (4 × 4,20 V), la tension est maintenue exacte pendant que le courant diminue progressivement jusqu’à la fin de charge.', ar: 'عند 16.80 V يُثبَّت الجهد بينما يتناقص التيار تدريجياً حتى الامتلاء.', en: 'At 16.80 V (4 × 4.20 V), voltage holds steady as current tapers off.' }, spec: 'CV · 16,80 V' },
-      { num: '03', title: { fr: 'Équilibrage passif (Balance)', ar: 'موازنة الخلايا السلبية', en: 'Passive cell balancing' }, detail: { fr: 'Dès qu’une cellule dépasse 4,18 V avant les autres, le BMS active sa petite résistance SMD (~47 Ω) pour dissiper l’excédent.', ar: 'عندما تتجاوز خلية 4.18 V تُفرَّغ قليلاً عبر مقاومة الموازنة لتتساوى.', en: 'Cells reaching > 4.18 V bleed gently through ~47 Ω resistors to equalize.' }, spec: 'ΔV < 20 mV' },
-      { num: '04', title: { fr: 'Coupure MOSFET dos-à-dos', ar: 'حماية MOSFET ثنائية الاتجاه', en: 'Back-to-back MOSFET cutoff' }, detail: { fr: 'Deux groupes de MOSFET (Charge et Décharge) ouvrent instantanément le pack sur surtension (>4,25 V), décharge profonde (<2,7 V) ou court-circuit.', ar: 'تفصل الترانزستورات الحزمة فوراً عند زيادة الشحن أو التفريغ أو القصر.', en: 'Dedicated CHG/DSG MOSFETs trip on OVP (>4.25 V), UVP (<2.7 V), or short.' }, spec: 'OVP 4,25 / UVP 2,7 V' },
+      { num: '03', title: { fr: 'Équilibrage passif (U1 · RB1/RB2)', ar: 'موازنة الخلايا السلبية (U1 · RB1/RB2)', en: 'Passive cell balancing (U1 · RB1/RB2)' }, detail: { fr: 'Dès qu’une cellule dépasse 4,18 V avant les autres, U1 active les résistances CMS RB1/RB2 (47 Ω) pour dissiper l’excédent.', ar: 'عندما تتجاوز خلية 4.18 V تفعّل U1 مقاومتَي RB1/RB2 (47 Ω) لتفريغ الفائض ومساواة الخلايا.', en: 'Cells reaching > 4.18 V cause U1 to switch SMD bleed resistors RB1/RB2 (47 Ω) to equalize.' }, spec: 'ΔV < 20 mV' },
+      { num: '04', title: { fr: 'Coupure MOSFET dos-à-dos (U1 → Q1/Q2)', ar: 'حماية MOSFET ثنائية الاتجاه (U1 → Q1/Q2)', en: 'Back-to-back MOSFET cutoff (U1 → Q1/Q2)' }, detail: { fr: 'U1 commande séparément Q1 (CHG) et Q2 (DSG) à drain commun pour couper instantanément sur surtension (>4,25 V), décharge profonde (<2,75 V) ou court-circuit sur SH1.', ar: 'تقود U1 الترانزستورين Q1 (CHG) وQ2 (DSG) بشكل مستقل للفصل الفوري عند زيادة الشحن أو التفريغ أو القصر على SH1.', en: 'U1 independently drives common-drain Q1 (CHG) and Q2 (DSG) to trip on OVP (>4.25 V), UVP (<2.75 V), or SH1 short.' }, spec: 'OVP 4,25 / UVP 2,75 V' },
     ],
     safety: {
-      fr: 'Sécurité atelier : ne court-circuitez jamais une cellule Li-Ion (risque d’emballement thermique). Vérifiez l’ordre des fils d’équilibrage (B−, B1, B2, B3, B+) avant de brancher le connecteur.',
-      ar: 'السلامة: لا تُحدِث قصراً أبداً على خلية ليثيوم، وتأكّد من ترتيب أسلاك الموازنة قبل توصيل BMS.',
-      en: 'Bench safety: never short a Li-Ion cell (thermal runaway hazard). Verify balance lead order (B− to B+) before plugging in.',
+      fr: 'Sécurité atelier : ne court-circuitez jamais une cellule Li-Ion (risque d’emballement thermique). Vérifiez l’ordre des fils d’équilibrage (B−, B1, B2, B3, B+) avant de brancher le connecteur B_TAP vers U1.',
+      ar: 'السلامة: لا تُحدِث قصراً أبداً على خلية ليثيوم، وتأكّد من ترتيب أسلاك الموازنة قبل توصيل B_TAP بشريحة U1.',
+      en: 'Bench safety: never short a Li-Ion cell (thermal runaway hazard). Verify balance lead order (B− to B+) before plugging B_TAP into U1.',
     },
   },
   'gas-boiler': {

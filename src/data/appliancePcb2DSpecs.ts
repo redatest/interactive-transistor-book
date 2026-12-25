@@ -1449,9 +1449,9 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
     statusText: sim.errorCode ? `PROT ${sim.errorCode}` : `${sim.packV} V · Δ${sim.deltaMv} mV`,
     errorCode: sim.errorCode,
     summary: {
-      fr: 'Le BMS surveille chaque cellule 18650 (B1 à B4), sa température et le courant du shunt. Il coupe instantanément le MOSFET de charge (OVP) ou de décharge (UVP/SCP) en cas d’anomalie.',
-      ar: 'يراقب BMS كل خلية 18650 وحرارتها وتيار الشانت، ويفصل ترانزستور الشحن أو التفريغ فوراً عند أي خطر.',
-      en: 'The BMS tracks every 18650 cell, temperature, and shunt current, opening CHG or DSG MOSFETs immediately on faults.',
+      fr: 'Le superviseur U1 (BMS4S) lit chaque cellule 18650 (B1–B4), la sonde NTC et le courant via SH1. Il pilote les MOSFET Q1 (CHG) et Q2 (DSG) ainsi que les résistances RB1/RB2 (47 Ω) en cas de déséquilibre ou d’anomalie.',
+      ar: 'تقرأ شريحة U1 (BMS4S) كل خلية 18650 وحسّاس NTC وتيار الشانت SH1، وتقود الترانزستورين Q1 (CHG) وQ2 (DSG) ومقاومتي الموازنة RB1/RB2 عند أي خلل.',
+      en: 'Controller U1 (BMS4S) monitors every 18650 cell (B1–B4), the NTC probe, and SH1 current, driving Q1 (CHG), Q2 (DSG), and RB1/RB2 (47 Ω) bleed resistors.',
     },
     source: {
       id: 'charger',
@@ -1471,9 +1471,9 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
       title: { fr: 'Barrette & shunt', ar: 'الناقل والشانت', en: 'Power bus & shunt' },
       inputLabel: '16,8 V DC',
       outputLabel: `${sim.packV} V`,
-      ref: 'BUS · SH1 (5 mΩ)',
+      ref: 'BR1 · SH1 (5 mΩ)',
       state: sim.scpTrip ? 'fault' : 'live',
-      explain: { fr: 'Mesure en continu le courant traversant le pack pour détecter un court-circuit en < 300 µs.', ar: 'يقيس التيار باستمرار لكشف القصر خلال أقل من 300 µs.', en: 'Continuously senses pack current to trip SCP in under 300 µs.' },
+      explain: { fr: 'BR1 redresse l’entrée J_IN et SH1 mesure en continu le courant vers P+ pour détecter un court-circuit en < 300 µs.', ar: 'يقوّم BR1 دخل J_IN ويقيس الشانت SH1 التيار باستمرار نحو P+ لكشف القصر خلال أقل من 300 µs.', en: 'BR1 feeds J_IN into the bus while SH1 continuously senses pack current to P+ for < 300 µs SCP detection.' },
     },
     sensors: [
       {
@@ -1483,7 +1483,7 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         value: `${sim.deltaMv} mV`,
         ref: 'B1–B4',
         state: sim.ovpTrip || sim.uvpTrip ? 'fault' : sim.deltaMv >= 80 ? 'warn' : 'ok',
-        explain: { fr: `Cellules : ${sim.cells.join(' / ')} V. Chaque prise est lue indépendamment par le CI BMS.`, ar: `جهد الخلايا: ${sim.cells.join(' / ')} V.`, en: `Cells: ${sim.cells.join(' / ')} V individually monitored.` },
+        explain: { fr: `Cellules : ${sim.cells.join(' / ')} V. Chaque prise B1–B4 est lue directement par U1 (broches 5 à 8).`, ar: `جهد الخلايا: ${sim.cells.join(' / ')} V. تُقرأ أطراف B1–B4 مباشرةً بواسطة U1 (الأطراف 5–8).`, en: `Cells: ${sim.cells.join(' / ')} V. Each B1–B4 tap is read directly by U1 (pins 5–8).` },
       },
       {
         id: 's-ntc',
@@ -1497,8 +1497,8 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
     ],
     brain: {
       zoneId: 'mosfets',
-      title: { fr: 'Superviseur BMS 4S', ar: 'شريحة BMS 4S', en: '4S BMS protector' },
-      ref: 'DW01 / HY2120',
+      title: { fr: 'Superviseur U1 (BMS 4S)', ar: 'شريحة التحكّم U1 (BMS 4S)', en: 'U1 4S BMS controller' },
+      ref: 'U1 · BMS4S (SOIC-8)',
       badge: sim.errorCode ?? 'ARMÉ',
       state: sim.errorCode && sim.errorCode !== 'BAL' ? 'fault' : 'live',
       rules: [
@@ -1506,7 +1506,7 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         { text: sim.uvpTrip ? { fr: 'Cell < 2,75 V → DSG OFF', ar: 'خلية < 2.75 V ← فصل تفريغ', en: 'Cell < 2.75 V → DSG OFF' } : { fr: 'Plage basse OK (> 2,75 V)', ar: 'الحد الأدنى سليم', en: 'Low voltage OK' }, state: sim.uvpTrip ? 'fault' : 'ok' },
         { text: sim.otpTrip || sim.scpTrip ? { fr: 'Coupure totale sécurité !', ar: 'فصل أمان شامل!', en: 'Full safety cutoff!' } : { fr: 'Temp & courant OK', ar: 'الحرارة والتيار سليم', en: 'Temp & current OK' }, state: sim.otpTrip || sim.scpTrip ? 'fault' : 'ok' },
       ],
-      explain: { fr: 'Décide indépendamment de l’état des MOSFET de charge, de décharge et de l’équilibrage SMD.', ar: 'يتحكّم باستقلال في الشحن والتفريغ والموازنة.', en: 'Independently governs CHG MOSFET, DSG MOSFET, and bleed resistors.' },
+      explain: { fr: 'U1 commande séparément les grilles de Q1 (CHG, broche 2), Q2 (DSG, broche 1) et les résistances RB1/RB2 (broches 3 et 4).', ar: 'تقود U1 باستقلال بوابتي Q1 (الطرف 2) وQ2 (الطرف 1) ومقاومتي الموازنة RB1/RB2 (الطرفين 3 و4).', en: 'U1 independently drives Q1 gate (CHG, pin 2), Q2 gate (DSG, pin 1), and bleed resistors RB1/RB2 (pins 3 & 4).' },
     },
     branches: [
       {
@@ -1516,15 +1516,15 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         powerRail: 'battery',
         switchKind: 'inverter',
         switchLabel: { fr: 'MOSFET Charge (CHG)', ar: 'ترانزستور الشحن', en: 'CHG MOSFET' },
-        switchRef: 'Q1 (8 mΩ)',
+        switchRef: 'U1 → Q1 (8 mΩ)',
         organKind: 'cells',
         organLabel: { fr: '4 cellules 18650', ar: '4 خلايا 18650', en: '4× 18650 pack' },
         organValue: sim.ovpTrip ? 'OVP COUPÉ' : sim.chgMosfetOn ? `+${sim.currentA.toFixed(1)} A` : 'FERMÉ',
         state: sim.ovpTrip || sim.otpTrip || sim.scpTrip ? 'fault' : sim.chgMosfetOn ? 'on' : 'off',
         wireLabel: sim.chgMosfetOn ? '16,8 V' : undefined,
         causalText: sim.chgMosfetOn
-          ? { fr: 'Conditions sûres réunies : Q1 laisse passer le courant de charge vers les 4 cellules.', ar: 'جميع الشروط سليمة: يسمح Q1 بمرور تيار الشحن.', en: 'All limits safe: Q1 conducts charging current into the 4S pack.' }
-          : { fr: 'Q1 bloqué pour empêcher toute surcharge ou chauffe excessive.', ar: 'تم إغلاق Q1 لمنع الشحن الزائد أو السخونة.', en: 'Q1 turned off to prevent overcharge or thermal stress.' },
+          ? { fr: 'Conditions sûres réunies : U1 pilote la grille de Q1 (CHG) qui ferme le retour de charge vers BR1−.', ar: 'جميع الشروط سليمة: تقود U1 بوابة Q1 (CHG) لإكمال مسار الشحن نحو BR1−.', en: 'All limits safe: U1 drives Q1 (CHG) gate to close the charging return path to BR1−.' }
+          : { fr: 'U1 bloque Q1 (CHG) pour empêcher toute surcharge ou chauffe excessive.', ar: 'تحجب U1 الترانزستور Q1 (CHG) لمنع الشحن الزائد أو السخونة.', en: 'U1 turns off Q1 (CHG) to prevent overcharge or thermal stress.' },
         ifText: sim.ovpTrip
           ? { fr: `une cellule dépasse 4,25 V (max ${Math.max(...sim.cells).toFixed(2)} V)`, ar: `تجاوزت إحدى الخلايا 4.25 V`, en: `a cell exceeds 4.25 V (max ${Math.max(...sim.cells).toFixed(2)} V)` }
           : sim.otpTrip
@@ -1533,9 +1533,9 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
           ? { fr: `toutes les cellules < 4,25 V et température sûre (${Math.round(p.cellTempC)} °C)`, ar: `الخلايا < 4.25 V والحرارة آمنة (${Math.round(p.cellTempC)}°C)`, en: `all cells < 4.25 V and temp is safe (${Math.round(p.cellTempC)} °C)` }
           : { fr: 'le mode décharge est actif ou le chargeur est coupé', ar: 'وضع التفريغ نشط أو الشاحن متوقف', en: 'discharging or charger is off' },
         thenText: sim.ovpTrip || sim.otpTrip || sim.scpTrip
-          ? { fr: 'le MOSFET Q1 (CHG) s’ouvre pour bloquer la charge.', ar: 'يفتح Q1 (CHG) لوقف الشحن فوراً.', en: 'CHG MOSFET Q1 opens immediately.' }
+          ? { fr: 'U1 ouvre le MOSFET Q1 (CHG) pour bloquer la charge.', ar: 'تفتح U1 الترانزستور Q1 (CHG) لوقف الشحن فوراً.', en: 'U1 opens CHG MOSFET Q1 immediately.' }
           : sim.chgMosfetOn
-          ? { fr: `Q1 laisse entrer +${sim.currentA.toFixed(1)} A dans le pack 4S.`, ar: `يسمح Q1 بشحن الحزمة بتيار +${sim.currentA.toFixed(1)} A.`, en: `Q1 passes +${sim.currentA.toFixed(1)} A into the 4S pack.` }
+          ? { fr: `U1 rend Q1 passant et laisse entrer +${sim.currentA.toFixed(1)} A dans le pack 4S.`, ar: `تفعّل U1 الترانزستور Q1 ليسمح بدخول +${sim.currentA.toFixed(1)} A للحزمة.`, en: `U1 enables Q1 to pass +${sim.currentA.toFixed(1)} A into the 4S pack.` }
           : { fr: 'aucun courant de charge ne passe.', ar: 'لا يمر تيار شحن.', en: 'no charging current flows.' },
       },
       {
@@ -1545,19 +1545,19 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         powerRail: 'lv-dc',
         switchKind: 'triac',
         switchLabel: { fr: 'Bleed équilibrage', ar: 'مقاومات موازنة', en: 'Bleed switch' },
-        switchRef: '47 Ω SMD',
+        switchRef: 'U1 · RB1/RB2 (47 Ω)',
         organKind: 'heater',
         organLabel: { fr: 'Dissipation cellule haute', ar: 'تفريغ الخلية الأعلى', en: 'High-cell bleed' },
         organValue: sim.balancing ? '~85 mA' : 'INACTIF',
         state: p.fault === 'imbalance' ? 'fault' : sim.balancing ? 'on' : 'off',
         causalText: sim.balancing
-          ? { fr: `Écart ΔV = ${sim.deltaMv} mV : la résistance 47 Ω décharge doucement la cellule la plus haute.`, ar: `فرق ${sim.deltaMv} mV: تعمل المقاومة لمساواة الخلايا.`, en: `Delta ${sim.deltaMv} mV: SMD resistor bleeds the highest cell to balance the string.` }
+          ? { fr: `Écart ΔV = ${sim.deltaMv} mV : U1 active RB1/RB2 (47 Ω CMS) pour décharger doucement la cellule la plus haute.`, ar: `فرق ${sim.deltaMv} mV: تفعّل U1 المقاومتين RB1/RB2 (47 Ω) لمساواة الخلايا.`, en: `Delta ${sim.deltaMv} mV: U1 switches RB1/RB2 (47 Ω SMD) to bleed the highest cell.` }
           : { fr: 'Cellules alignées : aucune dissipation nécessaire.', ar: 'الخلايا متوازنة حالياً.', en: 'Pack is balanced; bleed resistors remain idle.' },
         ifText: sim.balancing
           ? { fr: `l’écart entre cellules atteint ΔV = ${sim.deltaMv} mV`, ar: `فرق الجهد بين الخلايا ΔV = ${sim.deltaMv} mV`, en: `cell imbalance reaches ΔV = ${sim.deltaMv} mV` }
           : { fr: `les 4 cellules sont alignées (ΔV = ${sim.deltaMv} mV)`, ar: `الخلايا الأربع متوازنة (ΔV = ${sim.deltaMv} mV)`, en: `all 4 cells are aligned (ΔV = ${sim.deltaMv} mV)` },
         thenText: sim.balancing
-          ? { fr: 'la résistance 47 Ω décharge doucement la cellule la plus haute.', ar: 'تفرّغ مقاومة 47 Ω الخلية الأعلى تدريجياً.', en: '47 Ω bleed resistor gently discharges the highest cell.' }
+          ? { fr: 'U1 active RB1/RB2 (47 Ω) pour décharger doucement la cellule la plus haute.', ar: 'تفعّل U1 المقاومتين RB1/RB2 لتفريغ الخلية الأعلى تدريجياً.', en: 'U1 switches RB1/RB2 (47 Ω) to gently discharge the highest cell.' }
           : { fr: 'l’équilibrage reste au repos.', ar: 'تبقى الموازنة متوقفة.', en: 'bleed bank remains idle.' },
       },
       {
@@ -1567,26 +1567,26 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         powerRail: 'battery',
         switchKind: 'relay',
         switchLabel: { fr: 'MOSFET Décharge (DSG)', ar: 'ترانزستور التفريغ', en: 'DSG MOSFET' },
-        switchRef: 'Q2 (8 mΩ)',
+        switchRef: 'U1 → Q2 (8 mΩ)',
         organKind: 'pc',
         organLabel: { fr: 'Sortie P+ / P−', ar: 'مخرج P+ / P−', en: 'Load output P+/P−' },
         organValue: sim.scpTrip ? 'SCP COUPÉ' : sim.uvpTrip ? 'UVP COUPÉ' : sim.dsgMosfetOn ? `${sim.packV} V OK` : 'OFF',
         state: sim.scpTrip || sim.uvpTrip || sim.otpTrip ? 'fault' : sim.dsgMosfetOn ? 'on' : 'off',
         wireLabel: sim.dsgMosfetOn ? `${sim.packV} V` : undefined,
         causalText: sim.dsgMosfetOn
-          ? { fr: 'Q2 est passant : le pack alimente l’outil ou la charge externe en toute sécurité.', ar: 'Q2 موصل: تغذّي البطارية الحمل الخارجي بأمان.', en: 'Q2 conducts safely, powering the connected load.' }
-          : { fr: 'Sortie isolée instantanément pour protéger les cellules lithium.', ar: 'تم فصل المخرج فوراً لحماية الخلايا.', en: 'Output isolated immediately to protect lithium cells.' },
+          ? { fr: 'U1 pilote Q2 (DSG) : le pack alimente la sortie P+/P− en toute sécurité (P− relié par Q2).', ar: 'تقود U1 الترانزستور Q2 (DSG): تغذّي البطارية المخرج P+/P− بأمان.', en: 'U1 drives Q2 (DSG), safely enabling the P+/P− output return path.' }
+          : { fr: 'U1 coupe Q2 (DSG) instantanément pour isoler la sortie et protéger les cellules lithium.', ar: 'تفصل U1 الترانزستور Q2 (DSG) فوراً لحماية الخلايا.', en: 'U1 turns off Q2 (DSG) immediately to isolate P+/P− and protect lithium cells.' },
         ifText: sim.scpTrip
-          ? { fr: 'le shunt détecte un court-circuit en sortie', ar: 'الشانت يرصد قصراً في الخرج', en: 'shunt detects an output short circuit' }
+          ? { fr: 'le shunt SH1 détecte un court-circuit en sortie', ar: 'الشانت SH1 يرصد قصراً في الخرج', en: 'shunt SH1 detects an output short circuit' }
           : sim.uvpTrip
           ? { fr: `une cellule chute sous 2,75 V (min ${Math.min(...sim.cells).toFixed(2)} V)`, ar: `انخفضت خلية دون 2.75 V`, en: `a cell drops below 2.75 V (min ${Math.min(...sim.cells).toFixed(2)} V)` }
           : sim.dsgMosfetOn
           ? { fr: 'toutes les cellules > 2,75 V et aucun court-circuit', ar: 'جميع الخلايا > 2.75 V ولا يوجد قصر', en: 'all cells > 2.75 V and no short circuit' }
           : { fr: 'le pack est coupé ou en surchauffe', ar: 'البطارية مفصولة أو ساخنة', en: 'pack is off or overheated' },
         thenText: sim.scpTrip || sim.uvpTrip || sim.otpTrip
-          ? { fr: 'Q2 (DSG) coupe instantanément la sortie P+/P−.', ar: 'يفصل Q2 (DSG) المخارج فوراً.', en: 'DSG MOSFET Q2 isolates P+/P− immediately.' }
+          ? { fr: 'U1 ouvre Q2 (DSG) et isole instantanément la sortie P+/P−.', ar: 'تفتح U1 الترانزستور Q2 (DSG) وتفصل المخارج فوراً.', en: 'U1 opens DSG MOSFET Q2 to isolate P+/P− immediately.' }
           : sim.dsgMosfetOn
-          ? { fr: `la sortie P+/P− délivre ${sim.packV} V en sécurité.`, ar: `توفّر المخارج ${sim.packV} V بأمان.`, en: `P+/P− safely outputs ${sim.packV} V.` }
+          ? { fr: `U1 maintient Q2 passant : P+/P− délivre ${sim.packV} V en sécurité.`, ar: `تُبقي U1 الترانزستور Q2 موصلاً لتوفير ${sim.packV} V بأمان.`, en: `U1 holds Q2 on so P+/P− safely outputs ${sim.packV} V.` }
           : { fr: 'aucun courant ne sort du pack.', ar: 'لا تيار يخرج من الحزمة.', en: 'no discharge current leaves the pack.' },
       },
     ],
