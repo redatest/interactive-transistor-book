@@ -20,7 +20,7 @@ import {
   computeUpsSim,
   computeWeldSim,
 } from '../data/appliancesSim';
-import { Pcb, PcbFrame, clamp } from './pcb/PcbEngine';
+import { Pcb, PcbFrame, clamp, ortho } from './pcb/PcbEngine';
 import { AppliancePcb2D } from './pcb/AppliancePcb2D';
 import {
   buildAcPcb2DSpec,
@@ -104,13 +104,10 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
 
   const jSens = b.header('J2', 11.5, 46, ['NTC', 'TB', 'FL', 'GND']);
 
-  b.net({ paths: [[jAc.p1, [14, jAc.p1[1]], [14, 11], f1.p1], [f1.p2, l1.p1]], v: 1, ac: true, flow: acFlow });
   b.net({
     paths: [
-      [l1.p2, [40, 11], [40, 11.5], k1.com],
-      [[40, 11], [40, 4.2], [56, 4.2], [56, 23], qCirc[1]],
-      [[56, 4.2], [68.1, 4.2], [68.1, 23], qDrain[1]],
-      [[68.1, 4.2], [80.2, 4.2], [80.2, 23], qAq[1]],
+      ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [f1.p2[0], l1.p1[1]], l1.p1]),
     ],
     v: 1,
     ac: true,
@@ -118,27 +115,114 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
   });
   b.net({
     paths: [
-      [jAc.p2, [14, jAc.p2[1]], [14, 25], rv1.p2],
-      [[14, 25], [33, 25], cX.p2],
-      [[26.6, 25], [26.6, 41.8], d1.ac2],
-      [[29.4, 25], [29.4, 41.8], d1.ac1],
+      ortho([l1.p2, [40.2, l1.p2[1]], [40.2, k1.com[1]], k1.com]),
+      ortho([[40.2, l1.p2[1]], [40.2, 4.2], [qCirc[1][0], 4.2], qCirc[1]]),
+      ortho([[qCirc[1][0], 4.2], [qDrain[1][0], 4.2], qDrain[1]]),
+      ortho([[qDrain[1][0], 4.2], [qAq[1][0], 4.2], qAq[1]]),
+      ortho([[rv1.p1[0], f1.p1[1]], rv1.p1]),
+      ortho([[cX.p1[0], l1.p2[1]], cX.p1]),
+    ],
+    v: 1,
+    ac: true,
+    flow: acFlow,
+  });
+  b.net({
+    paths: [
+      ortho([jAc.p2, [13.2, jAc.p2[1]], [13.2, 27.0], [cX.p2[0], 27.0], cX.p2]),
+      ortho([[rv1.p2[0], 27.0], rv1.p2]),
+      ortho([[d1.ac1[0], l1.p2[1]], d1.ac1]),
+      ortho([[d1.ac2[0], 27.0], d1.ac2]),
     ],
     v: 0.08,
     ac: true,
     flow: acFlow * 0.5,
     w: 0.85,
   });
-  b.net({ paths: [[d1.pos, [23.8, 35], [41, 35], cBulk.p1], [[32, 35], [32, 48], smps[8]]], v: 1, flow: 0.14 });
-  b.net({ paths: [[d1.neg, [32.2, 46], [41, 46], cBulk.p2]], v: 0, flow: 0.12 });
-  b.net({ paths: [[smps[5], [39, 53], lBuck.p1], [lBuck.p2, [49, 53], [56, 53], mcu[8]]], v: 0.35, flow: 0.18, w: 0.8 });
-  b.net({ paths: [[k1.no, [59, 6.5], [65, 6.5], rh.p1], [rh.p2, ldHeat.p1]], v: sim.heaterOn ? 1 : 0.04, ac: sim.heaterOn, flow: sim.heaterOn ? 0.95 : 0, w: 1.15 });
-  b.net({ paths: [[mcu[7], [58, 42], [44, 42], [44, 35], ldCirc.p1], [ldCirc.p2, op1[2]], [op1[4], [52.2, 28.2], qCirc[0]]], v: sim.circOn ? 0.6 : 0.04, ac: sim.circOn, flow: sim.circOn ? 0.32 : 0, w: 0.72 });
-  b.net({ paths: [[mcu[8], [56, 44], [43, 44], [43, 15.5], k1.c1]], v: sim.heaterOn ? 0.45 : 0.02, flow: sim.heaterOn ? 0.25 : 0, w: 0.7 });
-  b.net({ paths: [[mcu[6], [68.1, 44], ldDrain.p2], [ldDrain.p1, qDrain[0]]], v: sim.drainOn ? 0.58 : 0.02, ac: sim.drainOn, flow: sim.drainOn ? 0.3 : 0, w: 0.68 });
-  b.net({ paths: [[mcu[5], [80.2, 44], ldAq.p2], [ldAq.p1, qAq[0]]], v: sim.inletOn ? 0.58 : 0.02, ac: sim.inletOn, flow: sim.inletOn ? 0.25 : 0, w: 0.68 });
-  b.net({ paths: [[mcu[4], [92.5, 44], ldDoor.p2], [ldDoor.p1, jDoor[0]]], v: doorOk ? 0.6 : 0.02, flow: doorOk ? 0.14 : 0, w: 0.68 });
-  b.net({ paths: [[jSens[0], [18, 56], [56, 56], mcu[1]], [jSens[1], [16.5, 58], [57.5, 58], mcu[2]], [jSens[2], [15, 60], [59, 60], mcu[3]]], v: sim.leak ? 1 : 0.35, flow: 0.08, w: 0.7 });
-  b.net({ paths: [[jSens[3], [11.5, 61.5], [64, 61.5]]], v: 0, flow: 0.04, w: 0.7 });
+  b.net({
+    paths: [
+      ortho([d1.pos, [d1.pos[0], 45.2], [smps[8][0], 45.2], smps[8]]),
+      ortho([[37.0, 45.2], [37.0, cBulk.p1[1]], cBulk.p1]),
+    ],
+    v: 1,
+    flow: 0.14,
+  });
+  b.net({ paths: [ortho([d1.neg, [d1.neg[0], cBulk.p2[1]], cBulk.p2])], v: 0, flow: 0.12 });
+  b.net({
+    paths: [
+      ortho([smps[5], [smps[5][0], 48.0], [lBuck.p1[0], 48.0], lBuck.p1]),
+      ortho([lBuck.p2, [lBuck.p2[0], 56.2], [55.2, 56.2], [55.2, mcu[8][1]], mcu[8]], 'vh'),
+    ],
+    v: 0.35,
+    flow: 0.18,
+    w: 0.8,
+  });
+  b.net({
+    paths: [
+      ortho([k1.no, [k1.no[0], 6.0], [rh.p1[0], 6.0], rh.p1], 'vh'),
+      ortho([rh.p2, [rh.p2[0], ldHeat.p1[1]], ldHeat.p1]),
+    ],
+    v: sim.heaterOn ? 1 : 0.04,
+    ac: sim.heaterOn,
+    flow: sim.heaterOn ? 0.95 : 0,
+    w: 1.15,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[7], [mcu[7][0], 43.2], [ldCirc.p1[0], 43.2], ldCirc.p1], 'vh'),
+      ortho([ldCirc.p2, [op1[2][0], ldCirc.p2[1]], op1[2]]),
+      ortho([op1[4], [op1[4][0], 26.2], [qCirc[0][0], 26.2], qCirc[0]], 'vh'),
+    ],
+    v: sim.circOn ? 0.6 : 0.04,
+    ac: sim.circOn,
+    flow: sim.circOn ? 0.32 : 0,
+    w: 0.72,
+  });
+  b.net({
+    paths: [ortho([mcu[8], [mcu[8][0], 44.6], [42.6, 44.6], [42.6, k1.c1[1]], k1.c1], 'vh')],
+    v: sim.heaterOn ? 0.45 : 0.02,
+    flow: sim.heaterOn ? 0.25 : 0,
+    w: 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[6], [mcu[6][0], 43.2], [ldDrain.p2[0], 43.2], ldDrain.p2], 'vh'),
+      ortho([ldDrain.p1, [ldDrain.p1[0], 32.2], [qDrain[0][0], 32.2], qDrain[0]], 'vh'),
+    ],
+    v: sim.drainOn ? 0.58 : 0.02,
+    ac: sim.drainOn,
+    flow: sim.drainOn ? 0.3 : 0,
+    w: 0.68,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[5], [mcu[5][0], 44.6], [ldAq.p2[0], 44.6], ldAq.p2], 'vh'),
+      ortho([ldAq.p1, [ldAq.p1[0], 32.2], [qAq[0][0], 32.2], qAq[0]], 'vh'),
+    ],
+    v: sim.inletOn ? 0.58 : 0.02,
+    ac: sim.inletOn,
+    flow: sim.inletOn ? 0.25 : 0,
+    w: 0.68,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[4], [mcu[4][0], 54.8], [68.2, 54.8], [68.2, 59.0], [96.8, 59.0], [96.8, ldDoor.p2[1]], ldDoor.p2], 'vh'),
+      ortho([ldDoor.p1, [ldDoor.p1[0], jDoor[0][1]], jDoor[0]], 'vh'),
+    ],
+    v: doorOk ? 0.6 : 0.02,
+    flow: doorOk ? 0.14 : 0,
+    w: 0.68,
+  });
+  b.net({
+    paths: [
+      ortho([jSens[0], [18.0, jSens[0][1]], [18.0, 56.0], [mcu[1][0], 56.0], mcu[1]]),
+      ortho([jSens[1], [16.5, jSens[1][1]], [16.5, 58.0], [mcu[2][0], 58.0], mcu[2]]),
+      ortho([jSens[2], [15.0, jSens[2][1]], [15.0, 60.0], [mcu[3][0], 60.0], mcu[3]]),
+    ],
+    v: sim.leak ? 1 : 0.35,
+    flow: 0.08,
+    w: 0.7,
+  });
+  b.net({ paths: [ortho([jSens[3], [jSens[3][0], 61.5], [66.0, 61.5]], 'vh')], v: 0, flow: 0.04, w: 0.7 });
 
   b.co(8, 16.5, 2, `230 V~ · ${sim.totalPowerW} W`, ORANGE, -28, -76);
   b.co(52, 11.5, 6, p.fault === 'heater-open' ? tr(lang, 'K1 · R_H coupée', 'K1 · مقطوع', 'K1 · open') : sim.heaterOn ? 'K1 ON · 1950 W' : 'K1 OFF', p.fault === 'heater-open' ? RED : sim.heaterOn ? AMBER : SKY, -2, -76);
@@ -194,19 +278,87 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
   b.seg7('DS1', 79, 53, 0, sim.errorCode ? 'F' : sim.meta.step, sim.errorCode ? '#ef4444' : '#38bdf8');
   b.buzzer('BZ1', 91, 53, 0, sim.errorCode ? 0.9 : 0);
 
-  b.net({ paths: [[jAc.p1, [14, jAc.p1[1]], [14, 11], f1.p1], [f1.p2, [33.1, 11], d1.ac1]], v: 1, ac: true, flow: fFlow });
-  b.net({ paths: [[jAc.p2, [14, jAc.p2[1]], [14, 28], rv.p2], [[35.9, 21.8], [35.9, 28], [14, 28]]], v: 0.08, ac: true, flow: fFlow * 0.6, w: 0.85 });
-  b.net({ paths: [[d1.pos, [40, 10], [51, 10], c1.p1], [[51, 10], [74, 10], ipm[8]]], v: 1, flow: fFlow });
-  b.net({ paths: [[d1.neg, [38.7, 29], [51, 29], c2.p2], [[51, 29], [74, 29], ipm[1]]], v: 0, flow: fFlow * 0.7 });
-  b.net({ paths: [[ipm[7], [89, 14.9], jUvw[0]], [ipm[6], [89, 17.5], jUvw[1]], [ipm[5], [89, 20.1], jUvw[2]]], v: 0.72, ac: true, flow: fFlow, w: 0.95 });
-  b.net({ paths: [[mcu[8], [58, 44], [65, 44], op1[2]], [op1[4], [69, 18.7], ipm[2]]], v: sim.freqHz > 0 ? 0.65 : 0.08, ac: true, flow: fFlow * 0.5, w: 0.7 });
-  b.net({ paths: [[mcu[7], [41, 51], kDef.c1]], v: sim.defrostHeaterOn ? 0.5 : 0.02, flow: sim.defrostHeaterOn ? 0.25 : 0, w: 0.72 });
-  b.net({ paths: [[mcu[6], [55.5, 44], ldFan.p2], [ldFan.p1, jFan[1]]], v: sim.fanOn ? 0.6 : 0.04, flow: sim.fanOn ? 0.25 : 0, w: 0.7 });
-  b.net({ paths: [[mcu[5], [83, 45], ldDoor.p2], [ldDoor.p1, jDoor[1]]], v: !p.doorClosed ? 0.8 : 0.15, flow: !p.doorClosed ? 0.25 : 0.06, w: 0.7 });
-  b.net({ paths: [[jNtc[0], [18, 55.5], [51, 55.5], mcu[1]]], v: p.fault === 'ntc-fridge' ? 0 : 0.45, flow: 0.08, w: 0.7 });
-  b.net({ paths: [[jNtc[1], [16.5, 57.5], [52.5, 57.5], mcu[2]]], v: 0.35, flow: 0.06, w: 0.65 });
-  b.net({ paths: [[jNtc[2], [15, 59.5], [54, 59.5], mcu[3]]], v: sim.defrostHeaterOn ? 0.65 : 0.25, flow: 0.06, w: 0.65 });
-  b.net({ paths: [[jNtc[3], [11.5, 61], [59, 61]]], v: 0, flow: 0.04, w: 0.65 });
+  b.net({
+    paths: [
+      ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [d1.ac1[0], f1.p2[1]], d1.ac1]),
+      ortho([[rv.p1[0], f1.p1[1]], rv.p1]),
+    ],
+    v: 1,
+    ac: true,
+    flow: fFlow,
+  });
+  b.net({
+    paths: [
+      ortho([jAc.p2, [13.2, jAc.p2[1]], [13.2, 28.0], [d1.ac2[0], 28.0], d1.ac2]),
+      ortho([[rv.p2[0], 28.0], rv.p2]),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: fFlow * 0.6,
+    w: 0.85,
+  });
+  b.net({
+    paths: [
+      ortho([d1.pos, [d1.pos[0], 26.5], [40.0, 26.5], [40.0, 7.2], [ipm[8][0], 7.2], ipm[8]], 'vh'),
+      ortho([[51.0, 7.2], c1.p1]),
+      ortho([[51.0, 7.2], [51.0, c2.p1[1]], c2.p1]),
+    ],
+    v: 1,
+    flow: fFlow,
+  });
+  b.net({
+    paths: [
+      ortho([d1.neg, [d1.neg[0], 29.8], [ipm[1][0], 29.8], ipm[1]], 'vh'),
+      ortho([[c2.p2[0], 29.8], c2.p2]),
+    ],
+    v: 0,
+    flow: fFlow * 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([ipm[7], [89.0, ipm[7][1]], [89.0, jUvw[0][1]], jUvw[0]]),
+      ortho([ipm[6], [89.0, ipm[6][1]], [89.0, jUvw[1][1]], jUvw[1]]),
+      ortho([ipm[5], [89.0, ipm[5][1]], [89.0, jUvw[2][1]], jUvw[2]]),
+    ],
+    v: 0.72,
+    ac: true,
+    flow: fFlow,
+    w: 0.95,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[8], [mcu[8][0], 46.2], [op1[2][0], 46.2], op1[2]], 'vh'),
+      ortho([op1[4], [op1[4][0], ipm[2][1]], ipm[2]]),
+    ],
+    v: sim.freqHz > 0 ? 0.65 : 0.08,
+    ac: true,
+    flow: fFlow * 0.5,
+    w: 0.7,
+  });
+  b.net({ paths: [ortho([mcu[7], [mcu[7][0], kDef.c1[1]], kDef.c1], 'vh')], v: sim.defrostHeaterOn ? 0.5 : 0.02, flow: sim.defrostHeaterOn ? 0.25 : 0, w: 0.72 });
+  b.net({
+    paths: [
+      ortho([mcu[6], [mcu[6][0], 43.2], [ldFan.p2[0], 43.2], ldFan.p2], 'vh'),
+      ortho([ldFan.p1, [ldFan.p1[0], 35.8], [jFan[1][0], 35.8], jFan[1]], 'vh'),
+    ],
+    v: sim.fanOn ? 0.6 : 0.04,
+    flow: sim.fanOn ? 0.25 : 0,
+    w: 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[5], [mcu[5][0], 43.2], [ldDoor.p2[0], 43.2], ldDoor.p2], 'vh'),
+      ortho([ldDoor.p1, [ldDoor.p1[0], 35.8], [jDoor[1][0], 35.8], jDoor[1]], 'vh'),
+    ],
+    v: !p.doorClosed ? 0.8 : 0.15,
+    flow: !p.doorClosed ? 0.25 : 0.06,
+    w: 0.7,
+  });
+  b.net({ paths: [ortho([jNtc[0], [18.0, jNtc[0][1]], [18.0, 56.2], [mcu[1][0], 56.2], mcu[1]])], v: p.fault === 'ntc-fridge' ? 0 : 0.45, flow: 0.08, w: 0.7 });
+  b.net({ paths: [ortho([jNtc[1], [16.5, jNtc[1][1]], [16.5, 58.0], [mcu[2][0], 58.0], mcu[2]])], v: 0.35, flow: 0.06, w: 0.65 });
+  b.net({ paths: [ortho([jNtc[2], [15.0, jNtc[2][1]], [15.0, 59.8], [mcu[3][0], 59.8], mcu[3]])], v: sim.defrostHeaterOn ? 0.65 : 0.25, flow: 0.06, w: 0.65 });
+  b.net({ paths: [ortho([jNtc[3], [jNtc[3][0], 61.2], [60.0, 61.2]], 'vh')], v: 0, flow: 0.04, w: 0.65 });
 
   b.co(51, 13, 6, 'U_bus ≈ 325 V DC', SKY, -25, -88);
   b.co(77.5, 17.5, 11, p.fault === 'ipm-fault' ? 'IPM HS !' : `IPM · ${sim.freqHz} Hz SPWM`, p.fault === 'ipm-fault' || p.fault === 'compressor-lock' ? RED : sim.freqHz > 0 ? AMBER : SKY, 10, -108);
@@ -257,14 +409,62 @@ function buildMicroPcb(b: Pcb, p: MicroSimParams, sim: ReturnType<typeof compute
   const qTbl = b.to220('Q2', 85, 52, 'TBL', p.fault === 'turntable-jam' ? 0.9 : sim.turntableOn ? 0.22 : 0);
   const ldTbl = b.led('LD2', 91.8, 52, 0, p.fault === 'turntable-jam' ? 1 : sim.turntableOn ? 0.9 : 0, p.fault === 'turntable-jam' ? '#ef4444' : '#38bdf8');
 
-  b.net({ paths: [[jAc.p1, [14, jAc.p1[1]], [14, 11.5], f1.p1], [f1.p2, [34, 11.5], [34, 24], jDoor[0]]], v: 1, ac: true, flow });
-  b.net({ paths: [[jDoor[0], [27.5, 29.5], ldSafe.p1], [ldSafe.p2, [36, 32], [36, 12.5], kMag.com], [[36, 31.5], kGrl.com]], v: doorOk ? 1 : 0.04, ac: doorOk, flow: doorOk ? flow : 0 });
-  b.net({ paths: [[kMag.no, [58, 7.5], [62.5, 14], txMot.p1]], v: sim.hvOn ? 1 : 0.04, ac: sim.hvOn, flow: sim.hvOn ? 0.95 : 0, w: 1.25 });
-  b.net({ paths: [[txMot.s1, cHv.p1], [cHv.p2, dHv.p1]], v: sim.hvOn ? 1 : 0, ac: sim.hvOn, flow: sim.hvOn ? 0.95 : 0, w: 1.2 });
-  b.net({ paths: [[mcu[8], [20, 47], [41.2, 47], [41.2, 16.5], kMag.c1]], v: sim.hvOn ? 0.5 : 0.02, flow: sim.hvOn ? 0.25 : 0, w: 0.72 });
-  b.net({ paths: [[mcu[7], [20, 44], [41.2, 44], [41.2, 35.5], kGrl.c1]], v: sim.grillOn ? 0.5 : 0.02, flow: sim.grillOn ? 0.25 : 0, w: 0.72 });
-  b.net({ paths: [[mcu[6], [62, 56], [66.5, 53], qFan[0]], [qFan[2], ldFan.p1]], v: sim.fanOn ? 0.55 : 0.02, flow: sim.fanOn ? 0.25 : 0, w: 0.68 });
-  b.net({ paths: [[mcu[5], [62, 58], [82.5, 53], qTbl[0]], [qTbl[2], ldTbl.p1]], v: sim.turntableOn ? 0.55 : 0.02, flow: sim.turntableOn ? 0.2 : 0, w: 0.68 });
+  b.net({
+    paths: [
+      ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [34.0, f1.p2[1]], [34.0, jDoor[0][1]], jDoor[0]]),
+    ],
+    v: 1,
+    ac: true,
+    flow,
+  });
+  b.net({
+    paths: [
+      ortho([jDoor[0], [22.0, jDoor[0][1]], [22.0, ldSafe.p1[1]], ldSafe.p1]),
+      ortho([ldSafe.p2, [36.0, ldSafe.p2[1]], [36.0, kMag.com[1]], kMag.com]),
+      ortho([[36.0, kGrl.com[1]], kGrl.com]),
+    ],
+    v: doorOk ? 1 : 0.04,
+    ac: doorOk,
+    flow: doorOk ? flow : 0,
+  });
+  b.net({
+    paths: [ortho([kMag.no, [kMag.no[0], 5.8], [58.0, 5.8], [58.0, txMot.p1[1]], txMot.p1], 'vh')],
+    v: sim.hvOn ? 1 : 0.04,
+    ac: sim.hvOn,
+    flow: sim.hvOn ? 0.95 : 0,
+    w: 1.25,
+  });
+  b.net({
+    paths: [
+      ortho([txMot.s1, [85.2, txMot.s1[1]], [85.2, cHv.p1[1]], cHv.p1]),
+      ortho([cHv.p2, [cHv.p2[0], dHv.p1[1]], dHv.p1]),
+    ],
+    v: sim.hvOn ? 1 : 0,
+    ac: sim.hvOn,
+    flow: sim.hvOn ? 0.95 : 0,
+    w: 1.2,
+  });
+  b.net({ paths: [ortho([mcu[8], [mcu[8][0], 45.6], [39.6, 45.6], [39.6, kMag.c1[1]], kMag.c1], 'vh')], v: sim.hvOn ? 0.5 : 0.02, flow: sim.hvOn ? 0.25 : 0, w: 0.72 });
+  b.net({ paths: [ortho([mcu[7], [mcu[7][0], 44.0], [39.6, 44.0], [39.6, kGrl.c1[1]], kGrl.c1], 'vh')], v: sim.grillOn ? 0.5 : 0.02, flow: sim.grillOn ? 0.25 : 0, w: 0.72 });
+  b.net({
+    paths: [
+      ortho([mcu[6], [mcu[6][0], 44.0], [63.2, 44.0], [63.2, 56.4], [qFan[0][0], 56.4], qFan[0]], 'vh'),
+      ortho([qFan[2], [qFan[2][0], ldFan.p1[1]], ldFan.p1]),
+    ],
+    v: sim.fanOn ? 0.55 : 0.02,
+    flow: sim.fanOn ? 0.25 : 0,
+    w: 0.68,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[5], [mcu[5][0], 42.8], [61.8, 42.8], [61.8, 58.2], [qTbl[0][0], 58.2], qTbl[0]], 'vh'),
+      ortho([qTbl[2], [qTbl[2][0], ldTbl.p1[1]], ldTbl.p1]),
+    ],
+    v: sim.turntableOn ? 0.55 : 0.02,
+    flow: sim.turntableOn ? 0.2 : 0,
+    w: 0.68,
+  });
 
   b.co(8, 12.5, 2, `230 V~ · ${sim.totalPowerW} W`, ORANGE, -25, -75);
   b.co(14.5, 32, 3, doorOk ? tr(lang, 'SW1–3 fermés (OK)', 'الأبواب مغلقة', 'SW1–3 OK') : tr(lang, 'PORTE / SW HS !', 'خطر/الباب مفتوح!', 'DOOR INTERLOCK!'), p.fault === 'door-switch' ? RED : doorOk ? GREEN : AMBER, -30, 82);
@@ -321,17 +521,87 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
   b.seg7('DS1', 80, 53, 0, sim.errorCode ? 'P' : sim.meta.step, sim.errorCode ? '#ef4444' : '#22c55e');
   b.buzzer('BZ1', 91, 53, 0, sim.errorCode ? 0.9 : 0);
 
-  b.net({ paths: [[jAc.p1, [14, jAc.p1[1]], [14, 11], f1.p1], [f1.p2, lPfc.p1], [lPfc.p2, [33, 19], [24.6, 19], d1.ac1]], v: 1, ac: true, flow: fFlow });
-  b.net({ paths: [[d1.pos, [40, 12], [46.8, 12], c1.p1], [c1.p1, [55.2, 12], c2.p1], [[55.2, 12], [74, 12], ipm[8]]], v: 1, flow: fFlow });
-  b.net({ paths: [[d1.neg, [46.8, 26], c1.p2], [c1.p2, [55.2, 26], c2.p2], [[55.2, 26], [74, 26], ipm[1]]], v: 0, flow: fFlow * 0.7 });
-  b.net({ paths: [[ipm[7], [89, 14.9], jUvw[0]], [ipm[6], [89, 17.5], jUvw[1]], [ipm[5], [89, 20.1], jUvw[2]]], v: 0.72, ac: true, flow: fFlow, w: 0.95 });
-  b.net({ paths: [[mcu[8], [62, 45], [65, 45], op1[2]], [op1[4], [69, 18.7], ipm[2]]], v: sim.compFreqHz > 0 ? 0.65 : 0.08, ac: true, flow: fFlow * 0.5, w: 0.7 });
-  b.net({ paths: [[mcu[7], [46, 51.5], k4v.c1]], v: sim.fourWayOn ? 0.5 : 0.02, flow: sim.fourWayOn ? 0.25 : 0, w: 0.7 });
-  b.net({ paths: [[mcu[6], [55, 45], ldExv.p2], [ldExv.p1, jExv[1]]], v: sim.exvSteps > 0 ? 0.55 : 0.02, ac: sim.exvSteps > 0, flow: sim.exvSteps > 0 ? 0.2 : 0, w: 0.7 });
-  b.net({ paths: [[mcu[5], [81, 45], ldFan.p2], [ldFan.p1, jFan[1]]], v: sim.outdoorFanOn ? 0.6 : 0.02, flow: sim.outdoorFanOn ? 0.24 : 0, w: 0.7 });
-  b.net({ paths: [[jComm[0], [16.5, 46.5], opS[3]], [opS[1], [21, 59], [54, 59], mcu[1]]], v: p.fault === 'comm-error' ? 0 : 0.55, ac: true, flow: p.fault === 'comm-error' ? 0 : 0.22, w: 0.7 });
-  b.net({ paths: [[jComm[1], [19, 57.5], [55.5, 57.5], mcu[2]]], v: p.fault === 'sensor-room' ? 0 : 0.4, flow: 0.06, w: 0.65 });
-  b.net({ paths: [[jComm[2], [9.8, 60.5], [60, 60.5]]], v: 0, flow: 0.04, w: 0.65 });
+  b.net({
+    paths: [
+      ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [f1.p2[0], lPfc.p1[1]], lPfc.p1]),
+      ortho([lPfc.p2, [lPfc.p2[0], 19.6], [d1.ac1[0], 19.6], d1.ac1], 'vh'),
+    ],
+    v: 1,
+    ac: true,
+    flow: fFlow,
+  });
+  b.net({
+    paths: [
+      ortho([d1.pos, [d1.pos[0], 29.5], [42.0, 29.5], [42.0, 10.5], [ipm[8][0], 10.5], ipm[8]], 'vh'),
+      ortho([[c1.p1[0], 10.5], c1.p1]),
+      ortho([[c2.p1[0], 10.5], c2.p1]),
+    ],
+    v: 1,
+    flow: fFlow,
+  });
+  b.net({
+    paths: [
+      ortho([d1.neg, [d1.neg[0], 28.0], [ipm[1][0], 28.0], ipm[1]], 'vh'),
+      ortho([[c1.p2[0], 28.0], c1.p2]),
+      ortho([[c2.p2[0], 28.0], c2.p2]),
+    ],
+    v: 0,
+    flow: fFlow * 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([ipm[7], [89.0, ipm[7][1]], [89.0, jUvw[0][1]], jUvw[0]]),
+      ortho([ipm[6], [89.0, ipm[6][1]], [89.0, jUvw[1][1]], jUvw[1]]),
+      ortho([ipm[5], [89.0, ipm[5][1]], [89.0, jUvw[2][1]], jUvw[2]]),
+    ],
+    v: 0.72,
+    ac: true,
+    flow: fFlow,
+    w: 0.95,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[8], [mcu[8][0], 45.6], [op1[2][0], 45.6], op1[2]], 'vh'),
+      ortho([op1[4], [op1[4][0], ipm[2][1]], ipm[2]]),
+    ],
+    v: sim.compFreqHz > 0 ? 0.65 : 0.08,
+    ac: true,
+    flow: fFlow * 0.5,
+    w: 0.7,
+  });
+  b.net({ paths: [ortho([mcu[7], [mcu[7][0], 47.0], [45.0, 47.0], [45.0, k4v.c1[1]], k4v.c1], 'vh')], v: sim.fourWayOn ? 0.5 : 0.02, flow: sim.fourWayOn ? 0.25 : 0, w: 0.7 });
+  b.net({
+    paths: [
+      ortho([mcu[6], [mcu[6][0], 43.2], [ldExv.p2[0], 43.2], ldExv.p2], 'vh'),
+      ortho([ldExv.p1, [ldExv.p1[0], 35.8], [jExv[1][0], 35.8], jExv[1]], 'vh'),
+    ],
+    v: sim.exvSteps > 0 ? 0.55 : 0.02,
+    ac: sim.exvSteps > 0,
+    flow: sim.exvSteps > 0 ? 0.2 : 0,
+    w: 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([mcu[5], [mcu[5][0], 43.2], [ldFan.p2[0], 43.2], ldFan.p2], 'vh'),
+      ortho([ldFan.p1, [ldFan.p1[0], 35.8], [jFan[1][0], 35.8], jFan[1]], 'vh'),
+    ],
+    v: sim.outdoorFanOn ? 0.6 : 0.02,
+    flow: sim.outdoorFanOn ? 0.24 : 0,
+    w: 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([jComm[0], [opS[3][0], jComm[0][1]], opS[3]]),
+      ortho([opS[1], [opS[1][0], 59.0], [mcu[1][0], 59.0], mcu[1]]),
+    ],
+    v: p.fault === 'comm-error' ? 0 : 0.55,
+    ac: true,
+    flow: p.fault === 'comm-error' ? 0 : 0.22,
+    w: 0.7,
+  });
+  b.net({ paths: [ortho([jComm[1], [19.0, jComm[1][1]], [19.0, 57.5], [mcu[2][0], 57.5], mcu[2]])], v: p.fault === 'sensor-room' ? 0 : 0.4, flow: 0.06, w: 0.65 });
+  b.net({ paths: [ortho([jComm[2], [jComm[2][0], 60.5], [62.0, 60.5]], 'vh')], v: 0, flow: 0.04, w: 0.65 });
 
   b.co(51, 19, 6, 'PFC ≈ 370 V DC', SKY, -28, -92);
   b.co(77.5, 17.5, 11, p.fault === 'ipm-overcurrent' ? 'IPM P0 !' : `IPM · ${sim.compFreqHz} Hz`, sim.errorCode ? RED : sim.compFreqHz > 0 ? AMBER : SKY, 10, -108);
@@ -718,16 +988,87 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
   const dOut = b.bridge('D1–4', 88, 44, 0, { label: 'MUR' });
   const lOut = b.inductor('L_OUT', 88, 55, 0, 'drum', '160A', { size: 0.85 });
 
-  b.net({ paths: [[jAc.p1, [12, jAc.p1[1]], [12, 11], f1.p1], [f1.p2, kSoft.com], [kSoft.no, [35, 12], br.ac1]], v: sim.busOk ? 1 : 0.05, ac: true, flow: busFlow });
-  b.net({ paths: [[jAc.p2, [12, jAc.p2[1]], [12, 24], rv.p2], [rv.p1, [35, 24], br.ac2]], v: 0.08, ac: true, flow: busFlow * 0.5, w: 0.8 });
-  b.net({ paths: [[br.pos, [44, 12], c1.p1], [c1.p1, [59, 12], q1[1]], [[59, 12], [74, 12], q2[1]]], v: sim.busOk ? 1 : 0.02, flow: busFlow });
-  b.net({ paths: [[br.neg, [44, 24], c2.p2], [c2.p2, [64, 24], q1[2]]], v: 0, flow: busFlow * 0.7 });
-  b.net({ paths: [[q2[2], [81, 17], t1.p1]], v: sim.arcActive ? 0.9 : 0.15, ac: true, flow: secFlow, w: 1.1 });
-  b.net({ paths: [[t1.p2, [93, 30], [93, 44], dOut.ac1]], v: sim.arcActive ? 0.8 : 0.1, ac: true, flow: secFlow, w: 1.05 });
-  b.net({ paths: [[dOut.pos, [88, 51], lOut.p1], [lOut.p2, [76, 55], rShunt.p2]], v: sim.arcActive ? 0.88 : 0.08, flow: secFlow, w: 1.15 });
-  b.net({ paths: [[uPwm[6], [23, 38], [42, 38], op1[2]], [op1[4], [58, 42], [58, 22], q1[0]]], v: sim.arcActive ? 0.75 : 0.12, flow: secFlow * 0.6, w: 0.75 });
-  b.net({ paths: [[rShunt.p1, [60, 56], [20, 56], uPwm[2]]], v: sim.arcActive ? 0.55 : 0.04, flow: secFlow * 0.4, w: 0.7 });
-  b.net({ paths: [[jFan[0], [47, 54], ldFan.p1]], v: sim.fanOn ? 0.65 : 0.02, flow: sim.fanOn ? 0.25 : 0, w: 0.7 });
+  b.net({
+    paths: [
+      ortho([jAc.p1, [10.0, jAc.p1[1]], [10.0, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [kSoft.com[0], f1.p2[1]], kSoft.com]),
+      ortho([kSoft.no, [kSoft.no[0], 5.6], [35.0, 5.6], [35.0, br.ac1[1]], br.ac1], 'vh'),
+    ],
+    v: sim.busOk ? 1 : 0.05,
+    ac: true,
+    flow: busFlow,
+  });
+  b.net({
+    paths: [
+      ortho([jAc.p2, [10.0, jAc.p2[1]], [10.0, 27.6], [rv.p2[0], 27.6], rv.p2]),
+      ortho([rv.p1, [35.0, rv.p1[1]], [35.0, 23.0], [br.ac2[0], 23.0], br.ac2]),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: busFlow * 0.5,
+    w: 0.8,
+  });
+  b.net({
+    paths: [
+      ortho([br.pos, [br.pos[0], 23.6], [45.0, 23.6], [45.0, 8.2], [q2[1][0], 8.2], q2[1]], 'vh'),
+      ortho([[c1.p1[0], 8.2], c1.p1]),
+      ortho([[q1[1][0], 8.2], q1[1]]),
+    ],
+    v: sim.busOk ? 1 : 0.02,
+    flow: busFlow,
+  });
+  b.net({
+    paths: [
+      ortho([br.neg, [br.neg[0], 27.4], [q1[2][0], 27.4], q1[2]], 'vh'),
+      ortho([[c2.p2[0], 27.4], c2.p2]),
+    ],
+    v: 0,
+    flow: busFlow * 0.7,
+  });
+  b.net({
+    paths: [ortho([q2[2], [q2[2][0], 21.8], [t1.p1[0], 21.8], t1.p1], 'vh')],
+    v: sim.arcActive ? 0.9 : 0.15,
+    ac: true,
+    flow: secFlow,
+    w: 1.1,
+  });
+  b.net({
+    paths: [ortho([t1.p2, [t1.p2[0], 30.8], [94.8, 30.8], [94.8, 49.0], [dOut.ac1[0], 49.0], dOut.ac1], 'vh')],
+    v: sim.arcActive ? 0.8 : 0.1,
+    ac: true,
+    flow: secFlow,
+    w: 1.05,
+  });
+  b.net({
+    paths: [
+      ortho([dOut.pos, [dOut.pos[0], 50.8], [lOut.p1[0], 50.8], lOut.p1], 'vh'),
+      ortho([lOut.p2, [lOut.p2[0], 59.0], [rShunt.p2[0], 59.0], rShunt.p2], 'vh'),
+    ],
+    v: sim.arcActive ? 0.88 : 0.08,
+    flow: secFlow,
+    w: 1.15,
+  });
+  b.net({
+    paths: [
+      ortho([uPwm[6], [uPwm[6][0], 38.4], [op1[2][0], 38.4], op1[2]], 'vh'),
+      ortho([op1[4], [op1[4][0], 36.2], [58.8, 36.2], [58.8, 22.0], [q1[0][0], 22.0], q1[0]], 'vh'),
+    ],
+    v: sim.arcActive ? 0.75 : 0.12,
+    flow: secFlow * 0.6,
+    w: 0.75,
+  });
+  b.net({
+    paths: [ortho([rShunt.p1, [rShunt.p1[0], 57.6], [uPwm[2][0], 57.6], uPwm[2]], 'vh')],
+    v: sim.arcActive ? 0.55 : 0.04,
+    flow: secFlow * 0.4,
+    w: 0.7,
+  });
+  b.net({
+    paths: [ortho([jFan[0], [47.2, jFan[0][1]], [47.2, ldFan.p1[1]], ldFan.p1])],
+    v: sim.fanOn ? 0.65 : 0.02,
+    flow: sim.fanOn ? 0.25 : 0,
+    w: 0.7,
+  });
 
   b.co(7, 17, 2, `230 V~ · ${sim.mainsCurrentA} A`, ORANGE, -10, -76);
   b.co(50, 12, 5, `${sim.busVoltageV} V DC`, sim.busOk ? SKY : RED, -18, -76);
@@ -862,14 +1203,78 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
   const m1 = b.to220('Q1', 76, 49, 'IRF3205', p.fault === 'mosfet-short' ? 1 : sim.onBattery ? 0.65 : 0);
   const m2 = b.to220('Q2', 88, 49, 'IRF3205', p.fault === 'mosfet-short' ? 1 : sim.onBattery ? 0.65 : 0);
 
-  b.net({ paths: [[jIn.p1, [12, jIn.p1[1]], [12, 11], f1.p1], [f1.p2, lEmi.p1], [lEmi.p2, [34, 11], kBoost.com]], v: sim.mainsPresent ? 1 : 0.03, ac: true, flow: lineFlow });
-  b.net({ paths: [[jIn.p2, [12, jIn.p2[1]], [12, 24], rv.p2], [rv.p1, [34, 24], kTrim.com]], v: 0.08, ac: true, flow: lineFlow * 0.5, w: 0.8 });
-  b.net({ paths: [[kBoost.no, [49, 12], kTr.com], [kTrim.no, [49, 24], kTr.nc]], v: sim.mainsPresent ? 1 : 0.03, ac: true, flow: lineFlow });
-  b.net({ paths: [[kTr.no, [69, 17], jOut.p1], [[69, 17], ldOut.p1]], v: sim.outputAlive ? 1 : 0.02, ac: true, flow: sim.outputAlive ? clamp(p.loadWatts / 600, 0.2, 1) : 0, w: 1.1 });
-  b.net({ paths: [[uChg[5], [14, 48], cChg.p1], [cChg.p2, [70, 40], fDc.p1]], v: sim.chargerOn ? 0.72 : 0.15, flow: sim.chargerOn ? 0.3 : 0.05, w: 0.9 });
-  b.net({ paths: [[fDc.p2, [76, 40], m1[1]], [[76, 40], [88, 40], m2[1]]], v: sim.onBattery ? 0.95 : 0.2, flow: invFlow, w: 1.15 });
-  b.net({ paths: [[m1[0], [72, 57], [46, 57], uMcu[5]], [m2[0], [84, 57], [46, 57]]], v: sim.onBattery ? 0.8 : 0.05, flow: invFlow * 0.6, w: 0.75 });
-  b.net({ paths: [[uMcu[8], [48, 34], [55, 22], kTr.c1]], v: sim.onBattery ? 0.85 : 0.05, flow: sim.onBattery ? 0.45 : 0.05, w: 0.72 });
+  b.net({
+    paths: [
+      ortho([jIn.p1, [10.0, jIn.p1[1]], [10.0, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [f1.p2[0], lEmi.p1[1]], lEmi.p1]),
+      ortho([lEmi.p2, [kBoost.com[0], lEmi.p2[1]], kBoost.com]),
+    ],
+    v: sim.mainsPresent ? 1 : 0.03,
+    ac: true,
+    flow: lineFlow,
+  });
+  b.net({
+    paths: [
+      ortho([jIn.p2, [10.0, jIn.p2[1]], [10.0, 27.6], [rv.p2[0], 27.6], rv.p2]),
+      ortho([rv.p1, [33.5, rv.p1[1]], [33.5, kTrim.com[1]], kTrim.com]),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: lineFlow * 0.5,
+    w: 0.8,
+  });
+  b.net({
+    paths: [
+      ortho([kBoost.no, [kBoost.no[0], 5.6], [49.0, 5.6], [49.0, kTr.com[1]], kTr.com], 'vh'),
+      ortho([kTrim.no, [kTrim.no[0], 30.2], [51.0, 30.2], [51.0, kTr.nc[1]], kTr.nc], 'vh'),
+    ],
+    v: sim.mainsPresent ? 1 : 0.03,
+    ac: true,
+    flow: lineFlow,
+  });
+  b.net({
+    paths: [
+      ortho([kTr.no, [kTr.no[0], 19.6], [jOut.p1[0], 19.6], jOut.p1], 'vh'),
+      ortho([[ldOut.p1[0], 19.6], ldOut.p1]),
+    ],
+    v: sim.outputAlive ? 1 : 0.02,
+    ac: true,
+    flow: sim.outputAlive ? clamp(p.loadWatts / 600, 0.2, 1) : 0,
+    w: 1.1,
+  });
+  b.net({
+    paths: [
+      ortho([uChg[5], [uChg[5][0], 42.2], [cChg.p1[0], 42.2], cChg.p1], 'vh'),
+      ortho([cChg.p2, [cChg.p2[0], 58.5], [61.5, 58.5], [61.5, fDc.p1[1]], fDc.p1], 'vh'),
+    ],
+    v: sim.chargerOn ? 0.72 : 0.15,
+    flow: sim.chargerOn ? 0.3 : 0.05,
+    w: 0.9,
+  });
+  b.net({
+    paths: [
+      ortho([fDc.p2, [m1[1][0], fDc.p2[1]], m1[1]]),
+      ortho([[m1[1][0], fDc.p2[1]], [m2[1][0], fDc.p2[1]], m2[1]]),
+    ],
+    v: sim.onBattery ? 0.95 : 0.2,
+    flow: invFlow,
+    w: 1.15,
+  });
+  b.net({
+    paths: [
+      ortho([m1[0], [m1[0][0], 57.6], [uMcu[5][0], 57.6], uMcu[5]], 'vh'),
+      ortho([m2[0], [m2[0][0], 57.6], [m1[0][0], 57.6]], 'vh'),
+    ],
+    v: sim.onBattery ? 0.8 : 0.05,
+    flow: invFlow * 0.6,
+    w: 0.75,
+  });
+  b.net({
+    paths: [ortho([uMcu[8], [uMcu[8][0], 35.0], [48.0, 35.0], [48.0, kTr.c1[1]], kTr.c1], 'vh')],
+    v: sim.onBattery ? 0.85 : 0.05,
+    flow: sim.onBattery ? 0.45 : 0.05,
+    w: 0.72,
+  });
 
   b.co(7, 17, 2, `${p.mainsVoltIn} V~`, p.fault === 'mains-surge' ? RED : sim.mainsPresent ? GREEN : ORANGE, -12, -76);
   b.co(55, 17, 6, sim.onBattery ? 'BAT 4 ms' : sim.avrBoost ? 'BOOST' : sim.avrTrim ? 'TRIM' : 'DIRECT', p.fault === 'relay-weld' ? RED : AMBER, -4, -78);
@@ -977,12 +1382,59 @@ function buildIndPcb(b: Pcb, p: IndSimParams, sim: ReturnType<typeof computeIndS
   b.crystal('Y1', 78, 54, 0, '16MHz');
   const jNtc = b.header('J_NTC', 92, 47, ['T', 'G']);
 
-  b.net({ paths: [[jIn.p1, [12, 17], [12, 11], f1.p1], [f1.p2, lEmi.p1], [lEmi.p2, br.ac1]], v: 1, ac: true, flow });
-  b.net({ paths: [[jIn.p2, [12, 23], rv.p2], [rv.p1, [35, 23], br.ac2]], v: 0.1, ac: true, flow: flow * 0.5, w: 0.85 });
-  b.net({ paths: [[br.pos, cMk.p1], [cMk.p1, [72, 16], jCoil.p1]], v: 0.95, flow, w: 1.15 });
-  b.net({ paths: [[br.pos, [42, 31], [18, 31], q1[1]], [q1[2], [28, 47], [72, 26], jCoil.p2]], v: 0.95, flow, w: 1.1 });
-  b.net({ paths: [[uMcu[5], [64, 45], [30, 56], q1[0]]], v: sim.heating ? 0.8 : 0.05, flow: sim.heating ? 0.4 : 0.05, w: 0.7 });
-  b.net({ paths: [[uMcu[1], [56, 47], jFan[0]], [uMcu[8], jNtc[0]]], v: 0.45, flow: 0.25, w: 0.65 });
+  b.net({
+    paths: [
+      ortho([jIn.p1, [10.0, jIn.p1[1]], [10.0, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [f1.p2[0], lEmi.p1[1]], lEmi.p1]),
+      ortho([lEmi.p2, [lEmi.p2[0], 23.0], [br.ac1[0], 23.0], br.ac1], 'vh'),
+    ],
+    v: 1,
+    ac: true,
+    flow,
+  });
+  b.net({
+    paths: [
+      ortho([jIn.p2, [10.0, jIn.p2[1]], [10.0, 27.6], [rv.p2[0], 27.6], rv.p2]),
+      ortho([rv.p1, [33.5, rv.p1[1]], [33.5, 25.0], [br.ac2[0], 25.0], br.ac2]),
+    ],
+    v: 0.1,
+    ac: true,
+    flow: flow * 0.5,
+    w: 0.85,
+  });
+  b.net({
+    paths: [
+      ortho([br.pos, [br.pos[0], 26.8], [50.0, 26.8], [50.0, cMk.p1[1]], cMk.p1], 'vh'),
+      ortho([cMk.p1, [72.0, cMk.p1[1]], [72.0, jCoil.p1[1]], jCoil.p1]),
+    ],
+    v: 0.95,
+    flow,
+    w: 1.15,
+  });
+  b.net({
+    paths: [
+      ortho([br.pos, [br.pos[0], 31.2], [q1[1][0], 31.2], q1[1]], 'vh'),
+      ortho([q1[2], [q1[2][0], 54.0], [32.0, 54.0], [32.0, 31.2], [72.0, 31.2], [72.0, jCoil.p2[1]], jCoil.p2], 'vh'),
+    ],
+    v: 0.95,
+    flow,
+    w: 1.1,
+  });
+  b.net({
+    paths: [ortho([uMcu[5], [uMcu[5][0], 37.0], [28.0, 37.0], [28.0, 56.2], [q1[0][0], 56.2], q1[0]], 'vh')],
+    v: sim.heating ? 0.8 : 0.05,
+    flow: sim.heating ? 0.4 : 0.05,
+    w: 0.7,
+  });
+  b.net({
+    paths: [
+      ortho([uMcu[1], [uMcu[1][0], 51.0], [56.0, 51.0], [56.0, jFan[0][1]], jFan[0]], 'vh'),
+      ortho([uMcu[8], [uMcu[8][0], 39.2], [92.0, 39.2], [92.0, jNtc[0][1]], jNtc[0]], 'vh'),
+    ],
+    v: 0.45,
+    flow: 0.25,
+    w: 0.65,
+  });
 
   b.co(17, 11, 2, p.fault === 'igbt-short' ? 'F1 HS' : '230V~', p.fault === 'igbt-short' ? RED : GREEN, -12, -76);
   b.co(18, 47, 6, sim.heating ? `${sim.freqKhz} kHz` : 'IGBT', p.fault === 'igbt-short' ? RED : ORANGE, -16, 82);
@@ -1040,9 +1492,34 @@ function buildBmsPcb(b: Pcb, p: BmsSimParams, sim: ReturnType<typeof computeBmsS
   b.powerRes('RB2', 58, 55, '47Ω', sim.balancing ? 0.6 : 0);
   const jTap = b.header('B_TAP', 82, 47, ['B1', 'B2', 'B3', 'B4']);
 
-  b.net({ paths: [[jIn.p1, dChg.ac1], [dChg.pos, sh.p1], [sh.p2, jOut.p1]], v: 0.72, flow, w: 1.15 });
-  b.net({ paths: [[q1[1], [12, 34], [38, 34], sh.p1], [q2[1], [24, 34], [60, 34], sh.p2]], v: 0.8, flow, w: 1.0 });
-  b.net({ paths: [[uBms[1], [34, 46], q2[0]], [uBms[8], jTap[0]]], v: 0.55, flow: 0.35, w: 0.7 });
+  b.net({
+    paths: [
+      ortho([jIn.p1, [13.0, jIn.p1[1]], [13.0, 23.0], [dChg.ac1[0], 23.0], dChg.ac1]),
+      ortho([dChg.pos, [dChg.pos[0], 26.8], [32.0, 26.8], [32.0, sh.p1[1]], sh.p1], 'vh'),
+      ortho([sh.p2, [74.0, sh.p2[1]], [74.0, jOut.p1[1]], jOut.p1]),
+    ],
+    v: 0.72,
+    flow,
+    w: 1.15,
+  });
+  b.net({
+    paths: [
+      ortho([q1[1], [q1[1][0], 33.0], [sh.p1[0], 33.0], sh.p1], 'vh'),
+      ortho([q2[1], [q2[1][0], 31.2], [sh.p2[0], 31.2], sh.p2], 'vh'),
+    ],
+    v: 0.8,
+    flow,
+    w: 1.0,
+  });
+  b.net({
+    paths: [
+      ortho([uBms[1], [uBms[1][0], 51.4], [32.0, 51.4], [32.0, 49.6], [q2[0][0], 49.6], q2[0]], 'vh'),
+      ortho([uBms[8], [uBms[8][0], 39.0], [jTap[0][0], 39.0], jTap[0]], 'vh'),
+    ],
+    v: 0.55,
+    flow: 0.35,
+    w: 0.7,
+  });
 
   b.co(48, 16, 2, sim.scpTrip ? 'SCP !' : `${sim.currentA} A`, sim.scpTrip ? RED : SKY, -12, -76);
   b.co(18, 47, 6, `CHG:${sim.chgMosfetOn ? 'ON' : 'OFF'}`, sim.errorCode ? RED : GREEN, -14, 82);
@@ -1099,8 +1576,25 @@ function buildBoilerPcb(b: Pcb, p: BoilerSimParams, sim: ReturnType<typeof compu
   b.buzzer('BZ1', 60, 46, 0, sim.errorCode ? 0.9 : 0);
   const jSens = b.header('J_S', 82, 47, ['BAR', 'NTC', 'KLX', 'ION']);
 
-  b.net({ paths: [[jIn.p1, f1.p1], [f1.p2, [38, 11], trFan[1]], [[38, 11], [70, 11], kPmp.com]], v: 1, ac: true, flow });
-  b.net({ paths: [[uMcu[1], [30, 46], kGas.c1], [uMcu[8], jSens[0]]], v: sim.burnerOn ? 0.9 : 0.15, flow: sim.burnerOn ? 0.65 : 0.08, w: 0.85 });
+  b.net({
+    paths: [
+      ortho([jIn.p1, [11.2, jIn.p1[1]], [11.2, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [38.0, f1.p2[1]], [38.0, 6.2], [trFan[1][0], 6.2], trFan[1]]),
+      ortho([[38.0, 6.2], [68.0, 6.2], [68.0, kPmp.com[1]], kPmp.com]),
+    ],
+    v: 1,
+    ac: true,
+    flow,
+  });
+  b.net({
+    paths: [
+      ortho([uMcu[1], [uMcu[1][0], 51.0], [kGas.c1[0], 51.0], kGas.c1], 'vh'),
+      ortho([uMcu[8], [uMcu[8][0], 39.2], [jSens[0][0], 39.2], jSens[0]], 'vh'),
+    ],
+    v: sim.burnerOn ? 0.9 : 0.15,
+    flow: sim.burnerOn ? 0.65 : 0.08,
+    w: 0.85,
+  });
 
   b.co(46, 16, 2, !sim.airOk ? 'F32' : sim.fanOn ? 'FAN ON' : 'OFF', !sim.airOk ? RED : SKY, -12, -76);
   b.co(78, 16, 2, sim.pumpFault ? 'F24' : sim.pumpOn ? 'PMP ON' : 'OFF', sim.pumpFault ? RED : GREEN, 16, -76);

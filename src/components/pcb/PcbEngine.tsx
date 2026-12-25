@@ -1966,6 +1966,22 @@ export class Pcb {
 // ---------------------------------------------------------------- layouts
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Relie une suite de points en pistes strictement orthogonales (0° / 90°), sans segment diagonal. */
+export function ortho(waypoints: Pt[], first: 'hv' | 'vh' = 'hv'): Pt[] {
+  if (waypoints.length < 2) return waypoints;
+  const out: Pt[] = [waypoints[0]];
+  for (let i = 1; i < waypoints.length; i++) {
+    const prev = out[out.length - 1];
+    const next = waypoints[i];
+    if (Math.abs(prev[0] - next[0]) < 0.01 && Math.abs(prev[1] - next[1]) < 0.01) continue;
+    if (Math.abs(prev[0] - next[0]) >= 0.01 && Math.abs(prev[1] - next[1]) >= 0.01) {
+      out.push(first === 'hv' ? [next[0], prev[1]] : [prev[0], next[1]]);
+    }
+    out.push(next);
+  }
+  return out;
+}
+
 /** Lit la première valeur numérique d'une étiquette (« 5,1 mA », « 12 V~ », « 4…6 V ») en unité SI. */
 export function parseSi(label: string | undefined): number {
   if (!label) return 0;

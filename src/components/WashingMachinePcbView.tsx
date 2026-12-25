@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Lang, tr } from '../types';
 import { WashFaultId, WashSimParams, WashSimState } from '../data/realMachines';
-import { Pcb, PcbFrame, clamp } from './pcb/PcbEngine';
+import { Pcb, PcbFrame, clamp, ortho } from './pcb/PcbEngine';
 import { AppliancePcb2D } from './pcb/AppliancePcb2D';
 import { buildWashPcb2DSpec } from '../data/appliancePcb2DSpecs';
 import { PcbBlockDef, PcbBlockLegend } from './PcbBlockLegend';
@@ -91,29 +91,39 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
   // ── 5) Connecteur capteurs & retours ──────────────────────────────────────
   const jSens = b.header('J2', 11.5, 46, ['NTC', 'PR', 'TA', 'GND']);
 
-  // ── Routage principal 230 V~ (Phase L & Neutre N) ─────────────────────────
-  b.net({ paths: [[jAc.p1, [14, jAc.p1[1]], [14, 11], f1.p1], [f1.p2, l1.p1]], v: 1, ac: true, flow: acFlow });
+  // ── Routage principal 230 V~ (Phase L & Neutre N, strictement orthogonal) ──
+  const lBusY = 4.2;
+  const nBusY = 27.0;
   b.net({
     paths: [
-      [l1.p2, [40, 11], [40, 11.5], k1.com],
-      [[40, 11], [40, 4.2], [56, 4.2], [56, 23], qMot[1]],
-      [[56, 4.2], [68.1, 4.2], [68.1, 23], qPump[1]],
-      [[68.1, 4.2], [80.2, 4.2], [80.2, 23], qDoor[1]],
-      [[80.2, 4.2], [92.3, 4.2], [92.3, 23], qValve[1]],
+      ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
+      ortho([f1.p2, [f1.p2[0], l1.p1[1]], l1.p1]),
     ],
     v: 1,
     ac: true,
     flow: acFlow,
   });
-  // Neutre
   b.net({
     paths: [
-      [jAc.p2, [14, jAc.p2[1]], [14, 25], rv1.p2],
-      [[14, 25], [33, 25], cX.p2],
-      [[26.6, 25], [26.6, 41.8], d1.ac2],
-      [[21, 11], [21, 19.5], rv1.p1],
-      [[33, 11], [33, 19.5], cX.p1],
-      [[29.4, 25], [29.4, 41.8], d1.ac1],
+      ortho([l1.p2, [40.2, l1.p2[1]], [40.2, k1.com[1]], k1.com]),
+      ortho([[40.2, l1.p2[1]], [40.2, lBusY], [qMot[1][0], lBusY], qMot[1]]),
+      ortho([[qMot[1][0], lBusY], [qPump[1][0], lBusY], qPump[1]]),
+      ortho([[qPump[1][0], lBusY], [qDoor[1][0], lBusY], qDoor[1]]),
+      ortho([[qDoor[1][0], lBusY], [qValve[1][0], lBusY], qValve[1]]),
+      ortho([[rv1.p1[0], f1.p1[1]], rv1.p1]),
+      ortho([[cX.p1[0], l1.p2[1]], cX.p1]),
+    ],
+    v: 1,
+    ac: true,
+    flow: acFlow,
+  });
+  // Neutre N + descentes symétriques vers BR1
+  b.net({
+    paths: [
+      ortho([jAc.p2, [13.2, jAc.p2[1]], [13.2, nBusY], [cX.p2[0], nBusY], cX.p2]),
+      ortho([[rv1.p2[0], nBusY], rv1.p2]),
+      ortho([[d1.ac1[0], l1.p2[1]], d1.ac1]),
+      ortho([[d1.ac2[0], nBusY], d1.ac2]),
     ],
     v: 0.08,
     ac: true,
@@ -122,15 +132,34 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
   });
 
   // Bus DC 325 V → SMPS LNK304 → 5/12 V
-  b.net({ paths: [[d1.pos, [23.8, 35], [41, 35], cBulk.p1], [[32, 35], [32, 48], uSmps[8]]], v: 1, flow: 0.14 });
-  b.net({ paths: [[d1.neg, [32.2, 46], [41, 46], cBulk.p2]], v: 0, flow: 0.12 });
-  b.net({ paths: [[uSmps[5], [39, 53], lBuck.p1], [lBuck.p2, [49, 53], [56, 53], mcu[8]]], v: 0.35, flow: 0.18, w: 0.85 });
+  b.net({
+    paths: [
+      ortho([d1.pos, [d1.pos[0], 45.2], [uSmps[8][0], 45.2], uSmps[8]]),
+      ortho([[37.0, 45.2], [37.0, cBulk.p1[1]], cBulk.p1]),
+    ],
+    v: 1,
+    flow: 0.14,
+  });
+  b.net({
+    paths: [ortho([d1.neg, [d1.neg[0], cBulk.p2[1]], cBulk.p2])],
+    v: 0,
+    flow: 0.12,
+  });
+  b.net({
+    paths: [
+      ortho([uSmps[5], [uSmps[5][0], 48.0], [lBuck.p1[0], 48.0], lBuck.p1]),
+      ortho([lBuck.p2, [lBuck.p2[0], 56.2], [55.2, 56.2], [55.2, mcu[8][1]], mcu[8]], 'vh'),
+    ],
+    v: 0.35,
+    flow: 0.18,
+    w: 0.85,
+  });
 
   // Relais K1 → Résistance chauffante 2000 W + témoin LD0
   b.net({
     paths: [
-      [k1.no, [59, 6.5], [65, 6.5], rHeater.p1],
-      [rHeater.p2, ldHeat.p1],
+      ortho([k1.no, [k1.no[0], 6.0], [rHeater.p1[0], 6.0], rHeater.p1], 'vh'),
+      ortho([rHeater.p2, [rHeater.p2[0], ldHeat.p1[1]], ldHeat.p1]),
     ],
     v: sim.heaterOn ? 1 : 0.04,
     ac: sim.heaterOn,
@@ -138,12 +167,12 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
     w: 1.2,
   });
 
-  // Commandes MCU → Opto / Triacs / Relais
+  // Commandes MCU → Opto / Triacs / Relais (faisceau parallèle 100 % droit)
   b.net({
     paths: [
-      [mcu[7], [58, 42], [44, 42], [44, 35], ldMot.p1],
-      [ldMot.p2, uOpto[2]],
-      [uOpto[4], [52.2, 28.2], qMot[0]],
+      ortho([mcu[7], [mcu[7][0], 43.2], [ldMot.p1[0], 43.2], ldMot.p1], 'vh'),
+      ortho([ldMot.p2, [uOpto[2][0], ldMot.p2[1]], uOpto[2]]),
+      ortho([uOpto[4], [uOpto[4][0], 26.2], [qMot[0][0], 26.2], qMot[0]], 'vh'),
     ],
     v: sim.actualRpm > 0 ? 0.65 : 0.05,
     ac: sim.actualRpm > 0,
@@ -151,44 +180,69 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
     w: 0.72,
   });
   b.net({
-    paths: [[mcu[8], [56, 44], [43, 44], [43, 15.5], k1.c1]],
+    paths: [ortho([mcu[8], [mcu[8][0], 44.6], [42.6, 44.6], [42.6, k1.c1[1]], k1.c1], 'vh')],
     v: sim.heaterOn ? 0.45 : 0.02,
     flow: sim.heaterOn ? 0.25 : 0,
     w: 0.7,
   });
   b.net({
-    paths: [[mcu[6], [68.1, 44], ldPump.p2], [ldPump.p1, qPump[0]]],
+    paths: [
+      ortho([mcu[6], [mcu[6][0], 43.2], [ldPump.p2[0], 43.2], ldPump.p2], 'vh'),
+      ortho([ldPump.p1, [ldPump.p1[0], 32.2], [qPump[0][0], 32.2], qPump[0]], 'vh'),
+    ],
     v: sim.drainPumpOn ? 0.58 : 0.02,
     ac: sim.drainPumpOn,
     flow: sim.drainPumpOn ? 0.3 : 0,
     w: 0.68,
   });
   b.net({
-    paths: [[mcu[5], [80.2, 44], ldDoor.p2], [ldDoor.p1, qDoor[0]]],
+    paths: [
+      ortho([mcu[5], [mcu[5][0], 44.6], [ldDoor.p2[0], 44.6], ldDoor.p2], 'vh'),
+      ortho([ldDoor.p1, [ldDoor.p1[0], 32.2], [qDoor[0][0], 32.2], qDoor[0]], 'vh'),
+    ],
     v: doorLocked ? 0.58 : 0.02,
     ac: doorLocked,
     flow: doorLocked ? 0.22 : 0,
     w: 0.68,
   });
   b.net({
-    paths: [[mcu[4], [92.3, 44], ldValve.p2], [ldValve.p1, qValve[0]]],
+    paths: [
+      ortho([mcu[4], [mcu[4][0], 54.8], [68.2, 54.8], [68.2, 59.0], [96.8, 59.0], [96.8, ldValve.p2[1]], ldValve.p2], 'vh'),
+      ortho([ldValve.p1, [ldValve.p1[0], 32.2], [qValve[0][0], 32.2], qValve[0]], 'vh'),
+    ],
     v: valveOn ? 0.58 : 0.02,
     ac: valveOn,
     flow: valveOn ? 0.28 : 0,
     w: 0.68,
   });
 
-  // Capteurs J2 → MCU
-  b.net({ paths: [[jSens[0], [18, jSens[0][1]], [18, 56], [56, 56], mcu[1]]], v: clamp(sim.ntcMeasuredTempC / 100, 0.1, 0.9), flow: 0.08, w: 0.7 });
-  b.net({ paths: [[jSens[1], [16.5, jSens[1][1]], [16.5, 58], [57.5, 58], mcu[2]]], v: clamp(p.waterLevelPct / 100, 0.08, 0.9), ac: true, flow: 0.06, w: 0.7 });
+  // Capteurs J2 → MCU (bus horizontaux strictement parallèles)
   b.net({
-    paths: [[jSens[2], [15, jSens[2][1]], [15, 60], [59, 60], mcu[3]]],
+    paths: [ortho([jSens[0], [18.0, jSens[0][1]], [18.0, 56.0], [mcu[1][0], 56.0], mcu[1]])],
+    v: clamp(sim.ntcMeasuredTempC / 100, 0.1, 0.9),
+    flow: 0.08,
+    w: 0.7,
+  });
+  b.net({
+    paths: [ortho([jSens[1], [16.5, jSens[1][1]], [16.5, 58.0], [mcu[2][0], 58.0], mcu[2]])],
+    v: clamp(p.waterLevelPct / 100, 0.08, 0.9),
+    ac: true,
+    flow: 0.06,
+    w: 0.7,
+  });
+  b.net({
+    paths: [ortho([jSens[2], [15.0, jSens[2][1]], [15.0, 60.0], [mcu[3][0], 60.0], mcu[3]])],
     v: fault === 'tacho-open' ? 0 : clamp(sim.actualRpm / 1400, 0.04, 0.95),
     ac: fault !== 'tacho-open' && sim.actualRpm > 0,
     flow: fault !== 'tacho-open' && sim.actualRpm > 0 ? 0.18 : 0,
     w: 0.7,
   });
-  b.net({ paths: [[jSens[3], [11.5, 61.5], [64, 61.5]]], v: 0, flow: 0.04, w: 0.7 });
+  b.net({
+    paths: [ortho([jSens[3], [jSens[3][0], 61.5], [66.0, 61.5]], 'vh')],
+    v: 0,
+    flow: 0.04,
+    w: 0.7,
+  });
 
   // ── Callouts techniques en direct ─────────────────────────────────────────
   b.co(8, 16.5, 2, `230 V~ · ${sim.mainsCurrentA.toFixed(2)} A · ${sim.totalPowerW} W`, ORANGE, -28, -78);

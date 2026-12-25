@@ -117,6 +117,10 @@ export interface SchematicBranch {
   state: 'on' | 'off' | 'fault' | 'safe';
   /** One-sentence plain-language cause -> effect explanation shown when focused */
   causalText: L10nText;
+  /** Natural-language condition ("Si ...") shown in the human-logic panel */
+  ifText?: L10nText;
+  /** Natural-language action ("alors ...") shown in the human-logic panel */
+  thenText?: L10nText;
   /** Short technical measurement hint shown in technician mode */
   techCheck?: L10nText;
   /** Optional multimeter test point reading */
@@ -633,6 +637,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
       return {
         title: `${activeBranch.organLabel[lang]}`,
         text: activeBranch.causalText[lang],
+        ifText: activeBranch.ifText?.[lang] ?? null,
+        thenText: activeBranch.thenText?.[lang] ?? null,
         tip: techMode && activeBranch.techCheck ? activeBranch.techCheck[lang] : null,
         tp:
           techMode && activeBranch.tpRef
@@ -645,6 +651,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
       return {
         title: activeSensor.label[lang],
         text: activeSensor.explain[lang],
+        ifText: null,
+        thenText: null,
         tip: null,
         tp: null,
         isFault: activeSensor.state === 'fault',
@@ -654,6 +662,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
       return {
         title: spec.source.title[lang],
         text: spec.source.explain[lang],
+        ifText: null,
+        thenText: null,
         tip: null,
         tp: null,
         isFault: spec.source.state === 'fault',
@@ -663,6 +673,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
       return {
         title: spec.converter.title[lang],
         text: spec.converter.explain[lang],
+        ifText: null,
+        thenText: null,
         tip: null,
         tp: null,
         isFault: spec.converter.state === 'fault',
@@ -672,6 +684,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
       return {
         title: spec.brain.title[lang],
         text: spec.brain.explain[lang],
+        ifText: null,
+        thenText: null,
         tip: null,
         tp: null,
         isFault: spec.brain.state === 'fault',
@@ -680,6 +694,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
     return {
       title: tr(lang, 'Principe général', 'المبدأ العام', 'Overall flow'),
       text: spec.summary[lang],
+      ifText: null,
+      thenText: null,
       tip: null,
       tp: null,
       isFault: Boolean(spec.errorCode),
@@ -1456,10 +1472,23 @@ export const AppliancePcb2D: React.FC<Props> = ({
             <ArrowRight className="w-4 h-4 text-[#0078BF] dark:text-sky-400 shrink-0 mt-0.5 rtl:rotate-180" />
           )}
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm text-[var(--ink)] leading-snug">
-              <strong className="font-semibold">{activeExplanation.title} :</strong>{' '}
-              {activeExplanation.text}
-            </p>
+            {activeExplanation.ifText && activeExplanation.thenText ? (
+              <p className="text-xs sm:text-sm text-[var(--ink)] leading-snug">
+                <span className="font-bold text-[#0078BF] dark:text-sky-400">
+                  {tr(lang, 'SI', 'إذا', 'IF')}
+                </span>{' '}
+                {activeExplanation.ifText}{' '}
+                <span className="font-bold text-[#00875A] dark:text-emerald-400">
+                  {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
+                </span>{' '}
+                {activeExplanation.thenText}
+              </p>
+            ) : (
+              <p className="text-xs sm:text-sm text-[var(--ink)] leading-snug">
+                <strong className="font-semibold">{activeExplanation.title} :</strong>{' '}
+                {activeExplanation.text}
+              </p>
+            )}
             {activeExplanation.tip && (
               <p className="mt-1 text-xs text-[var(--ink-2)] flex items-center gap-1.5">
                 <Gauge className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -1474,6 +1503,188 @@ export const AppliancePcb2D: React.FC<Props> = ({
           </span>
         )}
       </div>
+
+      {/* Règles de fonctionnement en langage humain (SI → ALORS) */}
+      {!fullscreen && (
+        <div className="border-t border-[var(--line)] bg-[var(--bg-surface)] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span className="text-xs font-semibold text-[var(--ink)]">
+              {tr(
+                lang,
+                'Comment la carte décide (en langage simple)',
+                'كيف تقرّر اللوحة (بلغة مبسّطة)',
+                'How the board decides (plain language)'
+              )}
+            </span>
+            <span className="text-[11px] text-[var(--ink-2)]">
+              {tr(
+                lang,
+                'Cliquez sur une phrase pour suivre son trajet sur le schéma',
+                'انقر على أي جملة لتتبّع مسارها على المخطّط',
+                'Click any rule to trace its path on the diagram'
+              )}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {/* Règle d'alimentation interne (ex: Si tension = 5 V, alors le cerveau démarre) */}
+            {(() => {
+              const isSel = focusZone === spec.converter.zoneId;
+              const convOk = spec.converter.state === 'live';
+              const convFault = spec.converter.state === 'fault';
+              return (
+                <button
+                  type="button"
+                  onClick={() => onSelectZone(isSel ? null : spec.converter.zoneId)}
+                  onMouseEnter={() => onHoverZone(spec.converter.zoneId)}
+                  onMouseLeave={() => onHoverZone(null)}
+                  className={`text-start p-2.5 rounded-md border transition-colors cursor-pointer flex items-start justify-between gap-2.5 ${
+                    isSel
+                      ? 'border-[#0078BF] bg-[#0078BF]/10 dark:border-sky-400 dark:bg-sky-500/15'
+                      : convFault
+                      ? 'border-rose-400/50 bg-rose-500/5 hover:border-rose-500'
+                      : 'border-[var(--line)] bg-[var(--bg-muted)]/60 hover:border-[#0078BF]/60'
+                  }`}
+                >
+                  <p className="text-xs leading-relaxed text-[var(--ink)]">
+                    <span className="font-bold text-[#0078BF] dark:text-sky-400">
+                      {tr(lang, 'SI', 'إذا', 'IF')}
+                    </span>{' '}
+                    {convOk
+                      ? tr(
+                          lang,
+                          `« ${spec.converter.title.fr} » délivre bien ${spec.converter.outputLabel}`,
+                          `«${spec.converter.title.ar}» توفّر جهد ${spec.converter.outputLabel}`,
+                          `“${spec.converter.title.en}” outputs ${spec.converter.outputLabel}`
+                        )
+                      : convFault
+                      ? tr(
+                          lang,
+                          `« ${spec.converter.title.fr} » est en défaut (${spec.converter.outputLabel})`,
+                          `«${spec.converter.title.ar}» في حالة عطل (${spec.converter.outputLabel})`,
+                          `“${spec.converter.title.en}” has a fault (${spec.converter.outputLabel})`
+                        )
+                      : tr(
+                          lang,
+                          `« ${spec.converter.title.fr} » n’est pas alimenté`,
+                          `«${spec.converter.title.ar}» غير مغذّاة`,
+                          `“${spec.converter.title.en}” has no power`
+                        )}{' '}
+                    <span className="font-bold text-[#00875A] dark:text-emerald-400">
+                      {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
+                    </span>{' '}
+                    {convOk
+                      ? tr(
+                          lang,
+                          `le bloc « ${spec.brain.title.fr} » démarre et surveille les capteurs.`,
+                          `«${spec.brain.title.ar}» يعمل ويراقب الحسّاسات.`,
+                          `“${spec.brain.title.en}” starts up and monitors all sensors.`
+                        )
+                      : tr(
+                          lang,
+                          `les sorties de puissance sont coupées par sécurité.`,
+                          `تُفصل جميع المخارج للأمان.`,
+                          `all power outputs stay safely shut off.`
+                        )}
+                  </p>
+                  <span
+                    className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${
+                      convFault
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        : convOk
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {convFault
+                      ? tr(lang, 'BLOQUÉ', 'مقطوع', 'BLOCKED')
+                      : convOk
+                      ? tr(lang, 'VRAI', 'متحقّق', 'TRUE')
+                      : tr(lang, 'ARRÊT', 'متوقف', 'OFF')}
+                  </span>
+                </button>
+              );
+            })()}
+
+            {/* Règles SI → ALORS de chaque organe */}
+            {spec.branches.map((br) => {
+              const isSel = focusZone === br.zoneId || focusZone === br.id;
+              const isOn = br.state === 'on';
+              const isFault = br.state === 'fault';
+              const fallbackIf = (() => {
+                const linked = (br.sensorIds ?? [])
+                  .map((sid) => spec.sensors.find((s) => s.id === sid))
+                  .filter(Boolean)
+                  .map((s) => `${s!.label[lang]} (${s!.value})`);
+                if (linked.length > 0) {
+                  return tr(
+                    lang,
+                    `${linked.join(' et ')}`,
+                    `${linked.join(' و ')}`,
+                    `${linked.join(' and ')}`
+                  );
+                }
+                return br.switchLabel[lang];
+              })();
+              const ifPhrase = br.ifText ? br.ifText[lang] : fallbackIf;
+              const thenPhrase = br.thenText ? br.thenText[lang] : br.causalText[lang];
+
+              return (
+                <button
+                  key={`rule-${br.id}`}
+                  type="button"
+                  onClick={() => onSelectZone(isSel ? null : br.zoneId)}
+                  onMouseEnter={() => onHoverZone(br.zoneId)}
+                  onMouseLeave={() => onHoverZone(null)}
+                  className={`text-start p-2.5 rounded-md border transition-colors cursor-pointer flex items-start justify-between gap-2.5 ${
+                    isSel
+                      ? isFault
+                        ? 'border-rose-500 bg-rose-500/12'
+                        : 'border-[#0078BF] bg-[#0078BF]/10 dark:border-sky-400 dark:bg-sky-500/15'
+                      : isFault
+                      ? 'border-rose-400/50 bg-rose-500/5 hover:border-rose-500'
+                      : 'border-[var(--line)] bg-[var(--bg-muted)]/60 hover:border-[#0078BF]/60'
+                  }`}
+                >
+                  <p className="text-xs leading-relaxed text-[var(--ink)]">
+                    <span className="font-bold text-[#0078BF] dark:text-sky-400">
+                      {tr(lang, 'SI', 'إذا', 'IF')}
+                    </span>{' '}
+                    {ifPhrase}{' '}
+                    <span
+                      className={`font-bold ${
+                        isFault
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : isOn
+                          ? 'text-[#00875A] dark:text-emerald-400'
+                          : 'text-[var(--ink-2)]'
+                      }`}
+                    >
+                      {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
+                    </span>{' '}
+                    {thenPhrase}
+                  </p>
+                  <span
+                    className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${
+                      isFault
+                        ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                        : isOn
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {isFault
+                      ? tr(lang, 'BLOQUÉ', 'موقوف', 'FAULT')
+                      : isOn
+                      ? tr(lang, 'ACTIF', 'يعمل', 'ACTIVE')
+                      : tr(lang, 'ATTENTE', 'انتظار', 'IDLE')}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

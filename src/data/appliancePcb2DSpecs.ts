@@ -194,6 +194,18 @@ export function buildWashPcb2DSpec(p: WashSimParams, sim: WashSimState): Pcb2DSp
             : sim.heaterOn
             ? { fr: 'Niveau d’eau suffisant et eau encore froide → le cerveau ferme K1 → le 230 V~ chauffe la résistance à 2000 W.', ar: 'الماء موجود وبارد ← يُغلق K1 ← 230 V يسخّن المقاومة.', en: 'Water level OK and cool → K1 closes → 230 V~ drives 2000 W heater.' }
             : { fr: 'Pas de demande de chauffe : le relais K1 reste physiquement ouvert et bloque le 230 V~.', ar: 'لا طلب للتسخين: المرحّل K1 مفتوح ويقطع 230 V.', en: 'No heat needed: relay K1 stays open and blocks 230 V~.' },
+        ifText:
+          p.fault === 'heater-open'
+            ? { fr: 'le cerveau demande de chauffer mais la résistance est coupée', ar: 'طلب المعالج التسخين لكن السخّان مقطوع', en: 'the MCU asks for heat but the heater is open' }
+            : sim.heaterOn
+            ? { fr: `la porte est verrouillée, le niveau d’eau = ${Math.round(p.waterLevelPct)} % et l’eau = ${Math.round(sim.ntcMeasuredTempC)} °C`, ar: `الباب مقفل ومستوى الماء ${Math.round(p.waterLevelPct)}% والحرارة ${Math.round(sim.ntcMeasuredTempC)}°C`, en: `door is locked, water level = ${Math.round(p.waterLevelPct)}%, and water = ${Math.round(sim.ntcMeasuredTempC)} °C` }
+            : { fr: `la température voulue est atteinte (${Math.round(sim.ntcMeasuredTempC)} °C) ou pas de chauffe demandée`, ar: `تم بلوغ الحرارة (${Math.round(sim.ntcMeasuredTempC)}°C) أو لا طلب للتسخين`, en: `target temp is reached (${Math.round(sim.ntcMeasuredTempC)} °C) or no heat requested` },
+        thenText:
+          p.fault === 'heater-open'
+            ? { fr: 'aucun courant ne passe malgré K1 fermé (chauffe impossible).', ar: 'لا يمر تيار رغم إغلاق K1 (لا تسخين).', en: 'no current flows even though K1 closes.' }
+            : sim.heaterOn
+            ? { fr: 'le relais K1 se ferme et la résistance chauffe à 2000 W.', ar: 'يُغلق المرحّل K1 ويعمل السخّان بقدرة 2000 W.', en: 'relay K1 closes and powers the 2000 W heater.' }
+            : { fr: 'le relais K1 reste ouvert et le 230 V~ ne passe pas.', ar: 'يبقى المرحّل K1 مفتوحاً ويُقطع 230 V.', en: 'relay K1 stays open, blocking 230 V~.' },
         techCheck: { fr: 'Débranchée : mesurer ~26 Ω sur la résistance et contrôler les soudures de K1.', ar: 'مفصولة: مقاومة السخّان ~26 Ω.', en: 'Unplugged: measure ~26 Ω across heater lugs.' },
         tpRef: 'TP_H',
         tpReading: sim.heaterOn ? '230 V~' : '0 V',
@@ -219,6 +231,18 @@ export function buildWashPcb2DSpec(p: WashSimParams, sim: WashSimState): Pcb2DSp
             : sim.actualRpm > 0
             ? { fr: `Le cerveau ajuste la puissance via le triac (angle ${Math.round(sim.triacAngleDeg)}°) et contrôle la vitesse avec le tachymètre.`, ar: `يضبط المعالج زاوية قدح الترياك (${Math.round(sim.triacAngleDeg)}°) ويراقب السرعة.`, en: `MCU varies triac angle (${Math.round(sim.triacAngleDeg)}°) and regulates RPM via tacho.` }
             : { fr: 'Aucun ordre sur la gâchette du triac : le moteur reste immobile.', ar: 'لا نبضة قدح للترياك: المحرّك متوقف.', en: 'No gate firing pulse: drum motor stays stopped.' },
+        ifText:
+          p.fault === 'triac-short'
+            ? { fr: 'le triac Q1 est en court-circuit', ar: 'الترياك Q1 في حالة قصر', en: 'triac Q1 is shorted' }
+            : sim.actualRpm > 0
+            ? { fr: `la porte est verrouillée et la cible moteur demande ${Math.round(sim.actualRpm)} rpm`, ar: `الباب مقفل والسرعة المطلوبة ${Math.round(sim.actualRpm)} د/د`, en: `door is locked and target speed is ${Math.round(sim.actualRpm)} rpm` }
+            : { fr: 'le cycle est en pause ou la porte est ouverte', ar: 'الدورة متوقفة أو الباب مفتوح', en: 'cycle is paused or door is open' },
+        thenText:
+          p.fault === 'triac-short'
+            ? { fr: 'le tambour reçoit 230 V~ en direct et s’emballe !', ar: 'يصل 230 V مباشرةً فيتسارع الحوض!', en: 'full mains surges into the motor uncontrolled!' }
+            : sim.actualRpm > 0
+            ? { fr: `le variateur Q1 dose le courant (angle ${Math.round(sim.triacAngleDeg)}°) pour stabiliser la vitesse.`, ar: `ينظّم Q1 التيار (${Math.round(sim.triacAngleDeg)}°) لتثبيت السرعة.`, en: `Q1 varies firing angle (${Math.round(sim.triacAngleDeg)}°) to hold speed.` }
+            : { fr: 'le moteur reste à l’arrêt (0 rpm).', ar: 'يبقى المحرّك متوقفاً.', en: 'the drum motor remains stopped.' },
         techCheck: { fr: 'Tester Q1 entre MT1 et MT2 (ne doit pas être en court-circuit). Tachy : 60–180 Ω.', ar: 'افحص Q1 بين MT1 وMT2. التاكو 60–180 Ω.', en: 'Check Q1 MT1–MT2 for shorts; tacho coil 60–180 Ω.' },
         tpRef: 'TP_M',
         tpReading: `α = ${Math.round(sim.triacAngleDeg)}°`,
@@ -242,6 +266,16 @@ export function buildWashPcb2DSpec(p: WashSimParams, sim: WashSimState): Pcb2DSp
           : sim.drainPumpOn
           ? { fr: 'Le cerveau active Q2 pour évacuer l’eau sale de la cuve avant le rinçage ou l’essorage.', ar: 'يشغّل المعالج Q2 لتصريف الماء قبل الشطف أو العصر.', en: 'MCU fires Q2 to pump greywater out of the tub.' }
           : { fr: 'Pas de vidange demandée : Q2 reste bloqué.', ar: 'لا حاجة للتصريف الآن.', en: 'No drain step active: Q2 remains off.' },
+        ifText: sim.pumpJammed
+          ? { fr: 'Q2 alimente la pompe mais la roue reste bloquée', ar: 'المضخّة مغذّاة لكنها عالقة', en: 'Q2 powers the pump but rotor is stuck' }
+          : sim.drainPumpOn
+          ? { fr: `le cycle est en vidange et le niveau d’eau = ${Math.round(p.waterLevelPct)} %`, ar: `الدورة في التصريف ومستوى الماء ${Math.round(p.waterLevelPct)}%`, en: `drain step is active and water level = ${Math.round(p.waterLevelPct)}%` }
+          : { fr: 'aucune vidange n’est demandée', ar: 'لا طلب للتصريف حالياً', en: 'no drain phase is active' },
+        thenText: sim.pumpJammed
+          ? { fr: 'la pompe surchauffe et la carte déclenche un défaut vidange.', ar: 'ترتفع حرارة المضخّة ويظهر عطل التصريف.', en: 'pump overheats and MCU raises a drain fault.' }
+          : sim.drainPumpOn
+          ? { fr: 'l’eau usée est évacuée hors de la cuve.', ar: 'يُفرَّغ الماء المستعمل من الحوض.', en: 'wastewater is pumped out of the tub.' }
+          : { fr: 'la pompe reste coupée.', ar: 'تبقى المضخّة مطفأة.', en: 'the drain pump stays off.' },
         techCheck: { fr: 'Bobine pompe : 150–250 Ω. Nettoyer le filtre avant de remplacer.', ar: 'ملف المضخّة 150–250 Ω.', en: 'Pump coil 150–250 Ω; clear debris filter.' },
       },
       {
@@ -260,6 +294,12 @@ export function buildWashPcb2DSpec(p: WashSimParams, sim: WashSimState): Pcb2DSp
         causalText: valveOn
           ? { fr: 'Niveau d’eau insuffisant et porte verrouillée → Q4 ouvre l’électrovanne d’eau froide.', ar: 'المستوى منخفض والباب مقفل ← يفتح Q4 الصمّام.', en: 'Level low & door locked → Q4 opens cold inlet valve.' }
           : { fr: 'Niveau atteint ou cycle hors remplissage → Q4 coupe l’arrivée d’eau.', ar: 'تم بلوغ المستوى ← يغلق Q4 الماء.', en: 'Target level reached → Q4 closes inlet valve.' },
+        ifText: valveOn
+          ? { fr: `la porte est verrouillée et le niveau d’eau = ${Math.round(p.waterLevelPct)} % (< 92 %)`, ar: `الباب مقفل ومستوى الماء ${Math.round(p.waterLevelPct)}% (< 92%)`, en: `door is locked and water level = ${Math.round(p.waterLevelPct)}% (< 92%)` }
+          : { fr: `le niveau d’eau est plein (${Math.round(p.waterLevelPct)} %) ou hors remplissage`, ar: `الماء مكتمل (${Math.round(p.waterLevelPct)}%) أو خارج مرحلة الملء`, en: `tank is full (${Math.round(p.waterLevelPct)}%) or not filling` },
+        thenText: valveOn
+          ? { fr: 'l’électrovanne s’ouvre pour laisser entrer l’eau froide.', ar: 'يفتح صمّام الماء لإدخال الماء البارد.', en: 'the inlet valve opens to fill cold water.' }
+          : { fr: 'l’électrovanne reste fermée pour éviter tout débordement.', ar: 'يبقى الصمّام مغلقاً لمنع الفيضان.', en: 'the inlet valve stays closed to prevent overflow.' },
         techCheck: { fr: 'Bobine EV1 typique : 3,5–4,2 kΩ.', ar: 'ملف EV1: 3.5–4.2 kΩ.', en: 'EV1 solenoid coil: 3.5–4.2 kΩ.' },
       },
       {
@@ -280,6 +320,18 @@ export function buildWashPcb2DSpec(p: WashSimParams, sim: WashSimState): Pcb2DSp
             : doorLocked
             ? { fr: 'La porte est fermée et verrouillée : le signal de sécurité autorise le moteur et le chauffage.', ar: 'الباب مغلق ومقفل: إشارة الأمان تسمح بالتشغيل.', en: 'Door locked: interlock enables motor and heater.' }
             : { fr: 'Hublot ouvert : impossible de lancer un cycle.', ar: 'الباب مفتوح: لا يمكن بدء الغسيل.', en: 'Door open: cycle cannot start.' },
+        ifText:
+          p.fault === 'door-lock'
+            ? { fr: 'le contact de verrouillage PTC ne répond plus', ar: 'حسّاس قفل الباب لا يستجيب', en: 'the PTC door latch feedback fails' }
+            : doorLocked
+            ? { fr: 'le hublot est bien fermé', ar: 'الباب مغلق بإحكام', en: 'the door is properly shut' }
+            : { fr: 'le hublot est ouvert', ar: 'الباب مفتوح', en: 'the door is open' },
+        thenText:
+          p.fault === 'door-lock'
+            ? { fr: 'le cerveau bloque tout démarrage par sécurité.', ar: 'يمنع المعالج التشغيل للأمان.', en: 'MCU locks out every cycle for safety.' }
+            : doorLocked
+            ? { fr: 'le verrou s’enclenche et autorise l’eau, le moteur et la chauffe.', ar: 'يقفل الباب ويسمح بالماء والمحرّك والتسخين.', en: 'the lock latches and enables water, spin, and heat.' }
+            : { fr: 'le cycle reste bloqué jusqu’à fermeture de la porte.', ar: 'تتوقف الدورة حتى إغلاق الباب.', en: 'cycle stays paused until the door closes.' },
       },
     ],
   };
@@ -383,6 +435,12 @@ export function buildDishPcb2DSpec(p: DishSimParams, sim: ReturnType<typeof comp
         causalText: sim.heaterOn
           ? { fr: 'Porte fermée et eau circulant → K1 se ferme et chauffe l’eau en ligne à 1950 W.', ar: 'الباب مغلق والماء يدور ← يُغلق K1 للتسخين.', en: 'Door closed and water moving → K1 closes for 1950 W heat.' }
           : { fr: 'Relais K1 ouvert : le tunnel chauffant n’est pas alimenté.', ar: 'المرحّل K1 مفتوح.', en: 'K1 relay open: flow heater unpowered.' },
+        ifText: sim.heaterOn
+          ? { fr: `la porte est fermée et la pompe fait circuler l’eau (${Math.round(p.waterTempC)} °C)`, ar: `الباب مغلق والماء يدور (${Math.round(p.waterTempC)}°C)`, en: `door is closed and wash water flows (${Math.round(p.waterTempC)} °C)` }
+          : { fr: 'la porte est ouverte ou la phase ne chauffe pas', ar: 'الباب مفتوح أو المرحلة بلا تسخين', en: 'door is open or phase does not heat' },
+        thenText: sim.heaterOn
+          ? { fr: 'le relais K1 se ferme et chauffe l’eau à 1950 W.', ar: 'يُغلق المرحّل K1 لتسخين الماء بقدرة 1950 W.', en: 'relay K1 closes for 1950 W heating.' }
+          : { fr: 'le tunnel chauffant reste coupé.', ar: 'يبقى السخّان مقطوعاً.', en: 'the flow heater stays unpowered.' },
         tpRef: 'TP_H',
         tpReading: sim.heaterOn ? '230 V~' : '0 V',
         tpExpected: '~27 Ω',
@@ -403,6 +461,12 @@ export function buildDishPcb2DSpec(p: DishSimParams, sim: ReturnType<typeof comp
         causalText: sim.circOn
           ? { fr: 'Q1 envoie le 230 V~ à la pompe de cyclage qui fait tourner les bras sous pression.', ar: 'يغذّي Q1 مضخّة التدوير لدفع الماء في الأذرع.', en: 'Q1 powers the wash pump to spin the spray arms.' }
           : { fr: 'Pompe de cyclage à l’arrêt (triac Q1 ouvert).', ar: 'مضخّة الرشّ متوقفة.', en: 'Wash pump off.' },
+        ifText: sim.circOn
+          ? { fr: `la porte est fermée et le capteur optique lit ${sim.turbidityV.toFixed(1)} V`, ar: `الباب مغلق وحسّاس العكارة يقرأ ${sim.turbidityV.toFixed(1)} V`, en: `door is closed and turbidity reads ${sim.turbidityV.toFixed(1)} V` }
+          : { fr: 'la porte est ouverte ou le cycle est hors lavage', ar: 'الباب مفتوح أو خارج الغسيل', en: 'door is open or not washing' },
+        thenText: sim.circOn
+          ? { fr: `la pompe pousse l’eau sous pression (${sim.armRpm} rpm).`, ar: `تدفع المضخّة الماء في الأذرع (${sim.armRpm} د/د).`, en: `wash pump spins spray arms (${sim.armRpm} rpm).` }
+          : { fr: 'les bras gicleurs s’arrêtent aussitôt.', ar: 'تتوقف أذرع الرشّ فوراً.', en: 'spray arms stop immediately.' },
       },
       {
         id: 'd-drain',
@@ -419,6 +483,16 @@ export function buildDishPcb2DSpec(p: DishSimParams, sim: ReturnType<typeof comp
         causalText: sim.leak
           ? { fr: 'Alerte fuite ! Le cerveau force immédiatement la pompe de vidange pour éviter l’inondation.', ar: 'إنذار تسرّب! تعمل المضخّة فوراً لتفريغ الماء.', en: 'Leak alarm forces continuous draining for safety.' }
           : { fr: 'Évacue l’eau sale entre les phases de lavage.', ar: 'تصرّف الماء المتسخ بين المراحل.', en: 'Removes dirty water between wash stages.' },
+        ifText: sim.leak
+          ? { fr: 'le flotteur anti-fuite détecte de l’eau dans le socle', ar: 'حسّاس التسرّب يرصد ماءً بالقاعدة', en: 'the base float detects leaked water' }
+          : sim.drainOn
+          ? { fr: 'la cuve doit être vidée avant rinçage ou fin de cycle', ar: 'يجب تفريغ الماء بين المراحل', en: 'dirty water needs draining' }
+          : { fr: 'aucune fuite et pas de vidange active', ar: 'لا تسرّب ولا تصريف مطلوب', en: 'base is dry and no drain active' },
+        thenText: sim.leak
+          ? { fr: 'la pompe de vidange démarre de force en continu.', ar: 'تعمل مضخّة التصريف فوراً وبشكل متواصل.', en: 'drain pump runs continuously for safety.' }
+          : sim.drainOn
+          ? { fr: 'l’eau sale est expulsée vers l’évacuation.', ar: 'يُطرد الماء المتسخ للخارج.', en: 'greywater is pumped out.' }
+          : { fr: 'la pompe de vidange reste au repos.', ar: 'تبقى المضخّة ساكنة.', en: 'drain pump stays idle.' },
       },
       {
         id: 'd-aq',
@@ -435,6 +509,16 @@ export function buildDishPcb2DSpec(p: DishSimParams, sim: ReturnType<typeof comp
         causalText: sim.leak
           ? { fr: 'Fuite détectée dans le bac inférieur : Q3 coupe aussitôt l’électrovanne Aquastop.', ar: 'تسرّب في القاعدة: يُغلق صمّام Aquastop فوراً.', en: 'Base leak trips Aquastop shutoff valve immediately.' }
           : { fr: 'S’ouvre uniquement lors du remplissage propre.', ar: 'يفتح فقط عند الملء الطبيعي.', en: 'Opens only during fill phase.' },
+        ifText: sim.leak
+          ? { fr: 'le capteur anti-fuite signale de l’eau en bas', ar: 'حسّاس التسرّب يطلق إنذاراً', en: 'the leak sensor trips' }
+          : sim.inletOn
+          ? { fr: 'le bac est sec et le programme demande de l’eau', ar: 'القاعدة جافة والبرنامج يطلب ماءً', en: 'base is dry and cycle asks for water' }
+          : { fr: 'le niveau d’eau est suffisant', ar: 'مستوى الماء كافٍ', en: 'water level is already sufficient' },
+        thenText: sim.leak
+          ? { fr: 'la vanne Aquastop se ferme net pour éviter l’inondation.', ar: 'يُغلق صمّام Aquastop فوراً لمنع الغرق.', en: 'Aquastop shuts off water instantly.' }
+          : sim.inletOn
+          ? { fr: 'la vanne Aquastop s’ouvre et remplit la cuve.', ar: 'يفتح الصمّام لملء الحوض.', en: 'Aquastop opens to fill the tub.' }
+          : { fr: 'l’arrivée d’eau reste fermée.', ar: 'يبقى دخول الماء مغلقاً.', en: 'water inlet stays closed.' },
       },
     ],
   };
@@ -540,6 +624,18 @@ export function buildFridgePcb2DSpec(p: FridgeSimParams, sim: ReturnType<typeof 
           p.fault === 'ipm-fault'
             ? { fr: 'Défaut sur le module 6× IGBT : le cerveau coupe immédiatement le compresseur.', ar: 'عطل في وحدة IGBT: يوقف المعالج الضاغط فوراً.', en: 'IPM fault trips compressor drive immediately.' }
             : { fr: `Le module IPM découpe le 325 V DC en 3 phases à ${sim.freqHz} Hz pour entraîner le compresseur R600a.`, ar: `يحوّل IPM جهد 325 V إلى ثلاثي الأطوار ${sim.freqHz} Hz للضاغط.`, en: `IPM converts 325 V DC to ${sim.freqHz} Hz 3-phase power.` },
+        ifText:
+          p.fault === 'ipm-fault'
+            ? { fr: 'le module IPM signale une surintensité / défaut IGBT', ar: 'وحدة IPM ترصد عطلاً أو زيادة تيار', en: 'the IPM module reports a fault' }
+            : sim.freqHz > 0
+            ? { fr: `la sonde frigo lit +${p.fridgeTempC.toFixed(1)} °C (besoin de froid)`, ar: `حرارة الثلاجة +${p.fridgeTempC.toFixed(1)}°C (حاجة للتبريد)`, en: `fridge probe reads +${p.fridgeTempC.toFixed(1)} °C (needs cooling)` }
+            : { fr: 'la température cible est atteinte', ar: 'تم الوصول للحرارة المطلوبة', en: 'target temperature is satisfied' },
+        thenText:
+          p.fault === 'ipm-fault'
+            ? { fr: 'le cerveau coupe le compresseur immédiatement.', ar: 'يوقف المعالج الضاغط فوراً.', en: 'MCU shuts down the compressor immediately.' }
+            : sim.freqHz > 0
+            ? { fr: `le compresseur tourne à ${sim.freqHz} Hz sur 3 phases.`, ar: `يعمل الضاغط بتردد ${sim.freqHz} Hz.`, en: `compressor runs smoothly at ${sim.freqHz} Hz.` }
+            : { fr: 'le compresseur s’arrête pour économiser l’énergie.', ar: 'يتوقف الضاغط لتوفير الكهرباء.', en: 'compressor rests to save energy.' },
         tpRef: 'TP_BUS',
         tpReading: '325 V DC',
         tpExpected: '310–340 V DC',
@@ -557,6 +653,12 @@ export function buildFridgePcb2DSpec(p: FridgeSimParams, sim: ReturnType<typeof 
         organValue: p.fault === 'defrost-heater' ? 'COUPÉE' : sim.defrostHeaterOn ? '210 W' : 'ARRÊT',
         state: p.fault === 'defrost-heater' ? 'fault' : sim.defrostHeaterOn ? 'on' : 'off',
         causalText: { fr: 'S’active périodiquement pour faire fondre le givre accumulé sur l’évaporateur.', ar: 'يعمل دورياً لإذابة الصقيع عن المبخّر.', en: 'Melts accumulated frost off the evaporator fins.' },
+        ifText: sim.defrostHeaterOn
+          ? { fr: `la sonde congélateur détecte trop de givre (${p.freezerTempC.toFixed(1)} °C)`, ar: `تراكم صقيع على المبخّر (${p.freezerTempC.toFixed(1)}°C)`, en: `evaporator frost cycle is active (${p.freezerTempC.toFixed(1)} °C)` }
+          : { fr: 'l’évaporateur n’est pas pris en glace', ar: 'لا يوجد صقيع متراكم', en: 'evaporator is clear of frost' },
+        thenText: sim.defrostHeaterOn
+          ? { fr: 'le relais K1 active la résistance 210 W pour dégivrer.', ar: 'يشغّل K1 سخّان الإذابة 210 W.', en: 'K1 powers the 210 W defrost heater.' }
+          : { fr: 'la résistance de dégivrage reste éteinte.', ar: 'يبقى سخّان الإذابة مطفأً.', en: 'defrost heater stays off.' },
       },
       {
         id: 'f-fan',
@@ -571,6 +673,16 @@ export function buildFridgePcb2DSpec(p: FridgeSimParams, sim: ReturnType<typeof 
         organValue: p.fault === 'fan-jam' ? 'BLOQUÉ' : sim.fanOn ? '12 V ON' : 'PAUSE',
         state: p.fault === 'fan-jam' ? 'fault' : sim.fanOn ? 'on' : 'off',
         causalText: { fr: 'Envoie l’air glacé du congélateur vers le compartiment frigo. S’arrête porte ouverte.', ar: 'توزّع الهواء البارد وتتوقف عند فتح الباب.', en: 'Distributes cold air; pauses whenever door opens.' },
+        ifText: !p.doorClosed
+          ? { fr: 'la porte du frigo est ouverte', ar: 'باب الثلاجة مفتوح', en: 'the fridge door is open' }
+          : sim.fanOn
+          ? { fr: 'la porte est fermée et l’évaporateur est froid', ar: 'الباب مغلق والمبخّر بارد', en: 'door is closed and evaporator is cold' }
+          : { fr: 'la ventilation n’est pas requise (dégivrage ou veille)', ar: 'لا حاجة لتوزيع الهواء الآن', en: 'airflow is paused (defrost or idle)' },
+        thenText: !p.doorClosed
+          ? { fr: 'le ventilateur se coupe pour ne pas perdre le froid.', ar: 'تتوقف المروحة لحفظ البرودة.', en: 'fan pauses so cold air stays inside.' }
+          : sim.fanOn
+          ? { fr: 'le ventilateur 12 V brasse l’air glacé dans le frigo.', ar: 'تدفع المروحة 12 V الهواء البارد.', en: '12 V blower circulates chilled air.' }
+          : { fr: 'la turbine reste arrêtée.', ar: 'تبقى المروحة متوقفة.', en: 'fan stays stopped.' },
       },
     ],
   };
@@ -666,6 +778,12 @@ export function buildMicroPcb2DSpec(p: MicroSimParams, sim: ReturnType<typeof co
         causalText: sim.hvOn
           ? { fr: 'DANGER : K1 alimente le transfo T1 qui génère −4000 V pour émettre les micro-ondes.', ar: 'خطر: K1 يغذّي المحوّل لإنتاج −4000 V وتشغيل الماغنترون.', en: 'HAZARD: K1 feeds MOT to create −4000 V for microwave output.' }
           : { fr: 'Aucune haute tension tant que le relais K1 est ouvert ou la porte ouverte.', ar: 'لا يوجد جهد عالٍ عندما يكون K1 أو الباب مفتوحاً.', en: 'Zero HV while K1 or door switch is open.' },
+        ifText: sim.hvOn
+          ? { fr: 'les 3 contacts de porte sont fermés (3/3 OK) et le minuteur demande la chauffe', ar: 'مفاتيح الباب الثلاثة مغلقة والمؤقّت يطلب التسخين', en: 'all 3 door switches are closed and timer calls for heat' }
+          : { fr: 'la porte est ouverte ou le cycle est en pause', ar: 'الباب مفتوح أو الجهاز في استراحة', en: 'door is open or duty cycle is off' },
+        thenText: sim.hvOn
+          ? { fr: 'le relais K1 alimente le transfo HT (−4000 V) et le magnétron émet.', ar: 'يغذّي K1 محوّل الجهد العالي (−4000 V) ويشعّ الماغنترون.', en: 'K1 drives the −4000 V MOT so the magnetron radiates.' }
+          : { fr: 'le magnétron reste totalement éteint (0 V).', ar: 'يبقى الماغنترون مفصولاً تماماً (0 V).', en: 'magnetron stays completely unpowered (0 V).' },
         techCheck: { fr: 'NE JAMAIS mesurer sous tension ! Décharger C_HV avant toute intervention.', ar: 'لا تقِس تحت الجهد أبداً! فرّغ المكثّف أولاً.', en: 'NEVER probe live! Discharge C_HV before servicing.' },
       },
       {
@@ -682,6 +800,12 @@ export function buildMicroPcb2DSpec(p: MicroSimParams, sim: ReturnType<typeof co
         state: sim.grillOn ? 'on' : 'off',
         wireLabel: sim.grillOn ? '230 V~' : undefined,
         causalText: { fr: 'En mode Gril ou Combiné, K2 alimente le tube quartz en 230 V~.', ar: 'في وضع الشواية يغذّي K2 أنبوب الكوارتز.', en: 'K2 powers the 1000 W quartz browning element.' },
+        ifText: sim.grillOn
+          ? { fr: 'la porte est fermée et le mode Gril / Combiné est actif', ar: 'الباب مغلق ووضع الشواية مفعّل', en: 'door is closed and Grill/Combi mode is on' }
+          : { fr: 'le mode Gril n’est pas sélectionné', ar: 'وضع الشواية غير مختار', en: 'Grill mode is not active' },
+        thenText: sim.grillOn
+          ? { fr: 'le relais K2 alimente le tube quartz (1000 W).', ar: 'يشغّل K2 شواية الكوارتز 1000 W.', en: 'K2 powers the 1000 W quartz heater.' }
+          : { fr: 'la résistance gril reste froide.', ar: 'تبقى الشواية مطفأة.', en: 'grill heater stays off.' },
       },
       {
         id: 'm-fan',
@@ -696,6 +820,12 @@ export function buildMicroPcb2DSpec(p: MicroSimParams, sim: ReturnType<typeof co
         organValue: p.fault === 'turntable-jam' ? 'PLAT BLOQUÉ' : sim.fanOn ? 'ACTIF' : 'ARRÊT',
         state: p.fault === 'turntable-jam' ? 'fault' : sim.fanOn ? 'on' : 'off',
         causalText: { fr: 'Refroidit le magnétron et fait tourner le plateau pour répartir la chaleur.', ar: 'يبرّد الماغنترون ويدوّر الطبق لتوزيع الحرارة.', en: 'Cools magnetron fins and spins the glass tray.' },
+        ifText: sim.fanOn
+          ? { fr: 'la porte est fermée et la cuisson tourne', ar: 'الباب مغلق والطهي جارٍ', en: 'door is closed and cooking is running' }
+          : { fr: 'le micro-ondes est arrêté ou porte ouverte', ar: 'الميكروويف متوقف أو الباب مفتوح', en: 'oven is idle or door is open' },
+        thenText: sim.fanOn
+          ? { fr: 'le ventilateur refroidit le magnétron et le plateau tourne.', ar: 'المروحة تبرّد الماغنترون والطبق يدور.', en: 'cooling fan runs and turntable rotates.' }
+          : { fr: 'le ventilateur et le plateau s’arrêtent.', ar: 'تتوقف المروحة والطبق.', en: 'fan and turntable stop.' },
       },
     ],
   };
@@ -789,6 +919,16 @@ export function buildAcPcb2DSpec(p: AcSimParams, sim: ReturnType<typeof computeA
         state: p.fault === 'ipm-overcurrent' ? 'fault' : sim.compFreqHz > 0 ? 'on' : 'off',
         wireLabel: sim.compFreqHz > 0 ? 'U/V/W' : undefined,
         causalText: { fr: `Le module IPM alimente les 3 bobinages du compresseur à ${sim.compFreqHz} Hz selon la demande.`, ar: `تغذّي IPM ملفات الضاغط الثلاثة بتردّد ${sim.compFreqHz} Hz.`, en: `IPM drives the 3-phase compressor at ${sim.compFreqHz} Hz.` },
+        ifText: p.fault === 'comm-error'
+          ? { fr: 'le câble série S est coupé (erreur E1)', ar: 'انقطع السلك S (خطأ E1)', en: 'the S link wire is broken (E1)' }
+          : sim.compFreqHz > 0
+          ? { fr: `le split intérieur envoie une demande et le bus = 370 V DC`, ar: `الوحدة الداخلية تطلب التبريد وناقل 370 V جاهز`, en: `indoor unit calls for load and 370 V DC bus is ready` }
+          : { fr: 'la pièce est déjà à bonne température', ar: 'حرارة الغرفة مطابقة للضبط', en: 'room temp matches setpoint' },
+        thenText: p.fault === 'comm-error'
+          ? { fr: 'le compresseur s’arrête immédiatement par sécurité.', ar: 'يتوقف الضاغط فوراً للأمان.', en: 'compressor shuts down for safety.' }
+          : sim.compFreqHz > 0
+          ? { fr: `l’IPM varie la vitesse du compresseur à ${sim.compFreqHz} Hz.`, ar: `تشغّل IPM الضاغط بتردد ${sim.compFreqHz} Hz.`, en: `IPM drives the compressor at ${sim.compFreqHz} Hz.` }
+          : { fr: 'le compresseur reste en veille (0 Hz).', ar: 'يبقى الضاغط متوقفاً.', en: 'compressor rests at 0 Hz.' },
       },
       {
         id: 'a-v4v',
@@ -803,6 +943,12 @@ export function buildAcPcb2DSpec(p: AcSimParams, sim: ReturnType<typeof computeA
         organValue: sim.fourWayOn ? 'CHAUD' : 'FROID',
         state: p.fault === 'fourway-valve' ? 'fault' : sim.fourWayOn ? 'on' : 'off',
         causalText: { fr: 'En mode Chauffage, K1 active la bobine qui inverse le sens du gaz R32.', ar: 'في التدفئة يعكس الصمّام الرباعي اتجاه الغاز.', en: 'In Heat mode, K1 shifts refrigerant direction.' },
+        ifText: sim.fourWayOn
+          ? { fr: 'le mode Chauffage est choisi sur la télécommande', ar: 'تم اختيار وضع التدفئة', en: 'Heat mode is selected' }
+          : { fr: 'le mode Froid est actif', ar: 'وضع التبريد مفعّل', en: 'Cool mode is active' },
+        thenText: sim.fourWayOn
+          ? { fr: 'K1 alimente la vanne 4 voies pour inverser le cycle du gaz R32.', ar: 'يُعكس اتجاه غاز R32 نحو الوحدة الداخلية.', en: 'K1 energizes the reversing valve for indoor heat.' }
+          : { fr: 'la vanne reste au repos (le gaz refroidit la pièce).', ar: 'يبقى الصمّام في وضع التبريد.', en: 'valve stays de-energized for cooling.' },
       },
       {
         id: 'a-exv',
@@ -817,6 +963,12 @@ export function buildAcPcb2DSpec(p: AcSimParams, sim: ReturnType<typeof computeA
         organValue: `${sim.exvSteps} pas`,
         state: p.fault === 'low-refrigerant' ? 'fault' : sim.exvSteps > 0 ? 'on' : 'off',
         causalText: { fr: 'Ouvre ou ferme finement l’aiguille motorisée pour optimiser la détente du gaz.', ar: 'يضبط تدفق غاز R32 بخطوات دقيقة.', en: 'Precision needle meters R32 refrigerant flow.' },
+        ifText: p.fault === 'low-refrigerant'
+          ? { fr: 'la charge de gaz R32 est trop basse', ar: 'شحنة غاز R32 منخفضة', en: 'R32 refrigerant pressure is low' }
+          : { fr: `la demande thermique varie (gaz OK)`, ar: `تغيّر طلب التبريد/التدفئة`, en: `cooling/heating demand shifts` },
+        thenText: p.fault === 'low-refrigerant'
+          ? { fr: 'le détendeur EXV s’ouvre au maximum pour limiter la surchauffe.', ar: 'يفتح EXV لأقصى حد لحماية الضاغط.', en: 'EXV opens wide to curb discharge overheat.' }
+          : { fr: `le moteur pas-à-pas règle l’aiguille à ${sim.exvSteps} pas.`, ar: `يضبط المحرّك الخطوي الصمّام على ${sim.exvSteps} خطوة.`, en: `stepper meters the needle to ${sim.exvSteps} steps.` },
       },
       {
         id: 'a-fan',
@@ -830,6 +982,12 @@ export function buildAcPcb2DSpec(p: AcSimParams, sim: ReturnType<typeof computeA
         organValue: p.fault === 'outdoor-fan' ? 'BLOQUÉ' : sim.outdoorFanOn ? 'ACTIF' : 'ARRÊT',
         state: p.fault === 'outdoor-fan' ? 'fault' : sim.outdoorFanOn ? 'on' : 'off',
         causalText: { fr: 'Évacue la chaleur du condenseur pour garder une pression normale.', ar: 'يطرد حرارة المكثّف للحفاظ على ضغط آمن.', en: 'Rejects condenser heat outdoors to prevent high pressure.' },
+        ifText: sim.outdoorFanOn
+          ? { fr: 'le compresseur extérieur tourne', ar: 'الضاغط الخارجي يعمل', en: 'the outdoor compressor is running' }
+          : { fr: 'le climatiseur est à l’arrêt', ar: 'المكيّف متوقف', en: 'the AC unit is idle' },
+        thenText: sim.outdoorFanOn
+          ? { fr: 'l’hélice extérieure souffle pour évacuer la chaleur.', ar: 'تدور المروحة الخارجية لطرد الحرارة.', en: 'outdoor fan spins to reject heat.' }
+          : { fr: 'l’hélice extérieure reste immobile.', ar: 'تبقى المروحة الخارجية متوقفة.', en: 'outdoor fan stays stopped.' },
       },
     ],
   };
@@ -923,6 +1081,16 @@ export function buildWeldPcb2DSpec(p: WeldSimParams, sim: ReturnType<typeof comp
         state: p.fault === 'igbt-short' || sim.thermalTripped ? 'fault' : sim.arcActive ? 'on' : 'off',
         wireLabel: sim.arcActive ? '40 kHz' : undefined,
         causalText: { fr: 'Le découpage rapide (40 kHz) permet d’utiliser un petit transformateur très léger capable de sortir 160 A.', ar: 'التقطيع السريع يسمح بمحوّل خفيف يولّد 160 A.', en: '40 kHz switching shrinks the transformer while delivering 160 A.' },
+        ifText: sim.thermalTripped
+          ? { fr: `la température radiateur atteint ${Math.round(p.heatsinkTempC)} °C (≥ 85 °C)`, ar: `حرارة المبدّد وصلت ${Math.round(p.heatsinkTempC)}°C`, en: `heatsink reaches ${Math.round(p.heatsinkTempC)} °C (≥ 85 °C)` }
+          : sim.arcActive
+          ? { fr: `l’électrode touche la pièce et la consigne = ${p.setCurrentA} A`, ar: `القوس مشتعل والتيار المضبوط ${p.setCurrentA} A`, en: `arc is active with setpoint ${p.setCurrentA} A` }
+          : { fr: 'aucun arc n’est amorcé', ar: 'لا يوجد قوس لحام', en: 'no arc is struck' },
+        thenText: sim.thermalTripped
+          ? { fr: 'la protection coupe immédiatement le PWM (voyant OC).', ar: 'تقطع الحماية النبضات فوراً (رمز OC).', en: 'PWM cuts off immediately (OC lamp).' }
+          : sim.arcActive
+          ? { fr: `les IGBT hachent à 40 kHz (rapport ${sim.pwmDutyPct} %) vers le transfo HF.`, ar: `تقطّع IGBT بتردد 40 kHz نحو المحوّل.`, en: `IGBTs chop 40 kHz (${sim.pwmDutyPct}% duty) into HF xfmr.` }
+          : { fr: 'le poste attend à vide (~65 V OCV).', ar: 'الجهاز في وضع استعداد (~65 V).', en: 'welder waits at open-circuit voltage (~65 V).' },
       },
       {
         id: 'w-dio',
@@ -937,6 +1105,12 @@ export function buildWeldPcb2DSpec(p: WeldSimParams, sim: ReturnType<typeof comp
         organValue: p.fault === 'sec-diode-short' ? 'DIODE HS' : sim.arcActive ? `${sim.actualCurrentA} A DC` : '0 A',
         state: p.fault === 'sec-diode-short' ? 'fault' : sim.arcActive ? 'on' : 'off',
         causalText: { fr: 'Convertit le courant haute fréquence en courant continu doux et stable pour l’électrode.', ar: 'يحوّل الخرج إلى تيار مستمر مستقر للحام.', en: 'Rectifies HF output into smooth DC welding current.' },
+        ifText: sim.arcActive
+          ? { fr: 'le transfo HF délivre de la puissance secondaire', ar: 'المحوّل يرسل طاقة للثانوي', en: 'HF transformer delivers secondary energy' }
+          : { fr: 'le découpage IGBT est en veille', ar: 'التقطيع في وضع استعداد', en: 'IGBT chopper is idle' },
+        thenText: sim.arcActive
+          ? { fr: `les diodes redressent un courant continu stable de ${sim.actualCurrentA} A.`, ar: `تُقوِّم الدايودات تياراً مستمراً ${sim.actualCurrentA} A.`, en: `diodes rectify smooth ${sim.actualCurrentA} A DC.` }
+          : { fr: 'aucun courant ne circule sur la pince porte-électrode.', ar: 'لا تيار على مخارج اللحام.', en: 'zero current flows to Dinse output lugs.' },
       },
       {
         id: 'w-fan',
@@ -951,6 +1125,16 @@ export function buildWeldPcb2DSpec(p: WeldSimParams, sim: ReturnType<typeof comp
         organValue: p.fault === 'fan-jam' ? 'BLOQUÉ' : sim.fanOn ? `${Math.round(p.heatsinkTempC)} °C` : 'ARRÊT',
         state: p.fault === 'fan-jam' || sim.thermalTripped ? 'fault' : sim.fanOn ? 'on' : 'off',
         causalText: { fr: 'Refroidit en continu les radiateurs des IGBT et des diodes de sortie.', ar: 'يبرّد مبدّدات IGBT والدايودات باستمرار.', en: 'Continuously cools the IGBT and output diode heatsinks.' },
+        ifText: p.fault === 'fan-jam'
+          ? { fr: 'le ventilateur est bloqué mécaniquement', ar: 'المروحة عالقة ميكانيكياً', en: 'the cooling fan is jammed' }
+          : sim.fanOn
+          ? { fr: `le poste est allumé (radiateur à ${Math.round(p.heatsinkTempC)} °C)`, ar: `الجهاز يعمل (${Math.round(p.heatsinkTempC)}°C)`, en: `welder is powered (${Math.round(p.heatsinkTempC)} °C)` }
+          : { fr: 'le poste est éteint', ar: 'الجهاز مطفأ', en: 'welder is off' },
+        thenText: p.fault === 'fan-jam'
+          ? { fr: 'les ailettes chauffent vite jusqu’à la coupure thermique OC.', ar: 'ترتفع الحرارة بسرعة حتى فصل OC.', en: 'heatsink overheats into OC lockout.' }
+          : sim.fanOn
+          ? { fr: 'le tunnel d’air refroidit en continu les IGBT.', ar: 'يمرّ الهواء لتبريد IGBT باستمرار.', en: 'airflow continuously cools the IGBTs.' }
+          : { fr: 'la ventilation est arrêtée.', ar: 'المروحة متوقفة.', en: 'fan stays stopped.' },
       },
     ],
   };
@@ -1042,6 +1226,12 @@ export function buildUpsPcb2DSpec(p: UpsSimParams, sim: ReturnType<typeof comput
         causalText: sim.chargerOn
           ? { fr: 'Tant que le secteur est là, le chargeur maintient la batterie à bloc.', ar: 'عند وجود الكهرباء يحافظ الشاحن على امتلاء البطارية.', en: 'Keeps the 12 V SLA battery topped off while on mains.' }
           : { fr: 'Chargeur arrêté (coupure réseau ou panne chargeur).', ar: 'الشاحن متوقف حالياً.', en: 'Charger paused during outage or fault.' },
+        ifText: sim.chargerOn
+          ? { fr: `la prise murale est présente (${p.mainsVoltIn} V~) et la batterie est à ${Math.round(p.batteryPct)} %`, ar: `الكهرباء متوفرة (${p.mainsVoltIn} V) والبطارية ${Math.round(p.batteryPct)}%`, en: `mains is present (${p.mainsVoltIn} V~) and battery is ${Math.round(p.batteryPct)}%` }
+          : { fr: 'le secteur est coupé ou le chargeur est en panne', ar: 'انقطعت الكهرباء أو تعطل الشاحن', en: 'mains is lost or charger failed' },
+        thenText: sim.chargerOn
+          ? { fr: 'le chargeur maintient la batterie AGM à 13,8 V.', ar: 'يحافظ الشاحن على البطارية عند 13.8 V.', en: 'charger floats the AGM battery at 13.8 V.' }
+          : { fr: 'la charge s’arrête (la batterie prend le relais si besoin).', ar: 'يتوقف الشحن وتدعم البطارية الحمل.', en: 'charging stops so battery can back up the PC.' },
       },
       {
         id: 'u-inv',
@@ -1059,6 +1249,12 @@ export function buildUpsPcb2DSpec(p: UpsSimParams, sim: ReturnType<typeof comput
         causalText: sim.onBattery
           ? { fr: 'Secteur coupé ! Les MOSFET découpent le 12 V batterie à travers le transfo pour recréer 230 V~.', ar: 'انقطعت الكهرباء! تحوّل الترانزستورات 12 V إلى 230 V~.', en: 'Blackout! MOSFETs invert 12 V battery DC back into 230 V~.' }
           : { fr: 'Onduleur en veille prête à prendre le relais en 4 ms.', ar: 'العاكس في وضع استعداد دائم.', en: 'Inverter stands by ready to take over in 4 ms.' },
+        ifText: sim.onBattery
+          ? { fr: 'le secteur disparaît subitement', ar: 'انقطعت كهرباء الشبكة فجأة', en: 'utility mains disappears' }
+          : { fr: 'le secteur 230 V~ est stable', ar: 'كهرباء الشبكة مستقرة', en: 'mains power is healthy' },
+        thenText: sim.onBattery
+          ? { fr: 'en 4 ms, les MOSFET convertissent le 12 V batterie en 230 V~.', ar: 'خلال 4 ms يحوّل العاكس 12 V إلى 230 V~.', en: 'in 4 ms, MOSFETs invert 12 V battery to 230 V~.' }
+          : { fr: 'l’onduleur reste en veille silencieuse.', ar: 'يبقى العاكس في وضع استعداد.', en: 'inverter waits in standby.' },
       },
       {
         id: 'u-out',
@@ -1074,6 +1270,16 @@ export function buildUpsPcb2DSpec(p: UpsSimParams, sim: ReturnType<typeof comput
         state: sim.isOverload ? 'fault' : sim.outputAlive ? 'on' : 'off',
         wireLabel: sim.outputAlive ? `${sim.vOut} V~` : undefined,
         causalText: { fr: 'Alimente votre ordinateur sans interruption ni redémarrage.', ar: 'يغذّي حاسوبك باستمرار دون إعادة تشغيل.', en: 'Keeps PC, display, and router running without rebooting.' },
+        ifText: sim.isOverload
+          ? { fr: `la charge branchée (${p.loadWatts} W) dépasse 600 W`, ar: `الحمل الموصول (${p.loadWatts} W) يتجاوز 600 W`, en: `connected load (${p.loadWatts} W) exceeds 600 W` }
+          : sim.outputAlive
+          ? { fr: `la charge (${p.loadWatts} W) reste sous la limite de 600 W`, ar: `الحمل (${p.loadWatts} W) أقل من 600 W`, en: `load (${p.loadWatts} W) stays under 600 W` }
+          : { fr: 'l’onduleur est éteint ou la batterie est vide', ar: 'الجهاز مطفأ أو البطارية فارغة', en: 'UPS is off or battery is depleted' },
+        thenText: sim.isOverload
+          ? { fr: 'l’alarme surcharge retentit pour protéger l’appareil.', ar: 'ينطلق إنذار الحمل الزائد لحماية الجهاز.', en: 'overload alarm trips to protect the unit.' }
+          : sim.outputAlive
+          ? { fr: `les prises PC reçoivent ${sim.vOut} V~ stables.`, ar: `تصل ${sim.vOut} V~ مستقرة إلى الحاسوب.`, en: `PC outlets receive steady ${sim.vOut} V~.` }
+          : { fr: 'les prises PC passent à 0 V.', ar: 'تفصل مخارج الحاسوب (0 V).', en: 'PC outlets drop to 0 V.' },
       },
     ],
   };
@@ -1170,6 +1376,14 @@ export function buildIndPcb2DSpec(p: IndSimParams, sim: ReturnType<typeof comput
         causalText: sim.heating
           ? { fr: `L’IGBT découpe le 310 V à ${sim.freqKhz} kHz : la bobine L1 génère un flux magnétique qui chauffe la casserole.`, ar: `يقطّع IGBT الجهد بتردد ${sim.freqKhz} kHz فيولّد الملف مجالاً يسخّن الإناء.`, en: `IGBT switches 310 V at ${sim.freqKhz} kHz so coil L1 induces heat inside the pan.` }
           : { fr: 'Découpage arrêté (pause, absence de casserole ou défaut sécurité).', ar: 'التقطيع متوقف حالياً للأمان أو غياب الإناء.', en: 'Switching halted (standby, missing pan, or fault lockout).' },
+        ifText: sim.heating
+          ? { fr: `une casserole acier est posée et la vitre = ${Math.round(p.glassTempC)} °C (sûr)`, ar: `الإناء الحديدي موجود وحرارة الزجاج ${Math.round(p.glassTempC)}°C`, en: `a steel pan is present and glass = ${Math.round(p.glassTempC)} °C` }
+          : !sim.hasPan
+          ? { fr: 'aucune casserole ferromagnétique n’est détectée', ar: 'لا يوجد إناء حديدي فوق الموقد', en: 'no ferromagnetic pan is detected' }
+          : { fr: 'la plaque est en pause ou en défaut sécurité', ar: 'الموقد متوقف أو في حالة حماية', en: 'cooktop is paused or fault-locked' },
+        thenText: sim.heating
+          ? { fr: `l’IGBT découpe à ${sim.freqKhz} kHz pour injecter ${sim.rawPowerW} W dans la bobine.`, ar: `يقطّع IGBT بتردد ${sim.freqKhz} kHz بقدرة ${sim.rawPowerW} W.`, en: `IGBT switches at ${sim.freqKhz} kHz delivering ${sim.rawPowerW} W.` }
+          : { fr: 'la bobine ne chauffe pas (impulsions de recherche E0 uniquement).', ar: 'يتوقف التسخين وتُرسل نبضات فحص E0.', en: 'coil stays off (E0 search pings only).' },
         techCheck: { fr: 'Tester IGBT Vce, diode roue libre et condensateur MKP 0,33 µF / 1200 V.', ar: 'افحص IGBT ومكثّف الرنين MKP الأخضر.', en: 'Check IGBT Vce, bridge rectifier, and 0.33 µF / 1200 V MKP cap.' },
         tpRef: 'TP_VCE',
         tpReading: `${sim.igbtPeakV} Vpk`,
@@ -1188,6 +1402,12 @@ export function buildIndPcb2DSpec(p: IndSimParams, sim: ReturnType<typeof comput
         organValue: sim.heating ? `${Math.round(p.glassTempC)} °C` : sim.hasPan ? 'PRÊTE' : 'ABSENTE',
         state: !sim.hasPan ? 'off' : sim.heating ? 'on' : 'safe',
         causalText: { fr: 'Les courants de Foucault naissent directement dans le métal sans rougir la vitre.', ar: 'تتولّد التيارات الدوّامية داخل المعدن نفسه دون توهّج الزجاج.', en: 'Eddy currents heat the pan bottom directly while keeping glass cooler.' },
+        ifText: sim.heating
+          ? { fr: 'la bobine crée un champ magnétique alternatif face au fond acier', ar: 'يولّد الملف مجالاً مغناطيسياً أسفل الإناء الحديدي', en: 'the coil radiates alternating flux beneath steel' }
+          : { fr: 'le champ magnétique est éteint', ar: 'المجال المغناطيسي متوقف', en: 'magnetic flux is off' },
+        thenText: sim.heating
+          ? { fr: `la casserole chauffe directement (${Math.round(p.glassTempC)} °C mesurés).`, ar: `يسخن قاع الإناء مباشرةً (${Math.round(p.glassTempC)}°C).`, en: `the pan heats directly (${Math.round(p.glassTempC)} °C).` }
+          : { fr: 'aucune chaleur n’est transférée à la casserole.', ar: 'لا تنتقل حرارة إلى الإناء.', en: 'no heat transfers into the pan.' },
       },
       {
         id: 'i-fan',
@@ -1202,6 +1422,16 @@ export function buildIndPcb2DSpec(p: IndSimParams, sim: ReturnType<typeof comput
         organValue: p.fault === 'fan-jam' ? 'BLOQUÉ' : sim.fanOn ? 'ACTIF' : 'ARRÊT',
         state: p.fault === 'fan-jam' ? 'fault' : sim.fanOn ? 'on' : 'off',
         causalText: { fr: 'Souffle de l’air sur les ailettes en aluminium pour garder l’IGBT au frais.', ar: 'تدفع الهواء عبر مبدّد الألمنيوم لتبريد IGBT.', en: 'Drives airflow across heatsink fins to keep the IGBT cool.' },
+        ifText: p.fault === 'fan-jam'
+          ? { fr: 'le ventilateur 18 V est bloqué', ar: 'مروحة التبريد 18 V عالقة', en: 'the 18 V cooling fan is stalled' }
+          : sim.fanOn
+          ? { fr: `la chauffe est active ou la vitre dépasse 48 °C (${Math.round(p.glassTempC)} °C)`, ar: `التسخين يعمل أو الحرارة > 48°C (${Math.round(p.glassTempC)}°C)`, en: `heating is active or glass > 48 °C (${Math.round(p.glassTempC)} °C)` }
+          : { fr: 'la plaque est froide et en veille', ar: 'الموقد بارد وفي وضع استعداد', en: 'cooktop is cool and idle' },
+        thenText: p.fault === 'fan-jam'
+          ? { fr: 'erreur E6 et mise en sécurité thermique.', ar: 'رمز E6 وفصل حراري للأمان.', en: 'E6 fault trips thermal shutdown.' }
+          : sim.fanOn
+          ? { fr: 'le ventilateur 18 V refroidit le radiateur IGBT.', ar: 'تدفع المروحة الهواء البارد على المبدّد.', en: '18 V fan cools the IGBT heatsink.' }
+          : { fr: 'le ventilateur reste éteint.', ar: 'تبقى المروحة متوقفة.', en: 'fan stays off.' },
       },
     ],
   };
@@ -1295,6 +1525,18 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         causalText: sim.chgMosfetOn
           ? { fr: 'Conditions sûres réunies : Q1 laisse passer le courant de charge vers les 4 cellules.', ar: 'جميع الشروط سليمة: يسمح Q1 بمرور تيار الشحن.', en: 'All limits safe: Q1 conducts charging current into the 4S pack.' }
           : { fr: 'Q1 bloqué pour empêcher toute surcharge ou chauffe excessive.', ar: 'تم إغلاق Q1 لمنع الشحن الزائد أو السخونة.', en: 'Q1 turned off to prevent overcharge or thermal stress.' },
+        ifText: sim.ovpTrip
+          ? { fr: `une cellule dépasse 4,25 V (max ${Math.max(...sim.cells).toFixed(2)} V)`, ar: `تجاوزت إحدى الخلايا 4.25 V`, en: `a cell exceeds 4.25 V (max ${Math.max(...sim.cells).toFixed(2)} V)` }
+          : sim.otpTrip
+          ? { fr: `la température batterie = ${Math.round(p.cellTempC)} °C (> 55 °C)`, ar: `حرارة البطارية ${Math.round(p.cellTempC)}°C (> 55°C)`, en: `pack temp = ${Math.round(p.cellTempC)} °C (> 55 °C)` }
+          : sim.chgMosfetOn
+          ? { fr: `toutes les cellules < 4,25 V et température sûre (${Math.round(p.cellTempC)} °C)`, ar: `الخلايا < 4.25 V والحرارة آمنة (${Math.round(p.cellTempC)}°C)`, en: `all cells < 4.25 V and temp is safe (${Math.round(p.cellTempC)} °C)` }
+          : { fr: 'le mode décharge est actif ou le chargeur est coupé', ar: 'وضع التفريغ نشط أو الشاحن متوقف', en: 'discharging or charger is off' },
+        thenText: sim.ovpTrip || sim.otpTrip || sim.scpTrip
+          ? { fr: 'le MOSFET Q1 (CHG) s’ouvre pour bloquer la charge.', ar: 'يفتح Q1 (CHG) لوقف الشحن فوراً.', en: 'CHG MOSFET Q1 opens immediately.' }
+          : sim.chgMosfetOn
+          ? { fr: `Q1 laisse entrer +${sim.currentA.toFixed(1)} A dans le pack 4S.`, ar: `يسمح Q1 بشحن الحزمة بتيار +${sim.currentA.toFixed(1)} A.`, en: `Q1 passes +${sim.currentA.toFixed(1)} A into the 4S pack.` }
+          : { fr: 'aucun courant de charge ne passe.', ar: 'لا يمر تيار شحن.', en: 'no charging current flows.' },
       },
       {
         id: 'b-bal',
@@ -1311,6 +1553,12 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         causalText: sim.balancing
           ? { fr: `Écart ΔV = ${sim.deltaMv} mV : la résistance 47 Ω décharge doucement la cellule la plus haute.`, ar: `فرق ${sim.deltaMv} mV: تعمل المقاومة لمساواة الخلايا.`, en: `Delta ${sim.deltaMv} mV: SMD resistor bleeds the highest cell to balance the string.` }
           : { fr: 'Cellules alignées : aucune dissipation nécessaire.', ar: 'الخلايا متوازنة حالياً.', en: 'Pack is balanced; bleed resistors remain idle.' },
+        ifText: sim.balancing
+          ? { fr: `l’écart entre cellules atteint ΔV = ${sim.deltaMv} mV`, ar: `فرق الجهد بين الخلايا ΔV = ${sim.deltaMv} mV`, en: `cell imbalance reaches ΔV = ${sim.deltaMv} mV` }
+          : { fr: `les 4 cellules sont alignées (ΔV = ${sim.deltaMv} mV)`, ar: `الخلايا الأربع متوازنة (ΔV = ${sim.deltaMv} mV)`, en: `all 4 cells are aligned (ΔV = ${sim.deltaMv} mV)` },
+        thenText: sim.balancing
+          ? { fr: 'la résistance 47 Ω décharge doucement la cellule la plus haute.', ar: 'تفرّغ مقاومة 47 Ω الخلية الأعلى تدريجياً.', en: '47 Ω bleed resistor gently discharges the highest cell.' }
+          : { fr: 'l’équilibrage reste au repos.', ar: 'تبقى الموازنة متوقفة.', en: 'bleed bank remains idle.' },
       },
       {
         id: 'b-out',
@@ -1328,6 +1576,18 @@ export function buildBmsPcb2DSpec(p: BmsSimParams, sim: ReturnType<typeof comput
         causalText: sim.dsgMosfetOn
           ? { fr: 'Q2 est passant : le pack alimente l’outil ou la charge externe en toute sécurité.', ar: 'Q2 موصل: تغذّي البطارية الحمل الخارجي بأمان.', en: 'Q2 conducts safely, powering the connected load.' }
           : { fr: 'Sortie isolée instantanément pour protéger les cellules lithium.', ar: 'تم فصل المخرج فوراً لحماية الخلايا.', en: 'Output isolated immediately to protect lithium cells.' },
+        ifText: sim.scpTrip
+          ? { fr: 'le shunt détecte un court-circuit en sortie', ar: 'الشانت يرصد قصراً في الخرج', en: 'shunt detects an output short circuit' }
+          : sim.uvpTrip
+          ? { fr: `une cellule chute sous 2,75 V (min ${Math.min(...sim.cells).toFixed(2)} V)`, ar: `انخفضت خلية دون 2.75 V`, en: `a cell drops below 2.75 V (min ${Math.min(...sim.cells).toFixed(2)} V)` }
+          : sim.dsgMosfetOn
+          ? { fr: 'toutes les cellules > 2,75 V et aucun court-circuit', ar: 'جميع الخلايا > 2.75 V ولا يوجد قصر', en: 'all cells > 2.75 V and no short circuit' }
+          : { fr: 'le pack est coupé ou en surchauffe', ar: 'البطارية مفصولة أو ساخنة', en: 'pack is off or overheated' },
+        thenText: sim.scpTrip || sim.uvpTrip || sim.otpTrip
+          ? { fr: 'Q2 (DSG) coupe instantanément la sortie P+/P−.', ar: 'يفصل Q2 (DSG) المخارج فوراً.', en: 'DSG MOSFET Q2 isolates P+/P− immediately.' }
+          : sim.dsgMosfetOn
+          ? { fr: `la sortie P+/P− délivre ${sim.packV} V en sécurité.`, ar: `توفّر المخارج ${sim.packV} V بأمان.`, en: `P+/P− safely outputs ${sim.packV} V.` }
+          : { fr: 'aucun courant ne sort du pack.', ar: 'لا تيار يخرج من الحزمة.', en: 'no discharge current leaves the pack.' },
       },
     ],
   };
@@ -1418,6 +1678,16 @@ export function buildBoilerPcb2DSpec(p: BoilerSimParams, sim: ReturnType<typeof 
         organValue: !sim.airOk ? 'F32 HS' : sim.fanOn ? 'PURGE ON' : 'ARRÊT',
         state: !sim.airOk ? 'fault' : sim.fanOn ? 'on' : 'off',
         causalText: { fr: 'Évacue les fumées et crée la dépression exigée avant l’étincelle.', ar: 'تطرد الدخان وتخلق السحب اللازم قبل الإشعال.', en: 'Evacuates flue gas and proves draft before ignition.' },
+        ifText: !sim.airOk
+          ? { fr: 'le pressostat d’air ne détecte aucun tirage', ar: 'حسّاس الهواء لا يرصد سحباً', en: 'the air pressure switch sees no draft' }
+          : sim.fanOn
+          ? { fr: 'il y a une demande de chauffe ou de pré-purge', ar: 'يوجد طلب تسخين أو تهوية', en: 'heat demand or pre-purge is active' }
+          : { fr: 'la chaudière est en veille', ar: 'المرجل في وضع استعداد', en: 'boiler is in standby' },
+        thenText: !sim.airOk
+          ? { fr: 'défaut F32 : l’étincelle et le gaz sont interdits.', ar: 'خطأ F32: يُمنع الإشعال وفتح الغاز.', en: 'F32 fault locks out spark and gas.' }
+          : sim.fanOn
+          ? { fr: 'l’extracteur tourne pour évacuer les fumées.', ar: 'تعمل المروحة لطرد الدخان.', en: 'flue extractor spins to vent exhaust.' }
+          : { fr: 'l’extracteur s’arrête.', ar: 'تتوقف مروحة السحب.', en: 'extractor stops.' },
       },
       {
         id: 'g-burn',
@@ -1436,6 +1706,16 @@ export function buildBoilerPcb2DSpec(p: BoilerSimParams, sim: ReturnType<typeof 
         causalText: sim.burnerOn
           ? { fr: `Sécurités vertes : la vanne gaz module le brûleur à ${sim.powerKw} kW et l’ionisation mesure ${sim.flameIonUa} µA.`, ar: `الأمان مكتمل: يفتح الصمّام وتشتعل الشعلة بقدرة ${sim.powerKw} kW.`, en: `Limits proven: gas valve feeds ${sim.powerKw} kW flame confirmed at ${sim.flameIonUa} µA.` }
           : { fr: 'Vanne gaz fermée par sécurité (< 1 s).', ar: 'صمّام الغاز مغلق للأمان.', en: 'Gas valve safely shut (< 1 s).' },
+        ifText: sim.burnerOn
+          ? { fr: `pression = ${p.pressureBar.toFixed(1)} bar, air OK, temp < 95 °C et flamme = ${sim.flameIonUa} µA`, ar: `الضغط ${p.pressureBar.toFixed(1)} بار والتهوية سليمة واللهب ${sim.flameIonUa} µA`, en: `pressure = ${p.pressureBar.toFixed(1)} bar, draft OK, temp < 95 °C, and flame = ${sim.flameIonUa} µA` }
+          : p.fault === 'no-flame'
+          ? { fr: 'la sonde d’ionisation mesure 0 µA (pas de flamme)', ar: 'تيار التأيّن = 0 µA (غياب اللهب)', en: 'ionization rod reads 0 µA (no flame)' }
+          : { fr: 'une sécurité est ouverte ou l’eau est assez chaude', ar: 'أحد شروط الأمان مفتوح أو الحرارة مكتملة', en: 'a safety limit is open or setpoint is met' },
+        thenText: sim.burnerOn
+          ? { fr: `la double vanne gaz s’ouvre pour fournir ${sim.powerKw} kW.`, ar: `يفتح صمّام الغاز لإعطاء ${sim.powerKw} kW.`, en: `dual gas valve opens to deliver ${sim.powerKw} kW.` }
+          : p.fault === 'no-flame'
+          ? { fr: 'la vanne gaz se referme en < 1 s (défaut F28).', ar: 'يُغلق صمّام الغاز خلال أقل من ثانية (F28).', en: 'gas valve shuts in < 1 s (F28 lockout).' }
+          : { fr: 'la vanne gaz reste fermée.', ar: 'يبقى صمّام الغاز مغلقاً.', en: 'gas valve stays closed.' },
       },
       {
         id: 'g-pump',
@@ -1450,6 +1730,16 @@ export function buildBoilerPcb2DSpec(p: BoilerSimParams, sim: ReturnType<typeof 
         organValue: sim.pumpFault ? 'F24 BLOQUÉ' : sim.pumpOn ? `${Math.round(p.flowTempC)} °C` : 'ARRÊT',
         state: sim.pumpFault ? 'fault' : sim.pumpOn ? 'on' : 'off',
         causalText: { fr: 'Fait circuler l’eau chaude de l’échangeur inox vers les radiateurs.', ar: 'تدفع الماء الساخن من المبادل نحو الرادياتورات.', en: 'Moves heated water from the exchanger out to radiators.' },
+        ifText: sim.pumpFault
+          ? { fr: 'le rotor du circulateur est grippé', ar: 'محور المضخّة عالق', en: 'the circulation pump rotor is seized' }
+          : sim.pumpOn
+          ? { fr: `pression OK (${p.pressureBar.toFixed(1)} bar) et eau à ${Math.round(p.flowTempC)} °C`, ar: `الضغط سليم (${p.pressureBar.toFixed(1)} بار) والماء ${Math.round(p.flowTempC)}°C`, en: `pressure OK (${p.pressureBar.toFixed(1)} bar) and flow at ${Math.round(p.flowTempC)} °C` }
+          : { fr: 'aucune circulation n’est demandée', ar: 'لا حاجة لتدوير الماء الآن', en: 'no circulation demand is active' },
+        thenText: sim.pumpFault
+          ? { fr: 'défaut F24 : la chaudière stoppe pour éviter l’ébullition.', ar: 'خطأ F24: يتوقف المرجل لمنع الغليان.', en: 'F24 lockout stops burner to prevent boiling.' }
+          : sim.pumpOn
+          ? { fr: 'l’eau chaude circule vers les radiateurs.', ar: 'يدور الماء الساخن نحو الرادياتورات.', en: 'hot water circulates out to radiators.' }
+          : { fr: 'la pompe reste à l’arrêt.', ar: 'تبقى المضخّة متوقفة.', en: 'pump remains stopped.' },
       },
     ],
   };
