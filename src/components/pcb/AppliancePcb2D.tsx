@@ -634,11 +634,18 @@ export const AppliancePcb2D: React.FC<Props> = ({
 
   const activeExplanation = useMemo(() => {
     if (activeBranch) {
+      const sensorRefs = (activeBranch.sensorIds ?? [])
+        .map((sid) => spec.sensors.find((s) => s.id === sid)?.ref)
+        .filter((ref): ref is string => Boolean(ref));
       return {
         title: `${activeBranch.organLabel[lang]}`,
         text: activeBranch.causalText[lang],
         ifText: activeBranch.ifText?.[lang] ?? null,
         thenText: activeBranch.thenText?.[lang] ?? null,
+        components: {
+          from: sensorRefs.length > 0 ? sensorRefs.join(' + ') : null,
+          to: activeBranch.switchRef,
+        },
         tip: techMode && activeBranch.techCheck ? activeBranch.techCheck[lang] : null,
         tp:
           techMode && activeBranch.tpRef
@@ -653,6 +660,10 @@ export const AppliancePcb2D: React.FC<Props> = ({
         text: activeSensor.explain[lang],
         ifText: null,
         thenText: null,
+        components: {
+          from: null,
+          to: activeSensor.ref,
+        },
         tip: null,
         tp: null,
         isFault: activeSensor.state === 'fault',
@@ -664,6 +675,10 @@ export const AppliancePcb2D: React.FC<Props> = ({
         text: spec.source.explain[lang],
         ifText: null,
         thenText: null,
+        components: {
+          from: null,
+          to: spec.source.protectionRef,
+        },
         tip: null,
         tp: null,
         isFault: spec.source.state === 'fault',
@@ -675,6 +690,10 @@ export const AppliancePcb2D: React.FC<Props> = ({
         text: spec.converter.explain[lang],
         ifText: null,
         thenText: null,
+        components: {
+          from: spec.converter.ref,
+          to: spec.brain.ref,
+        },
         tip: null,
         tp: null,
         isFault: spec.converter.state === 'fault',
@@ -686,6 +705,10 @@ export const AppliancePcb2D: React.FC<Props> = ({
         text: spec.brain.explain[lang],
         ifText: null,
         thenText: null,
+        components: {
+          from: null,
+          to: spec.brain.ref,
+        },
         tip: null,
         tp: null,
         isFault: spec.brain.state === 'fault',
@@ -696,6 +719,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
       text: spec.summary[lang],
       ifText: null,
       thenText: null,
+      components: null,
       tip: null,
       tp: null,
       isFault: Boolean(spec.errorCode),
@@ -1197,8 +1221,18 @@ export const AppliancePcb2D: React.FC<Props> = ({
               fontFamily="ui-sans-serif, system-ui, sans-serif"
             >
               {spec.source.protectionOk ? '✓ ' : '✕ '}
-              {clip(spec.source.protectionLabel[lang], 24)}
-              {techMode ? ` (${spec.source.protectionRef})` : ''}
+              {clip(spec.source.protectionLabel[lang], 18)}
+            </text>
+            <text
+              x={sourceBox.x + sourceBox.w - 12}
+              y={sourceBox.y + 104}
+              textAnchor="end"
+              fontSize="8.8"
+              fontWeight={700}
+              fill={pal.sub}
+              fontFamily="ui-monospace, monospace"
+            >
+              {clip(spec.source.protectionRef, 12)}
             </text>
           </g>
 
@@ -1232,16 +1266,14 @@ export const AppliancePcb2D: React.FC<Props> = ({
                 />
                 <circle cx={col1.x + 16} cy={sy + sensorH / 2} r={4.5} fill={sCol} />
                 <text x={col1.x + 28} y={sy + (sensorH >= 64 ? 25 : 22)} fontSize="11" fontWeight={700} fill={pal.text} fontFamily="ui-sans-serif, system-ui, sans-serif">
-                  {clip(s.label[lang], 20)}
+                  {clip(s.label[lang], 16)}
                 </text>
                 <text x={col1.x + 28} y={sy + (sensorH >= 64 ? 44 : 40)} fontSize="12" fontWeight={800} fill={sCol} fontFamily="ui-monospace, monospace">
                   {s.value}
                 </text>
-                {techMode && (
-                  <text x={col1.x + col1.w - 10} y={sy + 20} textAnchor="end" fontSize="8.8" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
-                    {s.ref}
-                  </text>
-                )}
+                <text x={col1.x + col1.w - 10} y={sy + 20} textAnchor="end" fontSize="8.8" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
+                  {clip(s.ref, 12)}
+                </text>
               </g>
             );
           })}
@@ -1278,8 +1310,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
             <text x={convBox.x + convBox.w - 24} y={convBox.y + 62} textAnchor="end" fontSize="12" fontWeight={800} fill={spec.converter.danger ? pal.fault : pal.hvDc} fontFamily="ui-monospace, monospace">
               {spec.converter.outputLabel}
             </text>
-            <text x={convBox.x + 14} y={convBox.y + 101} fontSize="10" fontWeight={600} fill={pal.textMuted} fontFamily={techMode ? 'ui-monospace, monospace' : 'ui-sans-serif, system-ui, sans-serif'}>
-              {techMode ? spec.converter.ref : clip(spec.converter.explain[lang], 32)}
+            <text x={convBox.x + 14} y={convBox.y + 101} fontSize="9.6" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
+              {clip(spec.converter.ref, 30)}
             </text>
           </g>
 
@@ -1307,17 +1339,15 @@ export const AppliancePcb2D: React.FC<Props> = ({
             <text x={brainBox.x + brainBox.w - 14} y={brainBox.y + 24} textAnchor="end" fontSize="10.5" fontWeight={800} fill={spec.brain.state === 'fault' ? pal.fault : pal.cmd} fontFamily="ui-monospace, monospace">
               {spec.brain.badge}
             </text>
-            {techMode && (
-              <text x={brainBox.x + 14} y={brainBox.y + 40} fontSize="9.2" fill={pal.sub} fontFamily="ui-monospace, monospace">
-                {spec.brain.ref}
-              </text>
-            )}
-            <line x1={brainBox.x + 12} y1={brainBox.y + (techMode ? 48 : 36)} x2={brainBox.x + brainBox.w - 12} y2={brainBox.y + (techMode ? 48 : 36)} stroke={pal.colBorder} strokeWidth={1} />
+            <text x={brainBox.x + 14} y={brainBox.y + 40} fontSize="9.2" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
+              {clip(spec.brain.ref, 32)}
+            </text>
+            <line x1={brainBox.x + 12} y1={brainBox.y + 48} x2={brainBox.x + brainBox.w - 12} y2={brainBox.y + 48} stroke={pal.colBorder} strokeWidth={1} />
 
             {/* Règles Si → Alors en direct */}
             <text
               x={brainBox.x + 14}
-              y={brainBox.y + (techMode ? 66 : 56)}
+              y={brainBox.y + 66}
               fontSize="10"
               fontWeight={700}
               fill={pal.sub}
@@ -1326,7 +1356,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
               {tr(lang, 'Décisions en direct :', 'قرارات لحظية:', 'Live decisions:')}
             </text>
             {spec.brain.rules.map((r, rIdx) => {
-              const ry = brainBox.y + (techMode ? 88 : 80) + rIdx * Math.min(34, Math.max(24, Math.floor((brainBox.h - 102) / Math.max(1, spec.brain.rules.length))));
+              const ry = brainBox.y + 88 + rIdx * Math.min(34, Math.max(24, Math.floor((brainBox.h - 102) / Math.max(1, spec.brain.rules.length))));
               const rc = r.state === 'fault' ? pal.fault : r.state === 'warn' ? pal.warn : r.state === 'active' || r.state === 'ok' ? pal.ok : pal.sub;
               const sym = r.state === 'fault' ? '✕' : r.state === 'warn' ? '!' : r.state === 'active' ? '▶' : r.state === 'ok' ? '✓' : '○';
               return (
@@ -1382,12 +1412,10 @@ export const AppliancePcb2D: React.FC<Props> = ({
                   {renderSwitchGlyph(br.switchKind, br.state, pal, br.dutyPct, br.danger)}
                 </g>
 
-                {techMode && (
-                  <text x={col3.x + 12} y={y + rowH - 8} fontSize="8.8" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
-                    {br.switchRef}
-                    {br.tpRef ? ` · ${br.tpRef}` : ''}
-                  </text>
-                )}
+                <text x={col3.x + 12} y={y + rowH - 8} fontSize="8.8" fontWeight={700} fill={pal.sub} fontFamily="ui-monospace, monospace">
+                  {clip(br.switchRef, 24)}
+                  {techMode && br.tpRef ? ` · ${br.tpRef}` : ''}
+                </text>
               </g>
             );
           })}
@@ -1489,6 +1517,20 @@ export const AppliancePcb2D: React.FC<Props> = ({
                 {activeExplanation.text}
               </p>
             )}
+            {activeExplanation.components && (
+              <p className="mt-1 text-[11px] text-[var(--ink-2)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="font-semibold">
+                  {activeExplanation.components.from
+                    ? tr(lang, 'Composants :', 'المكوّنات المسؤولة:', 'Components:')
+                    : tr(lang, 'Composant :', 'المكوّن المسؤول:', 'Component:')}
+                </span>
+                <span className="font-mono font-semibold text-[var(--ink)]" dir="ltr">
+                  {activeExplanation.components.from
+                    ? `${activeExplanation.components.from} → ${activeExplanation.components.to}`
+                    : activeExplanation.components.to}
+                </span>
+              </p>
+            )}
             {activeExplanation.tip && (
               <p className="mt-1 text-xs text-[var(--ink-2)] flex items-center gap-1.5">
                 <Gauge className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -1546,47 +1588,57 @@ export const AppliancePcb2D: React.FC<Props> = ({
                       : 'border-[var(--line)] bg-[var(--bg-muted)]/60 hover:border-[#0078BF]/60'
                   }`}
                 >
-                  <p className="text-xs leading-relaxed text-[var(--ink)]">
-                    <span className="font-bold text-[#0078BF] dark:text-sky-400">
-                      {tr(lang, 'SI', 'إذا', 'IF')}
-                    </span>{' '}
-                    {convOk
-                      ? tr(
-                          lang,
-                          `« ${spec.converter.title.fr} » délivre bien ${spec.converter.outputLabel}`,
-                          `«${spec.converter.title.ar}» توفّر جهد ${spec.converter.outputLabel}`,
-                          `“${spec.converter.title.en}” outputs ${spec.converter.outputLabel}`
-                        )
-                      : convFault
-                      ? tr(
-                          lang,
-                          `« ${spec.converter.title.fr} » est en défaut (${spec.converter.outputLabel})`,
-                          `«${spec.converter.title.ar}» في حالة عطل (${spec.converter.outputLabel})`,
-                          `“${spec.converter.title.en}” has a fault (${spec.converter.outputLabel})`
-                        )
-                      : tr(
-                          lang,
-                          `« ${spec.converter.title.fr} » n’est pas alimenté`,
-                          `«${spec.converter.title.ar}» غير مغذّاة`,
-                          `“${spec.converter.title.en}” has no power`
-                        )}{' '}
-                    <span className="font-bold text-[#00875A] dark:text-emerald-400">
-                      {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
-                    </span>{' '}
-                    {convOk
-                      ? tr(
-                          lang,
-                          `le bloc « ${spec.brain.title.fr} » démarre et surveille les capteurs.`,
-                          `«${spec.brain.title.ar}» يعمل ويراقب الحسّاسات.`,
-                          `“${spec.brain.title.en}” starts up and monitors all sensors.`
-                        )
-                      : tr(
-                          lang,
-                          `les sorties de puissance sont coupées par sécurité.`,
-                          `تُفصل جميع المخارج للأمان.`,
-                          `all power outputs stay safely shut off.`
-                        )}
-                  </p>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="text-xs leading-relaxed text-[var(--ink)]">
+                      <span className="font-bold text-[#0078BF] dark:text-sky-400">
+                        {tr(lang, 'SI', 'إذا', 'IF')}
+                      </span>{' '}
+                      {convOk
+                        ? tr(
+                            lang,
+                            `« ${spec.converter.title.fr} » délivre bien ${spec.converter.outputLabel}`,
+                            `«${spec.converter.title.ar}» توفّر جهد ${spec.converter.outputLabel}`,
+                            `“${spec.converter.title.en}” outputs ${spec.converter.outputLabel}`
+                          )
+                        : convFault
+                        ? tr(
+                            lang,
+                            `« ${spec.converter.title.fr} » est en défaut (${spec.converter.outputLabel})`,
+                            `«${spec.converter.title.ar}» في حالة عطل (${spec.converter.outputLabel})`,
+                            `“${spec.converter.title.en}” has a fault (${spec.converter.outputLabel})`
+                          )
+                        : tr(
+                            lang,
+                            `« ${spec.converter.title.fr} » n’est pas alimenté`,
+                            `«${spec.converter.title.ar}» غير مغذّاة`,
+                            `“${spec.converter.title.en}” has no power`
+                          )}{' '}
+                      <span className="font-bold text-[#00875A] dark:text-emerald-400">
+                        {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
+                      </span>{' '}
+                      {convOk
+                        ? tr(
+                            lang,
+                            `le bloc « ${spec.brain.title.fr} » démarre et surveille les capteurs.`,
+                            `«${spec.brain.title.ar}» يعمل ويراقب الحسّاسات.`,
+                            `“${spec.brain.title.en}” starts up and monitors all sensors.`
+                          )
+                        : tr(
+                            lang,
+                            `les sorties de puissance sont coupées par sécurité.`,
+                            `تُفصل جميع المخارج للأمان.`,
+                            `all power outputs stay safely shut off.`
+                          )}
+                    </p>
+                    <p className="text-[11px] text-[var(--ink-2)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-1 border-t border-[var(--line)]/60">
+                      <span className="font-medium">
+                        {tr(lang, 'Composants :', 'المكوّنات المسؤولة:', 'Components:')}
+                      </span>
+                      <span className="font-mono font-semibold text-[var(--ink)]" dir="ltr">
+                        {spec.converter.ref} → {spec.brain.ref}
+                      </span>
+                    </p>
+                  </div>
                   <span
                     className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${
                       convFault
@@ -1629,6 +1681,10 @@ export const AppliancePcb2D: React.FC<Props> = ({
               const ifPhrase = br.ifText ? br.ifText[lang] : fallbackIf;
               const thenPhrase = br.thenText ? br.thenText[lang] : br.causalText[lang];
 
+              const linkedSensorRefs = (br.sensorIds ?? [])
+                .map((sid) => spec.sensors.find((s) => s.id === sid)?.ref)
+                .filter((ref): ref is string => Boolean(ref));
+
               return (
                 <button
                   key={`rule-${br.id}`}
@@ -1646,24 +1702,38 @@ export const AppliancePcb2D: React.FC<Props> = ({
                       : 'border-[var(--line)] bg-[var(--bg-muted)]/60 hover:border-[#0078BF]/60'
                   }`}
                 >
-                  <p className="text-xs leading-relaxed text-[var(--ink)]">
-                    <span className="font-bold text-[#0078BF] dark:text-sky-400">
-                      {tr(lang, 'SI', 'إذا', 'IF')}
-                    </span>{' '}
-                    {ifPhrase}{' '}
-                    <span
-                      className={`font-bold ${
-                        isFault
-                          ? 'text-rose-600 dark:text-rose-400'
-                          : isOn
-                          ? 'text-[#00875A] dark:text-emerald-400'
-                          : 'text-[var(--ink-2)]'
-                      }`}
-                    >
-                      {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
-                    </span>{' '}
-                    {thenPhrase}
-                  </p>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <p className="text-xs leading-relaxed text-[var(--ink)]">
+                      <span className="font-bold text-[#0078BF] dark:text-sky-400">
+                        {tr(lang, 'SI', 'إذا', 'IF')}
+                      </span>{' '}
+                      {ifPhrase}{' '}
+                      <span
+                        className={`font-bold ${
+                          isFault
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : isOn
+                            ? 'text-[#00875A] dark:text-emerald-400'
+                            : 'text-[var(--ink-2)]'
+                        }`}
+                      >
+                        {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
+                      </span>{' '}
+                      {thenPhrase}
+                    </p>
+                    <p className="text-[11px] text-[var(--ink-2)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pt-1 border-t border-[var(--line)]/60">
+                      <span className="font-medium">
+                        {linkedSensorRefs.length > 0
+                          ? tr(lang, 'Composants :', 'المكوّنات المسؤولة:', 'Components:')
+                          : tr(lang, 'Composant :', 'المكوّن المسؤول:', 'Component:')}
+                      </span>
+                      <span className="font-mono font-semibold text-[var(--ink)]" dir="ltr">
+                        {linkedSensorRefs.length > 0
+                          ? `${linkedSensorRefs.join(' + ')} → ${br.switchRef}`
+                          : br.switchRef}
+                      </span>
+                    </p>
+                  </div>
                   <span
                     className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${
                       isFault
