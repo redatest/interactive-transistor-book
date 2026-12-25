@@ -98,6 +98,7 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
     paths: [
       ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [f1.p2[0], l1.p1[1]], l1.p1]),
+      ortho([f1.p2, [f1.p2[0], 16.0], [rv1.p1[0], 16.0], rv1.p1]),
     ],
     v: 1,
     ac: true,
@@ -110,8 +111,7 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
       ortho([[qMot[1][0], lBusY], [qPump[1][0], lBusY], qPump[1]]),
       ortho([[qPump[1][0], lBusY], [qDoor[1][0], lBusY], qDoor[1]]),
       ortho([[qDoor[1][0], lBusY], [qValve[1][0], lBusY], qValve[1]]),
-      ortho([[rv1.p1[0], f1.p1[1]], rv1.p1]),
-      ortho([[cX.p1[0], l1.p2[1]], cX.p1]),
+      ortho([l1.p2, [l1.p2[0], cX.p1[1]], cX.p1]),
     ],
     v: 1,
     ac: true,
@@ -134,8 +134,8 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
   // Bus DC 325 V → SMPS LNK304 → 5/12 V
   b.net({
     paths: [
-      ortho([d1.pos, [d1.pos[0], 45.2], [uSmps[8][0], 45.2], uSmps[8]]),
-      ortho([[37.0, 45.2], [37.0, cBulk.p1[1]], cBulk.p1]),
+      ortho([d1.pos, [d1.pos[0], 45.2], [37.0, 45.2], [37.0, cBulk.p1[1]], cBulk.p1]),
+      ortho([[uSmps[8][0], 45.2], uSmps[8]]),
     ],
     v: 1,
     flow: 0.14,
@@ -161,6 +161,9 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
       ortho([k1.no, [k1.no[0], 6.0], [rHeater.p1[0], 6.0], rHeater.p1], 'vh'),
       ortho([rHeater.p2, [rHeater.p2[0], ldHeat.p1[1]], ldHeat.p1]),
     ],
+    bottom: [
+      b.bottomBridge(ortho([ldHeat.p2, [ldHeat.p2[0], 27.0], [cX.p2[0], 27.0]], 'vh')),
+    ],
     v: sim.heaterOn ? 1 : 0.04,
     ac: sim.heaterOn,
     flow: sim.heaterOn ? 0.95 : 0,
@@ -168,11 +171,29 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
   });
 
   // Commandes MCU → Opto / Triacs / Relais (faisceau parallèle 100 % droit)
+  // Retours MT1 (Q1–Q4) vers le Neutre N et bobine K1 / opto OP1 vers GND (face dessous)
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([qMot[2], [qMot[2][0], 33.4], [qValve[2][0], 33.4], qValve[2]], 'vh')),
+      b.bottomBridge(ortho([qPump[2], [qPump[2][0], 33.4]])),
+      b.bottomBridge(ortho([qDoor[2], [qDoor[2][0], 33.4]])),
+      b.bottomBridge(ortho([[qMot[2][0], 33.4], [cX.p2[0], 33.4], cX.p2])),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: acFlow * 0.45,
+    w: 0.72,
+  });
   b.net({
     paths: [
       ortho([mcu[7], [mcu[7][0], 43.2], [ldMot.p1[0], 43.2], ldMot.p1], 'vh'),
       ortho([ldMot.p2, [uOpto[2][0], ldMot.p2[1]], uOpto[2]]),
       ortho([uOpto[4], [uOpto[4][0], 26.2], [qMot[0][0], 26.2], qMot[0]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([uOpto[1], [uOpto[1][0], 37.6], [cBulk.p2[0], 37.6], cBulk.p2], 'vh')),
+      b.bottomBridge(ortho([uOpto[3], [uOpto[3][0], 26.2], [qMot[1][0], 26.2], qMot[1]], 'vh')),
     ],
     v: sim.actualRpm > 0 ? 0.65 : 0.05,
     ac: sim.actualRpm > 0,
@@ -181,6 +202,9 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
   });
   b.net({
     paths: [ortho([mcu[8], [mcu[8][0], 44.6], [42.6, 44.6], [42.6, k1.c1[1]], k1.c1], 'vh')],
+    bottom: [
+      b.bottomBridge(ortho([k1.c2, [k1.c2[0], 41.0], [cBulk.p2[0], 41.0], cBulk.p2], 'vh')),
+    ],
     v: sim.heaterOn ? 0.45 : 0.02,
     flow: sim.heaterOn ? 0.25 : 0,
     w: 0.7,
@@ -238,7 +262,10 @@ function buildBoard(b: Pcb, p: WashSimParams, sim: WashSimState, lang: Lang, foc
     w: 0.7,
   });
   b.net({
-    paths: [ortho([jSens[3], [jSens[3][0], 61.5], [66.0, 61.5]], 'vh')],
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([jSens[3], [jSens[3][0], 61.2], [46.6, 61.2], [46.6, cBulk.p2[1]], cBulk.p2], 'vh')),
+    ],
     v: 0,
     flow: 0.04,
     w: 0.7,

@@ -108,6 +108,7 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
     paths: [
       ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [f1.p2[0], l1.p1[1]], l1.p1]),
+      ortho([f1.p2, [f1.p2[0], 16.0], [rv1.p1[0], 16.0], rv1.p1]),
     ],
     v: 1,
     ac: true,
@@ -119,8 +120,7 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
       ortho([[40.2, l1.p2[1]], [40.2, 4.2], [qCirc[1][0], 4.2], qCirc[1]]),
       ortho([[qCirc[1][0], 4.2], [qDrain[1][0], 4.2], qDrain[1]]),
       ortho([[qDrain[1][0], 4.2], [qAq[1][0], 4.2], qAq[1]]),
-      ortho([[rv1.p1[0], f1.p1[1]], rv1.p1]),
-      ortho([[cX.p1[0], l1.p2[1]], cX.p1]),
+      ortho([l1.p2, [l1.p2[0], cX.p1[1]], cX.p1]),
     ],
     v: 1,
     ac: true,
@@ -140,8 +140,8 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
   });
   b.net({
     paths: [
-      ortho([d1.pos, [d1.pos[0], 45.2], [smps[8][0], 45.2], smps[8]]),
-      ortho([[37.0, 45.2], [37.0, cBulk.p1[1]], cBulk.p1]),
+      ortho([d1.pos, [d1.pos[0], 45.2], [37.0, 45.2], [37.0, cBulk.p1[1]], cBulk.p1]),
+      ortho([[smps[8][0], 45.2], smps[8]]),
     ],
     v: 1,
     flow: 0.14,
@@ -161,16 +161,35 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
       ortho([k1.no, [k1.no[0], 6.0], [rh.p1[0], 6.0], rh.p1], 'vh'),
       ortho([rh.p2, [rh.p2[0], ldHeat.p1[1]], ldHeat.p1]),
     ],
+    bottom: [
+      b.bottomBridge(ortho([ldHeat.p2, [ldHeat.p2[0], 27.0], [cX.p2[0], 27.0]], 'vh')),
+    ],
     v: sim.heaterOn ? 1 : 0.04,
     ac: sim.heaterOn,
     flow: sim.heaterOn ? 0.95 : 0,
     w: 1.15,
   });
   b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([qCirc[2], [qCirc[2][0], 33.4], [qAq[2][0], 33.4], qAq[2]], 'vh')),
+      b.bottomBridge(ortho([qDrain[2], [qDrain[2][0], 33.4]])),
+      b.bottomBridge(ortho([[qCirc[2][0], 33.4], [cX.p2[0], 33.4], cX.p2])),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: acFlow * 0.45,
+    w: 0.72,
+  });
+  b.net({
     paths: [
       ortho([mcu[7], [mcu[7][0], 43.2], [ldCirc.p1[0], 43.2], ldCirc.p1], 'vh'),
       ortho([ldCirc.p2, [op1[2][0], ldCirc.p2[1]], op1[2]]),
       ortho([op1[4], [op1[4][0], 26.2], [qCirc[0][0], 26.2], qCirc[0]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([op1[1], [op1[1][0], 37.6], [cBulk.p2[0], 37.6], cBulk.p2], 'vh')),
+      b.bottomBridge(ortho([op1[3], [op1[3][0], 26.2], [qCirc[1][0], 26.2], qCirc[1]], 'vh')),
     ],
     v: sim.circOn ? 0.6 : 0.04,
     ac: sim.circOn,
@@ -179,6 +198,9 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
   });
   b.net({
     paths: [ortho([mcu[8], [mcu[8][0], 44.6], [42.6, 44.6], [42.6, k1.c1[1]], k1.c1], 'vh')],
+    bottom: [
+      b.bottomBridge(ortho([k1.c2, [k1.c2[0], 41.0], [cBulk.p2[0], 41.0], cBulk.p2], 'vh')),
+    ],
     v: sim.heaterOn ? 0.45 : 0.02,
     flow: sim.heaterOn ? 0.25 : 0,
     w: 0.7,
@@ -208,6 +230,9 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
       ortho([mcu[4], [mcu[4][0], 54.8], [68.2, 54.8], [68.2, 59.0], [96.8, 59.0], [96.8, ldDoor.p2[1]], ldDoor.p2], 'vh'),
       ortho([ldDoor.p1, [ldDoor.p1[0], jDoor[0][1]], jDoor[0]], 'vh'),
     ],
+    bottom: [
+      b.bottomBridge(ortho([jDoor[1], [95.0, jDoor[1][1]], [95.0, 59.8], [66.0, 59.8], [66.0, jSens[3][1]], jSens[3]])),
+    ],
     v: doorOk ? 0.6 : 0.02,
     flow: doorOk ? 0.14 : 0,
     w: 0.68,
@@ -222,7 +247,15 @@ function buildDishPcb(b: Pcb, p: DishSimParams, sim: ReturnType<typeof computeDi
     flow: 0.08,
     w: 0.7,
   });
-  b.net({ paths: [ortho([jSens[3], [jSens[3][0], 61.5], [66.0, 61.5]], 'vh')], v: 0, flow: 0.04, w: 0.7 });
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([jSens[3], [jSens[3][0], 61.2], [46.6, 61.2], [46.6, cBulk.p2[1]], cBulk.p2], 'vh')),
+    ],
+    v: 0,
+    flow: 0.04,
+    w: 0.7,
+  });
 
   b.co(8, 16.5, 2, `230 V~ · ${sim.totalPowerW} W`, ORANGE, -28, -76);
   b.co(52, 11.5, 6, p.fault === 'heater-open' ? tr(lang, 'K1 · R_H coupée', 'K1 · مقطوع', 'K1 · open') : sim.heaterOn ? 'K1 ON · 1950 W' : 'K1 OFF', p.fault === 'heater-open' ? RED : sim.heaterOn ? AMBER : SKY, -2, -76);
@@ -282,7 +315,7 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
     paths: [
       ortho([jAc.p1, [13.2, jAc.p1[1]], [13.2, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [d1.ac1[0], f1.p2[1]], d1.ac1]),
-      ortho([[rv.p1[0], f1.p1[1]], rv.p1]),
+      ortho([f1.p2, [f1.p2[0], 17.5], [rv.p1[0], 17.5], rv.p1]),
     ],
     v: 1,
     ac: true,
@@ -311,6 +344,7 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
     paths: [
       ortho([d1.neg, [d1.neg[0], 29.8], [ipm[1][0], 29.8], ipm[1]], 'vh'),
       ortho([[c2.p2[0], 29.8], c2.p2]),
+      ortho([c1.p2, [54.6, c1.p2[1]], [54.6, 29.8]]),
     ],
     v: 0,
     flow: fFlow * 0.7,
@@ -331,16 +365,53 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
       ortho([mcu[8], [mcu[8][0], 46.2], [op1[2][0], 46.2], op1[2]], 'vh'),
       ortho([op1[4], [op1[4][0], ipm[2][1]], ipm[2]]),
     ],
+    bottom: [
+      b.bottomBridge(ortho([op1[1], [op1[1][0], 29.8], [d1.neg[0], 29.8]], 'vh')),
+      b.bottomBridge(ortho([op1[3], [op1[3][0], 10.5], [ipm[8][0], 10.5]], 'vh')),
+    ],
     v: sim.freqHz > 0 ? 0.65 : 0.08,
     ac: true,
     flow: fFlow * 0.5,
     w: 0.7,
   });
-  b.net({ paths: [ortho([mcu[7], [mcu[7][0], kDef.c1[1]], kDef.c1], 'vh')], v: sim.defrostHeaterOn ? 0.5 : 0.02, flow: sim.defrostHeaterOn ? 0.25 : 0, w: 0.72 });
+  // Bobine K1 (basse tension) séparée des contacts 230 V~
+  b.net({
+    paths: [ortho([mcu[7], [mcu[7][0], kDef.c1[1]], kDef.c1], 'vh')],
+    bottom: [
+      b.bottomBridge(ortho([kDef.c2, [kDef.c2[0], 60.8], [jNtc[3][0], 60.8], jNtc[3]], 'vh')),
+    ],
+    v: sim.defrostHeaterOn ? 0.5 : 0.02,
+    flow: sim.defrostHeaterOn ? 0.25 : 0,
+    w: 0.72,
+  });
+  // Contacts 230 V~ relais dégivrage K1 (départ L → charge dégivrage)
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([kDef.com, [kDef.com[0], 11.0], [f1.p2[0], 11.0]], 'vh')),
+    ],
+    v: sim.defrostHeaterOn ? 1 : 0.04,
+    ac: true,
+    flow: sim.defrostHeaterOn ? 0.45 : 0,
+    w: 0.85,
+  });
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([kDef.no, [36.0, kDef.no[1]], [36.0, 28.0], [d1.ac2[0], 28.0]])),
+    ],
+    v: sim.defrostHeaterOn ? 0.8 : 0.02,
+    ac: sim.defrostHeaterOn,
+    flow: sim.defrostHeaterOn ? 0.45 : 0,
+    w: 0.85,
+  });
   b.net({
     paths: [
       ortho([mcu[6], [mcu[6][0], 43.2], [ldFan.p2[0], 43.2], ldFan.p2], 'vh'),
       ortho([ldFan.p1, [ldFan.p1[0], 35.8], [jFan[1][0], 35.8], jFan[1]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([jFan[0], [67.8, jFan[0][1]], [67.8, 60.8], [kDef.c2[0], 60.8]])),
     ],
     v: sim.fanOn ? 0.6 : 0.04,
     flow: sim.fanOn ? 0.25 : 0,
@@ -351,6 +422,9 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
       ortho([mcu[5], [mcu[5][0], 43.2], [ldDoor.p2[0], 43.2], ldDoor.p2], 'vh'),
       ortho([ldDoor.p1, [ldDoor.p1[0], 35.8], [jDoor[1][0], 35.8], jDoor[1]], 'vh'),
     ],
+    bottom: [
+      b.bottomBridge(ortho([jDoor[0], [95.6, jDoor[0][1]], [95.6, 60.8], [67.8, 60.8]])),
+    ],
     v: !p.doorClosed ? 0.8 : 0.15,
     flow: !p.doorClosed ? 0.25 : 0.06,
     w: 0.7,
@@ -358,7 +432,6 @@ function buildFridgePcb(b: Pcb, p: FridgeSimParams, sim: ReturnType<typeof compu
   b.net({ paths: [ortho([jNtc[0], [18.0, jNtc[0][1]], [18.0, 56.2], [mcu[1][0], 56.2], mcu[1]])], v: p.fault === 'ntc-fridge' ? 0 : 0.45, flow: 0.08, w: 0.7 });
   b.net({ paths: [ortho([jNtc[1], [16.5, jNtc[1][1]], [16.5, 58.0], [mcu[2][0], 58.0], mcu[2]])], v: 0.35, flow: 0.06, w: 0.65 });
   b.net({ paths: [ortho([jNtc[2], [15.0, jNtc[2][1]], [15.0, 59.8], [mcu[3][0], 59.8], mcu[3]])], v: sim.defrostHeaterOn ? 0.65 : 0.25, flow: 0.06, w: 0.65 });
-  b.net({ paths: [ortho([jNtc[3], [jNtc[3][0], 61.2], [60.0, 61.2]], 'vh')], v: 0, flow: 0.04, w: 0.65 });
 
   b.co(51, 13, 6, 'U_bus ≈ 325 V DC', SKY, -25, -88);
   b.co(77.5, 17.5, 11, p.fault === 'ipm-fault' ? 'IPM HS !' : `IPM · ${sim.freqHz} Hz SPWM`, p.fault === 'ipm-fault' || p.fault === 'compressor-lock' ? RED : sim.freqHz > 0 ? AMBER : SKY, 10, -108);
@@ -394,6 +467,7 @@ function buildMicroPcb(b: Pcb, p: MicroSimParams, sim: ReturnType<typeof compute
 
   const kMag = b.relay('K1', 48.2, 12.5, sim.hvOn);
   const kGrl = b.relay('K2', 48.2, 31.5, sim.grillOn);
+  const ldGrill = b.led('LD_G', 55.2, 22.8, 0, sim.grillOn ? 0.95 : 0, '#fb923c');
 
   const txMot = b.transformer('T1', 71.5, 19, 'MOT 2.1kV', sim.hvOn ? { color: '#fb923c', amount: 0.45 } : undefined);
   const cHv = b.cap('C_HV', 90, 14, 90, 1e-6, 400, { x2: true, charge: sim.hvOn ? 1 : 0, heat: p.fault === 'hv-fuse' ? 0.65 : 0 });
@@ -419,17 +493,35 @@ function buildMicroPcb(b: Pcb, p: MicroSimParams, sim: ReturnType<typeof compute
     flow,
   });
   b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([jAc.p2, [11.2, jAc.p2[1]], [11.2, 24.0], [txMot.p2[0], 24.0], txMot.p2])),
+      b.bottomBridge(ortho([qFan[1], [qFan[1][0], 44.2], [qTbl[1][0], 44.2], qTbl[1]], 'vh')),
+      b.bottomBridge(ortho([[qFan[1][0], 44.2], [11.2, 44.2], [11.2, 24.0]])),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: flow * 0.5,
+    w: 0.82,
+  });
+  b.net({
     paths: [
       ortho([jDoor[0], [22.0, jDoor[0][1]], [22.0, ldSafe.p1[1]], ldSafe.p1]),
       ortho([ldSafe.p2, [36.0, ldSafe.p2[1]], [36.0, kMag.com[1]], kMag.com]),
       ortho([[36.0, kGrl.com[1]], kGrl.com]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([jDoor[0], [16.5, jDoor[0][1]], [16.5, jDoor[2][1]], jDoor[2]])),
+      b.bottomBridge(ortho([jDoor[1], [16.5, jDoor[1][1]]])),
     ],
     v: doorOk ? 1 : 0.04,
     ac: doorOk,
     flow: doorOk ? flow : 0,
   });
   b.net({
-    paths: [ortho([kMag.no, [kMag.no[0], 5.8], [58.0, 5.8], [58.0, txMot.p1[1]], txMot.p1], 'vh')],
+    paths: [
+      ortho([kMag.no, [kMag.no[0], 5.8], [58.0, 5.8], [58.0, txMot.p1[1]], txMot.p1], 'vh'),
+    ],
     v: sim.hvOn ? 1 : 0.04,
     ac: sim.hvOn,
     flow: sim.hvOn ? 0.95 : 0,
@@ -437,21 +529,49 @@ function buildMicroPcb(b: Pcb, p: MicroSimParams, sim: ReturnType<typeof compute
   });
   b.net({
     paths: [
+      ortho([kGrl.no, [kGrl.no[0], ldGrill.p1[1]], ldGrill.p1], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([ldGrill.p2, [ldGrill.p2[0], 24.0], [txMot.p2[0], 24.0]], 'vh')),
+    ],
+    v: sim.grillOn ? 1 : 0.04,
+    ac: sim.grillOn,
+    flow: sim.grillOn ? 0.85 : 0,
+    w: 1.05,
+  });
+  b.net({
+    paths: [
       ortho([txMot.s1, [85.2, txMot.s1[1]], [85.2, cHv.p1[1]], cHv.p1]),
       ortho([cHv.p2, [cHv.p2[0], dHv.p1[1]], dHv.p1]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([txMot.s2, [85.2, txMot.s2[1]], [85.2, dHv.p2[1]], dHv.p2])),
     ],
     v: sim.hvOn ? 1 : 0,
     ac: sim.hvOn,
     flow: sim.hvOn ? 0.95 : 0,
     w: 1.2,
   });
-  b.net({ paths: [ortho([mcu[8], [mcu[8][0], 45.6], [39.6, 45.6], [39.6, kMag.c1[1]], kMag.c1], 'vh')], v: sim.hvOn ? 0.5 : 0.02, flow: sim.hvOn ? 0.25 : 0, w: 0.72 });
-  b.net({ paths: [ortho([mcu[7], [mcu[7][0], 44.0], [39.6, 44.0], [39.6, kGrl.c1[1]], kGrl.c1], 'vh')], v: sim.grillOn ? 0.5 : 0.02, flow: sim.grillOn ? 0.25 : 0, w: 0.72 });
+  b.net({
+    paths: [ortho([mcu[8], [mcu[8][0], 45.6], [39.6, 45.6], [39.6, kMag.c1[1]], kMag.c1], 'vh')],
+    bottom: [b.bottomBridge(ortho([kMag.c2, [38.2, kMag.c2[1]], [38.2, 58.6], [mcu[1][0], 58.6], mcu[1]]))],
+    v: sim.hvOn ? 0.5 : 0.02,
+    flow: sim.hvOn ? 0.25 : 0,
+    w: 0.72,
+  });
+  b.net({
+    paths: [ortho([mcu[7], [mcu[7][0], 44.0], [39.6, 44.0], [39.6, kGrl.c1[1]], kGrl.c1], 'vh')],
+    bottom: [b.bottomBridge(ortho([kGrl.c2, [38.2, kGrl.c2[1]], [38.2, 49.0]]))],
+    v: sim.grillOn ? 0.5 : 0.02,
+    flow: sim.grillOn ? 0.25 : 0,
+    w: 0.72,
+  });
   b.net({
     paths: [
       ortho([mcu[6], [mcu[6][0], 44.0], [63.2, 44.0], [63.2, 56.4], [qFan[0][0], 56.4], qFan[0]], 'vh'),
       ortho([qFan[2], [qFan[2][0], ldFan.p1[1]], ldFan.p1]),
     ],
+    bottom: [b.bottomBridge(ortho([ldFan.p2, [ldFan.p2[0], 59.5], [mcu[1][0], 59.5], mcu[1]], 'vh'))],
     v: sim.fanOn ? 0.55 : 0.02,
     flow: sim.fanOn ? 0.25 : 0,
     w: 0.68,
@@ -461,6 +581,7 @@ function buildMicroPcb(b: Pcb, p: MicroSimParams, sim: ReturnType<typeof compute
       ortho([mcu[5], [mcu[5][0], 42.8], [61.8, 42.8], [61.8, 58.2], [qTbl[0][0], 58.2], qTbl[0]], 'vh'),
       ortho([qTbl[2], [qTbl[2][0], ldTbl.p1[1]], ldTbl.p1]),
     ],
+    bottom: [b.bottomBridge(ortho([ldTbl.p2, [ldTbl.p2[0], 59.5], [ldFan.p2[0], 59.5]], 'vh'))],
     v: sim.turntableOn ? 0.55 : 0.02,
     flow: sim.turntableOn ? 0.2 : 0,
     w: 0.68,
@@ -509,6 +630,7 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
   const opS = b.dip4('OP_S', 16.5, 42, 'PC817', p.fault === 'comm-error' ? { color: '#ef4444', amount: 0.85 } : { color: '#c084fc', amount: 0.4 });
 
   const k4v = b.relay('K1', 35, 47.5, sim.fourWayOn);
+  const ld4v = b.led('LD_4', 39.2, 56.8, 0, sim.fourWayOn ? 0.95 : 0, '#f59e0b');
 
   const ldExv = b.led('LD_E', 55, 39, 0, sim.exvSteps > 0 ? 0.9 : 0, '#a78bfa');
   const jExv = b.header('J_EX', 66.5, 38.8, ['A', 'B', 'C']);
@@ -530,6 +652,16 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
     v: 1,
     ac: true,
     flow: fFlow,
+  });
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([jAc.p2, [13.2, jAc.p2[1]], [13.2, 29.8], [d1.ac2[0], 29.8], d1.ac2])),
+    ],
+    v: 0.08,
+    ac: true,
+    flow: fFlow * 0.6,
+    w: 0.85,
   });
   b.net({
     paths: [
@@ -565,16 +697,54 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
       ortho([mcu[8], [mcu[8][0], 45.6], [op1[2][0], 45.6], op1[2]], 'vh'),
       ortho([op1[4], [op1[4][0], ipm[2][1]], ipm[2]]),
     ],
+    bottom: [
+      b.bottomBridge(ortho([op1[1], [op1[1][0], 28.0], [d1.neg[0], 28.0]], 'vh')),
+      b.bottomBridge(ortho([op1[3], [op1[3][0], 10.5], [ipm[8][0], 10.5]], 'vh')),
+    ],
     v: sim.compFreqHz > 0 ? 0.65 : 0.08,
     ac: true,
     flow: fFlow * 0.5,
     w: 0.7,
   });
-  b.net({ paths: [ortho([mcu[7], [mcu[7][0], 47.0], [45.0, 47.0], [45.0, k4v.c1[1]], k4v.c1], 'vh')], v: sim.fourWayOn ? 0.5 : 0.02, flow: sim.fourWayOn ? 0.25 : 0, w: 0.7 });
+  // Bobine relais K1 (basse tension) séparée des contacts 230 V~
+  b.net({
+    paths: [ortho([mcu[7], [mcu[7][0], 47.0], [45.0, 47.0], [45.0, k4v.c1[1]], k4v.c1], 'vh')],
+    bottom: [
+      b.bottomBridge(ortho([k4v.c2, [k4v.c2[0], 60.5], [jComm[2][0], 60.5], jComm[2]], 'vh')),
+    ],
+    v: sim.fourWayOn ? 0.5 : 0.02,
+    flow: sim.fourWayOn ? 0.25 : 0,
+    w: 0.7,
+  });
+  // Contacts 230 V~ vanne 4 voies K1 + témoin LD_4
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([k4v.com, [43.5, k4v.com[1]], [43.5, 19.6], [d1.ac1[0], 19.6]])),
+    ],
+    v: sim.fourWayOn ? 1 : 0.04,
+    ac: true,
+    flow: sim.fourWayOn ? 0.4 : 0,
+    w: 0.85,
+  });
+  b.net({
+    paths: [ortho([k4v.no, [43.8, k4v.no[1]], [43.8, ld4v.p1[1]], ld4v.p1])],
+    bottom: [
+      b.bottomBridge(ortho([ld4v.p2, [42.0, ld4v.p2[1]], [42.0, 29.8], [d1.ac2[0], 29.8]])),
+    ],
+    v: sim.fourWayOn ? 0.85 : 0.02,
+    ac: sim.fourWayOn,
+    flow: sim.fourWayOn ? 0.4 : 0,
+    w: 0.8,
+  });
   b.net({
     paths: [
       ortho([mcu[6], [mcu[6][0], 43.2], [ldExv.p2[0], 43.2], ldExv.p2], 'vh'),
       ortho([ldExv.p1, [ldExv.p1[0], 35.8], [jExv[1][0], 35.8], jExv[1]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([jExv[0], [69.0, jExv[0][1]], [69.0, 60.5], [k4v.c2[0], 60.5]])),
+      b.bottomBridge(ortho([jExv[2], [69.0, jExv[2][1]]])),
     ],
     v: sim.exvSteps > 0 ? 0.55 : 0.02,
     ac: sim.exvSteps > 0,
@@ -586,6 +756,9 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
       ortho([mcu[5], [mcu[5][0], 43.2], [ldFan.p2[0], 43.2], ldFan.p2], 'vh'),
       ortho([ldFan.p1, [ldFan.p1[0], 35.8], [jFan[1][0], 35.8], jFan[1]], 'vh'),
     ],
+    bottom: [
+      b.bottomBridge(ortho([jFan[0], [95.4, jFan[0][1]], [95.4, 44.0], [69.0, 44.0]])),
+    ],
     v: sim.outdoorFanOn ? 0.6 : 0.02,
     flow: sim.outdoorFanOn ? 0.24 : 0,
     w: 0.7,
@@ -595,13 +768,16 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
       ortho([jComm[0], [opS[3][0], jComm[0][1]], opS[3]]),
       ortho([opS[1], [opS[1][0], 59.0], [mcu[1][0], 59.0], mcu[1]]),
     ],
+    bottom: [
+      b.bottomBridge(ortho([opS[2], [opS[2][0], 60.5], [jComm[2][0], 60.5]], 'vh')),
+      b.bottomBridge(ortho([opS[4], [opS[4][0], 38.0], [20.5, 38.0], [20.5, 29.8]])),
+    ],
     v: p.fault === 'comm-error' ? 0 : 0.55,
     ac: true,
     flow: p.fault === 'comm-error' ? 0 : 0.22,
     w: 0.7,
   });
   b.net({ paths: [ortho([jComm[1], [19.0, jComm[1][1]], [19.0, 57.5], [mcu[2][0], 57.5], mcu[2]])], v: p.fault === 'sensor-room' ? 0 : 0.4, flow: 0.06, w: 0.65 });
-  b.net({ paths: [ortho([jComm[2], [jComm[2][0], 60.5], [62.0, 60.5]], 'vh')], v: 0, flow: 0.04, w: 0.65 });
 
   b.co(51, 19, 6, 'PFC ≈ 370 V DC', SKY, -28, -92);
   b.co(77.5, 17.5, 11, p.fault === 'ipm-overcurrent' ? 'IPM P0 !' : `IPM · ${sim.compFreqHz} Hz`, sim.errorCode ? RED : sim.compFreqHz > 0 ? AMBER : SKY, 10, -108);
@@ -819,7 +995,7 @@ export const MicrowavePcbView: React.FC<{ params: MicroSimParams; sim: ReturnTyp
       checkTip: { fr: 'Tester les 3 micro-interrupteurs (NO/NC) : aucun contact ne doit rester collé.', ar: 'اختبر المفاتيح الثلاثة وتأكد من عدم التصاق أي تماس.', en: 'Test all 3 NO/NC microswitches; none may weld closed.' },
     },
     {
-      id: 'relays', ref: 'K1 (MOT) · K2 (GRL)', color: '#f59e0b', icon: 'power',
+      id: 'relays', ref: 'K1 (MOT) · K2 (GRL) · LD_G', color: '#f59e0b', icon: 'power',
       title: { fr: 'Relais cuisson & gril', ar: 'مرحّلات المحوّل والشواية', en: 'MOT & grill relays' },
       part: { fr: 'Primaire MOT & tube gril quartz', ar: 'ابتدائي MOT وشواية الكوارتز', en: 'MOT primary & quartz grill' },
       signal: sim.hvOn ? 'K1 ON (HT)' : sim.grillOn ? 'K2 ON (1050 W)' : 'OFF', state: sim.hvOn || sim.grillOn ? 'on' : 'off',
@@ -903,7 +1079,7 @@ export const AcPcbView: React.FC<{ params: AcSimParams; sim: ReturnType<typeof c
       checkTip: { fr: 'Entre N et S au multimètre DC : la tension doit osciller vivement entre ~5 V et ~24 V.', ar: 'بين N وS يجب أن تتذبذب القراءة بين 5 و24 V تقريباً.', en: 'DC meter between N and S should pulse dynamically (~5 V to ~24 V).' },
     },
     {
-      id: 'v4v', ref: 'K1', color: '#f59e0b', icon: 'power',
+      id: 'v4v', ref: 'K1 · LD_4', color: '#f59e0b', icon: 'power',
       title: { fr: 'Relais vanne 4 voies', ar: 'مرحّل الصمّام الرباعي', en: '4-way valve relay' },
       part: { fr: 'Vanne d’inversion chaud/froid', ar: 'صمّام عكس الدورة بارد/ساخن', en: 'Reversing valve solenoid' },
       signal: sim.fourWayOn ? '230 V~ ON (CHAUD)' : 'OFF (FROID)', state: params.fault === 'fourway-valve' ? 'fault' : sim.fourWayOn ? 'on' : 'off',
@@ -992,11 +1168,22 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
     paths: [
       ortho([jAc.p1, [10.0, jAc.p1[1]], [10.0, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [kSoft.com[0], f1.p2[1]], kSoft.com]),
-      ortho([kSoft.no, [kSoft.no[0], 5.6], [35.0, 5.6], [35.0, br.ac1[1]], br.ac1], 'vh'),
+      ortho([kSoft.no, [kSoft.no[0], 5.6], [br.ac1[0], 5.6], br.ac1], 'vh'),
     ],
     v: sim.busOk ? 1 : 0.05,
     ac: true,
     flow: busFlow,
+  });
+  // Commande bobine relais soft-start K1 (basse tension depuis U1 SG3525)
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([kSoft.c1, [19.0, kSoft.c1[1]], [19.0, 38.4], [uPwm[6][0], 38.4], uPwm[6]])),
+      b.bottomBridge(ortho([kSoft.c2, [17.4, kSoft.c2[1]], [17.4, 57.6], [uPwm[2][0], 57.6], uPwm[2]])),
+    ],
+    v: sim.busOk ? 0.5 : 0.05,
+    flow: sim.busOk ? 0.2 : 0,
+    w: 0.7,
   });
   b.net({
     paths: [
@@ -1013,6 +1200,9 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
       ortho([br.pos, [br.pos[0], 23.6], [45.0, 23.6], [45.0, 8.2], [q2[1][0], 8.2], q2[1]], 'vh'),
       ortho([[c1.p1[0], 8.2], c1.p1]),
       ortho([[q1[1][0], 8.2], q1[1]]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([c1.p2, [53.2, c1.p2[1]], [53.2, c2.p1[1]], c2.p1])),
     ],
     v: sim.busOk ? 1 : 0.02,
     flow: busFlow,
@@ -1034,6 +1224,9 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
   });
   b.net({
     paths: [ortho([t1.p2, [t1.p2[0], 30.8], [94.8, 30.8], [94.8, 49.0], [dOut.ac1[0], 49.0], dOut.ac1], 'vh')],
+    bottom: [
+      b.bottomBridge(ortho([dOut.ac2, [dOut.ac2[0], 49.0], [dOut.ac1[0], 49.0]], 'vh')),
+    ],
     v: sim.arcActive ? 0.8 : 0.1,
     ac: true,
     flow: secFlow,
@@ -1044,6 +1237,9 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
       ortho([dOut.pos, [dOut.pos[0], 50.8], [lOut.p1[0], 50.8], lOut.p1], 'vh'),
       ortho([lOut.p2, [lOut.p2[0], 59.0], [rShunt.p2[0], 59.0], rShunt.p2], 'vh'),
     ],
+    bottom: [
+      b.bottomBridge(ortho([dOut.neg, [dOut.neg[0], 60.4], [rShunt.p1[0], 60.4], rShunt.p1], 'vh')),
+    ],
     v: sim.arcActive ? 0.88 : 0.08,
     flow: secFlow,
     w: 1.15,
@@ -1052,6 +1248,10 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
     paths: [
       ortho([uPwm[6], [uPwm[6][0], 38.4], [op1[2][0], 38.4], op1[2]], 'vh'),
       ortho([op1[4], [op1[4][0], 36.2], [58.8, 36.2], [58.8, 22.0], [q1[0][0], 22.0], q1[0]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([op1[1], [op1[1][0], 57.6], [uPwm[2][0], 57.6]], 'vh')),
+      b.bottomBridge(ortho([op1[3], [op1[3][0], 22.0], [q2[0][0], 22.0], q2[0]], 'vh')),
     ],
     v: sim.arcActive ? 0.75 : 0.12,
     flow: secFlow * 0.6,
@@ -1065,6 +1265,11 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
   });
   b.net({
     paths: [ortho([jFan[0], [47.2, jFan[0][1]], [47.2, ldFan.p1[1]], ldFan.p1])],
+    bottom: [
+      b.bottomBridge(ortho([ldFan.p2, [ldFan.p2[0], 57.6], [rShunt.p1[0], 57.6]], 'vh')),
+      b.bottomBridge(ortho([jFan[1], [54.6, jFan[1][1]], [54.6, 57.6]])),
+      b.bottomBridge(ortho([jFan[2], [56.2, jFan[2][1]], [56.2, 41.0], [uPwm[3][0], 41.0], uPwm[3]])),
+    ],
     v: sim.fanOn ? 0.65 : 0.02,
     flow: sim.fanOn ? 0.25 : 0,
     w: 0.7,
@@ -1207,7 +1412,9 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
     paths: [
       ortho([jIn.p1, [10.0, jIn.p1[1]], [10.0, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [f1.p2[0], lEmi.p1[1]], lEmi.p1]),
+      ortho([f1.p2, [f1.p2[0], 17.8], [rv.p1[0], 17.8], rv.p1]),
       ortho([lEmi.p2, [kBoost.com[0], lEmi.p2[1]], kBoost.com]),
+      ortho([lEmi.p2, [33.5, lEmi.p2[1]], [33.5, kTrim.com[1]], kTrim.com]),
     ],
     v: sim.mainsPresent ? 1 : 0.03,
     ac: true,
@@ -1216,7 +1423,9 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
   b.net({
     paths: [
       ortho([jIn.p2, [10.0, jIn.p2[1]], [10.0, 27.6], [rv.p2[0], 27.6], rv.p2]),
-      ortho([rv.p1, [33.5, rv.p1[1]], [33.5, kTrim.com[1]], kTrim.com]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([rv.p2, [93.6, 27.6], [93.6, jOut.p2[1]], jOut.p2])),
     ],
     v: 0.08,
     ac: true,
@@ -1232,10 +1441,26 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
     ac: true,
     flow: lineFlow,
   });
+  // Commandes bobines relais AVR (K_B / K_T) en basse tension depuis U1
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([kBoost.c1, [31.5, kBoost.c1[1]], [31.5, 42.0], [uMcu[7][0], 42.0], uMcu[7]])),
+      b.bottomBridge(ortho([kBoost.c2, [30.2, kBoost.c2[1]], [30.2, 58.5], [cChg.p2[0], 58.5]])),
+      b.bottomBridge(ortho([kTrim.c1, [31.5, kTrim.c1[1]], [31.5, 42.0]])),
+      b.bottomBridge(ortho([kTrim.c2, [30.2, kTrim.c2[1]]])),
+    ],
+    v: sim.avrBoost || sim.avrTrim ? 0.55 : 0.04,
+    flow: sim.avrBoost || sim.avrTrim ? 0.25 : 0,
+    w: 0.72,
+  });
   b.net({
     paths: [
       ortho([kTr.no, [kTr.no[0], 19.6], [jOut.p1[0], 19.6], jOut.p1], 'vh'),
       ortho([[ldOut.p1[0], 19.6], ldOut.p1]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([ldOut.p2, [ldOut.p2[0], 27.6], [93.6, 27.6]], 'vh')),
     ],
     v: sim.outputAlive ? 1 : 0.02,
     ac: true,
@@ -1256,6 +1481,10 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
       ortho([fDc.p2, [m1[1][0], fDc.p2[1]], m1[1]]),
       ortho([[m1[1][0], fDc.p2[1]], [m2[1][0], fDc.p2[1]], m2[1]]),
     ],
+    bottom: [
+      b.bottomBridge(ortho([m1[2], [m1[2][0], 59.8], [cChg.p2[0], 59.8], cChg.p2], 'vh')),
+      b.bottomBridge(ortho([m2[2], [m2[2][0], 59.8], [m1[2][0], 59.8]], 'vh')),
+    ],
     v: sim.onBattery ? 0.95 : 0.2,
     flow: invFlow,
     w: 1.15,
@@ -1271,6 +1500,9 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
   });
   b.net({
     paths: [ortho([uMcu[8], [uMcu[8][0], 35.0], [48.0, 35.0], [48.0, kTr.c1[1]], kTr.c1], 'vh')],
+    bottom: [
+      b.bottomBridge(ortho([kTr.c2, [46.5, kTr.c2[1]], [46.5, 58.5], [cChg.p2[0], 58.5]])),
+    ],
     v: sim.onBattery ? 0.85 : 0.05,
     flow: sim.onBattery ? 0.45 : 0.05,
     w: 0.72,
@@ -1382,42 +1614,61 @@ function buildIndPcb(b: Pcb, p: IndSimParams, sim: ReturnType<typeof computeIndS
   b.crystal('Y1', 78, 54, 0, '16MHz');
   const jNtc = b.header('J_NTC', 92, 47, ['T', 'G']);
 
+  // 1) Entrée secteur Phase L : J1 → F1 → L_EMI → BR1 (~1) + RV1
   b.net({
     paths: [
       ortho([jIn.p1, [10.0, jIn.p1[1]], [10.0, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [f1.p2[0], lEmi.p1[1]], lEmi.p1]),
-      ortho([lEmi.p2, [lEmi.p2[0], 23.0], [br.ac1[0], 23.0], br.ac1], 'vh'),
+      ortho([f1.p2, [f1.p2[0], 17.8], [rv.p1[0], 17.8], rv.p1]),
+      ortho([lEmi.p2, [br.ac1[0], lEmi.p2[1]], br.ac1], 'hv'),
     ],
     v: 1,
     ac: true,
     flow,
   });
+  // 2) Neutre N : J1 → RV1 → BR1 (~2) via face cuivre inférieure (zéro croisement)
   b.net({
     paths: [
       ortho([jIn.p2, [10.0, jIn.p2[1]], [10.0, 27.6], [rv.p2[0], 27.6], rv.p2]),
-      ortho([rv.p1, [33.5, rv.p1[1]], [33.5, 25.0], [br.ac2[0], 25.0], br.ac2]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([rv.p2, [43.4, 27.6], br.ac2])),
     ],
     v: 0.1,
     ac: true,
     flow: flow * 0.5,
     w: 0.85,
   });
+  // 3) Bus 310 V pulsé : BR1+ → condensateur MKP (p1) → bobine L1 (A)
   b.net({
     paths: [
-      ortho([br.pos, [br.pos[0], 26.8], [50.0, 26.8], [50.0, cMk.p1[1]], cMk.p1], 'vh'),
+      ortho([br.pos, [br.pos[0], 25.0], [50.0, 25.0], [50.0, cMk.p1[1]], cMk.p1], 'vh'),
       ortho([cMk.p1, [72.0, cMk.p1[1]], [72.0, jCoil.p1[1]], jCoil.p1]),
     ],
     v: 0.95,
     flow,
     w: 1.15,
   });
+  // 4) Nœud résonant LC : L1 (B) → C_MKP (p2) → Collecteur IGBT Q1.C
   b.net({
     paths: [
-      ortho([br.pos, [br.pos[0], 31.2], [q1[1][0], 31.2], q1[1]], 'vh'),
-      ortho([q1[2], [q1[2][0], 54.0], [32.0, 54.0], [32.0, 31.2], [72.0, 31.2], [72.0, jCoil.p2[1]], jCoil.p2], 'vh'),
+      ortho([jCoil.p2, [72.0, jCoil.p2[1]], [72.0, cMk.p2[1]], cMk.p2]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([cMk.p2, [56.0, 30.2], [18.0, 30.2], [18.0, q1[1][1]], q1[1]], 'vh')),
     ],
     v: 0.95,
+    ac: true,
     flow,
+    w: 1.15,
+  });
+  // 5) Retour puissance : Émetteur IGBT Q1.E → BR1−
+  b.net({
+    paths: [
+      ortho([q1[2], [q1[2][0], 54.0], [31.5, 54.0], [31.5, 29.8], [br.neg[0], 29.8], br.neg], 'vh'),
+    ],
+    v: 0.08,
+    flow: flow * 0.8,
     w: 1.1,
   });
   b.net({
@@ -1430,6 +1681,9 @@ function buildIndPcb(b: Pcb, p: IndSimParams, sim: ReturnType<typeof computeIndS
     paths: [
       ortho([uMcu[1], [uMcu[1][0], 51.0], [56.0, 51.0], [56.0, jFan[0][1]], jFan[0]], 'vh'),
       ortho([uMcu[8], [uMcu[8][0], 39.2], [92.0, 39.2], [92.0, jNtc[0][1]], jNtc[0]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([jFan[1], [56.0, jFan[1][1]], [56.0, 59.0], [92.0, 59.0], [92.0, jNtc[1][1]], jNtc[1]])),
     ],
     v: 0.45,
     flow: 0.25,
@@ -1654,28 +1908,59 @@ function buildBoilerPcb(b: Pcb, p: BoilerSimParams, sim: ReturnType<typeof compu
 
   const jIn = b.terminal('J1', 8, 17, 90, '230V~', ['L', 'N'], 'ac');
   const f1 = b.fuse('F1', 20, 11, 0);
-  const trFan = b.to220('TR1', 46, 16, 'BTA08', !sim.airOk ? 0.95 : sim.fanOn ? 0.45 : 0);
+  const trFan = b.to220('TR_FAN', 46, 16, 'BTA08', !sim.airOk ? 0.95 : sim.fanOn ? 0.45 : 0);
+  const ldFan = b.led('LD_F', 57.5, 16, 0, !sim.airOk ? 1 : sim.fanOn ? 0.95 : 0, !sim.airOk ? '#ef4444' : '#38bdf8');
   const kPmp = b.relay('K_PMP', 78, 16, sim.pumpOn);
+  const ldPmp = b.led('LD_P', 91.5, 16, 0, sim.pumpFault ? 1 : sim.pumpOn ? 0.95 : 0, sim.pumpFault ? '#ef4444' : '#22c55e');
   const kGas = b.relay('GV1', 16, 47, sim.gasValveOpen);
+  const ldGas = b.led('LD_G', 28.5, 47, 0, sim.gasValveOpen ? 0.95 : 0, '#f59e0b');
   const uMcu = b.soic8('U1', 48, 46, 'SAFETY');
   b.crystal('Y1', 48, 55, 0, '8MHz');
   b.buzzer('BZ1', 60, 46, 0, sim.errorCode ? 0.9 : 0);
   const jSens = b.header('J_S', 82, 47, ['BAR', 'NTC', 'KLX', 'ION']);
 
+  // Phase 230 V~ : J1 → F1 → TR_FAN (MT2), K_PMP (COM) et GV1 (COM)
   b.net({
     paths: [
       ortho([jIn.p1, [11.2, jIn.p1[1]], [11.2, f1.p1[1]], f1.p1]),
       ortho([f1.p2, [38.0, f1.p2[1]], [38.0, 6.2], [trFan[1][0], 6.2], trFan[1]]),
       ortho([[38.0, 6.2], [68.0, 6.2], [68.0, kPmp.com[1]], kPmp.com]),
+      ortho([f1.p2, [30.0, f1.p2[1]], [30.0, 38.0], [23.0, 38.0], kGas.com]),
     ],
     v: 1,
     ac: true,
     flow,
   });
+  // Sorties actionneurs → témoins → Neutre N (pas de court-circuit L–N)
+  b.net({
+    paths: [
+      ortho([trFan[2], [trFan[2][0], 22.0], [ldFan.p1[0], 22.0], ldFan.p1], 'vh'),
+      ortho([kPmp.no, [kPmp.no[0], 9.0], [ldPmp.p1[0], 9.0], ldPmp.p1], 'vh'),
+      ortho([kGas.no, [28.5, kGas.no[1]], ldGas.p1]),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([jIn.p2, [11.2, jIn.p2[1]], [11.2, 27.6], [ldFan.p2[0], 27.6], ldFan.p2])),
+      b.bottomBridge(ortho([[ldFan.p2[0], 27.6], [ldPmp.p2[0], 27.6], ldPmp.p2])),
+      b.bottomBridge(ortho([ldGas.p2, [32.0, ldGas.p2[1]], [32.0, 27.6]])),
+    ],
+    v: sim.fanOn || sim.pumpOn || sim.gasValveOpen ? 0.85 : 0.08,
+    ac: true,
+    flow: flow * 0.65,
+    w: 0.9,
+  });
+  // Signaux de sécurité et commandes basse tension U1 (SAFETY)
   b.net({
     paths: [
       ortho([uMcu[1], [uMcu[1][0], 51.0], [kGas.c1[0], 51.0], kGas.c1], 'vh'),
       ortho([uMcu[8], [uMcu[8][0], 39.2], [jSens[0][0], 39.2], jSens[0]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([uMcu[2], [uMcu[2][0], 59.0], [trFan[0][0], 59.0], trFan[0]], 'vh')),
+      b.bottomBridge(ortho([uMcu[3], [uMcu[3][0], 56.5], [69.0, 56.5], [69.0, kPmp.c1[1]], kPmp.c1], 'vh')),
+      b.bottomBridge(ortho([kPmp.c2, [66.5, kPmp.c2[1]], [66.5, 60.2], [kGas.c2[0], 60.2], kGas.c2])),
+      b.bottomBridge(ortho([uMcu[7], [uMcu[7][0], 41.0], [74.0, 41.0], [74.0, jSens[1][1]], jSens[1]], 'vh')),
+      b.bottomBridge(ortho([uMcu[6], [uMcu[6][0], 42.4], [72.2, 42.4], [72.2, jSens[2][1]], jSens[2]], 'vh')),
+      b.bottomBridge(ortho([uMcu[5], [uMcu[5][0], 43.8], [70.4, 43.8], [70.4, jSens[3][1]], jSens[3]], 'vh')),
     ],
     v: sim.burnerOn ? 0.9 : 0.15,
     flow: sim.burnerOn ? 0.65 : 0.08,
@@ -1695,10 +1980,10 @@ export const BoilerPcbView: React.FC<{ params: BoilerSimParams; sim: ReturnType<
 
   const blocks: PcbBlockDef[] = [
     { id: 'pcb', ref: 'F1 · 230/24 V', color: '#fb923c', icon: 'safety', title: { fr: 'Alimentation & fusible', ar: 'التغذية والمصهر', en: 'Power & fuse' }, part: { fr: '230 V~ + chaîne 24 V', ar: '230 V و24 V', en: '230 V~ & 24 V rail' }, signal: sim.errorCode ?? 'OK', state: sim.overheat ? 'fault' : 'live', role: { fr: 'Alimente la pompe, le ventilateur et les vannes gaz.', ar: 'تغذّي المضخّة والسحب وصمّام الغاز.', en: 'Feeds pump, flue fan, and gas valve.' }, checkTip: { fr: 'Contrôler le fusible verre 2 A en cas d’écran éteint.', ar: 'افحص منصهر 2 A عند انطفاء الشاشة.', en: 'Check 2 A glass fuse if display is dead.' } },
-    { id: 'fan', ref: 'TR_FAN', color: '#38bdf8', icon: 'power', title: { fr: 'Extracteur fumées', ar: 'مروحة سحب الدخان', en: 'Flue extractor' }, part: { fr: 'Triac 230 V~', ar: 'ترياك 230 V', en: '230 V~ triac' }, signal: !sim.airOk ? 'F32' : sim.fanOn ? 'ON' : 'OFF', state: !sim.airOk ? 'fault' : sim.fanOn ? 'on' : 'off', role: { fr: 'Crée la dépression avant toute ouverture de gaz.', ar: 'تخلق السحب اللازم قبل فتح الغاز.', en: 'Proves flue draft before gas opens.' }, checkTip: { fr: 'Vérifier le tube silicone du pressostat d’air.', ar: 'افحص خرطوم حسّاس ضغط الهواء.', en: 'Check air pressure switch tubing for condensate.' } },
-    { id: 'burner', ref: 'GV1 (24 V)', color: '#f87171', icon: 'power', title: { fr: 'Vanne gaz & brûleur', ar: 'صمّام الغاز والشعلة', en: 'Gas valve & burner' }, part: { fr: 'Double sécurité < 1 s', ar: 'أمان مزدوج < 1 ث', en: 'Dual solenoid < 1 s' }, signal: sim.burnerOn ? `${sim.powerKw} kW` : 'FERMÉ', state: params.fault === 'no-flame' || sim.overheat ? 'fault' : sim.burnerOn ? 'on' : 'off', role: { fr: 'Dose le gaz uniquement quand toutes les sécurités passent.', ar: 'تضبط الغاز فقط بعد نجاح كل الفحوص.', en: 'Opens gas only when all limits prove safe.' }, checkTip: { fr: 'Vérifier le robinet gaz et la tension bobine 24 V.', ar: 'تأكد من فتح الغاز وجهد 24 V.', en: 'Confirm gas supply and 24 V coil drive.' } },
+    { id: 'fan', ref: 'TR_FAN · LD_F', color: '#38bdf8', icon: 'power', title: { fr: 'Extracteur fumées', ar: 'مروحة سحب الدخان', en: 'Flue extractor' }, part: { fr: 'Triac 230 V~', ar: 'ترياك 230 V', en: '230 V~ triac' }, signal: !sim.airOk ? 'F32' : sim.fanOn ? 'ON' : 'OFF', state: !sim.airOk ? 'fault' : sim.fanOn ? 'on' : 'off', role: { fr: 'Crée la dépression avant toute ouverture de gaz.', ar: 'تخلق السحب اللازم قبل فتح الغاز.', en: 'Proves flue draft before gas opens.' }, checkTip: { fr: 'Vérifier le tube silicone du pressostat d’air.', ar: 'افحص خرطوم حسّاس ضغط الهواء.', en: 'Check air pressure switch tubing for condensate.' } },
+    { id: 'burner', ref: 'GV1 · LD_G (24 V)', color: '#f87171', icon: 'power', title: { fr: 'Vanne gaz & brûleur', ar: 'صمّام الغاز والشعلة', en: 'Gas valve & burner' }, part: { fr: 'Double sécurité < 1 s', ar: 'أمان مزدوج < 1 ث', en: 'Dual solenoid < 1 s' }, signal: sim.burnerOn ? `${sim.powerKw} kW` : 'FERMÉ', state: params.fault === 'no-flame' || sim.overheat ? 'fault' : sim.burnerOn ? 'on' : 'off', role: { fr: 'Dose le gaz uniquement quand toutes les sécurités passent.', ar: 'تضبط الغاز فقط بعد نجاح كل الفحوص.', en: 'Opens gas only when all limits prove safe.' }, checkTip: { fr: 'Vérifier le robinet gaz et la tension bobine 24 V.', ar: 'تأكد من فتح الغاز وجهد 24 V.', en: 'Confirm gas supply and 24 V coil drive.' } },
     { id: 'ionization', ref: 'ION (µA)', color: '#f59e0b', icon: 'logic', title: { fr: 'Sonde d’ionisation', ar: 'قطب التأيّن', en: 'Flame rod' }, part: { fr: 'Courant flamme 2–15 µA', ar: '2–15 µA', en: '2–15 µA signal' }, signal: `${sim.flameIonUa} µA`, state: params.fault === 'no-flame' ? 'fault' : sim.burnerOn ? 'on' : 'off', role: { fr: 'Confirme la présence réelle de la flamme bleue.', ar: 'يؤكّد وجود اللهب الأزرق فعلياً.', en: 'Proves live blue flame presence.' }, checkTip: { fr: 'En F28, nettoyer l’électrode et vérifier la phase/neutre.', ar: 'في F28 نظّف قطب التأيّن.', en: 'On F28, clean flame rod and check earth/polarity.' } },
-    { id: 'pump', ref: 'K_PMP', color: '#22c55e', icon: 'power', title: { fr: 'Circulateur chauffage', ar: 'مضخّة التدوير', en: 'Circulation pump' }, part: { fr: 'Relais 230 V~ / 55 W', ar: 'مرحّل 230 V', en: '230 V~ relay' }, signal: sim.pumpFault ? 'F24' : sim.pumpOn ? 'ON' : 'OFF', state: sim.pumpFault ? 'fault' : sim.pumpOn ? 'on' : 'off', role: { fr: 'Fait circuler l’eau chaude vers les radiateurs.', ar: 'تدفع الماء الساخن للرادياتورات.', en: 'Circulates hot water to radiators.' }, checkTip: { fr: 'En F24, dégommer l’axe avec un tournevis plat.', ar: 'في F24 حرّك محور المضخّة برفق.', en: 'On F24, unseize pump rotor shaft carefully.' } },
+    { id: 'pump', ref: 'K_PMP · LD_P', color: '#22c55e', icon: 'power', title: { fr: 'Circulateur chauffage', ar: 'مضخّة التدوير', en: 'Circulation pump' }, part: { fr: 'Relais 230 V~ / 55 W', ar: 'مرحّل 230 V', en: '230 V~ relay' }, signal: sim.pumpFault ? 'F24' : sim.pumpOn ? 'ON' : 'OFF', state: sim.pumpFault ? 'fault' : sim.pumpOn ? 'on' : 'off', role: { fr: 'Fait circuler l’eau chaude vers les radiateurs.', ar: 'تدفع الماء الساخن للرادياتورات.', en: 'Circulates hot water to radiators.' }, checkTip: { fr: 'En F24, dégommer l’axe avec un tournevis plat.', ar: 'في F24 حرّك محور المضخّة برفق.', en: 'On F24, unseize pump rotor shaft carefully.' } },
     { id: 'vessel', ref: 'BAR · KLIXON', color: '#f0abfc', icon: 'safety', title: { fr: 'Pression & surchauffe', ar: 'الضغط والحرارة', en: 'Pressure & high-limit' }, part: { fr: '1,2–1,5 bar · < 95 °C', ar: '1.2–1.5 بار', en: '1.2–1.5 bar' }, signal: `${params.pressureBar.toFixed(1)} bar`, state: !sim.pressureOk || sim.overheat ? 'fault' : 'live', role: { fr: 'Bloque l’allumage en manque d’eau ou surchauffe.', ar: 'تمنع الإشعال عند نقص الماء أو السخونة.', en: 'Locks out on low water or overheat.' }, checkTip: { fr: 'Remplir lentement jusqu’à 1,3 bar à froid.', ar: 'املأ الدورة حتى 1.3 بار بارداً.', en: 'Top up cold loop pressure to ~1.3 bar.' } },
   ];
 
