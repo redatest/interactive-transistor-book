@@ -1473,6 +1473,12 @@ export const InductionPcbView: React.FC<{ params: IndSimParams; sim: ReturnType<
 // ─────────────────────────────────────────────────────────────────────────────
 function buildBmsPcb(b: Pcb, p: BmsSimParams, sim: ReturnType<typeof computeBmsSim>, lang: Lang, focus: string | null): string {
   const flow = sim.currentA !== 0 ? clamp(Math.abs(sim.currentA) / 6.5, 0.2, 1) : 0.04;
+  const isDischarge = sim.currentA < 0;
+  const chgPathFlow = sim.chgMosfetOn && sim.currentA > 0 ? flow : sim.chgMosfetOn ? 0.06 : 0;
+  const dsgPathFlow = sim.dsgMosfetOn && sim.currentA < 0 ? flow : sim.dsgMosfetOn ? 0.06 : 0;
+  const mosBridgeFlow = (sim.chgMosfetOn && sim.dsgMosfetOn) && sim.currentA !== 0 ? flow : sim.chgMosfetOn || sim.dsgMosfetOn ? 0.06 : 0;
+  const balFlow = sim.balancing ? 0.65 : 0.04;
+
   b.zone(2, 2.5, 29, 29, 'CHARGEUR 16.8V', '#38bdf8', zOpt(focus, 'charger', 'CC/CV · 4A'));
   b.zone(32.5, 2.5, 32, 29, 'BUS & SHUNT SH1', '#eab308', zOpt(focus, 'bus', '5 mΩ · 30A'));
   b.zone(66, 2.5, 31.8, 29, 'SORTIE P+/P−', '#22c55e', zOpt(focus, 'output', '14.8V nom'));
@@ -1488,41 +1494,121 @@ function buildBmsPcb(b: Pcb, p: BmsSimParams, sim: ReturnType<typeof computeBmsS
   const q1 = b.to220('Q1', 12, 47, 'CHG', sim.ovpTrip ? 0.95 : sim.chgMosfetOn ? 0.4 : 0);
   const q2 = b.to220('Q2', 24, 47, 'DSG', sim.uvpTrip || sim.scpTrip ? 0.95 : sim.dsgMosfetOn ? 0.4 : 0);
   const uBms = b.soic8('U1', 50, 46, 'BMS4S');
-  b.powerRes('RB1', 42, 55, '47Ω', sim.balancing ? 0.85 : 0);
-  b.powerRes('RB2', 58, 55, '47Ω', sim.balancing ? 0.6 : 0);
+  const rb1 = b.res('RB1', 43, 56, 0, '470');
+  const rb2 = b.res('RB2', 57, 56, 0, '470');
   const jTap = b.header('B_TAP', 82, 47, ['B1', 'B2', 'B3', 'B4']);
 
+  // 1) Entrée chargeur J_IN (+ / −) → pont/étage d'entrée BR1
   b.net({
     paths: [
-      ortho([jIn.p1, [13.0, jIn.p1[1]], [13.0, 23.0], [dChg.ac1[0], 23.0], dChg.ac1]),
-      ortho([dChg.pos, [dChg.pos[0], 26.8], [32.0, 26.8], [32.0, sh.p1[1]], sh.p1], 'vh'),
-      ortho([sh.p2, [74.0, sh.p2[1]], [74.0, jOut.p1[1]], jOut.p1]),
+      ortho([jIn.p1, [13.0, jIn.p1[1]], [13.0, 22.8], [dChg.ac1[0], 22.8], dChg.ac1]),
     ],
-    v: 0.72,
-    flow,
+    v: 0.78,
+    flow: chgPathFlow,
+    w: 1.05,
+  });
+  b.net({
+    paths: [
+      ortho([jIn.p2, [11.4, jIn.p2[1]], [11.4, 24.8], [dChg.ac2[0], 24.8], dChg.ac2]),
+    ],
+    v: 0.14,
+    flow: chgPathFlow,
+    rev: true,
+    w: 1.0,
+  });
+
+  // 2) Rail positif principal +16,8 V : BR1+ → SH1 (5 mΩ) → sortie P+ (jOut.p1)
+  b.net({
+    paths: [
+      ortho([dChg.pos, [dChg.pos[0], 21.0], [14.4, 21.0], [14.4, 10.6], [33.2, 10.6], [33.2, sh.p1[1]], sh.p1], 'vh'),
+      ortho([sh.p2, [73.6, sh.p2[1]], [73.6, jOut.p1[1]], jOut.p1]),
+    ],
+    v: 0.85,
+    flow: sim.currentA !== 0 ? flow : 0.04,
+    rev: isDischarge,
+    w: 1.25,
+  });
+
+  // 3) Retour puissance bas-côté : BR1− → Q1.S (CHG) — pont dessous vers Q1.D ≡ Q2.D — Q2.S (DSG) → P−
+  b.net({
+    paths: [
+      ortho([dChg.neg, [dChg.neg[0], 27.6], [5.8, 27.6], [5.8, 52.0]], 'vh'),
+    ],
+    bottom: [
+      b.bottomBridge(ortho([[5.8, 52.0], [q1[2][0], 52.0], q1[2]])),
+    ],
+    v: 0.16,
+    flow: chgPathFlow,
+    rev: !isDischarge,
+    w: 1.05,
+  });
+  b.net({
+    paths: [],
+    bottom: [
+      b.bottomBridge(ortho([q1[1], [q1[1][0], 54.0], [q2[1][0], 54.0], q2[1]], 'vh')),
+    ],
+    v: 0.24,
+    flow: mosBridgeFlow,
+    rev: !isDischarge,
     w: 1.15,
   });
   b.net({
     paths: [
-      ortho([q1[1], [q1[1][0], 33.0], [sh.p1[0], 33.0], sh.p1], 'vh'),
-      ortho([q2[1], [q2[1][0], 31.2], [sh.p2[0], 31.2], sh.p2], 'vh'),
+      ortho([q2[2], [q2[2][0], 51.4], [30.6, 51.4], [30.6, 29.8], [92.0, 29.8], [92.0, jOut.p2[1]], jOut.p2], 'vh'),
     ],
-    v: 0.8,
-    flow,
-    w: 1.0,
+    v: 0.18,
+    flow: dsgPathFlow || mosBridgeFlow,
+    rev: !isDischarge,
+    w: 1.05,
+  });
+
+  // 4) Commande des grilles Q1.G (CHG) et Q2.G (DSG) par U1 (BMS4S)
+  b.net({
+    paths: [
+      ortho([uBms[2], [uBms[2][0], 59.0], [q1[0][0], 59.0], q1[0]], 'vh'),
+    ],
+    v: sim.chgMosfetOn ? 0.56 : 0.08,
+    flow: sim.chgMosfetOn ? 0.45 : 0,
+    w: 0.72,
   });
   b.net({
     paths: [
-      ortho([uBms[1], [uBms[1][0], 51.4], [32.0, 51.4], [32.0, 49.6], [q2[0][0], 49.6], q2[0]], 'vh'),
-      ortho([uBms[8], [uBms[8][0], 39.0], [jTap[0][0], 39.0], jTap[0]], 'vh'),
+      ortho([uBms[1], [uBms[1][0], 51.8], [33.6, 51.8], [33.6, 56.6], [q2[0][0], 56.6], q2[0]], 'vh'),
     ],
-    v: 0.55,
-    flow: 0.35,
-    w: 0.7,
+    v: sim.dsgMosfetOn ? 0.56 : 0.08,
+    flow: sim.dsgMosfetOn ? 0.45 : 0,
+    w: 0.72,
+  });
+
+  // 5) Mesures cellules B1–B4 (4 prises parallèles) : B_TAP → U1 (broches 5 à 8)
+  b.net({
+    paths: [
+      ortho([uBms[8], [uBms[8][0], 37.8], [73.6, 37.8], [73.6, jTap[0][1]], jTap[0]], 'vh'),
+      ortho([uBms[7], [uBms[7][0], 39.2], [71.8, 39.2], [71.8, jTap[1][1]], jTap[1]], 'vh'),
+      ortho([uBms[6], [uBms[6][0], 40.6], [70.0, 40.6], [70.0, jTap[2][1]], jTap[2]], 'vh'),
+      ortho([uBms[5], [uBms[5][0], 42.0], [68.2, 42.0], [68.2, jTap[3][1]], jTap[3]], 'vh'),
+    ],
+    v: 0.58,
+    flow: 0.3,
+    rev: true,
+    w: 0.62,
+  });
+
+  // 6) Équilibrage actif 47 Ω : U1 (broches 3 et 4) → RB1 / RB2 → B1 / B4
+  b.net({
+    paths: [
+      ortho([uBms[3], [uBms[3][0], 53.0], [rb1.p2[0], 53.0], rb1.p2], 'vh'),
+      ortho([rb1.p1, [37.2, rb1.p1[1]], [37.2, 36.2], [75.4, 36.2], [75.4, jTap[0][1]], jTap[0]]),
+      ortho([uBms[4], [uBms[4][0], 53.0], [rb2.p1[0], 53.0], rb2.p1], 'vh'),
+      ortho([rb2.p2, [62.8, rb2.p2[1]], [62.8, 52.6], [82.0, 52.6], jTap[3]]),
+    ],
+    v: sim.balancing ? 0.72 : 0.42,
+    flow: balFlow,
+    w: 0.65,
   });
 
   b.co(48, 16, 2, sim.scpTrip ? 'SCP !' : `${sim.currentA} A`, sim.scpTrip ? RED : SKY, -12, -76);
-  b.co(18, 47, 6, `CHG:${sim.chgMosfetOn ? 'ON' : 'OFF'}`, sim.errorCode ? RED : GREEN, -14, 82);
+  b.co(18, 47, 6, `CHG:${sim.chgMosfetOn ? 'ON' : 'OFF'} · DSG:${sim.dsgMosfetOn ? 'ON' : 'OFF'}`, sim.errorCode ? RED : GREEN, -14, 82);
   b.co(82, 47, 3, `${sim.packV} V`, sim.ovpTrip || sim.uvpTrip ? RED : GREEN, 16, 82);
   return tr(lang, 'Carte BMS 4S annotée : chargeur CC/CV, shunt 5 mΩ, MOSFET dos-à-dos CHG/DSG et équilibrage 47 Ω', 'لوحة BMS 4S الموضّحة: شاحن CC/CV، شانت 5 mΩ وترانزستورات CHG/DSG', 'Annotated 4S BMS PCB: CC/CV charger, 5 mΩ shunt, back-to-back MOSFETs & 47 Ω bleed bank');
 }
