@@ -20,10 +20,12 @@ import {
   AxialDiode,
   AxialResistor,
   CeramicDisc,
+  CommonModeChoke,
   ElectrolyticCap,
   FlybackTransformer,
   GlassFuse,
   MosfetTo220,
+  MovVaristor,
   NtcThermistor,
   OptocouplerDip4,
   PwmIcDip8,
@@ -32,6 +34,13 @@ import {
   To92Package,
   X2SafetyCap,
 } from './smps/RealSmpsParts';
+import {
+  computeSmpsReading,
+  MeterMode,
+  SMPS_TEST_NODES,
+  SmpsMultimeterPanel,
+  TestNodeId,
+} from './smps/SmpsMultimeterBar';
 
 interface SmpsRoleLiveCircuitProps {
   lang: Lang;
@@ -592,6 +601,122 @@ const RoleMiniCircuitSvg: React.FC<{
     );
   }
 
+  if (role.id === 'mov') {
+    const surge = fault ? 900 : a;
+    const clamped = fault || surge >= b;
+    const clampV = fault ? 12 : clamped ? b : surge;
+    const pts: [number, number][] = Array.from({ length: 64 }, (_, i) => {
+      const t = i / 63;
+      const base = Math.sin(t * Math.PI * 2) * 325;
+      const spike = t > 0.22 && t < 0.28 ? Math.sin(((t - 0.22) / 0.06) * Math.PI) * (surge - 325) : 0;
+      const vRaw = base + spike;
+      const vOut = clamped ? Math.max(-b, Math.min(b, vRaw)) : vRaw;
+      return [28 + t * 324, 166 - (vOut / 920) * 34];
+    });
+    return (
+      <svg viewBox="0 0 380 226" className="w-full h-auto">
+        <RealSmpsDefs prefix="m-mov" />
+        <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : clamped ? '#f59e0b' : '#0078BF'} strokeWidth="1.6" />
+        <line x1="24" y1="42" x2="346" y2="42" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        <line x1="24" y1="98" x2="346" y2="98" stroke="#60a5fa" strokeWidth="2.6" />
+        <text x="20" y="33" fill="#fde68a" fontSize="9.2" fontWeight="800">230 V~ (crête {surge} V)</text>
+        <text x="20" y="112" fill="#93c5fd" fontSize="8.8" fontWeight="700">Neutre N</text>
+        <GlassFuse x={88} y={42} w={46} h={14} prefix="m-mov" />
+        <text x="88" y="66" textAnchor="middle" fill={fault ? '#fca5a5' : '#cbd5e1'} fontSize="7.8" fontWeight="700">
+          {fault ? 'FUSIBLE COUPÉ !' : 'Fusible'}
+        </text>
+        <line x1="196" y1="42" x2="196" y2="98" stroke={clamped ? '#f59e0b' : '#cbd5e1'} strokeWidth="2.2" />
+        <circle cx="196" cy="42" r="2.8" fill="#fbbf24" />
+        <circle cx="196" cy="98" r="2.8" fill="#60a5fa" />
+        <MovVaristor x={196} y={70} r={19} label="MOV" fault={fault} prefix="m-mov" />
+        <text x="234" y="65" fill="#93c5fd" fontSize="8.6" fontWeight="800">Seuil V_var : {b} V</text>
+        <text x="234" y="80" fill={fault ? '#fca5a5' : clamped ? '#fde047' : '#6ee7b7'} fontSize="8.4" fontWeight="700">
+          {fault ? 'COURT-CIRCUIT 0,4 Ω' : clamped ? `Écrêté à ${clampV} V !` : 'Inerte (< 1 mA · OL)'}
+        </text>
+        <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
+        <line x1="28" y1={166 - (b / 920) * 34} x2="352" y2={166 - (b / 920) * 34} stroke="#38bdf8" strokeWidth="1" strokeDasharray="4 4" />
+        <path d={wavePath(pts)} fill="none" stroke={fault ? '#ef4444' : clamped ? '#fbbf24' : '#34d399'} strokeWidth="2.4" />
+        <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : clamped ? '#fbbf24' : '#34d399'} fontSize="9.4" fontWeight="800">
+          {fault ? 'Court-circuit L-N !' : clamped ? `Pic serré à ${b} V` : 'Tension normale'}
+        </text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">La varistance sacrifie le fusible pour sauver le pont &amp; le Bulk 400 V</text>
+      </svg>
+    );
+  }
+
+  if (role.id === 'emi_y') {
+    const zCm = (2 * Math.PI * b * 1e3 * a * 1e-3) / 1000;
+    const atten = fault ? 0 : Math.min(38, 20 * Math.log10(1 + zCm * 1.4));
+    const pts: [number, number][] = Array.from({ length: 64 }, (_, i) => {
+      const t = i / 63;
+      const noise = Math.sin(t * Math.PI * 26 + phase * 6) * (fault ? 24 : Math.max(2, 22 - atten * 0.52));
+      return [28 + t * 324, 166 - noise];
+    });
+    return (
+      <svg viewBox="0 0 380 226" className="w-full h-auto">
+        <RealSmpsDefs prefix="m-emi" />
+        <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
+        <line x1="20" y1="44" x2="210" y2="44" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        <line x1="20" y1="88" x2="210" y2="88" stroke="#60a5fa" strokeWidth="2.6" />
+        <text x="20" y="34" fill="#fde68a" fontSize="8.6" fontWeight="800">L (230 V~)</text>
+        <text x="20" y="102" fill="#93c5fd" fontSize="8.6" fontWeight="800">N</text>
+        <CommonModeChoke x={118} y={66} r={24} prefix="m-emi" />
+        <text x="118" y="108" textAnchor="middle" fill="#6ee7b7" fontSize="8.4" fontWeight="800">
+          L_CM {a} mH → Z = {fmt(zCm, 1)} kΩ
+        </text>
+        <rect x="268" y="20" width="10" height="96" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="226" y1="66" x2="332" y2="66" stroke="#38bdf8" strokeWidth="2.2" />
+        <CeramicDisc x={273} y={66} r={14} color="blue" label="Y1" fault={fault} prefix="m-emi" />
+        <text x="224" y="56" textAnchor="end" fill="#fde68a" fontSize="7.4" fontWeight="700">GND HT</text>
+        <text x="334" y="56" fill="#6ee7b7" fontSize="7.4" fontWeight="700">GND BT</text>
+        <text x="273" y="108" textAnchor="middle" fill="#7dd3fc" fontSize="7.6" fontWeight="800">2,2 nF / 400VAC</text>
+        <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
+        <path d={wavePath(pts)} fill="none" stroke={fault ? '#f87171' : '#34d399'} strokeWidth="2.2" />
+        <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="9.6" fontWeight="800">
+          {fault ? 'Parasites HF non filtrés !' : `Atténuation −${fmt(atten, 1)} dB (${b} kHz)`}
+        </text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">Self mode commun + condo de sécurité Y1 (certifié fail-open)</text>
+      </svg>
+    );
+  }
+
+  if (role.id === 'startup') {
+    const iStartMa = fault ? 0 : 325 / a;
+    const tBootMs = fault ? 999 : ((b * 1e-6 * 15) / (Math.max(0.05, iStartMa) * 1e-3)) * 1000;
+    const pts: [number, number][] = Array.from({ length: 64 }, (_, i) => {
+      const t = i / 63;
+      const v = fault ? 0.1 : Math.min(15.2, ((t * 800) / Math.max(40, tBootMs)) * 15);
+      return [28 + t * 324, 198 - (v / 17) * 58];
+    });
+    return (
+      <svg viewBox="0 0 380 226" className="w-full h-auto">
+        <RealSmpsDefs prefix="m-str" />
+        <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
+        <line x1="20" y1="30" x2="356" y2="30" stroke="#f59e0b" strokeWidth="2.8" />
+        <text x="22" y="22" fill="#fde68a" fontSize="9.4" fontWeight="800">+325 V DC (depuis Bulk HT)</text>
+        <line x1="154" y1="30" x2="154" y2="76" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.2" />
+        <circle cx="154" cy="30" r="3" fill="#fbbf24" />
+        <AxialResistor x={154} y={54} w={42} h={14} vertical bands={['#eab308', '#a855f7', '#eab308', '#d4af37']} prefix="m-str" fault={fault} />
+        <text x="116" y="52" textAnchor="end" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.6" fontWeight="800">
+          {fault ? 'COUPÉE !' : `R_start ${a} kΩ`}
+        </text>
+        <text x="116" y="65" textAnchor="end" fill="#cbd5e1" fontSize="7.6">I = {fmt(iStartMa, 2)} mA</text>
+        <line x1="154" y1="76" x2="294" y2="76" stroke={fault ? '#ef4444' : '#38bdf8'} strokeWidth="2.4" strokeDasharray={fault ? '4 4' : '6 4'} strokeDashoffset={dashOffset} />
+        <circle cx="222" cy="76" r="2.8" fill="#38bdf8" />
+        <ElectrolyticCap x={222} y={96} w={28} h={34} variant="vcc" label={`${b}µ`} sub="25V" prefix="m-str" />
+        <PwmIcDip8 x={302} y={76} prefix="m-str" />
+        <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
+        <line x1="28" y1="146" x2="352" y2="146" stroke="#34d399" strokeWidth="1" strokeDasharray="4 4" />
+        <text x="350" y="142" textAnchor="end" fill="#34d399" fontSize="8">Seuil réveil PWM (15 V)</text>
+        <path d={wavePath(pts)} fill="none" stroke={fault ? '#ef4444' : '#38bdf8'} strokeWidth="2.5" />
+        <text x="30" y="139" fill={fault ? '#f87171' : '#38bdf8'} fontSize="9.6" fontWeight="800">
+          {fault ? 'VCC bloqué à 0 V (alim muette)' : `Démarrage en ≈ ${fmt(tBootMs, 0)} ms`}
+        </text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">Charge initiale de C_VCC avant le relais de l’enroulement auxiliaire</text>
+      </svg>
+    );
+  }
+
   // Feedback: RH/RL + TL431 + PC817
   const vOut = fault ? 24.8 : 2.5 * (1 + a / b);
   const ovp = fault || vOut > 19;
@@ -648,6 +773,14 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
   const [fault, setFault] = useState(false);
   const [phase, setPhase] = useState(0);
 
+  // Interactive Multimeter Mode state
+  const [meterOpen, setMeterOpen] = useState(false);
+  const [meterMode, setMeterMode] = useState<MeterMode>('vdc');
+  const [powerOn, setPowerOn] = useState(true);
+  const [activeProbe, setActiveProbe] = useState<'com' | 'red'>('red');
+  const [comNodeId, setComNodeId] = useState<TestNodeId>('gnd_sec');
+  const [redNodeId, setRedNodeId] = useState<TestNodeId>('v12');
+
   const role = useMemo(
     () => SMPS_ROLES.find((r) => r.id === selectedId) ?? SMPS_ROLES[0],
     [selectedId]
@@ -672,6 +805,27 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
     [categoryFilter]
   );
 
+  const comNode = SMPS_TEST_NODES.find((n) => n.id === comNodeId) ?? SMPS_TEST_NODES[8];
+  const redNode = SMPS_TEST_NODES.find((n) => n.id === redNodeId) ?? SMPS_TEST_NODES[9];
+  const meterReading = computeSmpsReading({
+    lang,
+    mode: meterMode,
+    powerOn,
+    comNode,
+    redNode,
+    faultRole: fault ? role.id : null,
+    phase,
+  });
+
+  const handlePadClick = (id: TestNodeId) => {
+    if (activeProbe === 'com') {
+      setComNodeId(id);
+      setActiveProbe('red');
+    } else {
+      setRedNodeId(id);
+    }
+  };
+
   const dash = -(phase * 40) % 200;
   const selGlow = (id: SmpsRoleId) => (selectedId === id ? 'url(#board-glow-sel)' : undefined);
 
@@ -682,20 +836,54 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
             <div className="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#00875A] dark:text-emerald-400">
-              {tr(lang, 'PLANCHE SEMI-RÉALISTE · ALIMENTATION FLYBACK 230 VAC → 12 VDC', 'لوحة شبه واقعية · مزود Flyback 230VAC → 12VDC', 'SEMI-REALISTIC BOARD · FLYBACK 230 VAC → 12 VDC')}
+              {tr(lang, 'PLANCHE SEMI-RÉALISTE · FLYBACK 230 VAC → 12 VDC (15 RÔLES)', 'لوحة شبه واقعية · Flyback 230VAC → 12VDC (15 دوراً)', 'SEMI-REALISTIC BOARD · FLYBACK 230 VAC → 12 VDC (15 ROLES)')}
             </div>
             <h3 className="text-lg font-extrabold text-[#0078BF] dark:text-sky-100">
-              {tr(lang, 'Cliquez sur un composant ou son étiquette pour ouvrir son montage vivant', 'انقر على أي عنصر أو تسميته لفتح دارته الحية', 'Click any realistic part or callout to open its live mini-circuit')}
+              {meterOpen
+                ? tr(lang, 'Cliquez sur les pastilles dorées pour poser vos pointes de touche', 'انقر على النقاط الذهبية لوضع أطراف القياس', 'Click the gold test pads to place Black COM & Red V/Ω probes')
+                : tr(lang, 'Cliquez sur un composant ou son étiquette pour ouvrir son montage vivant', 'انقر على أي عنصر أو تسميته لفتح دارته الحية', 'Click any realistic part or callout to open its live mini-circuit')}
             </h3>
           </div>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-num font-bold">
-            <span className="text-amber-700 dark:text-amber-300">{tr(lang, '■ Primaire HT (325 V)', '■ ابتدائي 325V', '■ Primary HV (325 V)')}</span>
-            <span className="text-sky-700 dark:text-sky-300">{tr(lang, '■ Fente d’isolement 4 kV', '■ عزل 4 kV', '■ 4 kV Barrier')}</span>
-            <span className="text-emerald-700 dark:text-emerald-300">{tr(lang, '■ Secondaire BT (12 V)', '■ ثانوي 12V', '■ Secondary LV (12 V)')}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMeterOpen((o) => !o)}
+              className={`px-3 py-1.5 text-xs font-extrabold border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                meterOpen
+                  ? 'bg-[#00875A] text-white border-[#006B47]'
+                  : 'bg-white dark:bg-[#091524] text-[#00875A] dark:text-emerald-300 border-[#00875A]/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
+              }`}
+            >
+              <Gauge className="w-4 h-4" />
+              <span>{meterOpen ? tr(lang, 'Quitter le multimètre', 'إغلاق الملتيميتر', 'Exit multimeter') : tr(lang, 'Mode Multimètre', 'وضع الملتيميتر', 'Multimeter Mode')}</span>
+            </button>
           </div>
         </div>
 
-        <div className="overflow-x-auto pb-1" dir="ltr">
+        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-num font-bold mb-2">
+          <span className="text-amber-700 dark:text-amber-300">{tr(lang, '■ Primaire HT (325 V)', '■ ابتدائي 325V', '■ Primary HV (325 V)')}</span>
+          <span className="text-sky-700 dark:text-sky-300">{tr(lang, '■ Fente d’isolement 4 kV', '■ عزل 4 kV', '■ 4 kV Barrier')}</span>
+          <span className="text-emerald-700 dark:text-emerald-300">{tr(lang, '■ Secondaire BT (12 V)', '■ ثانوي 12V', '■ Secondary LV (12 V)')}</span>
+        </div>
+
+        {meterOpen && (
+          <SmpsMultimeterPanel
+            lang={lang}
+            mode={meterMode}
+            setMode={setMeterMode}
+            powerOn={powerOn}
+            setPowerOn={setPowerOn}
+            activeProbe={activeProbe}
+            setActiveProbe={setActiveProbe}
+            comNode={comNode}
+            redNode={redNode}
+            reading={meterReading}
+            faultActive={fault}
+            faultLabel={role.faultLabel[lang]}
+          />
+        )}
+
+        <div className="overflow-x-auto pb-1 mt-2" dir="ltr">
           <svg viewBox="0 0 920 444" className="w-full min-w-[780px] h-auto rounded-[4px]">
             <RealSmpsDefs prefix="board" />
 
@@ -731,15 +919,23 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             {/*  1) EXACT COLOR-CODED COPPER ROUTING (DRAWN UNDER COMPONENTS)  */}
             {/* ============================================================== */}
 
-            {/* --- AC INPUT (L & N) --- */}
-            {/* AC L: terminal -> Fuse -> X2 top node -> BD1 AC1 */}
+            {/* --- AC INPUT (L & N) with MOV + Common-Mode Choke + X2 --- */}
+            {/* AC L: terminal -> Fuse -> MOV tap -> X2 top -> CM choke -> BD1 AC1 */}
             <path d="M 36 154 L 146 154 L 146 184 L 154 184" fill="none" stroke="#fbbf24" strokeWidth="3.2" strokeDasharray="9 5" strokeDashoffset={dash} />
-            {/* AC N: terminal -> NTC -> X2 bottom node -> BD1 AC2 */}
+            {/* AC N: terminal -> NTC -> MOV tap -> X2 bottom -> CM choke -> BD1 AC2 */}
             <path d="M 36 244 L 146 244 L 146 218 L 154 218" fill="none" stroke="#60a5fa" strokeWidth="3.2" />
+            {/* MOV1 bridge across L and N */}
+            <line x1="68" y1="154" x2="68" y2="244" stroke="#60a5fa" strokeWidth="2.1" />
+            <circle cx="68" cy="154" r="3" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.8" />
+            <circle cx="68" cy="244" r="3" fill="#60a5fa" stroke="#0f172a" strokeWidth="0.8" />
             {/* X2 vertical bridge cleanly across L_fused and N_ntc */}
-            <line x1="126" y1="154" x2="126" y2="244" stroke="#facc15" strokeWidth="2.4" />
-            <circle cx="126" cy="154" r="3.4" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.9" />
-            <circle cx="126" cy="244" r="3.4" fill="#60a5fa" stroke="#0f172a" strokeWidth="0.9" />
+            <line x1="118" y1="154" x2="118" y2="244" stroke="#facc15" strokeWidth="2.2" />
+            <circle cx="118" cy="154" r="3.2" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.9" />
+            <circle cx="118" cy="244" r="3.2" fill="#60a5fa" stroke="#0f172a" strokeWidth="0.9" />
+            {/* Y1 safety cap trace bridging GND HT (492,342) <-> 4kV slot <-> GND SEC (558,342) */}
+            <line x1="492" y1="322" x2="558" y2="322" stroke="#7dd3fc" strokeWidth="2" />
+            <circle cx="492" cy="322" r="2.6" fill="#7dd3fc" />
+            <circle cx="558" cy="322" r="2.6" fill="#7dd3fc" />
 
             {/* --- PRIMARY +325 V DC RAIL (Amber) --- */}
             {/* BD1(+) -> up to +325V rail -> Bulk(+) -> Bleeder top -> Snubber R/C top -> TX1 pin 1 (156) */}
@@ -800,6 +996,10 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             <circle cx="345" cy="298" r="2.8" fill="#fde047" />
 
             {/* --- PRIMARY VCC RAIL (Cyan) from TX1 AUX pin 4 (478, 204) -> C_VCC -> PWM VCC (470, 279) --- */}
+            {/* Startup R tap from +325V (446,114) down through R_START to VCC node (446,220) */}
+            <line x1="446" y1="114" x2="446" y2="220" stroke="#fbbf24" strokeWidth="2" />
+            <circle cx="446" cy="114" r="3" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.8" />
+            <circle cx="446" cy="220" r="2.8" fill="#38bdf8" stroke="#0f172a" strokeWidth="0.8" />
             <path d="M 478 204 L 478 220 L 440 220 L 440 228" fill="none" stroke="#38bdf8" strokeWidth="2.2" />
             <line x1="464" y1="220" x2="464" y2="232" stroke="#38bdf8" strokeWidth="2" />
             <line x1="470" y1="220" x2="470" y2="279" stroke="#38bdf8" strokeWidth="2.2" />
@@ -865,17 +1065,28 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             <text x="19" y="248" fill="#93c5fd" fontSize="8.5" fontWeight="800" textAnchor="middle">N</text>
 
             {/* Glass Fuse */}
-            <GlassFuse x={86} y={154} w={50} h={15} prefix="board" />
+            <GlassFuse x={86} y={154} w={48} h={14} prefix="board" />
             <text x="86" y="140" textAnchor="middle" fill="#cbd5e1" fontSize="7.4" fontWeight="700">FUSIBLE</text>
+
+            {/* 13. MOV Varistor (surge protection L-N after fuse) */}
+            <g onClick={() => setSelectedId('mov')} className="cursor-pointer" filter={selGlow('mov')}>
+              <MovVaristor x={68} y={199} r={12.5} label="MOV" fault={fault && selectedId === 'mov'} prefix="board" />
+            </g>
 
             {/* 1. NTC Thermistor (on Neutral AC line) */}
             <g onClick={() => setSelectedId('ntc')} className="cursor-pointer" filter={selGlow('ntc')}>
-              <NtcThermistor x={86} y={244} r={17} label="NTC" prefix="board" />
+              <NtcThermistor x={88} y={244} r={15.5} label="NTC" prefix="board" />
             </g>
 
             {/* 2. X2 EMI Safety Cap (wired squarely between L & N!) */}
             <g onClick={() => setSelectedId('x2')} className="cursor-pointer" filter={selGlow('x2')}>
-              <X2SafetyCap x={126} y={199} w={42} h={24} label="X2 0.47µ" prefix="board" />
+              <X2SafetyCap x={118} y={199} w={36} h={22} label="X2" prefix="board" />
+            </g>
+
+            {/* 14. Common-mode toroidal EMI choke (on AC L/N entering BD1) + Y1 safety cap across 4 kV slot */}
+            <g onClick={() => setSelectedId('emi_y')} className="cursor-pointer" filter={selGlow('emi_y')}>
+              <CommonModeChoke x={144} y={199} r={12} prefix="board" />
+              <CeramicDisc x={516} y={322} r={9.5} color="blue" label="Y1" fault={fault && selectedId === 'emi_y'} prefix="board" />
             </g>
 
             {/* Bridge Rectifier BD1 (clean rectangular IC with + / − / ~ / ~) */}
@@ -904,6 +1115,11 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
               <AxialResistor x={342} y={140} w={34} h={12} vertical bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix="board" />
               <CeramicDisc x={392} y={140} r={11.5} color="blue" label="1nF" prefix="board" />
               <AxialDiode x={414} y={182} w={28} h={11} vertical bandSide="left" label="UF" prefix="board" />
+            </g>
+
+            {/* 15. HV Startup Resistor (charges C_VCC from +325V rail) */}
+            <g onClick={() => setSelectedId('startup')} className="cursor-pointer" filter={selGlow('startup')}>
+              <AxialResistor x={446} y={148} w={34} h={10.5} vertical bands={['#eab308', '#a855f7', '#eab308', '#d4af37']} fault={fault && selectedId === 'startup'} prefix="board" />
             </g>
 
             {/* MOSFET TO-220 (Drain tab routes to SW right without crossing G/S!) */}
@@ -969,24 +1185,60 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
               <text x="852" y="304" fill="#bae6fd" fontSize="7.4" fontWeight="800">R_L</text>
             </g>
 
-            {/* ============================================================== */}
-            {/*  3) CLEAR HUMAN-READABLE CALLOUTS (ZERO CROSS-BARRIER LINES!)  */}
-            {/* ============================================================== */}
-            {/* TOP ROW */}
-            <PcbCallout x={16} y={12} w={162} h={42} px={126} py={185} num={2} title="Condo X2 (anti-parasite)" sub="Entre L et N · 0,47 µF 275VAC" selected={selectedId === 'x2'} side="primary" onClick={() => setSelectedId('x2')} />
-            <PcbCallout x={188} y={12} w={204} h={42} px={342} py={122} num={8} title="Snubber primaire (R+C+D)" sub="Rés. 2W + Condo 1kV + UF4007" selected={selectedId === 'snubber_rcd'} side="primary" onClick={() => setSelectedId('snubber_rcd')} />
-            <PcbCallout x={402} y={12} w={132} h={42} px={434} py={212} num={11} title="Condo VCC CI" sub="22µF+100n (prim.)" selected={selectedId === 'vcc_decouple'} side="primary" onClick={() => setSelectedId('vcc_decouple')} />
-            <PcbCallout x={544} y={12} w={172} h={42} px={604} py={122} num={9} title="Snubber Schottky (R+C)" sub="10 Ω + condo 4,7 nF" selected={selectedId === 'snubber_sec'} side="secondary" onClick={() => setSelectedId('snubber_sec')} />
-            <PcbCallout x={726} y={12} w={178} h={42} px={740} py={152} num={10} title="Filtre sortie Low-ESR" sub="1000 µF + self + 470 µF" selected={selectedId === 'low_esr'} side="secondary" onClick={() => setSelectedId('low_esr')} />
+            {/* Interactive Gold Test Pads (visible in Multimeter Mode) */}
+            {meterOpen &&
+              SMPS_TEST_NODES.map((n) => {
+                const isCom = comNodeId === n.id;
+                const isRed = redNodeId === n.id;
+                return (
+                  <g
+                    key={n.id}
+                    onClick={() => handlePadClick(n.id)}
+                    className="cursor-pointer"
+                  >
+                    <circle
+                      cx={n.x}
+                      cy={n.y}
+                      r={isCom || isRed ? 9.5 : 6.8}
+                      fill={isRed ? '#ef4444' : isCom ? '#0f172a' : '#fde047'}
+                      stroke={isRed || isCom ? '#ffffff' : '#0f172a'}
+                      strokeWidth={isRed || isCom ? 2.4 : 1.5}
+                    />
+                    <text
+                      x={n.x}
+                      y={n.y + (isCom || isRed ? -12 : -9)}
+                      textAnchor="middle"
+                      fill={isRed ? '#fecaca' : isCom ? '#e2e8f0' : '#fef08a'}
+                      fontSize="7.2"
+                      fontWeight="900"
+                    >
+                      {isRed ? `R:${n.label}` : isCom ? `C:${n.label}` : n.label}
+                    </text>
+                  </g>
+                );
+              })}
 
-            {/* BOTTOM ROW */}
-            <PcbCallout x={14} y={388} w={118} h={42} px={86} py={262} num={1} title="NTC d’appel" sub="Disque noir · 5 Ω" selected={selectedId === 'ntc'} side="primary" onClick={() => setSelectedId('ntc')} />
-            <PcbCallout x={140} y={388} w={122} h={42} px={226} py={264} num={4} title="Bulk HT 400 V" sub="100 µF · ~325 V !" selected={selectedId === 'bulk'} side="primary" onClick={() => setSelectedId('bulk')} />
-            <PcbCallout x={270} y={388} w={116} h={42} px={270} py={258} num={3} title="Bleeder (R !)" sub="330 kΩ ½W (déch.)" selected={selectedId === 'bleeder'} side="primary" onClick={() => setSelectedId('bleeder')} />
-            <PcbCallout x={394} y={388} w={110} h={42} px={332} py={292} num={6} title="Pull-Down" sub="10 kΩ (G ↔ S)" selected={selectedId === 'pulldown'} side="primary" onClick={() => setSelectedId('pulldown')} />
-            <PcbCallout x={512} y={388} w={122} h={42} px={345} py={328} num={7} title="Shunt courant" sub="0,1–0,68 Ω · 2 W" selected={selectedId === 'shunt'} side="primary" onClick={() => setSelectedId('shunt')} />
-            <PcbCallout x={642} y={388} w={112} h={42} px={384} py={284} num={5} title="Gate (R_G)" sub="10–47 Ω (en Ω !)" selected={selectedId === 'gate'} side="primary" onClick={() => setSelectedId('gate')} />
-            <PcbCallout x={762} y={388} w={144} h={42} px={628} py={300} num={12} title="Feedback régul." sub="RH/RL · TL431 · PC817" selected={selectedId === 'feedback'} side="isolation" onClick={() => setSelectedId('feedback')} />
+            {/* ============================================================== */}
+            {/*  3) CLEAR HUMAN-READABLE CALLOUTS (ALL 15 ROLES!)              */}
+            {/* ============================================================== */}
+            {/* TOP ROW (7 cards across 920px, zero cross-barrier arrows!) */}
+            <PcbCallout x={10} y={12} w={100} h={42} px={68} py={186} num={13} title="MOV1" sub="Surtension" selected={selectedId === 'mov'} side="primary" onClick={() => setSelectedId('mov')} />
+            <PcbCallout x={115} y={12} w={96} h={42} px={118} py={186} num={2} title="X2 EMI" sub="0,47 µF" selected={selectedId === 'x2'} side="primary" onClick={() => setSelectedId('x2')} />
+            <PcbCallout x={216} y={12} w={144} h={42} px={342} py={122} num={8} title="Snubber (R+C+D)" sub="R 2W+1kV+UF4007" selected={selectedId === 'snubber_rcd'} side="primary" onClick={() => setSelectedId('snubber_rcd')} />
+            <PcbCallout x={365} y={12} w={106} h={42} px={446} py={132} num={15} title="Startup R" sub="470kΩ → VCC" selected={selectedId === 'startup'} side="primary" onClick={() => setSelectedId('startup')} />
+            <PcbCallout x={476} y={12} w={104} h={42} px={434} py={218} num={11} title="Condo VCC" sub="22µF+100n" selected={selectedId === 'vcc_decouple'} side="primary" onClick={() => setSelectedId('vcc_decouple')} />
+            <PcbCallout x={585} y={12} w={152} h={42} px={604} py={122} num={9} title="Snubber Schottky" sub="10 Ω + 4,7 nF" selected={selectedId === 'snubber_sec'} side="secondary" onClick={() => setSelectedId('snubber_sec')} />
+            <PcbCallout x={742} y={12} w={168} h={42} px={740} py={152} num={10} title="Filtre Low-ESR" sub="1000µ + self + 470µ" selected={selectedId === 'low_esr'} side="secondary" onClick={() => setSelectedId('low_esr')} />
+
+            {/* BOTTOM ROW (8 cards across 920px) */}
+            <PcbCallout x={10} y={388} w={92} h={42} px={88} py={260} num={1} title="NTC" sub="Appel 5 Ω" selected={selectedId === 'ntc'} side="primary" onClick={() => setSelectedId('ntc')} />
+            <PcbCallout x={107} y={388} w={98} h={42} px={144} py={212} num={14} title="EMI / Y1" sub="Tore + Y1" selected={selectedId === 'emi_y'} side="isolation" onClick={() => setSelectedId('emi_y')} />
+            <PcbCallout x={210} y={388} w={102} h={42} px={226} py={264} num={4} title="Bulk HT" sub="100µ 400V" selected={selectedId === 'bulk'} side="primary" onClick={() => setSelectedId('bulk')} />
+            <PcbCallout x={317} y={388} w={98} h={42} px={270} py={258} num={3} title="Bleeder" sub="330kΩ ½W" selected={selectedId === 'bleeder'} side="primary" onClick={() => setSelectedId('bleeder')} />
+            <PcbCallout x={420} y={388} w={98} h={42} px={332} py={292} num={6} title="Pull-Down" sub="10kΩ G↔S" selected={selectedId === 'pulldown'} side="primary" onClick={() => setSelectedId('pulldown')} />
+            <PcbCallout x={523} y={388} w={106} h={42} px={345} py={328} num={7} title="Shunt R_CS" sub="0,33 Ω · 2W" selected={selectedId === 'shunt'} side="primary" onClick={() => setSelectedId('shunt')} />
+            <PcbCallout x={634} y={388} w={100} h={42} px={384} py={284} num={5} title="Gate R_G" sub="22 Ω (en Ω)" selected={selectedId === 'gate'} side="primary" onClick={() => setSelectedId('gate')} />
+            <PcbCallout x={739} y={388} w={171} h={42} px={628} py={300} num={12} title="Feedback régul." sub="RH/RL · TL431 · PC817" selected={selectedId === 'feedback'} side="isolation" onClick={() => setSelectedId('feedback')} />
           </svg>
         </div>
 
@@ -1005,7 +1257,7 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
                     : 'bg-white dark:bg-[#091524] text-[#005892] dark:text-sky-200 border-[#0078BF]/35 dark:border-sky-400/35 hover:border-[#0078BF]'
                 }`}
               >
-                {cat === 'all' ? tr(lang, 'Tous (12)', 'الكل (12)', 'All (12)') : SMPS_CATEGORY_LABELS[cat][lang]}
+                {cat === 'all' ? tr(lang, `Tous (${SMPS_ROLES.length})`, `الكل (${SMPS_ROLES.length})`, `All (${SMPS_ROLES.length})`) : SMPS_CATEGORY_LABELS[cat][lang]}
               </button>
             );
           })}

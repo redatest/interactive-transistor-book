@@ -121,6 +121,20 @@ export const RealSmpsDefs: React.FC<{ prefix?: string }> = ({ prefix = 'smps' })
       <stop offset="100%" stopColor="#93c5fd" stopOpacity="0.65" />
     </linearGradient>
 
+    {/* Glossy sapphire MOV varistor disc */}
+    <radialGradient id={`${prefix}-mov-disc`} cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stopColor="#93c5fd" />
+      <stop offset="45%" stopColor="#2563eb" />
+      <stop offset="100%" stopColor="#1e3a8a" />
+    </radialGradient>
+
+    {/* Warm copper winding sheen */}
+    <linearGradient id={`${prefix}-copper`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#fed7aa" />
+      <stop offset="42%" stopColor="#ea580c" />
+      <stop offset="100%" stopColor="#7c2d12" />
+    </linearGradient>
+
     {/* Soft drop shadow for lifted 3D PCB components */}
     <filter id={`${prefix}-shadow`} x="-25%" y="-25%" width="150%" height="150%">
       <feDropShadow dx="1.8" dy="2.6" stdDeviation="1.8" floodColor="#020c07" floodOpacity="0.58" />
@@ -533,3 +547,107 @@ export const To92Package: React.FC<{
     <text x="0" y="3" textAnchor="middle" fill="#6ee7b7" fontSize="6.6" fontWeight="800">{label}</text>
   </g>
 );
+
+/** Realistic glossy blue MOV varistor disc (surge protection). */
+export const MovVaristor: React.FC<{
+  x: number;
+  y: number;
+  r?: number;
+  label?: string;
+  fault?: boolean;
+  prefix?: string;
+}> = ({ x, y, r = 14, label = 'MOV', fault = false, prefix = 'smps' }) => (
+  <g transform={`translate(${x}, ${y})`} filter={fault ? `url(#${prefix}-glow-red)` : `url(#${prefix}-shadow)`}>
+    <line x1={-r * 0.4} y1={-r - 6} x2={-r * 0.4} y2={-r * 0.7} stroke="#cbd5e1" strokeWidth="2.1" />
+    <line x1={r * 0.4} y1={r * 0.7} x2={r * 0.4} y2={r + 6} stroke="#cbd5e1" strokeWidth="2.1" />
+    <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-mov-disc)`} stroke={fault ? '#ef4444' : '#0f172a'} strokeWidth="1.2" />
+    <ellipse cx={-r * 0.28} cy={-r * 0.3} rx={r * 0.32} ry={r * 0.16} fill="#ffffff" opacity="0.4" transform="rotate(-25)" />
+    <text x="0" y="3" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(6.2, r * 0.48)} fontWeight="900">
+      {fault ? 'SHORT' : label}
+    </text>
+    {fault && (
+      <path d={`M ${-r * 0.6} ${-r * 0.5} L ${r * 0.1} 0 L ${-r * 0.2} ${r * 0.4} L ${r * 0.55} ${r * 0.65}`} fill="none" stroke="#fde047" strokeWidth="1.8" />
+    )}
+  </g>
+);
+
+/** Realistic toroidal common-mode EMI choke with dual copper windings. */
+export const CommonModeChoke: React.FC<{
+  x: number;
+  y: number;
+  r?: number;
+  prefix?: string;
+}> = ({ x, y, r = 16, prefix = 'smps' }) => (
+  <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
+    {/* Ferrite toroid ring */}
+    <circle cx="0" cy="0" r={r} fill="#065f46" stroke="#064e3b" strokeWidth="1.6" />
+    <circle cx="0" cy="0" r={r * 0.48} fill="#0f252e" stroke="#064e3b" strokeWidth="1" />
+    {/* Top copper winding (Line L) */}
+    {[-0.5, -0.18, 0.18, 0.5].map((f, i) => (
+      <line
+        key={`t-${i}`}
+        x1={f * r * 1.15}
+        y1={-r * 0.98}
+        x2={f * r * 0.72}
+        y2={-r * 0.42}
+        stroke="#fb923c"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+    ))}
+    {/* Bottom copper winding (Neutral N) */}
+    {[-0.5, -0.18, 0.18, 0.5].map((f, i) => (
+      <line
+        key={`b-${i}`}
+        x1={f * r * 1.15}
+        y1={r * 0.98}
+        x2={f * r * 0.72}
+        y2={r * 0.42}
+        stroke="#fbbf24"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+      />
+    ))}
+    <text x="0" y="2.8" textAnchor="middle" fill="#a7f3d0" fontSize="6" fontWeight="900">EMI</text>
+  </g>
+);
+
+/** Realistic horizontal or vertical copper-wound power inductor (Buck/Boost/Forward/PFC). */
+export const PowerInductor: React.FC<{
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  vertical?: boolean;
+  label?: string;
+  activeColor?: string;
+  prefix?: string;
+}> = ({ x, y, w = 64, h = 24, vertical = false, label = 'L', activeColor, prefix = 'smps' }) => (
+  <g transform={`translate(${x}, ${y}) ${vertical ? 'rotate(90)' : ''}`} filter={`url(#${prefix}-shadow)`}>
+    {/* Silver end leads */}
+    <line x1={-w * 0.66} y1={0} x2={w * 0.66} y2={0} stroke="#cbd5e1" strokeWidth="2.6" strokeLinecap="round" />
+    {/* Dark ferrite core end cheeks */}
+    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="4" fill="#1e293b" stroke={activeColor || '#475569'} strokeWidth={activeColor ? '1.6' : '1'} />
+    {/* Wound copper turns */}
+    {[-0.3, -0.15, 0, 0.15, 0.3].map((f, idx) => (
+      <rect
+        key={idx}
+        x={f * w - w * 0.055}
+        y={-h / 2 + 1.5}
+        width={w * 0.11}
+        height={h - 3}
+        rx="2"
+        fill={activeColor ? activeColor : `url(#${prefix}-copper)`}
+        stroke="#431407"
+        strokeWidth="0.6"
+        opacity={activeColor ? 0.92 : 1}
+      />
+    ))}
+    {/* Specular sheen */}
+    <line x1={-w * 0.34} y1={-h * 0.25} x2={w * 0.34} y2={-h * 0.25} stroke="#fff" strokeWidth="1.2" opacity="0.35" strokeLinecap="round" />
+    {label && !vertical && (
+      <text x="0" y={h / 2 + 11} textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="800">{label}</text>
+    )}
+  </g>
+);
+

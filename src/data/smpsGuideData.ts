@@ -12,7 +12,10 @@ export type SmpsRoleId =
   | 'snubber_sec'
   | 'low_esr'
   | 'vcc_decouple'
-  | 'feedback';
+  | 'feedback'
+  | 'mov'
+  | 'emi_y'
+  | 'startup';
 
 export type SmpsRoleCategory = 'input' | 'switch' | 'snubber' | 'regulation';
 
@@ -49,7 +52,7 @@ export interface SmpsRoleDef {
   hotspot: { x: number; y: number; w: number; h: number };
 }
 
-export type SmpsTopologyId = 'buck' | 'boost' | 'buck-boost' | 'flyback';
+export type SmpsTopologyId = 'buck' | 'boost' | 'buck-boost' | 'flyback' | 'forward' | 'half-bridge' | 'pfc';
 
 export interface SmpsTopologyDef {
   id: SmpsTopologyId;
@@ -87,7 +90,7 @@ export interface SmpsFaultGuideItem {
 export interface SmpsCompareRow {
   ref: string;
   name: BiText;
-  kind: 'R' | 'C' | 'NTC' | 'RCD' | 'IC';
+  kind: 'R' | 'C' | 'NTC' | 'RCD' | 'IC' | 'MOV' | 'EMI';
   typicalRange: string;
   powerOrVoltage: string;
   packageStyle: BiText;
@@ -866,6 +869,189 @@ export const SMPS_ROLES: SmpsRoleDef[] = [
     },
     hotspot: { x: 472, y: 170, w: 180, h: 98 },
   },
+  {
+    id: 'mov',
+    num: 13,
+    ref: 'MOV1',
+    category: 'input',
+    side: 'primary',
+    title: bi('Varistance MOV (anti-surtension)', 'فاريستور MOV (حماية من الصواعق والارتفاع)', 'MOV Varistor (Surge Clamp)'),
+    typicalValue: '14D471K (275–300 VAC)',
+    packageInfo: bi('Disque bleu/jaune épais Ø10–20 mm après le fusible', 'قرص أزرق أو أصفر سميك Ø10–20 ملم بعد الفيوز', 'Thick blue/yellow disc Ø10–20 mm after fuse'),
+    shortRole: bi(
+      'Reste invisible à 230 V, puis entre brusquement en court-circuit pour écrêter les pics de foudre ou surtension secteur (> 470 V).',
+      'يبقى عازلاً عند 230 فولت ثم يقصر فجأةً لامتصاص طفرات الجهد العالي (>470V) وحرق الفيوز بدل إتلاف اللوحة.',
+      'Stays open at 230 V, then clamps lightning/grid spikes (>470 V) by shorting briefly so the fuse protects the PSU.'
+    ),
+    liveExplanation: bi(
+      'Tant que la crête secteur reste sous le seuil de serrage (V_clamp), la MOV laisse passer moins d’un milliampère. Si une surtension survient, sa résistance chute brutalement pour protéger le pont redresseur et le condensateur bulk.',
+      'ما دامت ذروة الكهرباء أقل من عتبة القص لا يمر تيار يُذكر. عند حدوث طفرة تنخفض مقاومتها فجأةً لحماية الجسر والمكثف الرئيسي.',
+      'Below its clamping voltage the MOV draws <1 mA. Above threshold its resistance collapses to absorb spike energy safely.'
+    ),
+    testTip: bi(
+      'Hors tension à l’ohmmètre : doit lire OL (infini) ! Si elle lit quelques ohms, est fissurée ou noircie, elle a sacrifié sa vie pour sauver la carte.',
+      'عند فصل الكهرباء بالأوم: يجب أن تقرأ OL (مفتوحة). إن قرأت قِصراً أو كانت متفحمة فيجب استبدالها.',
+      'Unplugged ohms check: must read OL (open). Low ohms, cracks, or soot mean it sacrificed itself during a surge.'
+    ),
+    classicSymptom: bi(
+      'Fait sauter le fusible immédiatement après un orage ou une surtension 380 V (fusible noirci + MOV éclatée).',
+      'احتراق الفيوز فوراً بعد صاعقة أو ارتفاع الجهد إلى 380 فولت.',
+      'Blows fuse instantly after a storm or neutral loss (blackened fuse + split MOV).'
+    ),
+    safetyTip: bi(
+      'Ne JAMAIS ponter la MOV si elle est explosée : la remplacer par le même modèle (ex. 14D471K) — l’alim peut tester sans elle via ampoule série uniquement.',
+      'لا تعمل قصراً مكانها أبداً! استبدلها بنفس المواصفة لحماية الجهاز مستقبلاً.',
+      'Never jumper a blown MOV; replace with the same clamp rating for continued surge safety.'
+    ),
+    faultLabel: bi('MOV en court-circuit après orage', 'قِصر MOV بعد صاعقة', 'Shorted MOV after surge'),
+    faultEffect: bi(
+      'Le secteur L-N est court-circuité juste après le fusible → le fusible principal grille instantanément.',
+      'يُقصر خط الكهرباء بعد الفيوز مباشرةً فيحترق الفيوز فوراً.',
+      'Shorts L to N right behind the fuse → instant main fuse blowout.'
+    ),
+    formula: 'V_clamp ≈ 1,7 × V_VAC(max)',
+    sliderA: {
+      id: 'a',
+      label: bi('Crête surtension secteur', 'ذروة ارتفاع الجهد', 'Grid surge peak'),
+      unit: 'V',
+      min: 250,
+      max: 900,
+      step: 10,
+      defaultVal: 325,
+    },
+    sliderB: {
+      id: 'b',
+      label: bi('Seuil varistance (V_var)', 'عتبة الفاريستور', 'MOV threshold'),
+      unit: 'V',
+      min: 390,
+      max: 620,
+      step: 10,
+      defaultVal: 470,
+    },
+    hotspot: { x: 48, y: 168, w: 40, h: 54 },
+  },
+  {
+    id: 'emi_y',
+    num: 14,
+    ref: 'LF1 / CY1',
+    category: 'input',
+    side: 'isolation',
+    title: bi('Filtre mode commun (EMI + condo Y1)', 'مرشح النمط المشترك + مكثف Y1', 'Common-Mode Choke + Y1 Cap'),
+    typicalValue: '10–30 mH + Y1 1–2,2 nF / 400 VAC',
+    packageInfo: bi('Tore vert/noir à double bobinage cuivre + disque bleu Y1 chevauchant la fente 4 kV', 'حلقة فيرايت بلفّين نحاسيين + مكثف أزرق Y1 فوق فجوة العزل', 'Dual-wound green/black toroid + blue Y1 disc across 4 kV slot'),
+    shortRole: bi(
+      'Bloque les parasites haute fréquence identiques sur L et N (mode commun) et renvoie le bruit du transformateur vers le primaire via Y1.',
+      'يمنع خروج تشويش التردد العالي إلى الشبكة الكهربائية ويعيد تصريف ضجيج المحوّل عبر مكثف الأمان Y1.',
+      'Blocks common-mode switching noise from escaping onto mains and returns transformer noise safely via Y1.'
+    ),
+    liveExplanation: bi(
+      'Les deux bobinages du tore s’annulent pour le courant secteur 50 Hz mais présentent une forte impédance aux parasites 100 kHz–30 MHz. Le condensateur Y1 boucle ce bruit entre primaire HT et secondaire BT sans laisser passer le 50 Hz mortel.',
+      'يمرر الملف تيار 50Hz بسهولة ويعيق الضجيج العالي التردد. يعيد Y1 مسار التشويش دون تمرير جهد الشبكة.',
+      '50 Hz currents cancel in the choke core while HF noise hits high impedance; Y1 shunts HF across the barrier safely.'
+    ),
+    testTip: bi(
+      'Vérifier la continuité des deux enroulements du tore (< 2 Ω chacun) et l’absence totale de court-circuit entre L et N ou sur Y1 (OL !).',
+      'افحص استمرارية الملفين (<2 Ω لكل واحد) وتأكد من عدم وجود قِصر بينهما أو في Y1.',
+      'Verify continuity on both windings (<2 Ω each) and confirm zero leakage/short on Y1 (OL!).'
+    ),
+    classicSymptom: bi(
+      'Enroulement coupé → 0 V absolu malgré fusible bon. Y1 en fuite → picotement électrique sur la carcasse métallique ou disjoncteur différentiel qui saute.',
+      'انقطاع الملف ← 0 فولت رغم سلامة الفيوز. تسرّب Y1 ← لسعة كهربائية أو فصل القاطع التفاضلي.',
+      'Open choke = dead PSU with intact fuse. Leaky Y1 = tingle on chassis or tripped RCD/GFCI.'
+    ),
+    safetyTip: bi(
+      'Un condensateur Y1 est certifié « fail-open » (ne se met pas en court-circuit mortel) : ne JAMAIS remplacer par un disque céramique ordinaire !',
+      'مكثف Y1 مصمم للأمان العالي؛ يمنع استبداله بمكثف خزفي عادي!',
+      'Y1 caps are fail-safe rated across mains isolation—NEVER substitute a standard ceramic disc!'
+    ),
+    faultLabel: bi('Self EMI coupée / Y1 en fuite', 'ملف EMI مقطوع / Y1 مسرّب', 'Open choke / leaky Y1'),
+    faultEffect: bi(
+      'Perte de filtrage (parasites radio/TV énormes) et blocage d’alimentation si un enroulement du tore est ouvert.',
+      'تشويش كهرومغناطيسي كبير أو انقطاع كامل للجهد عند فتح أحد الملفات.',
+      'Heavy EMI noise escaping onto mains or dead input rail when a winding opens.'
+    ),
+    formula: 'Z_CM = 2π · f · L_CM',
+    sliderA: {
+      id: 'a',
+      label: bi('Inductance mode commun L_CM', 'محاثة المرشح L_CM', 'CM choke L_CM'),
+      unit: 'mH',
+      min: 2,
+      max: 40,
+      step: 1,
+      defaultVal: 15,
+    },
+    sliderB: {
+      id: 'b',
+      label: bi('Fréquence parasite f', 'تردد التشويش', 'Noise frequency f'),
+      unit: 'kHz',
+      min: 50,
+      max: 1000,
+      step: 25,
+      defaultVal: 250,
+    },
+    hotspot: { x: 112, y: 150, w: 48, h: 98 },
+  },
+  {
+    id: 'startup',
+    num: 15,
+    ref: 'R_START',
+    category: 'switch',
+    side: 'primary',
+    title: bi('Résistance de démarrage (Startup)', 'مقاومة الإقلاع (Startup)', 'Startup Resistor'),
+    typicalValue: '100 kΩ – 1 MΩ (2 W ou 2× CMS 1206)',
+    packageInfo: bi('Résistance haute tension entre le rail +325 V DC et la broche VCC du contrôleur PWM', 'مقاومة جهد عالٍ بين +325V وطرف VCC للمتحكم', 'HV resistor from +325 V DC rail straight to PWM IC VCC'),
+    shortRole: bi(
+      'Donne le tout premier « coup de pouce » pour charger C_VCC jusqu’à ~15 V et réveiller le contrôleur PWM avant que l’enroulement auxiliaire ne prenne le relais.',
+      'تعطي أول شحنة لمكثف C_VCC ليصل إلى ~15V ويقلع متحكم PWM قبل أن يتولى الملف المساعد التغذية.',
+      'Provides the initial trickle current to charge C_VCC to ~15 V so the PWM IC wakes up before the aux winding takes over.'
+    ),
+    liveExplanation: bi(
+      'Pendant la charge initiale, le courant vaut I ≈ 325 V / R_start (~0,5 à 1 mA). Dès que VCC atteint le seuil UVLO ON (~15 V), le MOSFET commence à découper et le bobinage auxiliaire entretient VCC durablement.',
+      'تشحن C_VCC بتيار خفيف (~0.5–1 mA). عندما يبلغ VCC عتبة الإقلاع (~15V) يبدأ التقطيع ويتولى الملف المساعد التغذية.',
+      'Trickle current I ≈ 325 V / R_start charges C_VCC until UVLO ON (~15 V), then the transformer aux winding powers VCC.'
+    ),
+    testTip: bi(
+      'Hors tension (bulk déchargé !) : vérifier sa continuité (souvent 2 ou 3 résistances CMS en série pour tenir 325 V). Sous tension : si C_VCC reste à 0 V malgré 325 V sur le bulk, elle est coupée !',
+      'بعد تفريغ المكثف قِس قيمتها بالأوم (غالباً مقاومتان أو ثلاث على التوالي). إذا بقي VCC صفراً رغم وجود 325V فهي مقطوعة.',
+      'With bulk discharged, check resistance (often 2–3 SMDs in series). Live: 325 V present + 0 V on VCC points to open R_start.'
+    ),
+    classicSymptom: bi(
+      'Alimentation totalement muette (0 V en sortie, fusible bon, 325 V présents sur le bulk, 0 V sur VCC du CI PWM).',
+      'الجهاز ميت تماماً: 0V بالخرج، الفيوز سليم، 325V موجودة، لكن VCC = 0V.',
+      'Completely dead PSU: good fuse, 325 V on bulk cap, yet 0 V on PWM VCC pin.'
+    ),
+    safetyTip: bi(
+      'Sa patte supérieure est directement reliée au rail +325 V DC ! Ne jamais tester à l’ohmmètre sous tension.',
+      'أحد طرفيها متصل مباشرة بـ +325V! لا تقِسها بالأوم تحت الجهد أبداً.',
+      'One end connects directly to +325 V DC! Never probe in ohms mode while live.'
+    ),
+    faultLabel: bi('Résistance de démarrage coupée', 'انقطاع مقاومة الإقلاع', 'Open startup resistor'),
+    faultEffect: bi(
+      'C_VCC ne se charge jamais : le contrôleur PWM reste éteint en permanence (0 V en sortie).',
+      'لا يُشحن مكثف C_VCC أبداً فيبقى المتحكم مطفأً (خرج 0 فولت).',
+      'C_VCC never charges: PWM IC stays asleep forever (0 V output).'
+    ),
+    formula: 'I_start ≈ 325 V / R_start',
+    sliderA: {
+      id: 'a',
+      label: bi('Valeur R_start', 'قيمة مقاومة الإقلاع', 'R_start value'),
+      unit: 'kΩ',
+      min: 100,
+      max: 1200,
+      step: 50,
+      defaultVal: 470,
+    },
+    sliderB: {
+      id: 'b',
+      label: bi('Capacité C_VCC', 'سعة C_VCC', 'C_VCC capacitance'),
+      unit: 'µF',
+      min: 10,
+      max: 100,
+      step: 5,
+      defaultVal: 22,
+    },
+    hotspot: { x: 422, y: 122, w: 32, h: 98 },
+  },
 ];
 
 export const SMPS_TOPOLOGIES: SmpsTopologyDef[] = [
@@ -1044,6 +1230,138 @@ export const SMPS_TOPOLOGIES: SmpsTopologyDef[] = [
     ),
     defaults: { vin: 325, duty: 0.36, iout: 2.0, turnsRatio: 0.08, inductanceUh: 600, freqKhz: 65 },
     vinRange: [100, 400],
+  },
+  {
+    id: 'forward',
+    title: bi('Forward 1-Switch (Isolé)', 'Forward (معزول · نقل مباشر)', 'Forward (Direct Isolated)'),
+    subtitle: bi('Transfert direct pendant TON · 100–300 W', 'نقل مباشر أثناء TON · 100–300 واط', 'Direct transfer during TON · 100–300 W'),
+    isolated: true,
+    formula: 'V_out = V_in · (N_s / N_p) · D',
+    formulaNote: bi(
+      'Contrairement au Flyback, les points de polarité sont dans le MÊME sens : l’énergie passe immédiatement pendant TON, lissée par une self L de sortie.',
+      'بخلاف Flyback، نقاط القطبية متماثلة: تنتقل الطاقة مباشرة أثناء TON وتُنعم عبر وشيعة خرج L.',
+      'Unlike Flyback, winding dots match: energy transfers during TON into a real output inductor L.'
+    ),
+    tonSummary: bi(
+      'Q1 fermé : D1 conduit et transfère directement vers la bobine L et la charge. D2 (roue libre) est bloquée.',
+      'Q1 مغلق: يوصل D1 الطاقة مباشرةً نحو الوشيعة L والحمل بينما يبقى D2 مقفلاً.',
+      'Q1 ON: D1 conducts directly to output inductor L and load; freewheeling diode D2 is off.'
+    ),
+    toffSummary: bi(
+      'Q1 ouvert : le courant de sortie continue dans L via D2 (roue libre). L’enroulement de démagnétisation (reset) vide le noyau.',
+      'Q1 مفتوح: يتابع تيار الخرج مروره عبر D2 الحر، ويفرّغ ملف إعادة التمغنط قلب المحوّل.',
+      'Q1 OFF: L freewheels through D2 while the reset winding demagnetizes the transformer core.'
+    ),
+    realApps: bi(
+      'Alimentations ATX PC (entrée de gamme), chargeurs vélo/outillage 200 W, alims industrielles 24 V rail DIN.',
+      'مزودات الحاسوب ATX، شواحن الدراجات الكهربائية، مزودات صناعية 24 فولت.',
+      'ATX PC supplies, 200 W tool/e-bike chargers, industrial 24 V DIN-rail PSUs.'
+    ),
+    mosfetShortEffect: bi(
+      'Saturation magnétique violente du transformateur → fusible grillé + Q1/R_CS/CI PWM détruits.',
+      'إشباع مغناطيسي عنيف للمحوّل ← احتراق الفيوز وتلف Q1 و R_CS.',
+      'Violent core saturation → blows fuse, Q1, R_CS, and often PWM driver.'
+    ),
+    diodeShortEffect: bi(
+      'D1 ou D2 en court-circuit : surintensité immédiate au primaire (protection OCP ou fusible sauté).',
+      'قِصر D1 أو D2 ← زيادة تيار فورية في الابتدائي وفصل الحماية أو الفيوز.',
+      'Shorted D1 or D2 causes immediate primary overcurrent / hiccup or fuse failure.'
+    ),
+    firstCheck: bi(
+      'Tester les deux diodes secondaires (D1 redressement + D2 roue libre), puis Q1 et la diode de démagnétisation primaire.',
+      'افحص الدايودين الثانويين (D1 و D2) ثم Q1 ودايود تفريغ النواة الابتدائي.',
+      'Check both secondary diodes (D1 & D2), then Q1 and the primary reset diode.'
+    ),
+    defaults: { vin: 325, duty: 0.35, iout: 4.0, turnsRatio: 0.14, inductanceUh: 120, freqKhz: 80 },
+    vinRange: [150, 420],
+  },
+  {
+    id: 'half-bridge',
+    title: bi('Half-Bridge / LLC (Résonant)', 'Half-Bridge / LLC (رنيني)', 'Half-Bridge / LLC Resonant'),
+    subtitle: bi('2 MOSFET en demi-pont · 150–1000 W', 'ترانزستوران بنصف جسر · 150–1000 واط', 'Dual MOSFET half-bridge · 150–1000 W'),
+    isolated: true,
+    formula: 'V_out ≈ (V_in / 2) · (N_s / N_p)',
+    formulaNote: bi(
+      'Deux MOSFET (Q1 haut / Q2 bas) attaquent un réservoir résonant (C_r + L_r) à 50 % fixe : la régulation se fait par la FRÉQUENCE (rendement > 93 % !).',
+      'يعمل ترانزستوران بالتناوب على دائرة رنين (L_r و C_r) بنسبة 50% ويتم التنظيم بتغيير التردد (كفاءة > 93%).',
+      'High/low MOSFETs drive a resonant tank (Lr+Cr) at ~50% duty; frequency regulates V_out (>93% efficiency!).'
+    ),
+    tonSummary: bi(
+      'Q1 haut fermé (Q2 ouvert) : demi-alternance positive dans le circuit résonant L_r-C_r → redressement haut D1.',
+      'Q1 العلوي مغلق: نصف موجة موجبة في دارة الرنين ← تقويم عبر D1.',
+      'High-side Q1 ON: positive resonant pulse excites Lr-Cr and drives secondary rectifier D1.'
+    ),
+    toffSummary: bi(
+      'Q2 bas fermé (Q1 ouvert) : demi-alternance négative symétrique → redressement bas D2 (commutation douce ZVS !).',
+      'Q2 السفلي مغلق: نصف موجة سالبة متناظرة ← تقويم عبر D2 (تبديل ناعم ZVS!).',
+      'Low-side Q2 ON: symmetric negative resonant half-cycle drives secondary rectifier D2 (soft ZVS!).'
+    ),
+    realApps: bi(
+      'Alimentations TV LED grand format, ATX 80+ Gold, chargeurs PC portables 100–240 W, amplis classe D.',
+      'مزودات التلفاز الكبيرة، حواسيب 80+ Gold، شواحن اللابتوب العالية القدرة.',
+      'Large LED TV PSUs, 80+ Gold ATX, 100–240 W laptop bricks, Class-D audio rails.'
+    ),
+    mosfetShortEffect: bi(
+      'Si Q1 et Q2 conduisent ensemble (shoot-through) : court-circuit direct 390 V → explosion fusible + 2 MOSFET + driver !',
+      'قِصر مباشر بين +390V والأرضي (Shoot-through) ← تلف الفيوز والترانزستورين معاً!',
+      'Deadly shoot-through directly across 390 V bus → destroys fuse, both FETs, and driver.'
+    ),
+    diodeShortEffect: bi(
+      'Déséquilibre secondaire et surintensité résonante : le CI LLC coupe instantanément en protection.',
+      'خلل في التقويم الثانوي وتيار زائد في الرنين ← فصل فوري للحماية.',
+      'Secondary imbalance triggers overcurrent latch protection in the LLC controller.'
+    ),
+    firstCheck: bi(
+      'TOUJOURS remplacer Q1 et Q2 par paire + vérifier leurs résistances RG/RGS et le condensateur bootstrap avant essai.',
+      'استبدل Q1 و Q2 معاً دائماً وافحص RG/RGS ومكثف bootstrap.',
+      'Always replace Q1 & Q2 as a matched pair and check both RG/RGS sets plus bootstrap cap.'
+    ),
+    defaults: { vin: 390, duty: 0.5, iout: 5.0, turnsRatio: 0.08, inductanceUh: 180, freqKhz: 100 },
+    vinRange: [200, 420],
+  },
+  {
+    id: 'pfc',
+    title: bi('Boost PFC Actif (390 V DC)', 'Boost PFC فعّال (390 فولت)', 'Active Boost PFC (390 V DC)'),
+    subtitle: bi('Redressement sinusoïdal · cos φ ≈ 0,99', 'تصحيح معامل القدرة · cos φ ≈ 0.99', 'Sinusoidal current shaping · PF ≈ 0.99'),
+    isolated: false,
+    formula: 'V_bulk ≈ 385 – 400 V DC',
+    formulaNote: bi(
+      'S’intercale entre le pont redresseur et le condensateur bulk 450 V : il force le courant à suivre la tension secteur et élève le rail à ~390 V.',
+      'يُوضع بين الجسر والمكثف الرئيسي 450V: يجعل التيار مطابقاً لموجة الجهد ويرفع المستمر إلى ~390V.',
+      'Sits between bridge rectifier and 450 V bulk cap: shapes input current into a sine wave and boosts bus to ~390 V.'
+    ),
+    tonSummary: bi(
+      'Q1 fermé : la grosse bobine PFC charge sous la tension secteur redressée |230 sin(ωt)|.',
+      'Q1 مغلق: تشحن وشيعة PFC من الجهد المتناوب المقوّم.',
+      'Q1 ON: PFC boost choke stores energy from the rectified mains waveform.'
+    ),
+    toffSummary: bi(
+      'Q1 ouvert : la bobine force la diode rapide (boost SiC/ultrafast) à élever le condensateur 450 V jusqu’à 390 V DC.',
+      'Q1 مفتوح: تفرّغ الوشيعة عبر الدايود السريع لرفع المكثف الرئيسي إلى ~390V مستمر.',
+      'Q1 OFF: inductor discharges through ultrafast/SiC diode to regulate the 450 V bulk cap at ~390 V DC.'
+    ),
+    realApps: bi(
+      'Présent dans presque toutes les alimentations > 75 W : TV modernes, ATX PC, climatiseurs Inverter, chargeurs VE.',
+      'موجود في معظم المزودات >75 واط: تلفاز حديث، ATX، مكيفات Inverter.',
+      'Required in most PSUs >75 W: modern TVs, ATX supplies, Inverter A/Cs, EV chargers.'
+    ),
+    mosfetShortEffect: bi(
+      'Court-circuit direct du secteur redressé via L_PFC : fusible sauté + diode PFC et pont parfois détruits.',
+      'قِصر مباشر على الشبكة المقوّمة عبر الملف ← احتراق الفيوز وربما الجسر.',
+      'Shorts rectified mains through L_PFC → blows main fuse, often damaging bridge/diode.'
+    ),
+    diodeShortEffect: bi(
+      'Le gros condensateur 450 V se décharge brutalement dans Q1 → panne catastrophique du MOSFET PFC.',
+      'يتفرغ مكثف 450V بعنف في Q1 ← تلف فوري للـ MOSFET.',
+      '450 V bulk cap dumps straight through Q1 → catastrophic MOSFET failure.'
+    ),
+    firstCheck: bi(
+      'Mesurer la tension sur le condensateur 450 V : ~325 V = PFC éteint (veille ou panne) ; ~390 V = PFC ACTIF et OK !',
+      'قِس المكثف الرئيسي 450V: ~325V تعني PFC متوقف، بينما ~390V تعني أنه يعمل بنجاح!',
+      'Read the 450 V bulk cap: ~325 V = PFC OFF (standby or fault); ~390 V = PFC RUNNING!'
+    ),
+    defaults: { vin: 325, duty: 0.17, iout: 1.2, turnsRatio: 1, inductanceUh: 350, freqKhz: 65 },
+    vinRange: [120, 340],
   },
 ];
 
@@ -1278,6 +1596,39 @@ export const SMPS_COMPARE_TABLE: SmpsCompareRow[] = [
     side: 'isolation',
     inCircuitTest: bi('V_REF ≈ 2,50 V sur TL431', 'قياس 2.50 فولت على REF', 'Check REF = 2.50 V'),
     commonTrap: bi('PC817 chevauche la fente : 1-2 BT, 3-4 HT.', 'PC817 بين البارد والساخن.', 'Pins 1–2 cold, 3–4 HOT.'),
+  },
+  {
+    ref: 'MOV1',
+    name: bi('Varistance MOV', 'فاريستور MOV', 'MOV Varistor'),
+    kind: 'MOV',
+    typicalRange: '14D471K (OL à froid)',
+    powerOrVoltage: '275 – 300 VAC',
+    packageStyle: bi('Disque bleu/jaune épais', 'قرص أزرق/أصفر سميك', 'Thick blue/yellow disc'),
+    side: 'primary',
+    inCircuitTest: bi('Ohmmètre : doit lire OL', 'يجب أن يقرأ OL', 'Unplugged Ω: OL'),
+    commonTrap: bi('Explosée/en court-circuit après orage (à distinguer de la NTC).', 'ينفجر بعد صاعقة؛ لا تخلطه بـ NTC.', 'Blows after surges (don’t confuse with NTC).'),
+  },
+  {
+    ref: 'LF1 / CY1',
+    name: bi('Filtre mode commun + Y1', 'مرشح EMI ومكثف Y1', 'CM Choke + Y1 Cap'),
+    kind: 'EMI',
+    typicalRange: '10–30 mH · 1–2,2 nF',
+    powerOrVoltage: '250–400 VAC (Y1)',
+    packageStyle: bi('Tore double bobinage + disque bleu Y1', 'حلقة ملفين + قرص أزرق Y1', 'Dual-wound toroid + Y1'),
+    side: 'isolation',
+    inCircuitTest: bi('Continuité L/N < 2 Ω · Y1 OL', 'استمرارية الملفين <2 Ω', 'Windings < 2 Ω · Y1 OL'),
+    commonTrap: bi('Remplacer Y1 uniquement par un condo certifié Y1 (fail-open).', 'يُستبدل بـ Y1 فقط للأمان.', 'Only replace with safety-rated Y1.'),
+  },
+  {
+    ref: 'R_START',
+    name: bi('Résistance de démarrage', 'مقاومة الإقلاع', 'Startup Resistor'),
+    kind: 'R',
+    typicalRange: '100 kΩ – 1 MΩ',
+    powerOrVoltage: '1 – 2 W (HV)',
+    packageStyle: bi('Axiale ou 2–3 CMS en série', 'محورية أو عدة CMS متتالية', 'Axial or 2–3× SMD series'),
+    side: 'primary',
+    inCircuitTest: bi('Ohmmètre (325 V déchargé !)', 'أوم بعد التفريغ التام', 'Ω (bulk discharged!)'),
+    commonTrap: bi('Si coupée : 325 V présents mais VCC PWM = 0 V.', 'إذا انقطعت يبقى VCC = 0V.', 'Open = 325 V OK but PWM VCC = 0 V.'),
   },
 ];
 
