@@ -8,6 +8,7 @@ import {
   DoorOpen,
   Droplets,
   Layers,
+  LayoutGrid,
   Pause,
   Play,
   RotateCcw,
@@ -41,7 +42,7 @@ interface Props {
   onSelectMachine?: (id: RealMachineId) => void;
 }
 
-type LabTab = 'machine' | 'pcb' | 'pcb2d' | 'scopes';
+type LabTab = 'machine' | 'pcb' | 'pcbTop' | 'pcb2d' | 'scopes';
 
 function makeInitialParams(): WashSimParams {
   return {
@@ -254,6 +255,7 @@ export const RealMachinesView: React.FC<Props> = ({ lang, muted, initialMachineI
                 [
                   { id: 'machine', icon: Cog, label: tr(lang, 'Machine animée', 'الآلة المتحركة', 'Live Machine') },
                   { id: 'pcb', icon: Cpu, label: tr(lang, 'Carte PCB 3D', 'لوحة PCB ثلاثية الأبعاد', '3D PCB Board') },
+                  { id: 'pcbTop', icon: LayoutGrid, label: tr(lang, 'Vue de haut', 'عرض من الأعلى', 'Top View') },
                   { id: 'pcb2d', icon: Layers, label: tr(lang, 'Plan PCB 2D', 'مخطّط PCB ثنائي الأبعاد', '2D PCB Plan') },
                   { id: 'scopes', icon: Activity, label: tr(lang, 'Signaux & Capteurs', 'الإشارات والحسّاسات', 'Signals & Sensors') },
                 ] as const
@@ -451,6 +453,7 @@ export const RealMachinesView: React.FC<Props> = ({ lang, muted, initialMachineI
           )}
 
           {tab === 'pcb' && <WashingMachinePcbView params={params} sim={sim} lang={lang} mode="3d" />}
+          {tab === 'pcbTop' && <WashingMachinePcbView params={params} sim={sim} lang={lang} mode="top" />}
           {tab === 'pcb2d' && <WashingMachinePcbView params={params} sim={sim} lang={lang} mode="2d" />}
           {tab === 'scopes' && <WashingMachineScopes params={params} sim={sim} lang={lang} />}
 

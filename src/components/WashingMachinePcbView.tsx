@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Lang, tr } from '../types';
 import { WashFaultId, WashSimParams, WashSimState } from '../data/realMachines';
-import { Pcb, PcbFrame, clamp, ortho } from './pcb/PcbEngine';
+import { Pcb, PcbFrame, PcbTopView, clamp, ortho } from './pcb/PcbEngine';
 import { AppliancePcb2D } from './pcb/AppliancePcb2D';
 import { buildWashPcb2DSpec } from '../data/appliancePcb2DSpecs';
 import { PcbBlockDef, PcbBlockLegend } from './PcbBlockLegend';
@@ -10,7 +10,7 @@ interface Props {
   params: WashSimParams;
   sim: WashSimState;
   lang: Lang;
-  mode?: '3d' | '2d';
+  mode?: '3d' | 'top' | '2d';
 }
 
 const PINK = '#f0abfc';
@@ -539,6 +539,15 @@ export const WashingMachinePcbView: React.FC<Props> = ({ params, sim, lang, mode
           onSelectZone={setSelectedZone}
           onHoverZone={setHoveredZone}
         />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame
+            lang={lang}
+            build={(b) => buildBoard(b, params, sim, lang, focusZone)}
+            umax="325 V"
+            tag="WASH·MAIN rev C · 230 V~"
+          />
+        </PcbTopView>
       ) : (
         <PcbFrame
           lang={lang}

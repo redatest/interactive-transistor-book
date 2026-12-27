@@ -7,6 +7,7 @@ import {
   DoorClosed,
   DoorOpen,
   Layers,
+  LayoutGrid,
   Pause,
   Play,
   RotateCcw,
@@ -85,7 +86,7 @@ import { AcPcbView, BmsPcbView, BoilerPcbView, DishwasherPcbView, FridgePcbView,
 import { AcScopes, BmsScopes, BoilerScopes, DishwasherScopes, FridgeScopes, InductionScopes, MicrowaveScopes, UpsScopes, WeldingScopes } from './ApplianceScopes';
 import { AppliancePrincipleCard } from './AppliancePrincipleCard';
 
-type LabTab = 'machine' | 'pcb' | 'pcb2d' | 'scopes';
+type LabTab = 'machine' | 'pcb' | 'pcbTop' | 'pcb2d' | 'scopes';
 
 interface Props {
   machineId: Exclude<RealMachineId, 'washing-machine'>;
@@ -109,6 +110,7 @@ const TabBar: React.FC<{
         [
           { id: 'machine', icon: Cog, label: tr(lang, 'Machine animée', 'الآلة المتحركة', 'Live Machine') },
           { id: 'pcb', icon: Cpu, label: tr(lang, 'Carte PCB 3D', 'لوحة PCB ثلاثية الأبعاد', '3D PCB Board') },
+          { id: 'pcbTop', icon: LayoutGrid, label: tr(lang, 'Vue de haut', 'عرض من الأعلى', 'Top View') },
           { id: 'pcb2d', icon: Layers, label: tr(lang, 'Plan PCB 2D', 'مخطّط PCB ثنائي الأبعاد', '2D PCB Plan') },
           { id: 'scopes', icon: Activity, label: tr(lang, 'Signaux & Capteurs', 'الإشارات والحسّاسات', 'Signals & Sensors') },
         ] as const
@@ -387,6 +389,7 @@ const DishwasherLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }
         </div>
       )}
       {tab === 'pcb' && <DishwasherPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <DishwasherPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <DishwasherPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <DishwasherScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -522,6 +525,7 @@ const FridgeLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) =>
         </div>
       )}
       {tab === 'pcb' && <FridgePcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <FridgePcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <FridgePcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <FridgeScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -635,6 +639,7 @@ const MicrowaveLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted })
         </div>
       )}
       {tab === 'pcb' && <MicrowavePcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <MicrowavePcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <MicrowavePcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <MicrowaveScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -753,6 +758,7 @@ const AcLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
         </div>
       )}
       {tab === 'pcb' && <AcPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <AcPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <AcPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <AcScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -889,6 +895,7 @@ const WeldingLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) =
         </div>
       )}
       {tab === 'pcb' && <WeldingPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <WeldingPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <WeldingPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <WeldingScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -1026,6 +1033,7 @@ const UpsLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
         </div>
       )}
       {tab === 'pcb' && <UpsPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <UpsPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <UpsPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <UpsScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -1135,6 +1143,7 @@ const InductionLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted })
         </div>
       )}
       {tab === 'pcb' && <InductionPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <InductionPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <InductionPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <InductionScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -1233,6 +1242,7 @@ const BmsLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) => {
         </div>
       )}
       {tab === 'pcb' && <BmsPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <BmsPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <BmsPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <BmsScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel
@@ -1331,6 +1341,7 @@ const BoilerLab: React.FC<{ lang: Lang; muted: boolean }> = ({ lang, muted }) =>
         </div>
       )}
       {tab === 'pcb' && <BoilerPcbView params={p} sim={sim} lang={lang} mode="3d" />}
+      {tab === 'pcbTop' && <BoilerPcbView params={p} sim={sim} lang={lang} mode="top" />}
       {tab === 'pcb2d' && <BoilerPcbView params={p} sim={sim} lang={lang} mode="2d" />}
       {tab === 'scopes' && <BoilerScopes params={p} sim={sim} lang={lang} />}
       <FaultPanel

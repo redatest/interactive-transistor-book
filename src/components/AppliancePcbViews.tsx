@@ -20,7 +20,7 @@ import {
   computeUpsSim,
   computeWeldSim,
 } from '../data/appliancesSim';
-import { Pcb, PcbFrame, clamp, ortho } from './pcb/PcbEngine';
+import { Pcb, PcbFrame, PcbTopView, clamp, ortho } from './pcb/PcbEngine';
 import { AppliancePcb2D } from './pcb/AppliancePcb2D';
 import {
   buildAcPcb2DSpec,
@@ -794,7 +794,7 @@ function buildAcPcb(b: Pcb, p: AcSimParams, sim: ReturnType<typeof computeAcSim>
 // Composants React exportés avec légende interactive des zones PCB
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DishwasherPcbView: React.FC<{ params: DishSimParams; sim: ReturnType<typeof computeDishSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const DishwasherPcbView: React.FC<{ params: DishSimParams; sim: ReturnType<typeof computeDishSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -879,6 +879,10 @@ export const DishwasherPcbView: React.FC<{ params: DishSimParams; sim: ReturnTyp
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildDishPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildDishPcb(b, params, sim, lang, focus)} umax="325 V" tag="DISH·MAIN rev B · 230 V~" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildDishPcb(b, params, sim, lang, focus)} umax="325 V" tag="DISH·MAIN rev B · 230 V~" />
       )}
@@ -887,7 +891,7 @@ export const DishwasherPcbView: React.FC<{ params: DishSimParams; sim: ReturnTyp
   );
 };
 
-export const FridgePcbView: React.FC<{ params: FridgeSimParams; sim: ReturnType<typeof computeFridgeSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const FridgePcbView: React.FC<{ params: FridgeSimParams; sim: ReturnType<typeof computeFridgeSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -963,6 +967,10 @@ export const FridgePcbView: React.FC<{ params: FridgeSimParams; sim: ReturnType<
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildFridgePcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildFridgePcb(b, params, sim, lang, focus)} umax="325 V" tag="FRIDGE·IPM rev D · R600a" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildFridgePcb(b, params, sim, lang, focus)} umax="325 V" tag="FRIDGE·IPM rev D · R600a" />
       )}
@@ -971,7 +979,7 @@ export const FridgePcbView: React.FC<{ params: FridgeSimParams; sim: ReturnType<
   );
 };
 
-export const MicrowavePcbView: React.FC<{ params: MicroSimParams; sim: ReturnType<typeof computeMicroSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const MicrowavePcbView: React.FC<{ params: MicroSimParams; sim: ReturnType<typeof computeMicroSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1032,6 +1040,10 @@ export const MicrowavePcbView: React.FC<{ params: MicroSimParams; sim: ReturnTyp
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildMicroPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildMicroPcb(b, params, sim, lang, focus)} umax="4000 V" tag="MICRO·HV rev C · 2.45 GHz" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildMicroPcb(b, params, sim, lang, focus)} umax="4000 V" tag="MICRO·HV rev C · 2.45 GHz" />
       )}
@@ -1040,7 +1052,7 @@ export const MicrowavePcbView: React.FC<{ params: MicroSimParams; sim: ReturnTyp
   );
 };
 
-export const AcPcbView: React.FC<{ params: AcSimParams; sim: ReturnType<typeof computeAcSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const AcPcbView: React.FC<{ params: AcSimParams; sim: ReturnType<typeof computeAcSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1116,6 +1128,10 @@ export const AcPcbView: React.FC<{ params: AcSimParams; sim: ReturnType<typeof c
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildAcPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildAcPcb(b, params, sim, lang, focus)} umax="380 V" tag="AC·INV rev E · R32" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildAcPcb(b, params, sim, lang, focus)} umax="380 V" tag="AC·INV rev E · R32" />
       )}
@@ -1286,7 +1302,7 @@ function buildWeldingPcb(b: Pcb, p: WeldSimParams, sim: ReturnType<typeof comput
     : tr(lang, 'Carte poste de soudure annotée : soft-start K1, bus 325 V, pont IGBT 40 kHz, transfo HF, diodes rapides 160 A et shunt PID', 'لوحة جهاز اللحام الموضّحة: بدء ناعم K1، ناقل 325 V، عاكس IGBT، محوّل HF، دايودات 160 A وشانت PID', 'Annotated welder PCB: K1 soft-start, 325 V bus, 40 kHz IGBT bridge, HF transformer, 160 A diodes & PID shunt');
 }
 
-export const WeldingPcbView: React.FC<{ params: WeldSimParams; sim: ReturnType<typeof computeWeldSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const WeldingPcbView: React.FC<{ params: WeldSimParams; sim: ReturnType<typeof computeWeldSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1362,6 +1378,10 @@ export const WeldingPcbView: React.FC<{ params: WeldSimParams; sim: ReturnType<t
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildWeldPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildWeldingPcb(b, params, sim, lang, focus)} umax="325 V" tag="WELD·160A rev C · IGBT" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildWeldingPcb(b, params, sim, lang, focus)} umax="325 V" tag="WELD·160A rev C · IGBT" />
       )}
@@ -1519,7 +1539,7 @@ function buildUpsPcb(b: Pcb, p: UpsSimParams, sim: ReturnType<typeof computeUpsS
     : tr(lang, 'Carte UPS annotée : MOV entrée, relais AVR Boost/Trim, transfert 4 ms, chargeur 13,8 V et push-pull MOSFET', 'لوحة UPS الموضّحة: حماية MOV، مرحّلات AVR، تحويل 4 ms، شاحن 13.8 V وعاكس MOSFET', 'Annotated UPS PCB: MOV input, AVR Boost/Trim relays, 4 ms transfer, 13.8 V charger & MOSFET push-pull');
 }
 
-export const UpsPcbView: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof computeUpsSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const UpsPcbView: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof computeUpsSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1579,6 +1599,10 @@ export const UpsPcbView: React.FC<{ params: UpsSimParams; sim: ReturnType<typeof
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildUpsPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildUpsPcb(b, params, sim, lang, focus)} umax="275 V" tag="UPS·1000VA rev D · AVR" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildUpsPcb(b, params, sim, lang, focus)} umax="275 V" tag="UPS·1000VA rev D · AVR" />
       )}
@@ -1696,7 +1720,7 @@ function buildIndPcb(b: Pcb, p: IndSimParams, sim: ReturnType<typeof computeIndS
   return tr(lang, 'Carte puissance induction : pont GBJ2510, condensateur MKP, IGBT quasi-résonant et sonde NTC vitre', 'لوحة موقد الحث: جسر التقويم، مكثّف MKP وIGBT', 'Induction power PCB: GBJ2510 bridge, MKP film cap, resonant IGBT & glass NTC');
 }
 
-export const InductionPcbView: React.FC<{ params: IndSimParams; sim: ReturnType<typeof computeIndSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const InductionPcbView: React.FC<{ params: IndSimParams; sim: ReturnType<typeof computeIndSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1714,6 +1738,10 @@ export const InductionPcbView: React.FC<{ params: IndSimParams; sim: ReturnType<
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildIndPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildIndPcb(b, params, sim, lang, focus)} umax="310 V" tag="IND·2100W rev B · IGBT" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildIndPcb(b, params, sim, lang, focus)} umax="310 V" tag="IND·2100W rev B · IGBT" />
       )}
@@ -1867,7 +1895,7 @@ function buildBmsPcb(b: Pcb, p: BmsSimParams, sim: ReturnType<typeof computeBmsS
   return tr(lang, 'Carte BMS 4S annotée : chargeur J_IN/BR1, shunt SH1 (5 mΩ), CI U1 (BMS4S), MOSFET dos-à-dos Q1/Q2 et résistances CMS RB1/RB2 (47 Ω)', 'لوحة BMS 4S الموضّحة: شاحن J_IN/BR1، شانت SH1 (5 mΩ)، شريحة U1 (BMS4S)، ترانزستورات Q1/Q2 ومقاومات الموازنة RB1/RB2 (47 Ω)', 'Annotated 4S BMS PCB: J_IN/BR1 charger, SH1 (5 mΩ) shunt, U1 (BMS4S) controller, back-to-back Q1/Q2 MOSFETs & SMD RB1/RB2 (47 Ω)');
 }
 
-export const BmsPcbView: React.FC<{ params: BmsSimParams; sim: ReturnType<typeof computeBmsSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const BmsPcbView: React.FC<{ params: BmsSimParams; sim: ReturnType<typeof computeBmsSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1885,6 +1913,10 @@ export const BmsPcbView: React.FC<{ params: BmsSimParams; sim: ReturnType<typeof
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildBmsPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildBmsPcb(b, params, sim, lang, focus)} umax="16.8 V" tag="BMS·4S30A rev A · Li-Ion" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildBmsPcb(b, params, sim, lang, focus)} umax="16.8 V" tag="BMS·4S30A rev A · Li-Ion" />
       )}
@@ -1973,7 +2005,7 @@ function buildBoilerPcb(b: Pcb, p: BoilerSimParams, sim: ReturnType<typeof compu
   return tr(lang, 'Carte chaudière murale annotée : chaîne de sécurité 24 V, triac extracteur, relais circulateur et ionisation µA', 'لوحة المرجل الجداري الموضّحة: سلسلة الأمان 24 V ومروحة السحب والمضخّة والتأيّن', 'Annotated gas boiler PCB: 24 V safety chain, flue fan triac, pump relay & µA flame sense');
 }
 
-export const BoilerPcbView: React.FC<{ params: BoilerSimParams; sim: ReturnType<typeof computeBoilerSim>; lang: Lang; mode?: '3d' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
+export const BoilerPcbView: React.FC<{ params: BoilerSimParams; sim: ReturnType<typeof computeBoilerSim>; lang: Lang; mode?: '3d' | 'top' | '2d' }> = ({ params, sim, lang, mode = '3d' }) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const focus = hovered ?? selected;
@@ -1991,6 +2023,10 @@ export const BoilerPcbView: React.FC<{ params: BoilerSimParams; sim: ReturnType<
     <div className="space-y-3">
       {mode === '2d' ? (
         <AppliancePcb2D spec={buildBoilerPcb2DSpec(params, sim)} lang={lang} focusZone={focus} onSelectZone={setSelected} onHoverZone={setHovered} />
+      ) : mode === 'top' ? (
+        <PcbTopView>
+          <PcbFrame lang={lang} build={(b) => buildBoilerPcb(b, params, sim, lang, focus)} umax="230 V" tag="BOILER·24KW rev C · SAFETY" />
+        </PcbTopView>
       ) : (
         <PcbFrame lang={lang} build={(b) => buildBoilerPcb(b, params, sim, lang, focus)} umax="230 V" tag="BOILER·24KW rev C · SAFETY" />
       )}

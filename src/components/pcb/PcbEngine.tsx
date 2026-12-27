@@ -353,6 +353,7 @@ export function placeSilk(texts: SilkText[], parts: Part[], fixed: Rect[]): Silk
 export class Pcb {
   nets: Net[] = [];
   pads: React.ReactNode[] = [];
+  underlay: React.ReactNode[] = [];
   silk: React.ReactNode[] = [];
   zoneTags: {
     x: number;
@@ -427,7 +428,7 @@ export class Pcb {
     const pos = opts.pos ?? 'top';
     const op = dim ? 0.34 : 1;
     const tLen = Math.min(2.4, w / 4, h / 4);
-    this.silk.push(
+    this.underlay.push(
       <g key={this.key()} opacity={op} pointerEvents="none">
         <rect
           x={x}
@@ -487,7 +488,7 @@ export class Pcb {
     const mx = (x1 + x2) / 2;
     const my = (y1 + y2) / 2;
     const horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
-    this.silk.push(
+    this.underlay.push(
       <g key={this.key()} pointerEvents="none">
         <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#0f172a" strokeWidth={0.95} strokeLinecap="round" opacity={0.75} />
         <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={0.34} strokeDasharray="1.1 0.85" />
@@ -2572,6 +2573,8 @@ export const PcbFrame: React.FC<PcbFrameProps> = ({ lang, build, umax, tag, defa
         {/* plan de la carte */}
         <g transform={flat(0)}>
           <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} stroke="#0f2d46" strokeWidth={0.28} />
+          {/* zones fonctionnelles & barrières d'isolement (sous les pistes et les boîtiers) */}
+          {b.underlay}
           {/* pistes du dessous (vues à travers le vernis) */}
           {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke={pal.bottomTrace} strokeWidth={1.4} strokeLinecap="round" strokeDasharray="0.1 0" />))}
           {/* plan de masse hachuré discret */}
@@ -3046,6 +3049,7 @@ export const PcbStaticSvg: React.FC<PcbStaticSvgProps> = ({
       {/* plan de la carte */}
       <g transform={flat(0)}>
         <polygon points={pts(boardCorners)} fill={`url(#${gid}-mask)`} stroke="#0f2d46" strokeWidth={0.28} />
+        {b.underlay}
         {b.nets.flatMap((n, i) => (n.bottom ?? []).map((a, k) => <path key={`bt${i}-${k}`} d={dPath(a)} fill="none" stroke={pal.bottomTrace} strokeWidth={1.4} strokeLinecap="round" />))}
         <rect x={2} y={56} width={BW - 4} height={6} fill={pal.plane} opacity={0.55} rx={0.6} />
         {b.nets.flatMap((n, i) =>

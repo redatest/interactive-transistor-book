@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,7 +7,13 @@ import {
   Gauge,
   Maximize2,
   Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
   Wrench,
+  X,
   Zap,
 } from 'lucide-react';
 import { Lang, tr } from '../../types';
@@ -573,8 +579,150 @@ export const AppliancePcb2D: React.FC<Props> = ({
   const [theme, setTheme] = useState<Pcb2DTheme>('paper');
   const [techMode, setTechMode] = useState<boolean>(false);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
+  const [tourIndex, setTourIndex] = useState<number | null>(null);
+  const [tourPlaying, setTourPlaying] = useState<boolean>(false);
 
   const pal = PALETTES[theme];
+
+  type TourStep = {
+    kind: 'source' | 'converter' | 'sensors' | 'brain' | 'branch';
+    zoneId: string;
+    branchId?: string;
+    title: string;
+    compRef: string;
+    text: string;
+    ifText?: string;
+    thenText?: string;
+    isFault: boolean;
+    isOn?: boolean;
+  };
+
+  const tourSteps = useMemo<TourStep[]>(() => {
+    const steps: TourStep[] = [
+      {
+        kind: 'source',
+        zoneId: spec.source.id,
+        title: spec.source.title[lang],
+        compRef: spec.source.protectionRef,
+        text: spec.source.explain[lang],
+        isFault: spec.source.state === 'fault',
+      },
+      {
+        kind: 'converter',
+        zoneId: spec.converter.zoneId,
+        title: spec.converter.title[lang],
+        compRef: `${spec.converter.ref} → ${spec.brain.ref}`,
+        text: spec.converter.explain[lang],
+        isFault: spec.converter.state === 'fault',
+      },
+    ];
+    if (spec.sensors.length > 0) {
+      steps.push({
+        kind: 'sensors',
+        zoneId: spec.sensors[0].zoneId,
+        title: tr(lang, 'Capteurs & mesures', 'الحسّاسات والقياسات', 'Sensors & feedback'),
+        compRef: spec.sensors.map((s) => s.ref).join(' · '),
+        text: spec.sensors
+          .map((s) => `${s.label[lang]} (${s.value})`)
+          .join(' · '),
+        isFault: spec.sensors.some((s) => s.state === 'fault'),
+      });
+    }
+    steps.push({
+      kind: 'brain',
+      zoneId: spec.brain.zoneId,
+      title: spec.brain.title[lang],
+      compRef: spec.brain.ref,
+      text: spec.brain.explain[lang],
+      isFault: spec.brain.state === 'fault',
+    });
+    for (const br of spec.branches) {
+      const sRefs = (br.sensorIds ?? [])
+        .map((sid) => spec.sensors.find((s) => s.id === sid)?.ref)
+        .filter((ref): ref is string => Boolean(ref));
+      steps.push({
+        kind: 'branch',
+        zoneId: br.zoneId,
+        branchId: br.id,
+        title: br.organLabel[lang],
+        compRef: sRefs.length > 0 ? `${sRefs.join(' + ')} → ${br.switchRef}` : br.switchRef,
+        text: br.causalText[lang],
+        ifText: br.ifText?.[lang],
+        thenText: br.thenText?.[lang],
+        isFault: br.state === 'fault',
+        isOn: br.state === 'on',
+      });
+    }
+    return steps;
+  }, [spec, lang]);
+
+  const activeTourStep = tourIndex !== null && tourIndex < tourSteps.length ? tourSteps[tourIndex] : null;
+
+  const tourStepsRef = useRef(tourSteps);
+  tourStepsRef.current = tourSteps;
+  const onSelectZoneRef = useRef(onSelectZone);
+  onSelectZoneRef.current = onSelectZone;
+
+  // Reset guided tour when switching to another machine board
+  useEffect(() => {
+    setTourPlaying(false);
+    setTourIndex(null);
+  }, [spec.boardCode]);
+
+  const goToTourStep = (nextIdx: number) => {
+    const steps = tourStepsRef.current;
+    if (steps.length === 0) return;
+    const clamped = Math.max(0, Math.min(steps.length - 1, nextIdx));
+    setTourIndex(clamped);
+    onSelectZoneRef.current(steps[clamped].zoneId);
+  };
+
+  const handleToggleTour = () => {
+    if (tourIndex !== null) {
+      setTourPlaying(false);
+      setTourIndex(null);
+      onSelectZone(null);
+      return;
+    }
+    setTourPlaying(true);
+    goToTourStep(0);
+  };
+
+  const handlePlayPause = () => {
+    if (tourIndex === null) {
+      setTourPlaying(true);
+      goToTourStep(0);
+      return;
+    }
+    if (!tourPlaying && tourIndex >= tourSteps.length - 1) {
+      setTourPlaying(true);
+      goToTourStep(0);
+      return;
+    }
+    setTourPlaying((p) => !p);
+  };
+
+  const handleManualSelectZone = (id: string | null) => {
+    setTourPlaying(false);
+    setTourIndex(null);
+    onSelectZone(id);
+  };
+
+  // Auto-advance guided startup animation (uses refs so live sim ticks never reset the timer)
+  useEffect(() => {
+    if (!tourPlaying || tourIndex === null) return;
+    const timer = window.setTimeout(() => {
+      const steps = tourStepsRef.current;
+      if (tourIndex + 1 < steps.length) {
+        const nextIdx = tourIndex + 1;
+        setTourIndex(nextIdx);
+        onSelectZoneRef.current(steps[nextIdx].zoneId);
+      } else {
+        setTourPlaying(false);
+      }
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [tourPlaying, tourIndex]);
 
   // Fixed, ultra-clean 4-column LTR layout geometry (1080 × dynamic height)
   const nBranches = Math.max(1, spec.branches.length);
@@ -605,34 +753,80 @@ export const AppliancePcb2D: React.FC<Props> = ({
     h: Math.max(200, colTop + totalBranchH - sensorsTop),
   };
 
-  // Match active focusZone to branch / sensor / source / converter / brain
-  const activeBranch = useMemo(
-    () => (focusZone ? spec.branches.find((b) => b.zoneId === focusZone || b.id === focusZone) ?? null : null),
-    [spec.branches, focusZone]
-  );
-  const activeSensor = useMemo(
-    () => (focusZone ? spec.sensors.find((s) => s.zoneId === focusZone || s.id === focusZone) ?? null : null),
-    [spec.sensors, focusZone]
-  );
+  // Match active focusZone (or exact tour step, avoiding zoneId collisions)
+  const activeBranch = useMemo(() => {
+    if (activeTourStep) {
+      return activeTourStep.kind === 'branch' && activeTourStep.branchId
+        ? spec.branches.find((b) => b.id === activeTourStep.branchId) ?? null
+        : null;
+    }
+    return focusZone ? spec.branches.find((b) => b.zoneId === focusZone || b.id === focusZone) ?? null : null;
+  }, [activeTourStep, spec.branches, focusZone]);
 
-  const isSourceFocused =
-    !focusZone ||
-    focusZone === spec.source.id ||
-    focusZone === 'emi' ||
-    focusZone === 'mains' ||
-    Boolean(activeBranch);
-  const isConvFocused =
-    !focusZone ||
-    focusZone === spec.converter.zoneId ||
-    focusZone === spec.converter.id ||
-    Boolean(activeBranch);
-  const isBrainFocused =
-    !focusZone ||
-    focusZone === spec.brain.zoneId ||
-    Boolean(activeBranch) ||
-    Boolean(activeSensor);
+  const activeSensor = useMemo(() => {
+    if (activeTourStep) return null;
+    return focusZone ? spec.sensors.find((s) => s.zoneId === focusZone || s.id === focusZone) ?? null : null;
+  }, [activeTourStep, spec.sensors, focusZone]);
+
+  const isSourceFocused = activeTourStep
+    ? activeTourStep.kind === 'source' || activeTourStep.kind === 'converter' || activeTourStep.kind === 'branch'
+    : !focusZone ||
+      focusZone === spec.source.id ||
+      focusZone === 'emi' ||
+      focusZone === 'mains' ||
+      Boolean(activeBranch);
+  const isConvFocused = activeTourStep
+    ? activeTourStep.kind === 'converter' || activeTourStep.kind === 'brain' || activeTourStep.kind === 'branch'
+    : !focusZone ||
+      focusZone === spec.converter.zoneId ||
+      focusZone === spec.converter.id ||
+      Boolean(activeBranch);
+  const isBrainFocused = activeTourStep
+    ? activeTourStep.kind === 'sensors' || activeTourStep.kind === 'brain' || activeTourStep.kind === 'branch'
+    : !focusZone ||
+      focusZone === spec.brain.zoneId ||
+      Boolean(activeBranch) ||
+      Boolean(activeSensor);
+
+  const isBranchSelected = (br: SchematicBranch) =>
+    activeTourStep
+      ? activeTourStep.kind === 'branch' && activeTourStep.branchId === br.id
+      : focusZone === br.zoneId || focusZone === br.id;
+
+  const isSensorDimmed = (s: SchematicSensor) => {
+    if (activeTourStep) {
+      if (activeTourStep.kind === 'sensors') return false;
+      if (activeTourStep.kind === 'branch' && activeBranch) {
+        return !(activeBranch.sensorIds?.includes(s.id));
+      }
+      return true;
+    }
+    return (
+      focusZone !== null &&
+      focusZone !== s.zoneId &&
+      focusZone !== s.id &&
+      !(activeBranch?.sensorIds?.includes(s.id))
+    );
+  };
+
+  const hasFocus = activeTourStep !== null || focusZone !== null;
 
   const activeExplanation = useMemo(() => {
+    if (activeTourStep && activeTourStep.kind !== 'branch') {
+      return {
+        title: activeTourStep.title,
+        text: activeTourStep.text,
+        ifText: null,
+        thenText: null,
+        components: {
+          from: null,
+          to: activeTourStep.compRef,
+        },
+        tip: null,
+        tp: null,
+        isFault: activeTourStep.isFault,
+      };
+    }
     if (activeBranch) {
       const sensorRefs = (activeBranch.sensorIds ?? [])
         .map((sid) => spec.sensors.find((s) => s.id === sid)?.ref)
@@ -724,7 +918,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
       tp: null,
       isFault: Boolean(spec.errorCode),
     };
-  }, [activeBranch, activeSensor, focusZone, spec, lang, techMode]);
+  }, [activeTourStep, activeBranch, activeSensor, focusZone, spec, lang, techMode]);
 
   const railColor = (rail: SchematicBranch['powerRail']) => {
     switch (rail) {
@@ -819,6 +1013,20 @@ export const AppliancePcb2D: React.FC<Props> = ({
             </button>
           </div>
 
+          {/* Animation pas à pas du démarrage */}
+          <button
+            type="button"
+            onClick={handleToggleTour}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+              tourIndex !== null
+                ? 'border-[#0078BF] bg-[#0078BF] text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950'
+                : 'border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-[#0078BF] hover:text-[#0078BF] dark:hover:text-sky-400'
+            }`}
+          >
+            {tourPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{tr(lang, 'Pas à pas', 'خطوة بخطوة', 'Step-by-step')}</span>
+          </button>
+
           {/* Thème du plan */}
           <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--line)]">
             {(
@@ -871,9 +1079,9 @@ export const AppliancePcb2D: React.FC<Props> = ({
         </span>
         <button
           type="button"
-          onClick={() => onSelectZone(null)}
+          onClick={() => handleManualSelectZone(null)}
           className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
-            focusZone === null
+            focusZone === null && tourIndex === null
               ? 'bg-[var(--ink)] text-[var(--bg-surface)]'
               : 'text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--bg-muted)]'
           }`}
@@ -881,12 +1089,12 @@ export const AppliancePcb2D: React.FC<Props> = ({
           {tr(lang, 'Vue complète', 'الكل', 'All paths')}
         </button>
         {spec.branches.map((br) => {
-          const isSel = focusZone === br.zoneId || focusZone === br.id;
+          const isSel = isBranchSelected(br);
           return (
             <button
               key={br.id}
               type="button"
-              onClick={() => onSelectZone(isSel ? null : br.zoneId)}
+              onClick={() => handleManualSelectZone(isSel ? null : br.zoneId)}
               className={`px-2.5 py-1 rounded text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                 isSel
                   ? br.state === 'fault'
@@ -903,6 +1111,162 @@ export const AppliancePcb2D: React.FC<Props> = ({
           );
         })}
       </div>
+
+      {/* Bandeau de contrôle « Pas à pas » du démarrage */}
+      {activeTourStep && tourIndex !== null && (
+        <div
+          className={`flex flex-col gap-2 px-4 py-2.5 border-b border-[var(--line)] ${
+            activeTourStep.isFault
+              ? 'bg-rose-500/10'
+              : 'bg-[#0078BF]/8 dark:bg-sky-500/10'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={`text-[11px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
+                  activeTourStep.isFault
+                    ? 'bg-rose-600 text-white'
+                    : 'bg-[#0078BF] text-white dark:bg-sky-500 dark:text-slate-950'
+                }`}
+              >
+                {tr(
+                  lang,
+                  `Étape ${tourIndex + 1} / ${tourSteps.length}`,
+                  `خطوة ${tourIndex + 1} / ${tourSteps.length}`,
+                  `Step ${tourIndex + 1} / ${tourSteps.length}`
+                )}
+              </span>
+              <span className="text-xs sm:text-sm font-semibold text-[var(--ink)] truncate">
+                {activeTourStep.title}
+              </span>
+              <span
+                className="text-[11px] font-mono font-semibold text-[var(--ink-2)] hidden sm:inline truncate"
+                dir="ltr"
+              >
+                {activeTourStep.compRef}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setTourPlaying(false);
+                  goToTourStep(tourIndex - 1);
+                }}
+                disabled={tourIndex === 0}
+                aria-label={tr(lang, 'Étape précédente', 'الخطوة السابقة', 'Previous step')}
+                className="p-1.5 rounded border border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-[#0078BF] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <SkipBack className="w-3.5 h-3.5 rtl:rotate-180" />
+              </button>
+              <button
+                type="button"
+                onClick={handlePlayPause}
+                aria-label={tourPlaying ? tr(lang, 'Pause', 'إيقاف مؤقت', 'Pause') : tr(lang, 'Lire', 'تشغيل', 'Play')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#0078BF] bg-[#0078BF] text-white dark:border-sky-400 dark:bg-sky-500 dark:text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                {tourPlaying ? (
+                  <>
+                    <Pause className="w-3.5 h-3.5" />
+                    <span>{tr(lang, 'Pause', 'إيقاف', 'Pause')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5" />
+                    <span>
+                      {tourIndex >= tourSteps.length - 1
+                        ? tr(lang, 'Rejouer', 'إعادة', 'Replay')
+                        : tr(lang, 'Lire', 'تشغيل', 'Play')}
+                    </span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTourPlaying(false);
+                  goToTourStep(tourIndex + 1);
+                }}
+                disabled={tourIndex >= tourSteps.length - 1}
+                aria-label={tr(lang, 'Étape suivante', 'الخطوة التالية', 'Next step')}
+                className="p-1.5 rounded border border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-[#0078BF] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <SkipForward className="w-3.5 h-3.5 rtl:rotate-180" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTourPlaying(false);
+                  goToTourStep(0);
+                }}
+                aria-label={tr(lang, 'Recommencer', 'إعادة من البداية', 'Restart')}
+                className="p-1.5 rounded border border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink)] hover:border-[#0078BF] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTourPlaying(false);
+                  setTourIndex(null);
+                  onSelectZone(null);
+                }}
+                aria-label={tr(lang, 'Fermer le guide', 'إغلاق الدليل', 'Close walkthrough')}
+                className="p-1.5 rounded border border-[var(--line)] bg-[var(--bg-surface)] text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-rose-400 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Barre de progression cliquable */}
+          <div className="flex items-center gap-1">
+            {tourSteps.map((st, idx) => (
+              <button
+                key={`step-seg-${idx}`}
+                type="button"
+                onClick={() => {
+                  setTourPlaying(false);
+                  goToTourStep(idx);
+                }}
+                title={st.title}
+                aria-label={`${idx + 1}. ${st.title}`}
+                className={`h-1.5 flex-1 rounded-full transition-colors cursor-pointer ${
+                  idx === tourIndex
+                    ? st.isFault
+                      ? 'bg-rose-600'
+                      : 'bg-[#0078BF] dark:bg-sky-400'
+                    : idx < tourIndex
+                    ? st.isFault
+                      ? 'bg-rose-400/70'
+                      : 'bg-[#0078BF]/45 dark:bg-sky-400/45'
+                    : 'bg-[var(--line)]'
+                }`}
+              />
+            ))}
+          </div>
+
+          {/* Phrase simple de l'étape active */}
+          {activeTourStep.ifText && activeTourStep.thenText ? (
+            <p className="text-xs text-[var(--ink)] leading-snug">
+              <span className="font-bold text-[#0078BF] dark:text-sky-400">
+                {tr(lang, 'SI', 'إذا', 'IF')}
+              </span>{' '}
+              {activeTourStep.ifText}{' '}
+              <span className="font-bold text-[#00875A] dark:text-emerald-400">
+                {tr(lang, '→ ALORS', '← فإنّ', '→ THEN')}
+              </span>{' '}
+              {activeTourStep.thenText}
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--ink)] leading-snug">
+              {activeTourStep.text}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Canevas vectoriel 4 colonnes — Lecture strictement de GAUCHE → DROITE */}
       <div
@@ -1018,7 +1382,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
             const anyPowerOn = spec.source.state === 'live' && spec.source.protectionOk;
             const busCol = spec.source.state === 'fault' ? pal.fault : spec.source.kind === 'battery' ? pal.battery : pal.ac;
             return (
-              <g opacity={focusZone && !activeBranch ? 0.25 : 0.95}>
+              <g opacity={hasFocus && !activeBranch ? 0.25 : 0.95}>
                 {/* From converter right edge to vertical bus */}
                 <line x1={convBox.x + convBox.w} y1={convBox.y + 52} x2={powerBusX} y2={convBox.y + 52} stroke={anyPowerOn ? busCol : pal.wireOff} strokeWidth={3.2} />
                 {/* Vertical distribution rail */}
@@ -1054,7 +1418,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
             const lastCy = colTop + (nBranches - 1) * (rowH + rowGap) + rowH / 2 + 14;
             const brainOutY = brainBox.y + Math.min(90, brainBox.h / 2);
             return (
-              <g opacity={focusZone && !activeBranch ? 0.22 : 0.9}>
+              <g opacity={hasFocus && !activeBranch ? 0.22 : 0.9}>
                 <line x1={brainBox.x + brainBox.w} y1={brainOutY} x2={cmdBusX} y2={brainOutY} stroke={pal.cmd} strokeWidth={2.2} />
                 <line
                   x1={cmdBusX}
@@ -1073,11 +1437,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
           {spec.sensors.map((s, idx) => {
             const sy = sensorsTop + idx * (sensorH + sensorGap);
             const cy = sy + sensorH / 2;
-            const isDim =
-              focusZone !== null &&
-              focusZone !== s.zoneId &&
-              focusZone !== s.id &&
-              !(activeBranch?.sensorIds?.includes(s.id));
+            const isDim = isSensorDimmed(s);
             const sCol = s.state === 'fault' ? pal.fault : s.state === 'warn' ? pal.warn : s.state === 'active' || s.state === 'ok' ? pal.sensor : pal.sub;
             return (
               <g key={`sw-${s.id}`} opacity={isDim ? 0.2 : 1}>
@@ -1105,8 +1465,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
             const y = colTop + idx * (rowH + rowGap);
             const pY = y + rowH / 2 - 4;
             const cY = y + rowH / 2 + 14;
-            const isSelected = focusZone === br.zoneId || focusZone === br.id;
-            const isDim = focusZone !== null && !isSelected;
+            const isSelected = isBranchSelected(br);
+            const isDim = hasFocus && !isSelected;
             const pCol = br.state === 'fault' ? pal.fault : railColor(br.powerRail);
             const outCol = br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pCol) : pal.wireOff;
             const outArr = br.state === 'fault' ? 'fault' : br.state === 'on' ? (br.danger ? 'fault' : br.powerRail === 'ac' ? 'ac' : br.powerRail === 'lv-dc' ? 'lv' : 'hv') : 'off';
@@ -1188,7 +1548,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
           <g
             className="cursor-pointer"
             opacity={isSourceFocused ? 1 : 0.25}
-            onClick={() => onSelectZone(focusZone === spec.source.id ? null : spec.source.id)}
+            onClick={() => handleManualSelectZone(focusZone === spec.source.id ? null : spec.source.id)}
             onMouseEnter={() => onHoverZone(spec.source.id)}
             onMouseLeave={() => onHoverZone(null)}
           >
@@ -1239,18 +1599,14 @@ export const AppliancePcb2D: React.FC<Props> = ({
           {/* ── COL 1 (BAS) : CAPTEURS & SÉCURITÉS ── */}
           {spec.sensors.map((s, idx) => {
             const sy = sensorsTop + idx * (sensorH + sensorGap);
-            const isDim =
-              focusZone !== null &&
-              focusZone !== s.zoneId &&
-              focusZone !== s.id &&
-              !(activeBranch?.sensorIds?.includes(s.id));
+            const isDim = isSensorDimmed(s);
             const sCol = s.state === 'fault' ? pal.fault : s.state === 'warn' ? pal.warn : s.state === 'active' || s.state === 'ok' ? pal.sensor : pal.sub;
             return (
               <g
                 key={s.id}
                 className="cursor-pointer"
                 opacity={isDim ? 0.22 : 1}
-                onClick={() => onSelectZone(focusZone === s.zoneId ? null : s.zoneId)}
+                onClick={() => handleManualSelectZone(focusZone === s.zoneId ? null : s.zoneId)}
                 onMouseEnter={() => onHoverZone(s.zoneId)}
                 onMouseLeave={() => onHoverZone(null)}
               >
@@ -1282,7 +1638,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
           <g
             className="cursor-pointer"
             opacity={isConvFocused ? 1 : 0.25}
-            onClick={() => onSelectZone(focusZone === spec.converter.zoneId ? null : spec.converter.zoneId)}
+            onClick={() => handleManualSelectZone(focusZone === spec.converter.zoneId ? null : spec.converter.zoneId)}
             onMouseEnter={() => onHoverZone(spec.converter.zoneId)}
             onMouseLeave={() => onHoverZone(null)}
           >
@@ -1319,7 +1675,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
           <g
             className="cursor-pointer"
             opacity={isBrainFocused ? 1 : 0.25}
-            onClick={() => onSelectZone(focusZone === spec.brain.zoneId ? null : spec.brain.zoneId)}
+            onClick={() => handleManualSelectZone(focusZone === spec.brain.zoneId ? null : spec.brain.zoneId)}
             onMouseEnter={() => onHoverZone(spec.brain.zoneId)}
             onMouseLeave={() => onHoverZone(null)}
           >
@@ -1376,8 +1732,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
           {/* ── COL 3 : INTERRUPTEURS DE PUISSANCE ── */}
           {spec.branches.map((br, idx) => {
             const y = colTop + idx * (rowH + rowGap);
-            const isSelected = focusZone === br.zoneId || focusZone === br.id;
-            const isDim = focusZone !== null && !isSelected;
+            const isSelected = isBranchSelected(br);
+            const isDim = hasFocus && !isSelected;
             const st = stateBadge(br.state);
             const borderCol = isSelected ? pal.cmd : br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pal.ok) : pal.border;
 
@@ -1386,7 +1742,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
                 key={`swb-${br.id}`}
                 className="cursor-pointer"
                 opacity={isDim ? 0.22 : 1}
-                onClick={() => onSelectZone(focusZone === br.zoneId ? null : br.zoneId)}
+                onClick={() => handleManualSelectZone(focusZone === br.zoneId ? null : br.zoneId)}
                 onMouseEnter={() => onHoverZone(br.zoneId)}
                 onMouseLeave={() => onHoverZone(null)}
               >
@@ -1423,8 +1779,8 @@ export const AppliancePcb2D: React.FC<Props> = ({
           {/* ── COL 4 : ORGANES RÉELS DE LA MACHINE ── */}
           {spec.branches.map((br, idx) => {
             const y = colTop + idx * (rowH + rowGap);
-            const isSelected = focusZone === br.zoneId || focusZone === br.id;
-            const isDim = focusZone !== null && !isSelected;
+            const isSelected = isBranchSelected(br);
+            const isDim = hasFocus && !isSelected;
             const st = stateBadge(br.state);
             const borderCol = isSelected ? pal.cmd : br.state === 'fault' ? pal.fault : br.state === 'on' ? (br.danger ? pal.fault : pal.ok) : pal.border;
 
@@ -1433,7 +1789,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
                 key={`org-${br.id}`}
                 className="cursor-pointer"
                 opacity={isDim ? 0.22 : 1}
-                onClick={() => onSelectZone(focusZone === br.zoneId ? null : br.zoneId)}
+                onClick={() => handleManualSelectZone(focusZone === br.zoneId ? null : br.zoneId)}
                 onMouseEnter={() => onHoverZone(br.zoneId)}
                 onMouseLeave={() => onHoverZone(null)}
               >
@@ -1571,13 +1927,13 @@ export const AppliancePcb2D: React.FC<Props> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {/* Règle d'alimentation interne (ex: Si tension = 5 V, alors le cerveau démarre) */}
             {(() => {
-              const isSel = focusZone === spec.converter.zoneId;
+              const isSel = activeTourStep ? activeTourStep.kind === 'converter' : focusZone === spec.converter.zoneId;
               const convOk = spec.converter.state === 'live';
               const convFault = spec.converter.state === 'fault';
               return (
                 <button
                   type="button"
-                  onClick={() => onSelectZone(isSel ? null : spec.converter.zoneId)}
+                  onClick={() => handleManualSelectZone(isSel ? null : spec.converter.zoneId)}
                   onMouseEnter={() => onHoverZone(spec.converter.zoneId)}
                   onMouseLeave={() => onHoverZone(null)}
                   className={`text-start p-2.5 rounded-md border transition-colors cursor-pointer flex items-start justify-between gap-2.5 ${
@@ -1660,7 +2016,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
 
             {/* Règles SI → ALORS de chaque organe */}
             {spec.branches.map((br) => {
-              const isSel = focusZone === br.zoneId || focusZone === br.id;
+              const isSel = isBranchSelected(br);
               const isOn = br.state === 'on';
               const isFault = br.state === 'fault';
               const fallbackIf = (() => {
@@ -1689,7 +2045,7 @@ export const AppliancePcb2D: React.FC<Props> = ({
                 <button
                   key={`rule-${br.id}`}
                   type="button"
-                  onClick={() => onSelectZone(isSel ? null : br.zoneId)}
+                  onClick={() => handleManualSelectZone(isSel ? null : br.zoneId)}
                   onMouseEnter={() => onHoverZone(br.zoneId)}
                   onMouseLeave={() => onHoverZone(null)}
                   className={`text-start p-2.5 rounded-md border transition-colors cursor-pointer flex items-start justify-between gap-2.5 ${
