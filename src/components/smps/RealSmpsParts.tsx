@@ -466,8 +466,9 @@ export const FlybackTransformer: React.FC<{
   y: number;
   w?: number;
   h?: number;
+  subLabel?: string;
   prefix?: string;
-}> = ({ x, y, w = 66, h = 84, prefix = 'smps' }) => (
+}> = ({ x, y, w = 66, h = 84, subLabel = 'FLYBACK', prefix = 'smps' }) => (
   <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
     {/* Pins left (primary) & right (secondary) */}
     {[-24, -8, 8, 24].map((py) => (
@@ -485,7 +486,7 @@ export const FlybackTransformer: React.FC<{
     {/* Gloss stripe */}
     <line x1={-w * 0.1} y1={-h / 2 + 11} x2={-w * 0.1} y2={h / 2 - 11} stroke="#fef9c3" strokeWidth="3" opacity="0.55" />
     <text x="0" y="-4" textAnchor="middle" fill="#422006" fontSize="9.5" fontWeight="900">TX1</text>
-    <text x="0" y="9" textAnchor="middle" fill="#713f12" fontSize="7.5" fontWeight="800">FLYBACK</text>
+    <text x="0" y="9" textAnchor="middle" fill="#713f12" fontSize={subLabel.length > 6 ? 6.2 : 7.5} fontWeight="800">{subLabel}</text>
     <text x="0" y="20" textAnchor="middle" fill="#713f12" fontSize="6.5" fontWeight="700">4 kV ISO</text>
   </g>
 );

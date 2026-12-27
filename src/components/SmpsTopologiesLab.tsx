@@ -38,15 +38,111 @@ const ShortBadge: React.FC<{ x: number; y: number }> = ({ x, y }) => (
   </g>
 );
 
+/** Dedicated semi-realistic N-ch MOSFET block for Half-Bridge leg (D top, S bottom, G left + body diode). */
+const HalfBridgeMosfetUnit: React.FC<{
+  x: number;
+  y: number;
+  tag: 'Q1' | 'Q2';
+  on: boolean;
+  shorted: boolean;
+  activeColor: string;
+  prefix: string;
+}> = ({ x, y, tag, on, shorted, activeColor, prefix }) => {
+  const strokeCol = shorted ? '#ef4444' : on ? activeColor : '#64748b';
+  const chCol = shorted ? '#fca5a5' : on ? activeColor : '#94a3b8';
+  return (
+    <g
+      transform={`translate(${x}, ${y})`}
+      filter={shorted ? `url(#${prefix}-glow-red)` : `url(#${prefix}-shadow)`}
+    >
+      {/* Brushed metal heatsink tab peek behind top (Drain) */}
+      <rect x="-17" y="-27" width="34" height="8" rx="1.5" fill={`url(#${prefix}-metal)`} stroke="#475569" strokeWidth="0.8" />
+      <circle cx="0" cy="-23.5" r="2" fill="#0b1d15" />
+
+      {/* Epoxy package body */}
+      <rect
+        x="-26"
+        y="-21"
+        width="52"
+        height="42"
+        rx="3"
+        fill={shorted ? '#450a0a' : '#0f1c2e'}
+        stroke={strokeCol}
+        strokeWidth={on || shorted ? 1.8 : 1.1}
+      />
+
+      {/* Active state subtle corner glow */}
+      {on && !shorted && (
+        <rect x="-24" y="-19" width="48" height="38" rx="2" fill={activeColor} opacity="0.1" />
+      )}
+
+      {/* Gate (left) */}
+      <line x1="-26" y1="0" x2="-14" y2="0" stroke={shorted ? '#fca5a5' : on ? activeColor : '#94a3b8'} strokeWidth="1.8" />
+      <line x1="-14" y1="-10" x2="-14" y2="10" stroke={chCol} strokeWidth="2" />
+
+      {/* Enhancement-mode channel segments */}
+      <line x1="-9.5" y1="-11" x2="-9.5" y2="-5.5" stroke={chCol} strokeWidth="2" />
+      <line x1="-9.5" y1="-2.8" x2="-9.5" y2="2.8" stroke={chCol} strokeWidth="2" />
+      <line x1="-9.5" y1="5.5" x2="-9.5" y2="11" stroke={chCol} strokeWidth="2" />
+
+      {/* Drain (top -> channel top) */}
+      <line x1="0" y1="-21" x2="0" y2="-8.2" stroke={chCol} strokeWidth="1.9" />
+      <line x1="0" y1="-8.2" x2="-9.5" y2="-8.2" stroke={chCol} strokeWidth="1.7" />
+
+      {/* Source (bottom -> channel bottom + substrate tie) */}
+      <line x1="0" y1="21" x2="0" y2="8.2" stroke={chCol} strokeWidth="1.9" />
+      <line x1="0" y1="8.2" x2="-9.5" y2="8.2" stroke={chCol} strokeWidth="1.7" />
+      <line x1="0" y1="8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
+      <line x1="0" y1="0" x2="-7" y2="0" stroke={chCol} strokeWidth="1.4" />
+      <polygon points="-9,0 -4.8,-2.4 -4.8,2.4" fill={chCol} />
+
+      {/* Internal anti-parallel body diode (S -> D, essential for ZVS) */}
+      <line x1="0" y1="-15" x2="14" y2="-15" stroke="#94a3b8" strokeWidth="1.2" />
+      <line x1="0" y1="15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
+      <line x1="14" y1="-15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
+      <polygon points="9.8,4 18.2,4 14,-3.2" fill={shorted ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.6" />
+      <line x1="9.6" y1="-3.5" x2="18.4" y2="-3.5" stroke="#e2e8f0" strokeWidth="1.4" />
+
+      {/* Short-circuit X flash */}
+      {shorted && (
+        <line x1="-18" y1="-14" x2="18" y2="14" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
+      )}
+
+      {/* Pin labels */}
+      <text x="-31.5" y="-4" textAnchor="end" fill="#fde047" fontSize="6.6" fontWeight="900">G</text>
+      <text x="5.5" y="-23.5" fill="#f8fafc" fontSize="6.5" fontWeight="900">D</text>
+      <text x="5.5" y="28.5" fill="#6ee7b7" fontSize="6.5" fontWeight="900">S</text>
+
+      {/* External crisp tag + ON/OFF pill on right of package */}
+      <rect
+        x="30"
+        y="-11"
+        width="38"
+        height="20"
+        rx="2.5"
+        fill={shorted ? '#7f1d1d' : on ? (tag === 'Q1' ? '#78350f' : '#064e3b') : '#0f172a'}
+        stroke={strokeCol}
+        strokeWidth="1"
+      />
+      <text x="49" y="-2" textAnchor="middle" fill="#f8fafc" fontSize="7" fontWeight="900">{tag}</text>
+      <text x="49" y="6.2" textAnchor="middle" fill={shorted ? '#fde047' : on ? activeColor : '#94a3b8'} fontSize="6.4" fontWeight="800">
+        {shorted ? 'SHORT!' : on ? 'ON' : 'OFF'}
+      </text>
+      <text x="49" y="17" textAnchor="middle" fill="#7dd3fc" fontSize="5.4" fontWeight="700">650V · ZVS</text>
+    </g>
+  );
+};
+
 const TopologySchematicSvg: React.FC<{
   id: SmpsTopologyId;
+  lang: Lang;
   isTon: boolean;
   phase: number;
   vin: number;
   vout: number;
   iPeak: number;
   fault: TopoFault;
-}> = ({ id, isTon, phase, vin, vout, iPeak, fault }) => {
+}> = ({ id, lang, isTon, phase, vin, vout, iPeak, fault }) => {
   const dash = -(phase * 46) % 200;
   const qShort = fault === 'mosfet_short';
   const dShort = fault === 'diode_short';
@@ -259,7 +355,7 @@ const TopologySchematicSvg: React.FC<{
         {qShort && <ShortBadge x={112} y={172} />}
 
         {/* Matching-dot Transformer */}
-        <FlybackTransformer x={215} y={104} w={64} h={78} prefix={pfx} />
+        <FlybackTransformer x={215} y={104} w={64} h={78} subLabel="FORWARD" prefix={pfx} />
         <circle cx="176" cy="76" r="3" fill="#fde047" />
         <circle cx="254" cy="76" r="3" fill="#fde047" />
 
@@ -290,48 +386,186 @@ const TopologySchematicSvg: React.FC<{
   }
 
   if (id === 'half-bridge') {
+    const q1Color = '#fbbf24';
+    const q2Color = '#34d399';
+    const q1On = isTon && !qShort;
+    const q2On = !isTon && !qShort;
+    const swColor = qShort ? '#ef4444' : isTon ? q1Color : q2Color;
+    const headerTitle = qShort
+      ? tr(lang, 'SHOOT-THROUGH !', 'قِصر مباشر!', 'SHOOT-THROUGH!')
+      : dShort
+      ? tr(lang, 'PANNE DIODE SEC.', 'عطل دايود الثانوي', 'SEC. DIODE FAULT')
+      : isTon
+      ? tr(lang, 'Q1 HAUT ON · HO ↑', 'Q1 العلوي ON', 'Q1 HIGH-SIDE ON')
+      : tr(lang, 'Q2 BAS ON · LO ↑', 'Q2 السفلي ON', 'Q2 LOW-SIDE ON');
+
     return (
-      <svg viewBox="0 0 460 226" className="w-full h-auto">
+      <svg viewBox="0 0 460 264" className="w-full h-auto">
         <RealSmpsDefs prefix={pfx} />
-        <rect x="4" y="4" width="452" height="218" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
-        {HeaderBar(isTon ? 'Q1 HAUT ON · DEMI-OND +' : 'Q2 BAS ON · DEMI-OND −', `${vin}V → ${fmt(vout, 1)}V (ZVS)`)}
+        <rect x="4" y="4" width="452" height="256" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
+        {HeaderBar(headerTitle, `+${vin}V → ${fmt(vout, 1)}V (ZVS)`)}
 
-        <rect x="256" y="40" width="10" height="156" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+        {/* 4 kV Isolation Slot behind TX1 */}
+        <rect x="307" y="40" width="10" height="190" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+        <text x="312" y="49" textAnchor="middle" fill="#7dd3fc" fontSize="6" fontWeight="800">4kV</text>
 
-        {/* Dual Half-Bridge Bus */}
-        <line x1="36" y1="54" x2="100" y2="54" stroke="#f59e0b" strokeWidth="2.8" />
-        <line x1="36" y1="184" x2="100" y2="184" stroke="#64748b" strokeWidth="2.8" />
-        <text x="24" y="57" fill="#fde68a" fontSize="8" fontWeight="800">+{vin}V</text>
-        <text x="24" y="187" fill="#94a3b8" fontSize="7.8" fontWeight="700">GND</text>
-        <line x1="100" y1="54" x2="100" y2="184" stroke={qShort ? '#ef4444' : activeColor} strokeWidth="2.6" />
+        {/* Primary HV Bus (+V_bus) and Primary GND */}
+        <line x1="30" y1="48" x2="184" y2="48" stroke={qShort ? '#ef4444' : '#f59e0b'} strokeWidth="2.8" strokeDasharray={qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <line x1="30" y1="224" x2="281" y2="224" stroke={qShort ? '#ef4444' : '#64748b'} strokeWidth="2.8" />
+        <text x="30" y="43" textAnchor="middle" fill="#fde68a" fontSize="7.4" fontWeight="900">+{vin}V</text>
+        <text x="30" y="236" textAnchor="middle" fill="#94a3b8" fontSize="6.8" fontWeight="800">GND HT</text>
 
-        <MosfetTo220 x={100} y={82} scale={0.68} hot={qShort || isTon} label={qShort ? 'SHORT' : 'Q1'} prefix={pfx} />
-        <MosfetTo220 x={100} y={152} scale={0.68} hot={qShort || !isTon} label={qShort ? 'SHORT' : 'Q2'} prefix={pfx} />
-        {qShort && <ShortBadge x={100} y={118} />}
+        {/* Input Bulk Capacitor 450 V anchoring the half-bridge bus */}
+        <line x1="30" y1="48" x2="30" y2="108" stroke="#f59e0b" strokeWidth="2" />
+        <line x1="30" y1="168" x2="30" y2="224" stroke="#64748b" strokeWidth="2" />
+        <ElectrolyticCap x={30} y={136} w={24} h={58} variant="bulk" label="450V" sub="C_in" prefix={pfx} />
+        <circle cx="30" cy="48" r="2.8" fill="#fde047" />
+        <circle cx="30" cy="224" r="2.8" fill="#94a3b8" />
 
-        {/* Resonant Tank Cr + Lr */}
-        <line x1="100" y1="118" x2="226" y2="118" stroke={activeColor} strokeWidth="2.6" strokeDasharray="7 5" strokeDashoffset={dash} />
-        <circle cx="100" cy="118" r="3.4" fill="#38bdf8" />
-        <CeramicDisc x={148} y={118} r={11} color="blue" label="Cr" prefix={pfx} />
-        <PowerInductor x={192} y={118} w={42} h={18} label="Lr" activeColor={fault !== 'none' ? '#ef4444' : '#38bdf8'} prefix={pfx} />
+        {/* Bootstrap Supply (D_boot + C_boot) above HB Driver */}
+        <text x="53" y="65" textAnchor="middle" fill="#7dd3fc" fontSize="6" fontWeight="800">12V</text>
+        <line x1="56" y1="68" x2="88" y2="68" stroke="#38bdf8" strokeWidth="1.5" />
+        <AxialDiode x={70} y={68} w={18} h={7} bandSide="right" prefix={pfx} />
+        <text x="70" y="59" textAnchor="middle" fill="#7dd3fc" fontSize="5.4" fontWeight="700">D_boot</text>
+        {/* VB & C_boot straight down into driver top (zero crossings) */}
+        <line x1="88" y1="68" x2="88" y2="104" stroke="#38bdf8" strokeWidth="1.5" />
+        <line x1="88" y1="88" x2="72" y2="88" stroke="#38bdf8" strokeWidth="1.2" />
+        <line x1="72" y1="88" x2="72" y2="104" stroke="#38bdf8" strokeWidth="1.2" />
+        <rect x="65" y="91" width="14" height="7" rx="1" fill="#eab308" stroke="#422006" strokeWidth="0.7" />
+        <text x="61" y="96.5" textAnchor="end" fill="#fef08a" fontSize="5.3" fontWeight="800">C_b</text>
+        <circle cx="88" cy="68" r="2" fill="#38bdf8" />
 
-        {/* Transformer + Dual Rectifier */}
-        <FlybackTransformer x={261} y={114} w={62} h={78} prefix={pfx} />
-        <line x1="298" y1="84" x2="416" y2="84" stroke={isTon || dShort ? activeColor : dim} strokeWidth="2.4" />
-        <line x1="298" y1="142" x2="416" y2="142" stroke={!isTon || dShort ? activeColor : dim} strokeWidth="2.4" />
-        <AxialDiode x={334} y={84} w={34} h={11} label="D1" fault={dShort} prefix={pfx} />
-        <AxialDiode x={334} y={142} w={34} h={11} label="D2" fault={dShort} prefix={pfx} />
-        {dShort && <ShortBadge x={334} y={113} />}
-        <ElectrolyticCap x={386} y={114} w={28} h={46} variant="lowesr" label="C" prefix={pfx} />
-        <line x1="416" y1="84" x2="416" y2="142" stroke={activeColor} strokeWidth="2.2" />
-        <text x="416" y="72" textAnchor="middle" fill="#6ee7b7" fontSize="9.2" fontWeight="900">{fmt(vout, 1)}V</text>
+        {/* Half-Bridge Driver IC (HO / VS / LO) */}
+        <rect x="57" y="104" width="43" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+        <circle cx="63" cy="110" r="1.8" fill="#64748b" />
+        <text x="76" y="128" textAnchor="middle" fill="#e2e8f0" fontSize="7.2" fontWeight="900">HB DRV</text>
+        <text x="76" y="138" textAnchor="middle" fill="#93c5fd" fontSize="5.8" fontWeight="700">t_d ZVS</text>
+        <text x="76" y="150" textAnchor="middle" fill="#94a3b8" fontSize="5.2" fontWeight="700">50% PWM</text>
+        <text x="97" y="116" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.6" fontWeight="900">HO</text>
+        <text x="97" y="138" textAnchor="end" fill="#7dd3fc" fontSize="5.5" fontWeight="800">VS</text>
+        <text x="97" y="168" textAnchor="end" fill={q2On ? q2Color : '#94a3b8'} fontSize="5.6" fontWeight="900">LO</text>
+        {/* Driver GND return */}
+        <line x1="78" y1="178" x2="78" y2="224" stroke="#64748b" strokeWidth="1.5" />
+        <circle cx="78" cy="224" r="2.2" fill="#94a3b8" />
 
-        <text x="230" y="208" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="9" fontWeight="700">
+        {/* Floating VS sense reference line connecting HB DRV directly to SW midpoint */}
+        <line x1="100" y1="136" x2="184" y2="136" stroke="#38bdf8" strokeWidth="1.3" strokeDasharray="3 3" opacity="0.85" />
+
+        {/* HO Gate Drive Path -> RG1 -> Q1 Gate + RGS1 Pull-Down -> Q1 Source (SW) */}
+        <polyline
+          points="100,114 108,114 108,86 158,86"
+          fill="none"
+          stroke={qShort ? '#ef4444' : q1On ? q1Color : '#475569'}
+          strokeWidth={q1On || qShort ? 2.1 : 1.5}
+          strokeDasharray={q1On ? '5 3' : 'none'}
+          strokeDashoffset={dash}
+        />
+        <AxialResistor x={125} y={86} w={20} h={7} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix={pfx} />
+        <text x="125" y="79" textAnchor="middle" fill="#fde68a" fontSize="5.8" fontWeight="800">RG1</text>
+        {/* RGS1 pull-down tied to Q1 Source node */}
+        <polyline points="145,86 145,123 184,123" fill="none" stroke="#94a3b8" strokeWidth="1.3" />
+        <AxialResistor x={145} y={105} w={17} h={6.5} vertical bands={['#78350f', '#0f172a', '#f97316', '#d4af37']} prefix={pfx} />
+        <text x="139" y="107" textAnchor="end" fill="#cbd5e1" fontSize="5.4" fontWeight="800">RGS1</text>
+        <circle cx="145" cy="86" r="2" fill="#e2e8f0" />
+        <circle cx="184" cy="123" r="2.2" fill="#e2e8f0" />
+
+        {/* LO Gate Drive Path -> RG2 -> Q2 Gate + RGS2 Pull-Down -> GND HT */}
+        <polyline
+          points="100,166 108,166 108,186 158,186"
+          fill="none"
+          stroke={qShort ? '#ef4444' : q2On ? q2Color : '#475569'}
+          strokeWidth={q2On || qShort ? 2.1 : 1.5}
+          strokeDasharray={q2On ? '5 3' : 'none'}
+          strokeDashoffset={dash}
+        />
+        <AxialResistor x={125} y={186} w={20} h={7} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix={pfx} />
+        <text x="125" y="179" textAnchor="middle" fill="#6ee7b7" fontSize="5.8" fontWeight="800">RG2</text>
+        {/* RGS2 pull-down tied to GND HT */}
+        <line x1="145" y1="186" x2="145" y2="224" stroke="#94a3b8" strokeWidth="1.3" />
+        <AxialResistor x={145} y={205} w={17} h={6.5} vertical bands={['#78350f', '#0f172a', '#f97316', '#d4af37']} prefix={pfx} />
+        <text x="139" y="207" textAnchor="end" fill="#cbd5e1" fontSize="5.4" fontWeight="800">RGS2</text>
+        <circle cx="145" cy="186" r="2" fill="#e2e8f0" />
+        <circle cx="145" cy="224" r="2.2" fill="#94a3b8" />
+
+        {/* Half-Bridge Power Leg Wires: +Vbus -> Q1(D), Q1(S) -> SW -> Q2(D), Q2(S) -> GND */}
+        <line x1="184" y1="48" x2="184" y2="65" stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'} strokeWidth="2.8" strokeDasharray={q1On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <line x1="184" y1="107" x2="184" y2="136" stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'} strokeWidth="2.8" strokeDasharray={q1On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <line x1="184" y1="136" x2="184" y2="165" stroke={qShort ? '#ef4444' : q2On ? q2Color : '#64748b'} strokeWidth="2.8" strokeDasharray={q2On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <line x1="184" y1="207" x2="184" y2="224" stroke={qShort ? '#ef4444' : q2On ? q2Color : '#64748b'} strokeWidth="2.8" strokeDasharray={q2On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <circle cx="184" cy="48" r="3" fill="#fde047" />
+        <circle cx="184" cy="224" r="3" fill="#94a3b8" />
+
+        {/* Two semi-realistic N-ch MOSFETs with internal body diodes */}
+        <HalfBridgeMosfetUnit x={184} y={86} tag="Q1" on={q1On} shorted={qShort} activeColor={q1Color} prefix={pfx} />
+        <HalfBridgeMosfetUnit x={184} y={186} tag="Q2" on={q2On} shorted={qShort} activeColor={q2Color} prefix={pfx} />
+
+        {/* SW Midpoint Node (0 <-> +Vbus square wave) */}
+        <line x1="184" y1="136" x2="281" y2="136" stroke={swColor} strokeWidth="2.6" strokeDasharray="6 4" strokeDashoffset={isTon ? dash : -dash} />
+        <circle cx="184" cy="136" r="4.2" fill={qShort ? '#ef4444' : '#38bdf8'} stroke="#0b1d15" strokeWidth="1" />
+        <text x="174" y="131" textAnchor="end" fill="#7dd3fc" fontSize="6.8" fontWeight="900">SW</text>
+        <text x="198" y="150" textAnchor="middle" fill="#94a3b8" fontSize="5.4" fontWeight="700">V_bus/2</text>
+
+        {/* Resonant Tank (Cr + Lr) always visible on the board */}
+        <CeramicDisc x={225} y={136} r={9.5} color="blue" label="Cr" prefix={pfx} />
+        <PowerInductor x={259} y={136} w={28} h={16} label="Lr" activeColor={dShort ? '#ef4444' : qShort ? '#64748b' : '#38bdf8'} prefix={pfx} />
+
+        {/* Shoot-through SHORT badge directly across the burning Q1-Q2 leg */}
+        {qShort && <ShortBadge x={184} y={136} />}
+
+        {/* Primary bottom return to GND HT (complete loop!) */}
+        <line x1="281" y1="168" x2="281" y2="224" stroke={swColor} strokeWidth="2.2" strokeDasharray={qShort ? 'none' : '6 4'} strokeDashoffset={isTon ? dash : -dash} />
+        <circle cx="281" cy="224" r="2.6" fill="#94a3b8" />
+
+        {/* LLC Isolation Transformer */}
+        <FlybackTransformer x={312} y={144} w={50} h={74} subLabel="LLC" prefix={pfx} />
+
+        {/* Secondary Center-Tap Dual Rectifier (D1 / D2) + GND BT bridge hop */}
+        <polyline points="343,124 349,124 349,108 438,108" fill="none" stroke={isTon || dShort ? activeColor : dim} strokeWidth="2.2" />
+        <polyline points="343,164 349,164 349,174 398,174 398,108" fill="none" stroke={!isTon || dShort ? activeColor : dim} strokeWidth="2.2" />
+        <AxialDiode x={373} y={108} w={26} h={10} label="D1" fault={dShort} prefix={pfx} />
+        <AxialDiode x={373} y={174} w={26} h={10} label="D2" fault={dShort} prefix={pfx} />
+        {dShort && <ShortBadge x={373} y={142} />}
+        {/* Center tap GND BT with crisp jumper arc over common-cathode bus */}
+        <path d="M 343 144 L 392 144 A 6 6 0 0 1 404 144 L 404 200 L 438 200" fill="none" stroke="#64748b" strokeWidth="2" />
+        <circle cx="398" cy="108" r="2.4" fill="#34d399" />
+
+        {/* Output Filter Cap & Load */}
+        <line x1="418" y1="108" x2="418" y2="200" stroke="#64748b" strokeWidth="1.8" />
+        <ElectrolyticCap x={418} y={154} w={21} h={46} variant="lowesr" label="C" prefix={pfx} />
+        <line x1="439" y1="108" x2="439" y2="200" stroke={activeColor} strokeWidth="2" />
+        <AxialResistor x={439} y={154} w={34} h={11} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
+        <text x="430" y="96" textAnchor="middle" fill={dShort ? '#fca5a5' : '#6ee7b7'} fontSize="9" fontWeight="900">+{fmt(vout, 1)}V</text>
+        <text x="424" y="213" textAnchor="middle" fill="#94a3b8" fontSize="6.4" fontWeight="800">GND BT</text>
+
+        {/* Bottom Caption */}
+        <text x="230" y="249" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="8.8" fontWeight="700">
           {qShort
-            ? 'SHOOT-THROUGH Q1+Q2 sur 390 V → remplacer la paire Q1/Q2 + RG/RGS !'
+            ? tr(
+                lang,
+                'SHOOT-THROUGH Q1+Q2 sur 390 V ! Remplacer la paire + RG1/RG2 + RGS1/RGS2 + HB DRV.',
+                'قِصر مباشر Q1+Q2 على 390V! استبدل الزوجين + RG/RGS ومتحكم HB DRV.',
+                'SHOOT-THROUGH Q1+Q2 across 390 V! Replace matched pair + RG/RGS + HB driver.'
+              )
             : dShort
-            ? 'Déséquilibre secondaire : protection surintensité LLC déclenchée !'
-            : 'Réservoir résonant Lr-Cr : commutation douce ZVS (rendement > 93 %)'}
+            ? tr(
+                lang,
+                'Court-circuit D1/D2 au secondaire : surintensité LLC et arrêt en protection.',
+                'قِصر D1/D2 بالثانوي: حماية التيار الزائد LLC تتوقف.',
+                'Secondary D1/D2 short: LLC overcurrent protection trips.'
+              )
+            : isTon
+            ? tr(
+                lang,
+                'HO↑ (Q1 ON, Q2 OFF) : +V_bus → Q1 → SW → Cr → Lr → TX1 → GND HT (D1 conduit)',
+                'HO↑ (Q1 مغلق، Q2 مفتوح): التيار يمر عبر Q1 ← SW ← Cr/Lr ← TX1 (D1 يوصل)',
+                'HO↑ (Q1 ON, Q2 OFF): +V_bus → Q1 → SW → Cr → Lr → TX1 → GND HT (D1 conducts)'
+              )
+            : tr(
+                lang,
+                'LO↑ (Q2 ON, Q1 OFF) : TX1 → Lr → Cr → SW → Q2 → GND HT (D2 conduit, ZVS)',
+                'LO↑ (Q2 مغلق، Q1 مفتوح): نصف الموجة العكسي عبر Q2 نحو الأرضي (D2 يوصل، ZVS)',
+                'LO↑ (Q2 ON, Q1 OFF): TX1 → Lr → Cr → SW → Q2 → GND HT (D2 conducts, ZVS)'
+              )}
         </text>
       </svg>
     );
@@ -424,7 +658,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
 
   const d = Math.max(0.1, Math.min(0.85, dutyPct / 100));
   const cyclePos = phase % 1;
-  const isTon = cyclePos < d;
+  const isTon = topo.id === 'half-bridge' ? cyclePos < 0.5 : cyclePos < d;
 
   const calc = useMemo(() => {
     const lH = topo.defaults.inductanceUh * 1e-6;
@@ -492,26 +726,37 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
     return { vout, ilAvg, dIL, iPeak, vdsMax, pOut, eff };
   }, [topo.id, topo.defaults.inductanceUh, topo.defaults.freqKhz, vin, d, iout, turnsRatio, fault]);
 
-  const { vPts, iPts } = useMemo(() => {
+  const { vPts, vPts2, iPts } = useMemo(() => {
     const vArr: [number, number][] = [];
+    const vArr2: [number, number][] = [];
     const iArr: [number, number][] = [];
-    const steps = 80;
+    const steps = 88;
+    const isHb = topo.id === 'half-bridge';
+    const dt = 0.055; // dead-time gap on half-bridge
     for (let i = 0; i <= steps; i++) {
       const t = (i / steps) * 2;
       const c = t % 1;
       const x = 22 + (i / steps) * 396;
       if (fault !== 'none') {
-        vArr.push([x, fault === 'mosfet_short' ? 58 : 24 + (i % 4 < 2 ? 4 : 0)]);
+        vArr.push([x, fault === 'mosfet_short' ? (isHb ? 26 : 58) : 24 + (i % 4 < 2 ? 4 : 0)]);
+        vArr2.push([x, fault === 'mosfet_short' ? 28 : 58]);
         iArr.push([x, 82 + Math.sin(t * 25) * 4]);
+      } else if (isHb) {
+        const hoOn = c < 0.5 - dt;
+        const loOn = c >= 0.5 && c < 1.0 - dt;
+        vArr.push([x, hoOn ? 22 : 42]);
+        vArr2.push([x, loOn ? 44 : 62]);
+        iArr.push([x, 98 - Math.sin(c * Math.PI * 2) * 20]);
       } else {
         const vHi = c < d ? 0 : 1;
         const iFrac = c < d ? c / d : 1 - (c - d) / (1 - d);
         vArr.push([x, vHi ? 24 : 58]);
+        vArr2.push([x, 58]);
         iArr.push([x, 120 - (0.25 + iFrac * 0.65) * 44]);
       }
     }
-    return { vPts: vArr, iPts: iArr };
-  }, [d, fault]);
+    return { vPts: vArr, vPts2: vArr2, iPts: iArr };
+  }, [d, fault, topo.id]);
 
   const toPath = (pts: [number, number][]) =>
     pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
@@ -559,7 +804,13 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
             {/* Fault Mode Controls */}
             {([
               { id: 'none' as const, label: tr(lang, 'Sain', 'سليم', 'Healthy') },
-              { id: 'mosfet_short' as const, label: tr(lang, 'Q1 court-circuit', 'قِصر Q1', 'Q1 Short') },
+              {
+                id: 'mosfet_short' as const,
+                label:
+                  topo.id === 'half-bridge'
+                    ? tr(lang, 'Q1+Q2 shoot-through', 'قِصر Q1+Q2', 'Q1+Q2 Short')
+                    : tr(lang, 'Q1 court-circuit', 'قِصر Q1', 'Q1 Short'),
+              },
               { id: 'diode_short' as const, label: tr(lang, 'Diode court-circuit', 'قِصر الدايود', 'Diode Short') },
             ]).map((f) => (
               <button
@@ -590,7 +841,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
               type="button"
               onClick={() => {
                 setPlaying(false);
-                setPhase(d * 0.45);
+                setPhase(topo.id === 'half-bridge' ? 0.22 : d * 0.45);
               }}
               className={`px-2.5 py-1.5 text-xs font-bold border cursor-pointer flex items-center gap-1 ${
                 !playing && isTon
@@ -599,13 +850,13 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
               }`}
             >
               <SkipForward className="w-3 h-3" />
-              <span>TON</span>
+              <span>{topo.id === 'half-bridge' ? 'Q1 ON' : 'TON'}</span>
             </button>
             <button
               type="button"
               onClick={() => {
                 setPlaying(false);
-                setPhase(d + (1 - d) * 0.5);
+                setPhase(topo.id === 'half-bridge' ? 0.72 : d + (1 - d) * 0.5);
               }}
               className={`px-2.5 py-1.5 text-xs font-bold border cursor-pointer flex items-center gap-1 ${
                 !playing && !isTon
@@ -614,7 +865,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
               }`}
             >
               <SkipForward className="w-3 h-3" />
-              <span>TOFF</span>
+              <span>{topo.id === 'half-bridge' ? 'Q2 ON' : 'TOFF'}</span>
             </button>
           </div>
         </div>
@@ -623,7 +874,13 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
           <div className="mt-4 p-3 border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100 text-xs md:text-sm flex items-start gap-2.5">
             <ShieldAlert className="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
             <span>
-              <strong>{fault === 'mosfet_short' ? tr(lang, 'MOSFET Q1 en court-circuit :', 'قِصر Q1:', 'Shorted MOSFET Q1:') : tr(lang, 'Diode en court-circuit :', 'قِصر الدايود:', 'Shorted Diode:')}</strong>{' '}
+              <strong>
+                {fault === 'mosfet_short'
+                  ? topo.id === 'half-bridge'
+                    ? tr(lang, 'Shoot-through Q1 + Q2 :', 'قِصر مباشر Q1 + Q2:', 'Q1 + Q2 Shoot-through:')
+                    : tr(lang, 'MOSFET Q1 en court-circuit :', 'قِصر Q1:', 'Shorted MOSFET Q1:')
+                  : tr(lang, 'Diode en court-circuit :', 'قِصر الدايود:', 'Shorted Diode:')}
+              </strong>{' '}
               {fault === 'mosfet_short' ? topo.mosfetShortEffect[lang] : topo.diodeShortEffect[lang]}
             </span>
           </div>
@@ -635,6 +892,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
             <div dir="ltr">
               <TopologySchematicSvg
                 id={topo.id}
+                lang={lang}
                 isTon={isTon}
                 phase={phase}
                 vin={vin}
@@ -647,20 +905,32 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
             <div className="border border-[#0078BF]/30 dark:border-sky-400/30 bg-[#060f1a] p-2.5 rounded-[3px]" dir="ltr">
               <div className="flex items-center justify-between text-[10px] font-mono-num mb-1 px-1">
                 <span className="text-amber-300 font-bold">
-                  CH1 · V_DS(Q1) {fault === 'mosfet_short' ? '= 0 V (SHORT)' : `max ${fmt(calc.vdsMax, 0)} V`}
+                  {topo.id === 'half-bridge'
+                    ? fault === 'mosfet_short'
+                      ? 'CH1 · HO+LO COLLISION (SHOOT-THROUGH !)'
+                      : 'CH1 · HO (Q1) + LO (Q2) · dead-time t_d'
+                    : `CH1 · V_DS(Q1) ${fault === 'mosfet_short' ? '= 0 V (SHORT)' : `max ${fmt(calc.vdsMax, 0)} V`}`}
                 </span>
                 <span className={fault !== 'none' ? 'text-rose-400 font-bold' : 'text-emerald-300 font-bold'}>
-                  CH2 · I_L {fault !== 'none' ? 'SURINTENSITÉ !' : `(ΔI=${fmt(calc.dIL, 2)} A · I_pk=${fmt(calc.iPeak, 2)} A)`}
+                  {topo.id === 'half-bridge'
+                    ? `CH2 · I_Lr sinusoïdal ${fault !== 'none' ? 'SURINTENSITÉ !' : `(I_pk=${fmt(calc.iPeak, 2)} A)`}`
+                    : `CH2 · I_L ${fault !== 'none' ? 'SURINTENSITÉ !' : `(ΔI=${fmt(calc.dIL, 2)} A · I_pk=${fmt(calc.iPeak, 2)} A)`}`}
                 </span>
               </div>
               <svg viewBox="0 0 440 132" className="w-full h-auto">
                 <rect x="20" y="10" width="400" height="58" fill="#0b1726" stroke="#1e293b" />
                 <rect x="20" y="72" width="400" height="52" fill="#0b1726" stroke="#1e293b" />
-                <path d={toPath(vPts)} fill="none" stroke={fault === 'mosfet_short' ? '#ef4444' : '#fbbf24'} strokeWidth="2.2" />
+                <path d={toPath(vPts)} fill="none" stroke={fault === 'mosfet_short' ? '#ef4444' : '#fbbf24'} strokeWidth="2.1" />
+                {topo.id === 'half-bridge' && (
+                  <path d={toPath(vPts2)} fill="none" stroke={fault === 'mosfet_short' ? '#fca5a5' : '#34d399'} strokeWidth="2.0" />
+                )}
                 <path d={toPath(iPts)} fill="none" stroke={fault !== 'none' ? '#ef4444' : '#34d399'} strokeWidth="2.2" />
                 <line x1={cursorX} y1="10" x2={cursorX} y2="124" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="3 3" />
-                <text x="24" y="21" fill="#fde68a" fontSize="8">V_DS</text>
-                <text x="24" y="83" fill={fault !== 'none' ? '#fca5a5' : '#6ee7b7'} fontSize="8">I_L</text>
+                <text x="24" y="21" fill="#fde68a" fontSize="7.8">{topo.id === 'half-bridge' ? 'HO(Q1)' : 'V_DS'}</text>
+                {topo.id === 'half-bridge' && (
+                  <text x="24" y="59" fill="#6ee7b7" fontSize="7.8">LO(Q2)</text>
+                )}
+                <text x="24" y="83" fill={fault !== 'none' ? '#fca5a5' : '#6ee7b7'} fontSize="7.8">{topo.id === 'half-bridge' ? 'I_Lr' : 'I_L'}</text>
               </svg>
             </div>
           </div>
@@ -744,7 +1014,13 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
 
             <div className={`p-3 border text-xs md:text-sm ${isTon ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30' : 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30'}`}>
               <div className="font-extrabold mb-1 text-slate-900 dark:text-slate-100">
-                {isTon ? 'TON (Q1 ON)' : 'TOFF (Q1 OFF)'}
+                {topo.id === 'half-bridge'
+                  ? isTon
+                    ? tr(lang, 'Q1 HAUT ON (HO ↑ / LO ↓)', 'Q1 العلوي ON', 'Q1 HIGH-SIDE ON (HO ↑ / LO ↓)')
+                    : tr(lang, 'Q2 BAS ON (LO ↑ / HO ↓)', 'Q2 السفلي ON', 'Q2 LOW-SIDE ON (LO ↑ / HO ↓)')
+                  : isTon
+                  ? 'TON (Q1 ON)'
+                  : 'TOFF (Q1 OFF)'}
               </div>
               <p className="text-slate-700 dark:text-slate-200 leading-relaxed">
                 {isTon ? topo.tonSummary[lang] : topo.toffSummary[lang]}
