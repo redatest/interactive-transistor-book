@@ -37,10 +37,10 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <div className="text-[11px] font-mono-num font-bold uppercase tracking-wider text-[#00875A] dark:text-emerald-400">
-              {tr(lang, 'FILIÈRE 11 · AIDE-MÉMOIRE PRATIQUE D’ATELIER', 'المسار 11 · مذكرة عملية لورشة الصيانة', 'TRACK 11 · PRACTICAL BENCH REFERENCE')}
+              {tr(lang, 'NOTIONS AVANCÉES · AIDE-MÉMOIRE PRATIQUE D’ATELIER', 'مفاهيم متقدّمة · مذكرة عملية لورشة الصيانة', 'ADVANCED CONCEPTS · PRACTICAL BENCH REFERENCE')}
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold text-[#0078BF] dark:text-sky-100 mt-1">
-              {tr(lang, 'SMPS, Rôles des Composants & Topologies', 'مزودات SMPS وأدوار العناصر والطوبولوجيات', 'SMPS, Component Roles & Topologies')}
+              {tr(lang, 'Notions avancées — SMPS, Rôles & Topologies', 'مفاهيم متقدّمة — مزودات SMPS والأدوار والطوبولوجيات', 'Advanced Concepts — SMPS, Roles & Topologies')}
             </h2>
             <p className="text-sm text-slate-700 dark:text-slate-300 mt-1.5 max-w-3xl">
               {tr(

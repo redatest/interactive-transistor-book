@@ -261,8 +261,8 @@ export const HOME_TRACKS: HomeTrack[] = [
     id: 'smps',
     num: '11',
     level: 4,
-    title: bi('SMPS, Rôles & Topologies', 'SMPS والأدوار والطوبولوجيات', 'SMPS, Roles & Topologies'),
-    short: bi('SMPS & Rôles', 'SMPS والأدوار', 'SMPS & Roles'),
+    title: bi('Notions avancées : SMPS & Topologies', 'مفاهيم متقدّمة: SMPS والطوبولوجيات', 'Advanced Concepts: SMPS & Topologies'),
+    short: bi('Notions avancées', 'مفاهيم متقدّمة', 'Advanced concepts'),
     kicker: bi('Aide-mémoire dépannage', 'مذكرة الصيانة', 'Bench reference'),
     formulas: 'V_out = D·V_in · V_CS = R_CS·I_D · τ = R·C',
     goal: bi(

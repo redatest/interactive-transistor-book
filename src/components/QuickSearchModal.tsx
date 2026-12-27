@@ -41,7 +41,7 @@ const TRACK_LABELS: Record<HomeTrackId, { fr: string; ar: string; en: string }> 
   bjt: { fr: 'Transistors BJT', ar: 'ترانزستورات BJT', en: 'BJT Transistors' },
   mosfet: { fr: 'Transistors MOSFET', ar: 'ترانزستورات MOSFET', en: 'MOSFET Transistors' },
   thyristor: { fr: 'Thyristors & Triacs', ar: 'الثايرستور والترياك', en: 'Thyristors & Triacs' },
-  smps: { fr: 'SMPS, Rôles & Topologies', ar: 'SMPS والأدوار والطوبولوجيات', en: 'SMPS, Roles & Topologies' },
+  smps: { fr: 'Notions avancées · SMPS & Topologies', ar: 'مفاهيم متقدّمة · SMPS والطوبولوجيات', en: 'Advanced concepts · SMPS & Topologies' },
 };
 
 export const QuickSearchModal: React.FC<QuickSearchProps> = ({

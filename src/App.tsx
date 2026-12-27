@@ -94,7 +94,7 @@ const TRACK_META_LABELS: Record<ActiveTrackId, { fr: string; ar: string; en: str
   bjt: { fr: 'BJT', ar: 'BJT', en: 'BJT' },
   mosfet: { fr: 'MOSFET', ar: 'MOSFET', en: 'MOSFET' },
   thyristor: { fr: 'Thyristors', ar: 'الثايرستورات', en: 'Thyristors' },
-  smps: { fr: 'SMPS & Rôles', ar: 'SMPS والأدوار', en: 'SMPS & Roles' },
+  smps: { fr: 'Notions avancées', ar: 'مفاهيم متقدّمة', en: 'Advanced concepts' },
 };
 
 const TRACK_CHAPTER_COUNTS: Record<ActiveTrackId, number> = {
@@ -665,14 +665,14 @@ export default function App() {
             </button>
 
             <nav
-              className="order-3 md:order-2 w-full md:w-auto grid grid-cols-2 sm:grid-cols-4 md:flex md:items-stretch border-t md:border-t-0 border-[#0078BF]/35 dark:border-sky-400/30 min-w-0"
+              className="order-3 md:order-2 w-full md:w-auto grid grid-cols-2 sm:grid-cols-5 md:flex md:items-stretch border-t md:border-t-0 border-[#0078BF]/35 dark:border-sky-400/30 min-w-0"
               aria-label={tr(lang, 'Navigation principale', 'التنقل الرئيسي', 'Primary navigation')}
             >
               {[
                 {
                   num: '01',
                   label: tr(lang, 'Les filières', 'المسارات', 'Tracks'),
-                  active: !inCases && !inTroubleshooting && !inMachines,
+                  active: !inCases && !inTroubleshooting && !inMachines && track !== 'smps',
                   onClick: goTracks,
                 },
                 {
@@ -693,12 +693,18 @@ export default function App() {
                   active: inMachines,
                   onClick: () => goMachines(),
                 },
+                {
+                  num: '05',
+                  label: tr(lang, 'Notions avancées', 'مفاهيم متقدّمة', 'Advanced concepts'),
+                  active: !inCases && !inTroubleshooting && !inMachines && track === 'smps',
+                  onClick: () => handleEnterTrack('smps'),
+                },
               ].map((tab, idx) => (
                 <button
                   key={tab.num}
                   type="button"
                   onClick={tab.onClick}
-                  className={`${idx > 0 ? 'sm:border-s' : 'md:border-s'} ${idx % 2 === 1 ? 'border-s' : ''} ${idx >= 2 ? 'border-t sm:border-t-0' : ''} border-[#0078BF]/45 dark:border-sky-400/35 px-2.5 sm:px-4 py-2 min-h-[44px] text-start flex flex-col justify-center cursor-pointer transition-colors ${
+                  className={`${idx === 4 ? 'col-span-2 sm:col-span-1' : ''} ${idx > 0 ? 'sm:border-s' : 'md:border-s'} ${idx % 2 === 1 ? 'border-s' : ''} ${idx >= 2 ? 'border-t sm:border-t-0' : ''} border-[#0078BF]/45 dark:border-sky-400/35 px-2.5 sm:px-3.5 py-2 min-h-[44px] text-start flex flex-col justify-center cursor-pointer transition-colors ${
                     tab.active
                       ? 'bg-[#0078BF] dark:bg-sky-500 text-[#FAF8F2] dark:text-slate-950'
                       : 'text-[#0078BF] dark:text-sky-200 hover:bg-[#0078BF]/8 dark:hover:bg-sky-400/10'
@@ -793,7 +799,7 @@ export default function App() {
                     { id: 'bjt', label: 'BJT' },
                     { id: 'mosfet', label: 'MOSFET' },
                     { id: 'thyristor', label: tr(lang, 'THYRISTORS', 'الثايرستورات', 'THYRISTORS') },
-                    { id: 'smps', label: tr(lang, 'SMPS & RÔLES', 'SMPS والأدوار', 'SMPS & ROLES') },
+                    { id: 'smps', label: tr(lang, 'NOTIONS AVANCÉES', 'مفاهيم متقدّمة', 'ADVANCED') },
                   ] as const
                 ).map((item, idx) => (
                   <Fragment key={item.id}>

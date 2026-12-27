@@ -34,5 +34,5 @@ export const TRACK_EMBLEMS: Record<string, (cls: string) => React.ReactElement> 
   bjt: cadIcon(bjtImg, 'Transistor BJT'),
   mosfet: cadIcon(mosfetImg, 'Transistor MOSFET'),
   thyristor: cadIcon(thyristorImg, 'Thyristor / Triac'),
-  smps: cadIcon(smpsImg, 'SMPS & Rôles'),
+  smps: cadIcon(smpsImg, 'Notions avancées — SMPS'),
 };
