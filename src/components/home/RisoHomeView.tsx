@@ -47,6 +47,8 @@ export interface HomeViewProps {
   resistorCatalogCount: number;
   thyristorChapterCount: number;
   thyristorCatalogCount: number;
+  smpsChapterCount: number;
+  smpsCatalogCount: number;
   onSelectTrack: (track: HomeTrackId) => void;
   onResume: (track: HomeTrackId, chapterId: number) => void;
   onOpenCase: (id: PracticalCaseId) => void;
@@ -126,6 +128,7 @@ export const RisoHomeView: React.FC<HomeViewProps> = (props) => {
     bjt: [props.bjtChapterCount, props.bjtCatalogCount],
     mosfet: [props.mosfetChapterCount, props.mosfetCatalogCount],
     thyristor: [props.thyristorChapterCount, props.thyristorCatalogCount],
+    smps: [props.smpsChapterCount, props.smpsCatalogCount],
   };
 
   const totalChapters = Object.values(counts).reduce((s, [c]) => s + c, 0);

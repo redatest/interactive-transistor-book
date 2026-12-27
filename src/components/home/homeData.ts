@@ -1,6 +1,6 @@
 import { BiText } from '../../types';
 
-export type HomeTrackId = 'resistor' | 'kirchhoff' | 'capacitor' | 'inductor' | 'diode' | 'zener' | 'motor' | 'bjt' | 'mosfet' | 'thyristor';
+export type HomeTrackId = 'resistor' | 'kirchhoff' | 'capacitor' | 'inductor' | 'diode' | 'zener' | 'motor' | 'bjt' | 'mosfet' | 'thyristor' | 'smps';
 
 const bi = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
@@ -257,6 +257,29 @@ export const HOME_TRACKS: HomeTrack[] = [
     principle: bi('Une impulsion amorce, le courant entretient (I_A > I_H)', 'نبضة تقدح والتيار يُبقي (I_A > I_H)', 'A pulse fires, the current sustains (I_A > I_H)'),
     tools: bi('Variateur α · Dissipateur · R de LED', 'المُخفِّت α · المبدّد · R الـ LED', 'Dimmer α · Heatsink · LED resistor'),
   },
+  {
+    id: 'smps',
+    num: '11',
+    level: 4,
+    title: bi('SMPS, Rôles & Topologies', 'SMPS والأدوار والطوبولوجيات', 'SMPS, Roles & Topologies'),
+    short: bi('SMPS & Rôles', 'SMPS والأدوار', 'SMPS & Roles'),
+    kicker: bi('Aide-mémoire dépannage', 'مذكرة الصيانة', 'Bench reference'),
+    formulas: 'V_out = D·V_in · V_CS = R_CS·I_D · τ = R·C',
+    goal: bi(
+      'Identifier chaque résistance (Gate, Shunt, Bleeder), snubber et condensateur SMPS, animer Buck/Boost/Flyback et diagnostiquer les pannes réelles.',
+      'تحديد كل مقاومة (Gate، Shunt، Bleeder) وخمّد ومكثف SMPS، وتحريك Buck و Boost و Flyback وتشخيص الأعطال العملية.',
+      'Identify every SMPS resistor (Gate, Shunt, Bleeder), snubber & cap, animate Buck/Boost/Flyback, and troubleshoot real boards.'
+    ),
+    prereq: ['03', '04', '09'],
+    text: 'text-emerald-700 dark:text-emerald-400',
+    bar: 'bg-emerald-600',
+    hover: 'hover:border-emerald-600 dark:hover:border-emerald-400',
+    softBg: 'bg-emerald-50/85 dark:bg-emerald-950/30',
+    hex: '#00875A',
+    focus: bi('Gate · Shunt · Bleeder · RCD · Buck/Boost/Flyback', 'Gate · Shunt · Bleeder · RCD · Buck/Boost/Flyback', 'Gate · Shunt · Bleeder · RCD · Buck/Boost/Flyback'),
+    principle: bi('Découpage haute fréquence + isolement + régulation par feedback', 'تبديل تردد عالٍ + عزل + تنظيم عكسي', 'HF switching + isolation + feedback regulation'),
+    tools: bi('Carte PCB vivante · Labo topologies · Arbre de pannes', 'خريطة PCB حية · مختبر الطوبولوجيات · دليل الأعطال', 'Live PCB map · Topologies lab · Fault tree'),
+  },
 ];
 
 export const LEVELS: { level: 1 | 2 | 3 | 4; title: BiText; aim: BiText }[] = [
@@ -312,6 +335,8 @@ export const KEY_FORMULAS: { f: string; name: BiText; units: string; track: stri
   { f: 'I_C = β · I_B', name: bi('Gain du BJT', 'ربح BJT', 'BJT gain'), units: 'A', track: '08' },
   { f: 'P = R_DS(on) · I_D²', name: bi('Pertes du MOSFET', 'ضياعات MOSFET', 'MOSFET losses'), units: 'W', track: '09' },
   { f: 'P/P_max = 1 − α/π + sin 2α / 2π', name: bi('Gradateur à TRIAC', 'المُخفِّت بـ TRIAC', 'TRIAC phase control'), units: 'W · rad', track: '10' },
+  { f: 'V_out = D·V_in   ·   V_out = V_in / (1 − D)', name: bi('Buck & Boost SMPS', 'خافض ورافع SMPS', 'Buck & Boost SMPS'), units: 'V · %', track: '11' },
+  { f: 'V_CS = R_CS · I_D   ·   V_out = 2,5·(1 + R_H/R_L)', name: bi('Shunt & feedback TL431', 'مقاومة الشنت و TL431', 'Shunt & TL431 loop'), units: 'V · Ω · A', track: '11' },
 ];
 
 /** One vivid colour per track, used for borders, LEDs, tints and signatures. */
@@ -326,6 +351,7 @@ export const TRACK_HEX: Record<HomeTrackId, string> = {
   bjt: '#f59e0b',
   mosfet: '#0ea5e9',
   thyristor: '#06b6d4',
+  smps: '#00875A',
 };
 
 /** Gradient pair of each level marker. */

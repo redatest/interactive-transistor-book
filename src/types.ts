@@ -1,6 +1,6 @@
 export type Lang = 'fr' | 'ar' | 'en';
 
-export type CourseTrack = 'home' | 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor' | 'thyristor';
+export type CourseTrack = 'home' | 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor' | 'thyristor' | 'smps';
 
 export type AppView = 'chapters' | 'catalog' | 'catalog-sim' | 'tools';
 

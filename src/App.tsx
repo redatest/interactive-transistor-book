@@ -53,6 +53,8 @@ import { THYRISTOR_CATALOG } from './data/thyristorCatalog';
 import { ThyristorWorkspace } from './components/ThyristorWorkspace';
 import { ThyristorCatalogLabView } from './components/ThyristorCatalogLabView';
 import { ThyristorToolsView } from './components/ThyristorToolsView';
+import { SMPS_GUIDE_CHAPTERS } from './data/smpsGuideData';
+import { SmpsGuideWorkspace, SmpsTabId } from './components/SmpsGuideWorkspace';
 import { PracticalCasesView } from './components/cases/PracticalCasesView';
 import { PRACTICAL_CASES, PracticalCaseId } from './data/practicalCases';
 import { FAULT_CASES } from './data/troubleshootingCases';
@@ -78,6 +80,7 @@ const TRACK_IDS: ActiveTrackId[] = [
   'bjt',
   'mosfet',
   'thyristor',
+  'smps',
 ];
 
 const TRACK_META_LABELS: Record<ActiveTrackId, { fr: string; ar: string; en: string }> = {
@@ -91,6 +94,7 @@ const TRACK_META_LABELS: Record<ActiveTrackId, { fr: string; ar: string; en: str
   bjt: { fr: 'BJT', ar: 'BJT', en: 'BJT' },
   mosfet: { fr: 'MOSFET', ar: 'MOSFET', en: 'MOSFET' },
   thyristor: { fr: 'Thyristors', ar: 'الثايرستورات', en: 'Thyristors' },
+  smps: { fr: 'SMPS & Rôles', ar: 'SMPS والأدوار', en: 'SMPS & Roles' },
 };
 
 const TRACK_CHAPTER_COUNTS: Record<ActiveTrackId, number> = {
@@ -104,6 +108,7 @@ const TRACK_CHAPTER_COUNTS: Record<ActiveTrackId, number> = {
   bjt: CHAPTERS.length,
   mosfet: MOSFET_CHAPTERS.length,
   thyristor: THYRISTOR_CHAPTERS.length,
+  smps: SMPS_GUIDE_CHAPTERS.length,
 };
 
 const TRACK_CATALOG_IDS: Record<ActiveTrackId, string[]> = {
@@ -117,6 +122,7 @@ const TRACK_CATALOG_IDS: Record<ActiveTrackId, string[]> = {
   bjt: CATALOG_CIRCUITS.map((c) => c.id),
   mosfet: MOSFET_CATALOG.map((c) => c.id),
   thyristor: THYRISTOR_CATALOG.map((c) => c.id),
+  smps: [],
 };
 
 function readStoredLang(): Lang {
@@ -257,6 +263,7 @@ export default function App() {
   const [diodeView, setDiodeView] = useState<AppView>(initialViewFor('diode'));
   const [resistorView, setResistorView] = useState<AppView>(initialViewFor('resistor'));
   const [thyristorView, setThyristorView] = useState<AppView>(initialViewFor('thyristor'));
+  const [smpsView, setSmpsView] = useState<AppView>(initialViewFor('smps'));
   const [lang, setLang] = useState<Lang>(readStoredLang);
   const [dark, setDark] = useState<boolean>(() => readStoredBool(STORAGE_DARK));
   const [teacherMode, setTeacherMode] = useState<boolean>(false);
@@ -310,6 +317,11 @@ export default function App() {
   const [activeThyristorChapterId, setActiveThyristorChapterId] = useState<number>(init.track === 'thyristor' && init.chapterId ? init.chapterId : 1);
   const [activeThyristorExampleId, setActiveThyristorExampleId] = useState<string | undefined>(undefined);
   const [activeThyristorCatalogId, setActiveThyristorCatalogId] = useState<string>(init.track === 'thyristor' && init.circuitId ? init.circuitId : THYRISTOR_CATALOG[0].id);
+  // SMPS & Roles selection states
+  const [activeSmpsChapterId, setActiveSmpsChapterId] = useState<number>(init.track === 'smps' && init.chapterId ? init.chapterId : 1);
+  const [, setActiveSmpsExampleId] = useState<string | undefined>(undefined);
+  const [activeSmpsCatalogId, setActiveSmpsCatalogId] = useState<string>('');
+  const [smpsTabKey, setSmpsTabKey] = useState<SmpsTabId>('roles');
 
   useEffect(() => {
     const root = document.documentElement;
@@ -354,6 +366,7 @@ export default function App() {
           diode: setDiodeView,
           resistor: setResistorView,
           thyristor: setThyristorView,
+          smps: setSmpsView,
         };
         const chMap: Record<ActiveTrackId, (id: number) => void> = {
           bjt: setActiveChapterId,
@@ -366,6 +379,7 @@ export default function App() {
           diode: setActiveDiodeChapterId,
           resistor: setActiveResistorChapterId,
           thyristor: setActiveThyristorChapterId,
+          smps: setActiveSmpsChapterId,
         };
         const catMap: Record<ActiveTrackId, (id: string) => void> = {
           bjt: setActiveCatalogId,
@@ -378,6 +392,7 @@ export default function App() {
           diode: setActiveDiodeCatalogId,
           resistor: setActiveResistorCatalogId,
           thyristor: setActiveThyristorCatalogId,
+          smps: setActiveSmpsCatalogId,
         };
         viewMap[r.track](r.view);
         if (r.chapterId) chMap[r.track](r.chapterId);
@@ -401,11 +416,11 @@ export default function App() {
   }, []);
 
   const activeView =
-    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : track === 'thyristor' ? thyristorView : bjtView;
+    track === 'mosfet' ? mosfetView : track === 'kirchhoff' ? kirchhoffView : track === 'inductor' ? inductorView : track === 'zener' ? zenerView : track === 'motor' ? motorView : track === 'capacitor' ? capacitorView : track === 'diode' ? diodeView : track === 'resistor' ? resistorView : track === 'thyristor' ? thyristorView : track === 'smps' ? smpsView : bjtView;
   const activeTrackChapterId =
-    track === 'mosfet' ? activeMosfetChapterId : track === 'kirchhoff' ? activeKirchhoffChapterId : track === 'inductor' ? activeInductorChapterId : track === 'zener' ? activeZenerChapterId : track === 'motor' ? activeMotorChapterId : track === 'capacitor' ? activeCapChapterId : track === 'diode' ? activeDiodeChapterId : track === 'resistor' ? activeResistorChapterId : track === 'thyristor' ? activeThyristorChapterId : activeChapterId;
+    track === 'mosfet' ? activeMosfetChapterId : track === 'kirchhoff' ? activeKirchhoffChapterId : track === 'inductor' ? activeInductorChapterId : track === 'zener' ? activeZenerChapterId : track === 'motor' ? activeMotorChapterId : track === 'capacitor' ? activeCapChapterId : track === 'diode' ? activeDiodeChapterId : track === 'resistor' ? activeResistorChapterId : track === 'thyristor' ? activeThyristorChapterId : track === 'smps' ? activeSmpsChapterId : activeChapterId;
   const activeTrackCatalogId =
-    track === 'mosfet' ? activeMosfetCatalogId : track === 'kirchhoff' ? activeKirchhoffCatalogId : track === 'inductor' ? activeInductorCatalogId : track === 'zener' ? activeZenerCatalogId : track === 'motor' ? activeMotorCatalogId : track === 'capacitor' ? activeCapCatalogId : track === 'diode' ? activeDiodeCatalogId : track === 'resistor' ? activeResistorCatalogId : track === 'thyristor' ? activeThyristorCatalogId : activeCatalogId;
+    track === 'mosfet' ? activeMosfetCatalogId : track === 'kirchhoff' ? activeKirchhoffCatalogId : track === 'inductor' ? activeInductorCatalogId : track === 'zener' ? activeZenerCatalogId : track === 'motor' ? activeMotorCatalogId : track === 'capacitor' ? activeCapCatalogId : track === 'diode' ? activeDiodeCatalogId : track === 'resistor' ? activeResistorCatalogId : track === 'thyristor' ? activeThyristorCatalogId : track === 'smps' ? activeSmpsCatalogId : activeCatalogId;
 
   useEffect(() => {
     if (skipHashSyncRef.current) {
@@ -438,18 +453,20 @@ export default function App() {
       setResistorView(nextView);
     } else if (track === 'thyristor') {
       setThyristorView(nextView);
+    } else if (track === 'smps') {
+      setSmpsView(nextView);
     } else {
       setBjtView(nextView);
     }
   };
 
-  const handleEnterTrack = (target: 'bjt' | 'mosfet' | 'kirchhoff' | 'inductor' | 'zener' | 'motor' | 'capacitor' | 'diode' | 'resistor' | 'thyristor') => {
+  const handleEnterTrack = (target: ActiveTrackId) => {
     setSection('courses');
     setTrack(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleResumeLesson = (target: Parameters<typeof handleEnterTrack>[0], chapterId: number) => {
+  const handleResumeLesson = (target: ActiveTrackId, chapterId: number) => {
     const set: Record<typeof target, [(id: number) => void, (id: string | undefined) => void, (v: AppView) => void]> = {
       bjt: [setActiveChapterId, setActiveExampleId, setBjtView],
       mosfet: [setActiveMosfetChapterId, setActiveMosfetExampleId, setMosfetView],
@@ -461,11 +478,15 @@ export default function App() {
       diode: [setActiveDiodeChapterId, setActiveDiodeExampleId, setDiodeView],
       resistor: [setActiveResistorChapterId, setActiveResistorExampleId, setResistorView],
       thyristor: [setActiveThyristorChapterId, setActiveThyristorExampleId, setThyristorView],
+      smps: [setActiveSmpsChapterId, setActiveSmpsExampleId, setSmpsView],
     };
     const [setChapter, setExample, setView] = set[target];
     setChapter(chapterId);
     setExample(undefined);
     setView('chapters');
+    if (target === 'smps') {
+      setSmpsTabKey(chapterId === 3 ? 'topologies' : chapterId === 4 ? 'memo' : 'roles');
+    }
     handleEnterTrack(target);
   };
 
@@ -621,6 +642,8 @@ export default function App() {
       ? RESISTOR_CATALOG.length
       : track === 'thyristor'
       ? THYRISTOR_CATALOG.length
+      : track === 'smps'
+      ? 0
       : CATALOG_CIRCUITS.length;
 
   return (
@@ -770,6 +793,7 @@ export default function App() {
                     { id: 'bjt', label: 'BJT' },
                     { id: 'mosfet', label: 'MOSFET' },
                     { id: 'thyristor', label: tr(lang, 'THYRISTORS', 'الثايرستورات', 'THYRISTORS') },
+                    { id: 'smps', label: tr(lang, 'SMPS & RÔLES', 'SMPS والأدوار', 'SMPS & ROLES') },
                   ] as const
                 ).map((item, idx) => (
                   <Fragment key={item.id}>
@@ -827,7 +851,7 @@ export default function App() {
           />
         ) : (
         <>
-        {track !== 'home' && (
+        {track !== 'home' && track !== 'smps' && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#0078BF]/35 dark:border-sky-400/30 pb-3">
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={tr(lang, 'Vues de la filière', 'أقسام المسار', 'Track views')}>
               {[
@@ -904,6 +928,8 @@ export default function App() {
             resistorCatalogCount={RESISTOR_CATALOG.length}
             thyristorChapterCount={THYRISTOR_CHAPTERS.length}
             thyristorCatalogCount={THYRISTOR_CATALOG.length}
+            smpsChapterCount={SMPS_GUIDE_CHAPTERS.length}
+            smpsCatalogCount={0}
             onSelectTrack={handleEnterTrack}
             onResume={handleResumeLesson}
             onOpenCase={(id) => {
@@ -922,6 +948,7 @@ export default function App() {
               bjt: CHAPTERS,
               mosfet: MOSFET_CHAPTERS,
               thyristor: THYRISTOR_CHAPTERS,
+              smps: SMPS_GUIDE_CHAPTERS,
             }}
           />
         )}
@@ -1295,6 +1322,10 @@ export default function App() {
             {thyristorView === 'tools' && <ThyristorToolsView lang={lang} />}
           </>
         )}
+
+        {track === 'smps' && (
+          <SmpsGuideWorkspace key={smpsTabKey} lang={lang} initialTab={smpsTabKey} />
+        )}
         </>
         )}
       </main>
@@ -1366,6 +1397,13 @@ export default function App() {
                   'Cours interactif Thyristors : SCR, accrochage et maintien, DIAC & SIDAC, TRIAC et quadrants, variateur RC-DIAC, gradateur à angle de phase, charges inductives & snubber, optotriac & train d’ondes, dissipation thermique, redresseurs commandés & onduleur assisté',
                   'دورة الثايرستورات التفاعلية: SCR، التعلّق والإمساك، DIAC و SIDAC، TRIAC والأرباع، مُخفِّت RC-DIAC، التحكّم بزاوية الطور، الأحمال الحثّية و snubber، المقرنة الضوئية وقطار الموجات، التبديد الحراري، المقوّمات المتحكَّم فيها والمموّج المُساعَد',
                   'Interactive Thyristor Course: SCR, latching & holding, DIAC & SIDAC, TRIAC & quadrants, RC-DIAC dimmer, phase-angle control, inductive loads & snubbers, optotriacs & burst firing, thermal design, controlled rectifiers & line-commutated inverters'
+                )
+              : track === 'smps'
+              ? tr(
+                  lang,
+                  'Aide-mémoire SMPS : 12 rôles vivants (NTC, X2, Bleeder, Bulk, Gate, Pull-Down, Shunt, Snubbers, Low-ESR, VCC, TL431/PC817), topologies Buck/Boost/Buck-Boost/Flyback & dépannage réel',
+                  'مذكرة SMPS العملية: 12 دوراً حياً، طوبولوجيات Buck و Boost و Buck-Boost و Flyback، وتشخيص الأعطال الواقعية',
+                  'SMPS Bench Reference: 12 live roles (NTC, X2, Bleeder, Bulk, Gate, Pull-Down, Shunt, Snubbers, Low-ESR, VCC, TL431/PC817), Buck/Boost/Buck-Boost/Flyback topologies & real fault tree'
                 )
               : track === 'capacitor'
               ? tr(
@@ -1445,6 +1483,13 @@ export default function App() {
                   `${THYRISTOR_CHAPTERS.length} فصول · ${THYRISTOR_CATALOG.length} دارة بالثايرستورات · حاسبات`,
                   `${THYRISTOR_CHAPTERS.length} chapters · ${THYRISTOR_CATALOG.length} thyristor circuits · Calculators`
                 )
+              : track === 'smps'
+              ? tr(
+                  lang,
+                  '12 rôles interactifs · 4 topologies animées · 6 arbres de pannes',
+                  '12 دوراً تفاعلياً · 4 طوبولوجيات متحركة · 6 أشجار أعطال',
+                  '12 live roles · 4 animated topologies · 6 fault guides'
+                )
               : track === 'capacitor'
               ? tr(
                   lang,
@@ -1492,6 +1537,7 @@ export default function App() {
           bjt: CHAPTERS,
           mosfet: MOSFET_CHAPTERS,
           thyristor: THYRISTOR_CHAPTERS,
+          smps: SMPS_GUIDE_CHAPTERS,
         }}
         trackCatalogs={{
           resistor: RESISTOR_CATALOG,
@@ -1504,6 +1550,7 @@ export default function App() {
           bjt: CATALOG_CIRCUITS,
           mosfet: MOSFET_CATALOG,
           thyristor: THYRISTOR_CATALOG,
+          smps: [],
         }}
         onSelectTrack={(id) => handleEnterTrack(id)}
         onSelectChapter={(id, chId) => handleResumeLesson(id, chId)}
@@ -1535,6 +1582,7 @@ export default function App() {
           else if (id === 'diode') setDiodeView('tools');
           else if (id === 'resistor') setResistorView('tools');
           else if (id === 'thyristor') setThyristorView('tools');
+          else if (id === 'smps') setSmpsTabKey('memo');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenCase={(id) => {

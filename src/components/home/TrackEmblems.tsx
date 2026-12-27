@@ -9,6 +9,7 @@ import motorImg from '../../assets/images/cad_icon_motor_1797778013138.jpg';
 import bjtImg from '../../assets/images/cad_icon_bjt_1797778012606.jpg';
 import mosfetImg from '../../assets/images/cad_icon_mosfet_1797778014630.jpg';
 import thyristorImg from '../../assets/images/cad_icon_thyristor_iso_1797778029995.jpg';
+import smpsImg from '../../assets/images/cad_icon_smps_roles_1798366704585.jpg';
 
 const cadIcon = (src: string, alt: string) => (cls: string) => (
   <img
@@ -33,4 +34,5 @@ export const TRACK_EMBLEMS: Record<string, (cls: string) => React.ReactElement> 
   bjt: cadIcon(bjtImg, 'Transistor BJT'),
   mosfet: cadIcon(mosfetImg, 'Transistor MOSFET'),
   thyristor: cadIcon(thyristorImg, 'Thyristor / Triac'),
+  smps: cadIcon(smpsImg, 'SMPS & Rôles'),
 };
