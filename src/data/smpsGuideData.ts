@@ -551,10 +551,14 @@ export const SMPS_ROLES: SmpsRoleDef[] = [
   {
     id: 'snubber_rcd',
     num: 8,
-    ref: 'RCD',
+    ref: 'Snubber R+C+D',
     category: 'snubber',
     side: 'primary',
-    title: bi('Snubber RCD primaire', 'خمّد RCD الابتدائي', 'Primary RCD Clamp Snubber'),
+    title: bi(
+      'Snubber primaire (Résistance + Condo + Diode)',
+      'خمّد ابتدائي (مقاومة + مكثف + دايود)',
+      'Primary Snubber (Resistor + Cap + Diode)'
+    ),
     typicalValue: '47 kΩ 2 W · 1 nF–2,2 nF 1 kV · UF4007',
     packageInfo: bi('Grosse résistance 2 W + condensateur bleu 1 kV + diode rapide (FR107/UF4007)', 'مقاومة كبيرة 2 واط + مكثف أزرق 1 kV + دايود سريع', '2 W resistor + 1 kV ceramic cap + fast diode (UF4007)'),
     shortRole: bi(
@@ -612,10 +616,14 @@ export const SMPS_ROLES: SmpsRoleDef[] = [
   {
     id: 'snubber_sec',
     num: 9,
-    ref: 'RS/CS',
+    ref: 'Snubber R+C',
     category: 'snubber',
     side: 'secondary',
-    title: bi('Snubber Schottky secondaire', 'خمّد دايود شوتكي الثانوي', 'Secondary Diode RC Snubber'),
+    title: bi(
+      'Snubber Schottky (Résistance + Condo)',
+      'خمّد شوتكي (مقاومة + مكثف)',
+      'Schottky Snubber (Resistor + Cap)'
+    ),
     typicalValue: '10 Ω – 22 Ω · 1 nF – 4,7 nF / 50–100 V',
     packageInfo: bi('Petit réseau R+C CMS ou traversant en parallèle de la diode Schottky', 'مقاومة ومكثف صغيران بالتوازي مع دايود شوتكي', 'Small R+C network directly across the Schottky diode'),
     shortRole: bi(
@@ -734,10 +742,10 @@ export const SMPS_ROLES: SmpsRoleDef[] = [
   {
     id: 'vcc_decouple',
     num: 11,
-    ref: 'CVCC',
+    ref: 'Condo VCC',
     category: 'regulation',
     side: 'primary',
-    title: bi('Découplage VCC du contrôleur PWM', 'مكثف تنعيم VCC لمتحكم PWM', 'PWM Controller VCC Decoupling'),
+    title: bi('Condensateur VCC du contrôleur PWM', 'مكثف تغذية VCC لمتحكم PWM', 'PWM Controller VCC Capacitor'),
     typicalValue: '10 µF – 47 µF / 25–50 V  +  100 nF',
     packageInfo: bi('Petit électrolytique (22 µF) + céramique 100 nF collé aux broches VCC/GND du CI', 'كيميائي صغير (22 µF) + سيراميك 100 nF ملاصق لـ VCC/GND', 'Small electrolytic + 100 nF ceramic right at IC VCC/GND'),
     shortRole: bi(
