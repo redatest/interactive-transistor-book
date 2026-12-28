@@ -32,7 +32,7 @@ type TopoFault = 'none' | 'mosfet_short' | 'diode_short';
 const fmt = (n: number, d = 1) => (Number.isFinite(n) ? n.toFixed(d) : '—');
 
 const ShortBadge: React.FC<{ x: number; y: number }> = ({ x, y }) => (
-  <g transform={`translate(${x}, ${y})`}>
+  <g transform={`translate(${x}, ${y})`} className="smps-dark-part">
     <rect x="-22" y="-8" width="44" height="16" rx="3" fill="#dc2626" stroke="#fde047" strokeWidth="1.2" />
     <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="900">SHORT!</text>
   </g>
@@ -61,53 +61,55 @@ const PowerMosfetUnit: React.FC<{
       <circle cx="0" cy="-23.5" r="2" fill="#0b1d15" />
 
       {/* Epoxy package body */}
-      <rect
-        x="-26"
-        y="-21"
-        width="52"
-        height="42"
-        rx="3"
-        fill={shorted ? '#450a0a' : '#0f1c2e'}
-        stroke={strokeCol}
-        strokeWidth={on || shorted ? 1.8 : 1.1}
-      />
+      <g className="smps-dark-part">
+        <rect
+          x="-26"
+          y="-21"
+          width="52"
+          height="42"
+          rx="3"
+          fill={shorted ? '#450a0a' : '#0f1c2e'}
+          stroke={strokeCol}
+          strokeWidth={on || shorted ? 1.8 : 1.1}
+        />
 
-      {/* Active state subtle corner glow */}
-      {on && !shorted && (
-        <rect x="-24" y="-19" width="48" height="38" rx="2" fill={activeColor} opacity="0.1" />
-      )}
+        {/* Active state subtle corner glow */}
+        {on && !shorted && (
+          <rect x="-24" y="-19" width="48" height="38" rx="2" fill={activeColor} opacity="0.1" />
+        )}
 
-      {/* Gate (left) */}
-      <line x1="-26" y1="0" x2="-14" y2="0" stroke={shorted ? '#fca5a5' : on ? activeColor : '#94a3b8'} strokeWidth="1.8" />
-      <line x1="-14" y1="-10" x2="-14" y2="10" stroke={chCol} strokeWidth="2" />
+        {/* Gate (left) */}
+        <line x1="-26" y1="0" x2="-14" y2="0" stroke={shorted ? '#fca5a5' : on ? activeColor : '#94a3b8'} strokeWidth="1.8" />
+        <line x1="-14" y1="-10" x2="-14" y2="10" stroke={chCol} strokeWidth="2" />
 
-      {/* Enhancement-mode channel segments */}
-      <line x1="-9.5" y1="-11" x2="-9.5" y2="-5.5" stroke={chCol} strokeWidth="2" />
-      <line x1="-9.5" y1="-2.8" x2="-9.5" y2="2.8" stroke={chCol} strokeWidth="2" />
-      <line x1="-9.5" y1="5.5" x2="-9.5" y2="11" stroke={chCol} strokeWidth="2" />
+        {/* Enhancement-mode channel segments */}
+        <line x1="-9.5" y1="-11" x2="-9.5" y2="-5.5" stroke={chCol} strokeWidth="2" />
+        <line x1="-9.5" y1="-2.8" x2="-9.5" y2="2.8" stroke={chCol} strokeWidth="2" />
+        <line x1="-9.5" y1="5.5" x2="-9.5" y2="11" stroke={chCol} strokeWidth="2" />
 
-      {/* Drain (top -> channel top) */}
-      <line x1="0" y1="-21" x2="0" y2="-8.2" stroke={chCol} strokeWidth="1.9" />
-      <line x1="0" y1="-8.2" x2="-9.5" y2="-8.2" stroke={chCol} strokeWidth="1.7" />
+        {/* Drain (top -> channel top) */}
+        <line x1="0" y1="-21" x2="0" y2="-8.2" stroke={chCol} strokeWidth="1.9" />
+        <line x1="0" y1="-8.2" x2="-9.5" y2="-8.2" stroke={chCol} strokeWidth="1.7" />
 
-      {/* Source (bottom -> channel bottom + substrate tie) */}
-      <line x1="0" y1="21" x2="0" y2="8.2" stroke={chCol} strokeWidth="1.9" />
-      <line x1="0" y1="8.2" x2="-9.5" y2="8.2" stroke={chCol} strokeWidth="1.7" />
-      <line x1="0" y1="8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
-      <line x1="0" y1="0" x2="-7" y2="0" stroke={chCol} strokeWidth="1.4" />
-      <polygon points="-9,0 -4.8,-2.4 -4.8,2.4" fill={chCol} />
+        {/* Source (bottom -> channel bottom + substrate tie) */}
+        <line x1="0" y1="21" x2="0" y2="8.2" stroke={chCol} strokeWidth="1.9" />
+        <line x1="0" y1="8.2" x2="-9.5" y2="8.2" stroke={chCol} strokeWidth="1.7" />
+        <line x1="0" y1="8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
+        <line x1="0" y1="0" x2="-7" y2="0" stroke={chCol} strokeWidth="1.4" />
+        <polygon points="-9,0 -4.8,-2.4 -4.8,2.4" fill={chCol} />
 
-      {/* Internal anti-parallel body diode (S -> D) */}
-      <line x1="0" y1="-15" x2="14" y2="-15" stroke="#94a3b8" strokeWidth="1.2" />
-      <line x1="0" y1="15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
-      <line x1="14" y1="-15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
-      <polygon points="9.8,4 18.2,4 14,-3.2" fill={shorted ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.6" />
-      <line x1="9.6" y1="-3.5" x2="18.4" y2="-3.5" stroke="#e2e8f0" strokeWidth="1.4" />
+        {/* Internal anti-parallel body diode (S -> D) */}
+        <line x1="0" y1="-15" x2="14" y2="-15" stroke="#94a3b8" strokeWidth="1.2" />
+        <line x1="0" y1="15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
+        <line x1="14" y1="-15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
+        <polygon points="9.8,4 18.2,4 14,-3.2" fill={shorted ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.6" />
+        <line x1="9.6" y1="-3.5" x2="18.4" y2="-3.5" stroke="#e2e8f0" strokeWidth="1.4" />
 
-      {/* Short-circuit X flash */}
-      {shorted && (
-        <line x1="-18" y1="-14" x2="18" y2="14" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
-      )}
+        {/* Short-circuit X flash */}
+        {shorted && (
+          <line x1="-18" y1="-14" x2="18" y2="14" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
+        )}
+      </g>
 
       {/* Pin labels */}
       <text x="-31.5" y="-4" textAnchor="end" fill="#fde047" fontSize="6.6" fontWeight="900">G</text>
@@ -115,20 +117,22 @@ const PowerMosfetUnit: React.FC<{
       <text x="5.5" y="28.5" fill="#6ee7b7" fontSize="6.5" fontWeight="900">S</text>
 
       {/* External crisp tag + ON/OFF pill on right of package */}
-      <rect
-        x="30"
-        y="-11"
-        width="38"
-        height="20"
-        rx="2.5"
-        fill={shorted ? '#7f1d1d' : on ? (tag === 'Q2' ? '#064e3b' : '#78350f') : '#0f172a'}
-        stroke={strokeCol}
-        strokeWidth="1"
-      />
-      <text x="49" y="-2" textAnchor="middle" fill="#f8fafc" fontSize="7" fontWeight="900">{tag}</text>
-      <text x="49" y="6.2" textAnchor="middle" fill={shorted ? '#fde047' : on ? activeColor : '#94a3b8'} fontSize="6.4" fontWeight="800">
-        {shorted ? 'SHORT!' : on ? 'ON' : 'OFF'}
-      </text>
+      <g className="smps-dark-part">
+        <rect
+          x="30"
+          y="-11"
+          width="38"
+          height="20"
+          rx="2.5"
+          fill={shorted ? '#7f1d1d' : on ? (tag === 'Q2' ? '#064e3b' : '#78350f') : '#0f172a'}
+          stroke={strokeCol}
+          strokeWidth="1"
+        />
+        <text x="49" y="-2" textAnchor="middle" fill="#f8fafc" fontSize="7" fontWeight="900">{tag}</text>
+        <text x="49" y="6.2" textAnchor="middle" fill={shorted ? '#fde047' : on ? activeColor : '#94a3b8'} fontSize="6.4" fontWeight="800">
+          {shorted ? 'SHORT!' : on ? 'ON' : 'OFF'}
+        </text>
+      </g>
       <text x="49" y="17" textAnchor="middle" fill="#7dd3fc" fontSize="5.2" fontWeight="700">{rating}</text>
     </g>
   );
@@ -153,19 +157,21 @@ const TopologySchematicSvg: React.FC<{
 
   const HeaderBar = (leftLabel: string, rightLabel: string) => (
     <>
-      <rect
-        x="14"
-        y="12"
-        width="162"
-        height="22"
-        rx="3"
-        fill={fault !== 'none' ? '#7f1d1d' : isTon ? '#78350f' : '#064e3b'}
-        stroke={activeColor}
-        strokeWidth="1.3"
-      />
-      <text x="95" y="26.5" textAnchor="middle" fill="#f8fafc" fontSize="9.2" fontWeight="800">
-        {fault !== 'none' ? 'PANNE ACTIVE !' : leftLabel}
-      </text>
+      <g className="smps-dark-part">
+        <rect
+          x="14"
+          y="12"
+          width="162"
+          height="22"
+          rx="3"
+          fill={fault !== 'none' ? '#7f1d1d' : isTon ? '#78350f' : '#064e3b'}
+          stroke={activeColor}
+          strokeWidth="1.3"
+        />
+        <text x="95" y="26.5" textAnchor="middle" fill="#f8fafc" fontSize="9.2" fontWeight="800">
+          {fault !== 'none' ? 'PANNE ACTIVE !' : leftLabel}
+        </text>
+      </g>
       <text x="446" y="26.5" textAnchor="end" fill="#cbd5e1" fontSize="9.2" fontWeight="700">
         {rightLabel}
       </text>
@@ -173,7 +179,7 @@ const TopologySchematicSvg: React.FC<{
   );
 
   const VinBlock = (labelTop: string, val: string) => (
-    <g transform="translate(46, 128)" filter={`url(#${pfx}-shadow)`}>
+    <g transform="translate(46, 128)" filter={`url(#${pfx}-shadow)`} className="smps-dark-part">
       <circle cx="0" cy="0" r="20" fill="#1e293b" stroke={fault !== 'none' ? '#ef4444' : '#fbbf24'} strokeWidth="2" />
       <text x="0" y="-3" textAnchor="middle" fill="#fde68a" fontSize="8.2" fontWeight="800">{labelTop}</text>
       <text x="0" y="9" textAnchor="middle" fill="#f8fafc" fontSize="8.4" fontWeight="700">{val}</text>
@@ -259,7 +265,7 @@ const TopologySchematicSvg: React.FC<{
         {/* Input Source */}
         <line x1="36" y1="70" x2="36" y2="112" stroke={activeColor} strokeWidth="2.6" />
         <line x1="36" y1="152" x2="36" y2="224" stroke="#64748b" strokeWidth="2.6" />
-        <g transform="translate(36, 132)" filter={`url(#${pfx}-shadow)`}>
+        <g transform="translate(36, 132)" filter={`url(#${pfx}-shadow)`} className="smps-dark-part">
           <circle cx="0" cy="0" r="20" fill="#1e293b" stroke={fault !== 'none' ? '#ef4444' : '#fbbf24'} strokeWidth="2" />
           <text x="0" y="-3" textAnchor="middle" fill="#fde68a" fontSize="7.6" fontWeight="800">{isPfc ? 'Pont ~' : 'V_in'}</text>
           <text x="0" y="9" textAnchor="middle" fill="#f8fafc" fontSize="7.8" fontWeight="700">{isPfc ? `${vin}Vp` : `${vin}V`}</text>
@@ -282,12 +288,14 @@ const TopologySchematicSvg: React.FC<{
         <circle cx="218" cy="224" r="2.8" fill="#94a3b8" />
 
         {/* PWM / PFC Controller IC + RG + RGS + CS feedback */}
-        <rect x="74" y="114" width="42" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
-        <circle cx="80" cy="120" r="1.8" fill="#64748b" />
-        <text x="95" y="142" textAnchor="middle" fill="#e2e8f0" fontSize="6.8" fontWeight="900">{isPfc ? 'PFC IC' : 'PWM IC'}</text>
-        <text x="95" y="152" textAnchor="middle" fill="#93c5fd" fontSize="5.4" fontWeight="700">{isPfc ? 'CRM' : 'Boost'}</text>
-        <text x="113" y="132" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.4" fontWeight="900">DRV</text>
-        <text x="113" y="178" textAnchor="end" fill="#6ee7b7" fontSize="5.4" fontWeight="900">CS</text>
+        <g className="smps-dark-part">
+          <rect x="74" y="114" width="42" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+          <circle cx="80" cy="120" r="1.8" fill="#64748b" />
+          <text x="95" y="142" textAnchor="middle" fill="#e2e8f0" fontSize="6.8" fontWeight="900">{isPfc ? 'PFC IC' : 'PWM IC'}</text>
+          <text x="95" y="152" textAnchor="middle" fill="#93c5fd" fontSize="5.4" fontWeight="700">{isPfc ? 'CRM' : 'Boost'}</text>
+          <text x="113" y="132" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.4" fontWeight="900">DRV</text>
+          <text x="113" y="178" textAnchor="end" fill="#6ee7b7" fontSize="5.4" fontWeight="900">CS</text>
+        </g>
         <line x1="95" y1="188" x2="95" y2="224" stroke="#64748b" strokeWidth="1.5" />
         <circle cx="95" cy="224" r="2.2" fill="#94a3b8" />
 
@@ -473,12 +481,14 @@ const TopologySchematicSvg: React.FC<{
         <circle cx="162" cy="224" r="2.8" fill="#94a3b8" />
 
         {/* PWM Controller IC + RG + RGS + CS */}
-        <rect x="54" y="116" width="39" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
-        <circle cx="60" cy="122" r="1.7" fill="#64748b" />
-        <text x="73" y="144" textAnchor="middle" fill="#e2e8f0" fontSize="6.6" fontWeight="900">PWM IC</text>
-        <text x="73" y="153" textAnchor="middle" fill="#93c5fd" fontSize="5.2" fontWeight="700">Forward</text>
-        <text x="90" y="144" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.3" fontWeight="900">DRV</text>
-        <text x="90" y="182" textAnchor="end" fill="#6ee7b7" fontSize="5.3" fontWeight="900">CS</text>
+        <g className="smps-dark-part">
+          <rect x="54" y="116" width="39" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+          <circle cx="60" cy="122" r="1.7" fill="#64748b" />
+          <text x="73" y="144" textAnchor="middle" fill="#e2e8f0" fontSize="6.6" fontWeight="900">PWM IC</text>
+          <text x="73" y="153" textAnchor="middle" fill="#93c5fd" fontSize="5.2" fontWeight="700">Forward</text>
+          <text x="90" y="144" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.3" fontWeight="900">DRV</text>
+          <text x="90" y="182" textAnchor="end" fill="#6ee7b7" fontSize="5.3" fontWeight="900">CS</text>
+        </g>
         <line x1="73" y1="190" x2="73" y2="224" stroke="#64748b" strokeWidth="1.5" />
         <circle cx="73" cy="224" r="2.2" fill="#94a3b8" />
 
@@ -617,14 +627,16 @@ const TopologySchematicSvg: React.FC<{
         <circle cx="88" cy="68" r="2" fill="#38bdf8" />
 
         {/* Half-Bridge Driver IC (HO / VS / LO) */}
-        <rect x="57" y="104" width="43" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
-        <circle cx="63" cy="110" r="1.8" fill="#64748b" />
-        <text x="76" y="128" textAnchor="middle" fill="#e2e8f0" fontSize="7.2" fontWeight="900">HB DRV</text>
-        <text x="76" y="138" textAnchor="middle" fill="#93c5fd" fontSize="5.8" fontWeight="700">t_d ZVS</text>
-        <text x="76" y="150" textAnchor="middle" fill="#94a3b8" fontSize="5.2" fontWeight="700">50% PWM</text>
-        <text x="97" y="116" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.6" fontWeight="900">HO</text>
-        <text x="97" y="138" textAnchor="end" fill="#7dd3fc" fontSize="5.5" fontWeight="800">VS</text>
-        <text x="97" y="168" textAnchor="end" fill={q2On ? q2Color : '#94a3b8'} fontSize="5.6" fontWeight="900">LO</text>
+        <g className="smps-dark-part">
+          <rect x="57" y="104" width="43" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+          <circle cx="63" cy="110" r="1.8" fill="#64748b" />
+          <text x="76" y="128" textAnchor="middle" fill="#e2e8f0" fontSize="7.2" fontWeight="900">HB DRV</text>
+          <text x="76" y="138" textAnchor="middle" fill="#93c5fd" fontSize="5.8" fontWeight="700">t_d ZVS</text>
+          <text x="76" y="150" textAnchor="middle" fill="#94a3b8" fontSize="5.2" fontWeight="700">50% PWM</text>
+          <text x="97" y="116" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.6" fontWeight="900">HO</text>
+          <text x="97" y="138" textAnchor="end" fill="#7dd3fc" fontSize="5.5" fontWeight="800">VS</text>
+          <text x="97" y="168" textAnchor="end" fill={q2On ? q2Color : '#94a3b8'} fontSize="5.6" fontWeight="900">LO</text>
+        </g>
         {/* Driver GND return */}
         <line x1="78" y1="178" x2="78" y2="224" stroke="#64748b" strokeWidth="1.5" />
         <circle cx="78" cy="224" r="2.2" fill="#94a3b8" />
@@ -815,12 +827,14 @@ const TopologySchematicSvg: React.FC<{
       <circle cx="162" cy="224" r="2.8" fill="#94a3b8" />
 
       {/* PWM Controller IC (UC3842) + RG + RGS + CS */}
-      <rect x="54" y="116" width="39" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
-      <circle cx="60" cy="122" r="1.7" fill="#64748b" />
-      <text x="73" y="140" textAnchor="middle" fill="#e2e8f0" fontSize="6.6" fontWeight="900">UC3842</text>
-      <text x="73" y="149" textAnchor="middle" fill="#93c5fd" fontSize="5.2" fontWeight="700">PWM</text>
-      <text x="90" y="144" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.3" fontWeight="900">DRV</text>
-      <text x="90" y="180" textAnchor="end" fill="#6ee7b7" fontSize="5.3" fontWeight="900">CS</text>
+      <g className="smps-dark-part">
+        <rect x="54" y="116" width="39" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+        <circle cx="60" cy="122" r="1.7" fill="#64748b" />
+        <text x="73" y="140" textAnchor="middle" fill="#e2e8f0" fontSize="6.6" fontWeight="900">UC3842</text>
+        <text x="73" y="149" textAnchor="middle" fill="#93c5fd" fontSize="5.2" fontWeight="700">PWM</text>
+        <text x="90" y="144" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.3" fontWeight="900">DRV</text>
+        <text x="90" y="180" textAnchor="end" fill="#6ee7b7" fontSize="5.3" fontWeight="900">CS</text>
+      </g>
       <line x1="73" y1="190" x2="73" y2="224" stroke="#64748b" strokeWidth="1.5" />
       <circle cx="73" cy="224" r="2.2" fill="#94a3b8" />
 
@@ -1172,7 +1186,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
         <div className="mt-5 grid grid-cols-1 xl:grid-cols-[1.22fr_0.78fr] gap-5">
           {/* Left: Semi-Realistic Live Schematic + Dual Oscilloscope */}
           <div className="flex flex-col gap-4">
-            <div dir="ltr">
+            <div dir="ltr" className="smps-sky-stage smps-sky-svg border border-[#0078BF]/40 p-1">
               <TopologySchematicSvg
                 id={topo.id}
                 lang={lang}
@@ -1185,16 +1199,16 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
               />
             </div>
 
-            <div className="border border-[#0078BF]/30 dark:border-sky-400/30 bg-[#060f1a] p-2.5 rounded-[3px]" dir="ltr">
+            <div className="border border-[#0078BF]/40 dark:border-sky-400/30 bg-[#f2f9fe] dark:bg-[#060f1a] smps-sky-svg p-2.5 rounded-[3px]" dir="ltr">
               <div className="flex items-center justify-between text-[10px] font-mono-num mb-1 px-1">
-                <span className="text-amber-300 font-bold">
+                <span className="text-amber-800 dark:text-amber-300 font-bold">
                   {topo.id === 'half-bridge'
                     ? fault === 'mosfet_short'
                       ? 'CH1 · HO+LO COLLISION (SHOOT-THROUGH !)'
                       : 'CH1 · HO (Q1) + LO (Q2) · dead-time t_d'
                     : `CH1 · V_DS(Q1) ${fault === 'mosfet_short' ? '= 0 V (SHORT)' : `max ${fmt(calc.vdsMax, 0)} V`}`}
                 </span>
-                <span className={fault !== 'none' ? 'text-rose-400 font-bold' : 'text-emerald-300 font-bold'}>
+                <span className={fault !== 'none' ? 'text-rose-700 dark:text-rose-400 font-bold' : 'text-emerald-800 dark:text-emerald-300 font-bold'}>
                   {topo.id === 'half-bridge'
                     ? `CH2 · I_Lr sinusoïdal ${fault !== 'none' ? 'SURINTENSITÉ !' : `(I_pk=${fmt(calc.iPeak, 2)} A)`}`
                     : `CH2 · I_L ${fault !== 'none' ? 'SURINTENSITÉ !' : `(ΔI=${fmt(calc.dIL, 2)} A · I_pk=${fmt(calc.iPeak, 2)} A)`}`}
@@ -1227,7 +1241,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
                   {topo.id === 'buck-boost' && fault === 'none' ? '−' : ''}{fmt(calc.vout, 1)} V
                 </div>
               </div>
-              <div className="p-2.5 border border-[#0078BF]/35 bg-white dark:bg-[#091524]">
+              <div className="p-2.5 border border-[#0078BF]/35 smps-sky-card dark:bg-[#091524]">
                 <div className="text-[10px] font-mono-num font-bold text-[#0078BF] dark:text-sky-400">I_L moy</div>
                 <div className={`text-lg font-mono-num font-extrabold ${fault !== 'none' ? 'text-rose-600 dark:text-rose-400' : 'text-[#005892] dark:text-sky-100'}`} dir="ltr">
                   {fault !== 'none' ? `>${fmt(calc.ilAvg, 0)}` : fmt(calc.ilAvg, 2)} A
@@ -1239,19 +1253,19 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
                   {fmt(calc.vdsMax, 0)} V
                 </div>
               </div>
-              <div className="p-2.5 border border-[#0078BF]/30 bg-white dark:bg-[#091524]">
+              <div className="p-2.5 border border-[#0078BF]/30 smps-sky-card dark:bg-[#091524]">
                 <div className="text-[10px] font-mono-num font-bold text-slate-500">I_pk</div>
                 <div className="text-base font-mono-num font-bold text-slate-800 dark:text-slate-100" dir="ltr">
                   {fmt(calc.iPeak, 2)} A
                 </div>
               </div>
-              <div className="p-2.5 border border-[#0078BF]/30 bg-white dark:bg-[#091524]">
+              <div className="p-2.5 border border-[#0078BF]/30 smps-sky-card dark:bg-[#091524]">
                 <div className="text-[10px] font-mono-num font-bold text-slate-500">P_out</div>
                 <div className="text-base font-mono-num font-bold text-slate-800 dark:text-slate-100" dir="ltr">
                   {fmt(calc.pOut, 1)} W
                 </div>
               </div>
-              <div className="p-2.5 border border-[#0078BF]/30 bg-white dark:bg-[#091524]">
+              <div className="p-2.5 border border-[#0078BF]/30 smps-sky-card dark:bg-[#091524]">
                 <div className="text-[10px] font-mono-num font-bold text-slate-500">η est.</div>
                 <div className="text-base font-mono-num font-bold text-[#00875A] dark:text-emerald-400" dir="ltr">
                   {fmt(calc.eff, 0)} %
@@ -1259,7 +1273,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
               </div>
             </div>
 
-            <div className="p-3.5 border border-[#0078BF]/25 dark:border-sky-400/25 bg-white/80 dark:bg-[#091524] flex flex-col gap-3">
+            <div className="p-3.5 border border-[#0078BF]/25 dark:border-sky-400/25 smps-sky-card dark:bg-[#091524] flex flex-col gap-3">
               <label className="flex flex-col gap-1">
                 <div className="flex justify-between text-xs font-bold">
                   <span className="text-[#005892] dark:text-sky-200">{tr(lang, 'Tension d’entrée V_in', 'جهد الدخل V_in', 'Input voltage V_in')}</span>
@@ -1314,7 +1328,7 @@ export const SmpsTopologiesLab: React.FC<SmpsTopologiesLabProps> = ({ lang }) =>
 
         {/* Bench Troubleshooting Strip */}
         <div className="mt-5 pt-4 border-t border-[#0078BF]/25 dark:border-sky-400/25 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 border border-[#0078BF]/25 bg-white/75 dark:bg-[#091524]">
+          <div className="p-3 border border-[#0078BF]/25 smps-sky-card dark:bg-[#091524]">
             <div className="font-extrabold text-[#0078BF] dark:text-sky-300 flex items-center gap-1.5 mb-1">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{tr(lang, 'Applications réelles', 'تطبيقات عملية', 'Real-world uses')}</span>

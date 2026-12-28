@@ -62,55 +62,57 @@ const MosfetBlock: React.FC<{
       <rect x="-17" y="-27" width="34" height="8" rx="1.5" fill={`url(#${prefix}-metal)`} stroke="#475569" strokeWidth="0.8" />
       <circle cx="0" cy="-23.2" r="2" fill="#0b1d15" />
       {/* Body 52x42 -> G(-26,0) | Top(0,-21) | Bottom(0,+21) */}
-      <rect
-        x="-26"
-        y="-21"
-        width="52"
-        height="42"
-        rx="3"
-        fill={fault ? '#450a0a' : '#0f1c2e'}
-        stroke={strokeCol}
-        strokeWidth={on || hot || fault ? 1.8 : 1.2}
-      />
-      {on && !fault && (
-        <rect x="-24" y="-19" width="48" height="38" rx="2" fill={hot ? '#f97316' : '#fbbf24'} opacity="0.1" />
-      )}
-      {/* Gate */}
-      <line x1="-26" y1="0" x2="-14" y2="0" stroke={chCol} strokeWidth="1.8" />
-      <line x1="-14" y1="-10" x2="-14" y2="10" stroke={chCol} strokeWidth="2" />
-      {/* Channel segments */}
-      <line x1="-9.5" y1="-11" x2="-9.5" y2="-5.5" stroke={chCol} strokeWidth="2" />
-      <line x1="-9.5" y1="-2.8" x2="-9.5" y2="2.8" stroke={chCol} strokeWidth="2" />
-      <line x1="-9.5" y1="5.5" x2="-9.5" y2="11" stroke={chCol} strokeWidth="2" />
-      {/* Top & bottom leads */}
-      <line x1="0" y1="-21" x2="0" y2="-8.2" stroke={chCol} strokeWidth="1.9" />
-      <line x1="0" y1="-8.2" x2="-9.5" y2="-8.2" stroke={chCol} strokeWidth="1.7" />
-      <line x1="0" y1="21" x2="0" y2="8.2" stroke={chCol} strokeWidth="1.9" />
-      <line x1="0" y1="8.2" x2="-9.5" y2="8.2" stroke={chCol} strokeWidth="1.7" />
-      {/* Substrate tie + arrow: inward for N-ch, outward for P-ch */}
-      {isN ? (
-        <>
-          <line x1="0" y1="8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
-          <line x1="0" y1="0" x2="-7" y2="0" stroke={chCol} strokeWidth="1.4" />
-          <polygon points="-9,0 -4.8,-2.4 -4.8,2.4" fill={chCol} />
-        </>
-      ) : (
-        <>
-          <line x1="0" y1="-8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
-          <line x1="0" y1="0" x2="-7.5" y2="0" stroke={chCol} strokeWidth="1.4" />
-          <polygon points="-1,0 -5.2,-2.4 -5.2,2.4" fill={chCol} />
-        </>
-      )}
-      {/* Anti-parallel body diode (S->D for N-ch pointing UP; D->S for P-ch pointing UP because S is top) */}
-      <line x1="0" y1="-15" x2="14" y2="-15" stroke="#94a3b8" strokeWidth="1.2" />
-      <line x1="0" y1="15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
-      <line x1="14" y1="-15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
-      <polygon points="9.8,4 18.2,4 14,-3.2" fill={fault ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.6" />
-      <line x1="9.6" y1="-3.5" x2="18.4" y2="-3.5" stroke="#e2e8f0" strokeWidth="1.4" />
-      {/* Short flash */}
-      {fault && (
-        <line x1="-18" y1="-14" x2="18" y2="14" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
-      )}
+      <g className="smps-dark-part">
+        <rect
+          x="-26"
+          y="-21"
+          width="52"
+          height="42"
+          rx="3"
+          fill={fault ? '#450a0a' : '#0f1c2e'}
+          stroke={strokeCol}
+          strokeWidth={on || hot || fault ? 1.8 : 1.2}
+        />
+        {on && !fault && (
+          <rect x="-24" y="-19" width="48" height="38" rx="2" fill={hot ? '#f97316' : '#fbbf24'} opacity="0.1" />
+        )}
+        {/* Gate */}
+        <line x1="-26" y1="0" x2="-14" y2="0" stroke={chCol} strokeWidth="1.8" />
+        <line x1="-14" y1="-10" x2="-14" y2="10" stroke={chCol} strokeWidth="2" />
+        {/* Channel segments */}
+        <line x1="-9.5" y1="-11" x2="-9.5" y2="-5.5" stroke={chCol} strokeWidth="2" />
+        <line x1="-9.5" y1="-2.8" x2="-9.5" y2="2.8" stroke={chCol} strokeWidth="2" />
+        <line x1="-9.5" y1="5.5" x2="-9.5" y2="11" stroke={chCol} strokeWidth="2" />
+        {/* Top & bottom leads */}
+        <line x1="0" y1="-21" x2="0" y2="-8.2" stroke={chCol} strokeWidth="1.9" />
+        <line x1="0" y1="-8.2" x2="-9.5" y2="-8.2" stroke={chCol} strokeWidth="1.7" />
+        <line x1="0" y1="21" x2="0" y2="8.2" stroke={chCol} strokeWidth="1.9" />
+        <line x1="0" y1="8.2" x2="-9.5" y2="8.2" stroke={chCol} strokeWidth="1.7" />
+        {/* Substrate tie + arrow: inward for N-ch, outward for P-ch */}
+        {isN ? (
+          <>
+            <line x1="0" y1="8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
+            <line x1="0" y1="0" x2="-7" y2="0" stroke={chCol} strokeWidth="1.4" />
+            <polygon points="-9,0 -4.8,-2.4 -4.8,2.4" fill={chCol} />
+          </>
+        ) : (
+          <>
+            <line x1="0" y1="-8.2" x2="0" y2="0" stroke={chCol} strokeWidth="1.4" />
+            <line x1="0" y1="0" x2="-7.5" y2="0" stroke={chCol} strokeWidth="1.4" />
+            <polygon points="-1,0 -5.2,-2.4 -5.2,2.4" fill={chCol} />
+          </>
+        )}
+        {/* Anti-parallel body diode (S->D for N-ch pointing UP; D->S for P-ch pointing UP because S is top) */}
+        <line x1="0" y1="-15" x2="14" y2="-15" stroke="#94a3b8" strokeWidth="1.2" />
+        <line x1="0" y1="15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
+        <line x1="14" y1="-15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
+        <polygon points="9.8,4 18.2,4 14,-3.2" fill={fault ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.6" />
+        <line x1="9.6" y1="-3.5" x2="18.4" y2="-3.5" stroke="#e2e8f0" strokeWidth="1.4" />
+        {/* Short flash */}
+        {fault && (
+          <line x1="-18" y1="-14" x2="18" y2="14" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
+        )}
+      </g>
       {/* Pin labels */}
       <text x="-31" y="-4" textAnchor="end" fill="#fde047" fontSize="6.6" fontWeight="900">G</text>
       <text x="5.5" y="-23.5" fill={isN ? '#f8fafc' : '#6ee7b7'} fontSize="6.5" fontWeight="900">
@@ -149,32 +151,34 @@ const BjtBlock: React.FC<{
       filter={fault || hot ? `url(#${prefix}-glow-red)` : `url(#${prefix}-shadow)`}
     >
       {/* Circular dark epoxy transistor package */}
-      <circle
-        cx="0"
-        cy="0"
-        r="21"
-        fill={fault ? '#450a0a' : '#0f1c2e'}
-        stroke={strokeCol}
-        strokeWidth={on || hot || fault ? 1.9 : 1.2}
-      />
-      {/* Base lead + bar */}
-      <line x1="-21" y1="0" x2="-7" y2="0" stroke={fg} strokeWidth="2" />
-      <line x1="-7" y1="-10.5" x2="-7" y2="10.5" stroke={fg} strokeWidth="2.4" />
-      {/* Top leg (C for NPN, E for PNP) */}
-      <line x1="-7" y1="-5" x2="6" y2="-13" stroke={fg} strokeWidth="1.9" />
-      <line x1="6" y1="-13" x2="6" y2="-21" stroke={fg} strokeWidth="1.9" />
-      {/* Bottom leg (E for NPN, C for PNP) */}
-      <line x1="-7" y1="5" x2="6" y2="13" stroke={fg} strokeWidth="1.9" />
-      <line x1="6" y1="13" x2="6" y2="21" stroke={fg} strokeWidth="1.9" />
-      {/* Arrow: NPN points OUT on bottom emitter; PNP points IN on top emitter */}
-      {isNpn ? (
-        <polygon points="5.5,12.7 -0.8,12 1.8,7.4" fill={fg} />
-      ) : (
-        <polygon points="-5.8,-5.5 0.6,-5.8 -2,-10.2" fill={fg} />
-      )}
-      {fault && (
-        <line x1="-13" y1="-12" x2="13" y2="12" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
-      )}
+      <g className="smps-dark-part">
+        <circle
+          cx="0"
+          cy="0"
+          r="21"
+          fill={fault ? '#450a0a' : '#0f1c2e'}
+          stroke={strokeCol}
+          strokeWidth={on || hot || fault ? 1.9 : 1.2}
+        />
+        {/* Base lead + bar */}
+        <line x1="-21" y1="0" x2="-7" y2="0" stroke={fg} strokeWidth="2" />
+        <line x1="-7" y1="-10.5" x2="-7" y2="10.5" stroke={fg} strokeWidth="2.4" />
+        {/* Top leg (C for NPN, E for PNP) */}
+        <line x1="-7" y1="-5" x2="6" y2="-13" stroke={fg} strokeWidth="1.9" />
+        <line x1="6" y1="-13" x2="6" y2="-21" stroke={fg} strokeWidth="1.9" />
+        {/* Bottom leg (E for NPN, C for PNP) */}
+        <line x1="-7" y1="5" x2="6" y2="13" stroke={fg} strokeWidth="1.9" />
+        <line x1="6" y1="13" x2="6" y2="21" stroke={fg} strokeWidth="1.9" />
+        {/* Arrow: NPN points OUT on bottom emitter; PNP points IN on top emitter */}
+        {isNpn ? (
+          <polygon points="5.5,12.7 -0.8,12 1.8,7.4" fill={fg} />
+        ) : (
+          <polygon points="-5.8,-5.5 0.6,-5.8 -2,-10.2" fill={fg} />
+        )}
+        {fault && (
+          <line x1="-13" y1="-12" x2="13" y2="12" stroke="#fde047" strokeWidth="2.2" strokeDasharray="3 2" />
+        )}
+      </g>
       {/* Pin letters */}
       <text x="-25" y="-4" textAnchor="end" fill="#fde047" fontSize="6.6" fontWeight="900">B</text>
       <text x="11" y="-17" fill={isNpn ? '#f8fafc' : '#6ee7b7'} fontSize="6.4" fontWeight="900">
@@ -218,7 +222,7 @@ const LoadBox: React.FC<{
   sub?: string;
   danger?: boolean;
 }> = ({ x, y, w = 54, h = 38, on, label, sub, danger = false }) => (
-  <g transform={`translate(${x}, ${y})`}>
+  <g transform={`translate(${x}, ${y})`} className="smps-dark-part">
     <rect
       x={-w / 2}
       y={-h / 2}
@@ -255,7 +259,7 @@ const NodeBadge: React.FC<{
   const estW = Math.max(46, text.length * 5.2 + 12);
   const rx = anchor === 'start' ? 0 : anchor === 'end' ? -estW : -estW / 2;
   return (
-    <g transform={`translate(${x}, ${y})`}>
+    <g transform={`translate(${x}, ${y})`} className="smps-dark-part">
       <rect x={rx} y="-9" width={estW} height="16" rx="2.5" fill={bg} stroke={color} strokeWidth="0.9" opacity="0.95" />
       <text x={anchor === 'start' ? 6 : anchor === 'end' ? -6 : 0} y="2.2" textAnchor={anchor} fill={color} fontSize="7.2" fontWeight="800">
         {text}
@@ -302,14 +306,16 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         strokeWidth="1.8"
       />
       {/* Top status strip */}
-      <rect x="14" y="12" width="212" height="22" rx="3" fill={danger ? '#7f1d1d' : '#061523'} stroke={danger ? '#ef4444' : '#0ea5e9'} strokeWidth="1" />
-      <text x="24" y="26.5" fill={danger ? '#fecaca' : '#7dd3fc'} fontSize="8.2" fontWeight="900">
-        {statusLeft}
-      </text>
-      <rect x="358" y="12" width="228" height="22" rx="3" fill="#061523" stroke={danger ? '#ef4444' : isOn ? '#34d399' : '#475569'} strokeWidth="1" />
-      <text x="576" y="26.5" textAnchor="end" fill={danger ? '#fca5a5' : isOn ? '#6ee7b7' : '#cbd5e1'} fontSize="8.2" fontWeight="900">
-        {statusRight}
-      </text>
+      <g className="smps-dark-part">
+        <rect x="14" y="12" width="212" height="22" rx="3" fill={danger ? '#7f1d1d' : '#061523'} stroke={danger ? '#ef4444' : '#0ea5e9'} strokeWidth="1" />
+        <text x="24" y="26.5" fill={danger ? '#fecaca' : '#7dd3fc'} fontSize="8.2" fontWeight="900">
+          {statusLeft}
+        </text>
+        <rect x="358" y="12" width="228" height="22" rx="3" fill="#061523" stroke={danger ? '#ef4444' : isOn ? '#34d399' : '#475569'} strokeWidth="1" />
+        <text x="576" y="26.5" textAnchor="end" fill={danger ? '#fca5a5' : isOn ? '#6ee7b7' : '#cbd5e1'} fontSize="8.2" fontWeight="900">
+          {statusRight}
+        </text>
+      </g>
       {content}
     </svg>
   );
@@ -340,11 +346,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <MosfetBlock x={340} y={180} channel="n" on={isOn} fault={fault} label="Q1" subLabel="IRLZ44 / 650V" prefix={pfx} />
 
         {/* Gate Drive: Driver -> R_G -> Gate; R_GS pull-down to GND */}
-        <rect x="44" y="162" width="92" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
-        <text x="90" y="177" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">PWM / MCU</text>
-        <text x="90" y="190" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.4" fontWeight="800">
-          {vG} V {isOn ? '(ON)' : '(OFF)'}
-        </text>
+        <g className="smps-dark-part">
+          <rect x="44" y="162" width="92" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
+          <text x="90" y="177" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">PWM / MCU</text>
+          <text x="90" y="190" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.4" fontWeight="800">
+            {vG} V {isOn ? '(ON)' : '(OFF)'}
+          </text>
+        </g>
         <line x1="136" y1="180" x2="314" y2="180" stroke={isOn ? '#fde047' : '#64748b'} strokeWidth="2.4" strokeDasharray={isOn ? '6 4' : 'none'} strokeDashoffset={dash} />
         <AxialResistor x={198} y={180} w={36} h={12} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix={pfx} />
         <text x="198" y="164" textAnchor="middle" fill="#fde68a" fontSize="7.2" fontWeight="800">R_G 22 Ω</text>
@@ -417,11 +425,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <GndSymbol x={204} y={256} />
 
         {/* MCU command into Q_drv base */}
-        <rect x="34" y="187" width="72" height="34" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.4" />
-        <text x="70" y="201" textAnchor="middle" fill="#e2e8f0" fontSize="7.4" fontWeight="900">MCU 3,3 V</text>
-        <text x="70" y="213" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7" fontWeight="800">
-          {isOn ? 'HIGH (ON)' : 'LOW (OFF)'}
-        </text>
+        <g className="smps-dark-part">
+          <rect x="34" y="187" width="72" height="34" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.4" />
+          <text x="70" y="201" textAnchor="middle" fill="#e2e8f0" fontSize="7.4" fontWeight="900">MCU 3,3 V</text>
+          <text x="70" y="213" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7" fontWeight="800">
+            {isOn ? 'HIGH (ON)' : 'LOW (OFF)'}
+          </text>
+        </g>
         <line x1="106" y1="204" x2="177" y2="204" stroke={isOn ? '#fde047' : '#64748b'} strokeWidth="2" />
         <AxialResistor x={140} y={204} w={28} h={10} bands={['#78350f', '#0f172a', '#ef4444', '#d4af37']} prefix={pfx} />
         <text x="140" y="191" textAnchor="middle" fill="#cbd5e1" fontSize="6.5" fontWeight="700">1 kΩ</text>
@@ -485,11 +495,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <line x1="218" y1="168" x2="340" y2="168" stroke="#38bdf8" strokeWidth="2.2" />
 
         {/* Floating Driver Box */}
-        <rect x="78" y="110" width="96" height="44" rx="4" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
-        <text x="126" y="127" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">HB DRIVER</text>
-        <text x="126" y="140" textAnchor="middle" fill="#7dd3fc" fontSize="6.6" fontWeight="700">
-          {fault ? '100% DC (pas de recharge)' : 'Flottant sur SW'}
-        </text>
+        <g className="smps-dark-part">
+          <rect x="78" y="110" width="96" height="44" rx="4" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
+          <text x="126" y="127" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">HB DRIVER</text>
+          <text x="126" y="140" textAnchor="middle" fill="#7dd3fc" fontSize="6.6" fontWeight="700">
+            {fault ? '100% DC (pas de recharge)' : 'Flottant sur SW'}
+          </text>
+        </g>
         <polyline points="174,122 314,122" fill="none" stroke={bootCollapsed ? '#ef4444' : isOn ? '#fde047' : '#64748b'} strokeWidth="2.2" />
         <line x1="174" y1="142" x2="208" y2="142" stroke="#38bdf8" strokeWidth="1.6" />
         <line x1="208" y1="142" x2="208" y2="168" stroke="#38bdf8" strokeWidth="1.6" />
@@ -539,11 +551,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <BjtBlock x={220} y={198} type="pnp" on={q2On} fault={fault} label="Q2" prefix={pfx} />
 
         {/* Common input IN -> both bases */}
-        <rect x="34" y="136" width="76" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
-        <text x="72" y="151" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">PWM IN</text>
-        <text x="72" y="164" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.4" fontWeight="800">
-          {isOn ? 'HIGH (12 V)' : 'LOW (0 V)'}
-        </text>
+        <g className="smps-dark-part">
+          <rect x="34" y="136" width="76" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
+          <text x="72" y="151" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">PWM IN</text>
+          <text x="72" y="164" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.4" fontWeight="800">
+            {isOn ? 'HIGH (12 V)' : 'LOW (0 V)'}
+          </text>
+        </g>
         <line x1="110" y1="154" x2="162" y2="154" stroke="#fde047" strokeWidth="2.2" />
         <SolderPad x={162} y={154} color="#fde047" />
         <polyline points="162,154 162,108 199,108" fill="none" stroke={q1On ? '#fde047' : '#64748b'} strokeWidth="2" />
@@ -623,12 +637,14 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <LoadBox x={496} y={154} w={68} h={34} on={!isDead && !fault} label={tr(lang, 'TRANSFO / L', 'محوّل / L', 'XFMR / L')} danger={fault} />
 
         {/* HB Driver */}
-        <rect x="42" y="114" width="110" height="84" rx="4" fill="#0f172a" stroke={fault ? '#ef4444' : '#38bdf8'} strokeWidth="1.6" />
-        <text x="97" y="138" textAnchor="middle" fill="#e2e8f0" fontSize="8.5" fontWeight="900">HB DRIVER</text>
-        <text x="97" y="154" textAnchor="middle" fill={fault ? '#fca5a5' : isDead ? '#7dd3fc' : '#6ee7b7'} fontSize="7.4" fontWeight="800">
-          {fault ? 'DEAD-TIME = 0 !' : isDead ? 'DEAD-TIME ✓' : q1On ? 'HO = ON' : 'LO = ON'}
-        </text>
-        <text x="97" y="170" textAnchor="middle" fill="#94a3b8" fontSize="6.5">IR2110 / UCC21520</text>
+        <g className="smps-dark-part">
+          <rect x="42" y="114" width="110" height="84" rx="4" fill="#0f172a" stroke={fault ? '#ef4444' : '#38bdf8'} strokeWidth="1.6" />
+          <text x="97" y="138" textAnchor="middle" fill="#e2e8f0" fontSize="8.5" fontWeight="900">HB DRIVER</text>
+          <text x="97" y="154" textAnchor="middle" fill={fault ? '#fca5a5' : isDead ? '#7dd3fc' : '#6ee7b7'} fontSize="7.4" fontWeight="800">
+            {fault ? 'DEAD-TIME = 0 !' : isDead ? 'DEAD-TIME ✓' : q1On ? 'HO = ON' : 'LO = ON'}
+          </text>
+          <text x="97" y="170" textAnchor="middle" fill="#94a3b8" fontSize="6.5">IR2110 / UCC21520</text>
+        </g>
         <polyline points="152,128 214,128 214,108 274,108" fill="none" stroke={q1On ? '#fbbf24' : '#64748b'} strokeWidth="2.2" />
         <polyline points="152,180 214,180 214,198 274,198" fill="none" stroke={q2On ? '#34d399' : '#64748b'} strokeWidth="2.2" />
         <text x="180" y="122" fill="#fde047" fontSize="6.8" fontWeight="900">HO</text>
@@ -680,11 +696,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <GndSymbol x={340} y={256} label="GND (0 V)" />
 
         {/* Input Base voltage source */}
-        <rect x="44" y="120" width="102" height="36" rx="4" fill="#0f172a" stroke="#fde047" strokeWidth="1.5" />
-        <text x="95" y="135" textAnchor="middle" fill="#fde68a" fontSize="7.8" fontWeight="900">V_B (Référence)</text>
-        <text x="95" y="148" textAnchor="middle" fill="#ffffff" fontSize="8.6" fontWeight="900">
-          {fmt(vB, 1)} V
-        </text>
+        <g className="smps-dark-part">
+          <rect x="44" y="120" width="102" height="36" rx="4" fill="#0f172a" stroke="#fde047" strokeWidth="1.5" />
+          <text x="95" y="135" textAnchor="middle" fill="#fde68a" fontSize="7.8" fontWeight="900">V_B (Référence)</text>
+          <text x="95" y="148" textAnchor="middle" fill="#ffffff" fontSize="8.6" fontWeight="900">
+            {fmt(vB, 1)} V
+          </text>
+        </g>
         <line x1="146" y1="138" x2="313" y2="138" stroke="#fde047" strokeWidth="2.2" />
         <AxialResistor x={224} y={138} w={34} h={11} bands={['#78350f', '#0f172a', '#ef4444', '#d4af37']} prefix={pfx} />
         <text x="224" y="123" textAnchor="middle" fill="#cbd5e1" fontSize="6.8" fontWeight="700">R_B 1k</text>
@@ -733,11 +751,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
         <GndSymbol x={340} y={256} label="GND (0 V)" />
 
         {/* Base drive with R_B + R_BE pull-down */}
-        <rect x="40" y="162" width="90" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
-        <text x="85" y="177" textAnchor="middle" fill="#e2e8f0" fontSize="7.8" fontWeight="900">MCU 5 V</text>
-        <text x="85" y="190" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.2" fontWeight="800">
-          {isOn ? 'HIGH (5 V)' : 'LOW (0 V)'}
-        </text>
+        <g className="smps-dark-part">
+          <rect x="40" y="162" width="90" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
+          <text x="85" y="177" textAnchor="middle" fill="#e2e8f0" fontSize="7.8" fontWeight="900">MCU 5 V</text>
+          <text x="85" y="190" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.2" fontWeight="800">
+            {isOn ? 'HIGH (5 V)' : 'LOW (0 V)'}
+          </text>
+        </g>
         <line x1="130" y1="180" x2="313" y2="180" stroke={isOn ? '#fde047' : '#64748b'} strokeWidth="2.2" />
         <AxialResistor x={198} y={180} w={36} h={12} bands={['#78350f', '#0f172a', '#ef4444', '#d4af37']} prefix={pfx} />
         <text x="198" y="163" textAnchor="middle" fill={fault ? '#fca5a5' : '#fde68a'} fontSize="7.4" fontWeight="800">
@@ -793,10 +813,12 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
       {/* Wired-AND dashed second output illustration */}
       <line x1="422" y1="136" x2="422" y2="196" stroke="#64748b" strokeWidth="1.6" strokeDasharray="4 4" />
       <SolderPad x={422} y={136} color="#94a3b8" r={2.4} />
-      <rect x="394" y="196" width="56" height="24" rx="3" fill="#0f172a" stroke="#475569" strokeWidth="1" />
-      <text x="422" y="211" textAnchor="middle" fill="#94a3b8" fontSize="6.4" fontWeight="800">
-        {tr(lang, 'Autre sortie', 'مخرج آخر', 'Other IC')}
-      </text>
+      <g className="smps-dark-part">
+        <rect x="394" y="196" width="56" height="24" rx="3" fill="#0f172a" stroke="#475569" strokeWidth="1" />
+        <text x="422" y="211" textAnchor="middle" fill="#94a3b8" fontSize="6.4" fontWeight="800">
+          {tr(lang, 'Autre sortie', 'مخرج آخر', 'Other IC')}
+        </text>
+      </g>
       <text x="422" y="232" textAnchor="middle" fill="#64748b" fontSize="6">(Wired-AND)</text>
 
       <BjtBlock x={334} y={180} type="npn" on={pulledLow} label="Q1" prefix={pfx} />
@@ -804,11 +826,13 @@ const TransistorSchematicSvg: React.FC<SchematicProps> = ({
       <GndSymbol x={340} y={256} label="GND (0 V)" />
 
       {/* Input */}
-      <rect x="44" y="162" width="90" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
-      <text x="89" y="177" textAnchor="middle" fill="#e2e8f0" fontSize="7.8" fontWeight="900">LOGIQUE 3,3 V</text>
-      <text x="89" y="190" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.2" fontWeight="800">
-        {isOn ? 'HIGH → TIRE 0 V' : 'LOW → LIBÈRE'}
-      </text>
+      <g className="smps-dark-part">
+        <rect x="44" y="162" width="90" height="36" rx="4" fill="#0f172a" stroke={isOn ? '#34d399' : '#64748b'} strokeWidth="1.5" />
+        <text x="89" y="177" textAnchor="middle" fill="#e2e8f0" fontSize="7.8" fontWeight="900">LOGIQUE 3,3 V</text>
+        <text x="89" y="190" textAnchor="middle" fill={isOn ? '#6ee7b7' : '#94a3b8'} fontSize="7.2" fontWeight="800">
+          {isOn ? 'HIGH → TIRE 0 V' : 'LOW → LIBÈRE'}
+        </text>
+      </g>
       <line x1="134" y1="180" x2="313" y2="180" stroke={isOn ? '#fde047' : '#64748b'} strokeWidth="2.2" />
       <AxialResistor x={218} y={180} w={34} h={11} bands={['#78350f', '#0f172a', '#ef4444', '#d4af37']} prefix={pfx} />
       <text x="218" y="164" textAnchor="middle" fill="#cbd5e1" fontSize="6.8" fontWeight="700">R_B 10k</text>
@@ -962,7 +986,7 @@ export const SmpsTransistorConfigsLab: React.FC<SmpsTransistorConfigsLabProps> =
         <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_0.65fr] gap-5 items-start">
           {/* Live SVG Bench */}
           <div className="flex flex-col gap-3">
-            <div dir="ltr" className="border-2 border-[#0078BF]/35 dark:border-sky-400/35 bg-[#0b1d15] p-1">
+            <div dir="ltr" className="smps-sky-stage smps-sky-svg border-2 border-[#0078BF]/40 p-1">
               <TransistorSchematicSvg
                 cfg={cfg}
                 lang={lang}
@@ -976,7 +1000,7 @@ export const SmpsTransistorConfigsLab: React.FC<SmpsTransistorConfigsLabProps> =
             </div>
 
             {/* Interactive Controls Bar */}
-            <div className="flex flex-wrap items-center gap-2.5 p-3 border border-[#0078BF]/25 bg-slate-50 dark:bg-[#091524]">
+            <div className="flex flex-wrap items-center gap-2.5 p-3 border border-[#0078BF]/25 smps-sky-card dark:bg-[#091524]">
               <button
                 type="button"
                 onClick={() => setPlaying((p) => !p)}
@@ -1102,7 +1126,7 @@ export const SmpsTransistorConfigsLab: React.FC<SmpsTransistorConfigsLabProps> =
           </div>
 
           {/* Explanation & Bench Diagnostic Panel */}
-          <div className="border border-[#00875A]/45 bg-white dark:bg-[#091524] p-4 md:p-5 flex flex-col gap-3.5">
+          <div className="border border-[#00875A]/45 smps-sky-card dark:bg-[#091524] p-4 md:p-5 flex flex-col gap-3.5">
             <div>
               <div className="text-[11px] font-mono-num font-bold text-[#00875A] dark:text-emerald-400 uppercase" dir="ltr">
                 {cfg.num} · {cfg.shortTag}

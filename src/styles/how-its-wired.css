@@ -834,5 +834,130 @@ html.dark .pcb-source-text-ac {
   fill: #fde68a;
 }
 
+/* ============================================================================
+ * Notions avancées — Light sky-blue blueprint theme (matches Cas pratiques)
+ * ============================================================================ */
+html.riso-theme:not(.dark) .smps-sky-stage {
+  background-color: #e8f4fc;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.82), rgba(210, 234, 249, 0.38) 72%),
+    linear-gradient(rgba(0, 120, 191, 0.085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 120, 191, 0.085) 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+  border-color: #0078BF;
+}
 
+html.riso-theme.dark .smps-sky-stage {
+  background-color: #0b1d15;
+}
+
+html.riso-theme:not(.dark) .smps-sky-card {
+  background-color: #eef7fd;
+  border-color: rgba(0, 120, 191, 0.45);
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg rect[fill="#0b1d15"] {
+  fill: transparent;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg rect[fill="#060f1a"],
+html.riso-theme:not(.dark) .smps-sky-svg rect[fill="#0b1726"] {
+  fill: #f6fbff;
+  stroke: #7dd3fc;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg rect[fill="#041910"] {
+  fill: #d4eaf9;
+  stroke: #0078BF;
+}
+
+/* Keep physical component epoxy bodies untouched; darken only free-floating canvas text */
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#f8fafc"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#e2e8f0"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#ffffff"]:not(.smps-dark-part *) {
+  fill: #0f172a;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#cbd5e1"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#94a3b8"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#64748b"]:not(.smps-dark-part *) {
+  fill: #334155;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fde68a"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fde047"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fbbf24"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fcd34d"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fef08a"]:not(.smps-dark-part *) {
+  fill: #92400e;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#6ee7b7"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#34d399"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#a7f3d0"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#ecfdf5"]:not(.smps-dark-part *) {
+  fill: #047857;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#7dd3fc"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#93c5fd"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#38bdf8"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#e0f2fe"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#bae6fd"]:not(.smps-dark-part *) {
+  fill: #0369a1;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fca5a5"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#f87171"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fecaca"]:not(.smps-dark-part *) {
+  fill: #b91c1c;
+}
+
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fed7aa"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fdba74"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg text[fill="#fb923c"]:not(.smps-dark-part *) {
+  fill: #c2410c;
+}
+
+/* Crisp strokes for bright yellow/white/light traces on sky-blue paper */
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#fde047"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#fde047"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#fde047"]:not(.smps-dark-part *) {
+  stroke: #d97706;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#facc15"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#facc15"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#facc15"]:not(.smps-dark-part *) {
+  stroke: #ca8a04;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#cbd5e1"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#cbd5e1"]:not(.smps-dark-part *) {
+  stroke: #475569;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#94a3b8"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#94a3b8"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#94a3b8"]:not(.smps-dark-part *) {
+  stroke: #475569;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#7dd3fc"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#93c5fd"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#93c5fd"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#93c5fd"]:not(.smps-dark-part *) {
+  stroke: #0284c7;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#34d399"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#34d399"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#34d399"]:not(.smps-dark-part *) {
+  stroke: #059669;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#fbbf24"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#fbbf24"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#fbbf24"]:not(.smps-dark-part *) {
+  stroke: #d97706;
+}
+html.riso-theme:not(.dark) .smps-sky-svg line[stroke="#f59e0b"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg polyline[stroke="#f59e0b"]:not(.smps-dark-part *),
+html.riso-theme:not(.dark) .smps-sky-svg path[stroke="#f59e0b"]:not(.smps-dark-part *) {
+  stroke: #d97706;
+}
 

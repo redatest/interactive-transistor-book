@@ -235,7 +235,7 @@ export const SmdResistor: React.FC<{
     const bw = h + 2;
     const bh = w;
     return (
-      <g transform={`translate(${x}, ${y})`}>
+      <g transform={`translate(${x}, ${y})`} className="smps-dark-part">
         <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} rx="1.5" fill={fault ? '#7f1d1d' : '#0f172a'} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="0.8" />
         <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh * 0.2} rx="1" fill="#e2e8f0" />
         <rect x={-bw / 2} y={bh / 2 - bh * 0.2} width={bw} height={bh * 0.2} rx="1" fill="#e2e8f0" />
@@ -246,7 +246,7 @@ export const SmdResistor: React.FC<{
     );
   }
   return (
-    <g transform={`translate(${x}, ${y})`}>
+    <g transform={`translate(${x}, ${y})`} className="smps-dark-part">
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="1.5" fill={fault ? '#7f1d1d' : '#0f172a'} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="0.8" />
       <rect x={-w / 2} y={-h / 2} width={w * 0.2} height={h} rx="1" fill="#e2e8f0" />
       <rect x={w / 2 - w * 0.2} y={-h / 2} width={w * 0.2} height={h} rx="1" fill="#e2e8f0" />
@@ -289,35 +289,37 @@ export const ElectrolyticCap: React.FC<{
         </>
       )}
       {/* Body */}
-      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="3" fill={`url(#${grad})`} stroke={bulged ? '#ef4444' : '#0f172a'} strokeWidth={bulged ? '1.8' : '0.9'} />
-      {/* Negative polarity stripe */}
-      <rect x={-w / 2 + 3} y={-h / 2 + 4} width={w * 0.2} height={h - 6} fill="#e2e8f0" opacity="0.8" />
-      <text x={-w / 2 + 3 + w * 0.1} y={-h * 0.12} textAnchor="middle" fill="#0f172a" fontSize={Math.max(7, w * 0.2)} fontWeight="900">−</text>
-      <text x={-w / 2 + 3 + w * 0.1} y={h * 0.24} textAnchor="middle" fill="#0f172a" fontSize={Math.max(7, w * 0.2)} fontWeight="900">−</text>
-      {/* Top metallic cap with cross vent (bulged if fault!) */}
-      <ellipse
-        cx="0"
-        cy={bulged ? -h / 2 - 3 : -h / 2}
-        rx={rx - 1}
-        ry={bulged ? ry + 3 : ry}
-        fill={`url(#${prefix}-metal)`}
-        stroke={bulged ? '#ef4444' : '#475569'}
-        strokeWidth="1"
-      />
-      {/* K / X vent score */}
-      <line x1={-rx * 0.5} y1={bulged ? -h / 2 - 3 : -h / 2} x2={rx * 0.5} y2={bulged ? -h / 2 - 3 : -h / 2} stroke="#475569" strokeWidth="0.9" />
-      <line x1="0" y1={(bulged ? -h / 2 - 3 : -h / 2) - ry * 0.65} x2="0" y2={(bulged ? -h / 2 - 3 : -h / 2) + ry * 0.65} stroke="#475569" strokeWidth="0.9" />
-      {/* Side print */}
-      {label && (
-        <text x={w * 0.11} y={sub ? 1 : 4} textAnchor="middle" fill="#f8fafc" fontSize={Math.max(7, w * 0.21)} fontWeight="800">
-          {label}
-        </text>
-      )}
-      {sub && (
-        <text x={w * 0.11} y={12} textAnchor="middle" fill="#fde68a" fontSize={Math.max(6, w * 0.16)} fontWeight="700">
-          {sub}
-        </text>
-      )}
+      <g className="smps-dark-part">
+        <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="3" fill={`url(#${grad})`} stroke={bulged ? '#ef4444' : '#0f172a'} strokeWidth={bulged ? '1.8' : '0.9'} />
+        {/* Negative polarity stripe */}
+        <rect x={-w / 2 + 3} y={-h / 2 + 4} width={w * 0.2} height={h - 6} fill="#e2e8f0" opacity="0.8" />
+        <text x={-w / 2 + 3 + w * 0.1} y={-h * 0.12} textAnchor="middle" fill="#0f172a" fontSize={Math.max(7, w * 0.2)} fontWeight="900">−</text>
+        <text x={-w / 2 + 3 + w * 0.1} y={h * 0.24} textAnchor="middle" fill="#0f172a" fontSize={Math.max(7, w * 0.2)} fontWeight="900">−</text>
+        {/* Top metallic cap with cross vent (bulged if fault!) */}
+        <ellipse
+          cx="0"
+          cy={bulged ? -h / 2 - 3 : -h / 2}
+          rx={rx - 1}
+          ry={bulged ? ry + 3 : ry}
+          fill={`url(#${prefix}-metal)`}
+          stroke={bulged ? '#ef4444' : '#475569'}
+          strokeWidth="1"
+        />
+        {/* K / X vent score */}
+        <line x1={-rx * 0.5} y1={bulged ? -h / 2 - 3 : -h / 2} x2={rx * 0.5} y2={bulged ? -h / 2 - 3 : -h / 2} stroke="#475569" strokeWidth="0.9" />
+        <line x1="0" y1={(bulged ? -h / 2 - 3 : -h / 2) - ry * 0.65} x2="0" y2={(bulged ? -h / 2 - 3 : -h / 2) + ry * 0.65} stroke="#475569" strokeWidth="0.9" />
+        {/* Side print */}
+        {label && (
+          <text x={w * 0.11} y={sub ? 1 : 4} textAnchor="middle" fill="#f8fafc" fontSize={Math.max(7, w * 0.21)} fontWeight="800">
+            {label}
+          </text>
+        )}
+        {sub && (
+          <text x={w * 0.11} y={12} textAnchor="middle" fill="#fde68a" fontSize={Math.max(6, w * 0.16)} fontWeight="700">
+            {sub}
+          </text>
+        )}
+      </g>
     </g>
   );
 };
@@ -344,21 +346,23 @@ export const CeramicDisc: React.FC<{
         <line x1={r * 0.45} y1={r * 0.7} x2={r * 0.45} y2={r + 8} stroke="#cbd5e1" strokeWidth="2" />
       </>
     )}
-    <circle
-      cx="0"
-      cy="0"
-      r={r}
-      fill={fault ? '#7f1d1d' : `url(#${prefix}-cer-${color})`}
-      stroke={fault ? '#ef4444' : '#0f172a'}
-      strokeWidth="0.9"
-    />
-    <ellipse cx={-r * 0.28} cy={-r * 0.3} rx={r * 0.3} ry={r * 0.16} fill="#ffffff" opacity="0.45" transform="rotate(-25)" />
-    {label && (
-      <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize={Math.max(6.2, r * 0.52)} fontWeight="800">
-        {label}
-      </text>
-    )}
-    {fault && <line x1={-r * 0.6} y1={-r * 0.6} x2={r * 0.6} y2={r * 0.6} stroke="#fca5a5" strokeWidth="2" />}
+    <g className="smps-dark-part">
+      <circle
+        cx="0"
+        cy="0"
+        r={r}
+        fill={fault ? '#7f1d1d' : `url(#${prefix}-cer-${color})`}
+        stroke={fault ? '#ef4444' : '#0f172a'}
+        strokeWidth="0.9"
+      />
+      <ellipse cx={-r * 0.28} cy={-r * 0.3} rx={r * 0.3} ry={r * 0.16} fill="#ffffff" opacity="0.45" transform="rotate(-25)" />
+      {label && (
+        <text x="0" y="3" textAnchor="middle" fill="#ffffff" fontSize={Math.max(6.2, r * 0.52)} fontWeight="800">
+          {label}
+        </text>
+      )}
+      {fault && <line x1={-r * 0.6} y1={-r * 0.6} x2={r * 0.6} y2={r * 0.6} stroke="#fca5a5" strokeWidth="2" />}
+    </g>
   </g>
 );
 
@@ -376,30 +380,32 @@ export const AxialDiode: React.FC<{
 }> = ({ x, y, w = 34, h = 13, vertical = false, label, bandSide = 'right', prefix = 'smps', fault = false }) => (
   <g transform={`translate(${x}, ${y}) ${vertical ? 'rotate(90)' : ''}`} filter={`url(#${prefix}-shadow)`}>
     <line x1={-w * 0.76} y1="0" x2={w * 0.76} y2="0" stroke="#cbd5e1" strokeWidth="2.3" strokeLinecap="round" />
-    <rect
-      x={-w / 2}
-      y={-h / 2}
-      width={w}
-      height={h}
-      rx="2.5"
-      fill={fault ? '#450a0a' : `url(#${prefix}-epoxy)`}
-      stroke={fault ? '#ef4444' : '#0f172a'}
-      strokeWidth="0.9"
-    />
-    {/* Silver cathode band */}
-    <rect
-      x={bandSide === 'right' ? w * 0.22 : -w * 0.36}
-      y={-h / 2 + 0.5}
-      width={w * 0.14}
-      height={h - 1}
-      fill="#e2e8f0"
-    />
-    <line x1={-w * 0.38} y1={-h * 0.28} x2={w * 0.16} y2={-h * 0.28} stroke="#ffffff" strokeWidth="0.9" opacity="0.28" />
-    {label && (
-      <text x={bandSide === 'right' ? -w * 0.1 : w * 0.1} y="3" textAnchor="middle" fill="#cbd5e1" fontSize="6.5" fontWeight="700">
-        {label}
-      </text>
-    )}
+    <g className="smps-dark-part">
+      <rect
+        x={-w / 2}
+        y={-h / 2}
+        width={w}
+        height={h}
+        rx="2.5"
+        fill={fault ? '#450a0a' : `url(#${prefix}-epoxy)`}
+        stroke={fault ? '#ef4444' : '#0f172a'}
+        strokeWidth="0.9"
+      />
+      {/* Silver cathode band */}
+      <rect
+        x={bandSide === 'right' ? w * 0.22 : -w * 0.36}
+        y={-h / 2 + 0.5}
+        width={w * 0.14}
+        height={h - 1}
+        fill="#e2e8f0"
+      />
+      <line x1={-w * 0.38} y1={-h * 0.28} x2={w * 0.16} y2={-h * 0.28} stroke="#ffffff" strokeWidth="0.9" opacity="0.28" />
+      {label && (
+        <text x={bandSide === 'right' ? -w * 0.1 : w * 0.1} y="3" textAnchor="middle" fill="#cbd5e1" fontSize="6.5" fontWeight="700">
+          {label}
+        </text>
+      )}
+    </g>
   </g>
 );
 
@@ -423,12 +429,14 @@ export const NtcThermistor: React.FC<{
         <path d={`M ${r * 0.45} ${r * 0.65} L ${r * 0.45} ${r + 9}`} stroke="#cbd5e1" strokeWidth="2.3" />
       </>
     )}
-    <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-ntc-disc)`} stroke={hot || fault ? '#f97316' : '#475569'} strokeWidth="1.4" />
-    <ellipse cx={-r * 0.25} cy={-r * 0.28} rx={r * 0.35} ry={r * 0.18} fill="#94a3b8" opacity="0.28" transform="rotate(-22)" />
-    <text x="0" y="3.5" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(7, r * 0.48)} fontWeight="800">
-      {label}
-    </text>
-    {fault && <line x1={-r * 0.5} y1={-r * 0.7} x2={r * 0.4} y2={r * 0.65} stroke="#fca5a5" strokeWidth="2" />}
+    <g className="smps-dark-part">
+      <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-ntc-disc)`} stroke={hot || fault ? '#f97316' : '#475569'} strokeWidth="1.4" />
+      <ellipse cx={-r * 0.25} cy={-r * 0.28} rx={r * 0.35} ry={r * 0.18} fill="#94a3b8" opacity="0.28" transform="rotate(-22)" />
+      <text x="0" y="3.5" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(7, r * 0.48)} fontWeight="800">
+        {label}
+      </text>
+      {fault && <line x1={-r * 0.5} y1={-r * 0.7} x2={r * 0.4} y2={r * 0.65} stroke="#fca5a5" strokeWidth="2" />}
+    </g>
   </g>
 );
 
@@ -452,16 +460,18 @@ export const X2SafetyCap: React.FC<{
         <line x1={w * 0.3} y1={h / 2} x2={w * 0.3} y2={h / 2 + 8} stroke="#cbd5e1" strokeWidth="2.1" />
       </>
     )}
-    {/* 3D top face */}
-    <polygon points={`${-w / 2},${-h / 2} ${-w / 2 + 5},${-h / 2 - 5} ${w / 2 + 5},${-h / 2 - 5} ${w / 2},${-h / 2}`} fill="#fef9c3" stroke="#854d0e" strokeWidth="0.7" />
-    {/* Side face */}
-    <polygon points={`${w / 2},${-h / 2} ${w / 2 + 5},${-h / 2 - 5} ${w / 2 + 5},${h / 2 - 5} ${w / 2},${h / 2}`} fill="#a16207" stroke="#713f12" strokeWidth="0.7" />
-    {/* Front face */}
-    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="1.5" fill={fault ? '#7f1d1d' : `url(#${prefix}-x2-box)`} stroke={fault ? '#ef4444' : '#854d0e'} strokeWidth="1" opacity={fault ? 0.65 : 1} />
-    <text x="0" y="2" textAnchor="middle" fill={fault ? '#fecaca' : '#1e293b'} fontSize={Math.max(6.8, w * 0.16)} fontWeight="900">
-      {fault ? 'X2 OPEN' : label}
-    </text>
-    <text x="0" y={h * 0.36} textAnchor="middle" fill={fault ? '#fca5a5' : '#713f12'} fontSize="6" fontWeight="700">275VAC</text>
+    <g className="smps-dark-part">
+      {/* 3D top face */}
+      <polygon points={`${-w / 2},${-h / 2} ${-w / 2 + 5},${-h / 2 - 5} ${w / 2 + 5},${-h / 2 - 5} ${w / 2},${-h / 2}`} fill="#fef9c3" stroke="#854d0e" strokeWidth="0.7" />
+      {/* Side face */}
+      <polygon points={`${w / 2},${-h / 2} ${w / 2 + 5},${-h / 2 - 5} ${w / 2 + 5},${h / 2 - 5} ${w / 2},${h / 2}`} fill="#a16207" stroke="#713f12" strokeWidth="0.7" />
+      {/* Front face */}
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="1.5" fill={fault ? '#7f1d1d' : `url(#${prefix}-x2-box)`} stroke={fault ? '#ef4444' : '#854d0e'} strokeWidth="1" opacity={fault ? 0.65 : 1} />
+      <text x="0" y="2" textAnchor="middle" fill={fault ? '#fecaca' : '#1e293b'} fontSize={Math.max(6.8, w * 0.16)} fontWeight="900">
+        {fault ? 'X2 OPEN' : label}
+      </text>
+      <text x="0" y={h * 0.36} textAnchor="middle" fill={fault ? '#fca5a5' : '#713f12'} fontSize="6" fontWeight="700">275VAC</text>
+    </g>
   </g>
 );
 
@@ -480,9 +490,11 @@ export const MosfetTo220: React.FC<{
     {/* Mounting hole */}
     <circle cx="0" cy="-25" r="5" fill="#0d4a2d" stroke="#334155" strokeWidth="1.2" />
     {/* Black molded epoxy body */}
-    <rect x="-20" y="-16" width="40" height="32" rx="1.5" fill={`url(#${prefix}-epoxy)`} stroke="#0f172a" strokeWidth="1" />
-    <text x="0" y="-2" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="800">{label}</text>
-    <text x="0" y="9" textAnchor="middle" fill="#7dd3fc" fontSize="6.5" fontWeight="700">650V 8A</text>
+    <g className="smps-dark-part">
+      <rect x="-20" y="-16" width="40" height="32" rx="1.5" fill={`url(#${prefix}-epoxy)`} stroke="#0f172a" strokeWidth="1" />
+      <text x="0" y="-2" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="800">{label}</text>
+      <text x="0" y="9" textAnchor="middle" fill="#7dd3fc" fontSize="6.5" fontWeight="700">650V 8A</text>
+    </g>
     {/* 3 metal leads: G, D, S */}
     <rect x="-15" y="16" width="4.5" height="16" fill="#cbd5e1" stroke="#475569" strokeWidth="0.6" />
     <rect x="-2.25" y="16" width="4.5" height="16" fill="#cbd5e1" stroke="#475569" strokeWidth="0.6" />
@@ -556,11 +568,13 @@ export const OptocouplerDip4: React.FC<{
     <rect x="14" y="-12" width="10" height="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.6" />
     <rect x="14" y="7.5" width="10" height="4.5" fill="#cbd5e1" stroke="#475569" strokeWidth="0.6" />
     {/* White epoxy body */}
-    <rect x="-17" y="-17" width="34" height="34" rx="2" fill={fault ? '#7f1d1d' : `url(#${prefix}-opto)`} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="1" />
-    {/* Pin 1 dot */}
-    <circle cx="11" cy="-11" r="2.2" fill="#334155" />
-    <text x="0" y="-1" textAnchor="middle" fill={fault ? '#fecaca' : '#0f172a'} fontSize="8" fontWeight="900">PC817</text>
-    <text x="0" y="9" textAnchor="middle" fill={fault ? '#fca5a5' : '#475569'} fontSize="6" fontWeight="700">OPTO</text>
+    <g className="smps-dark-part">
+      <rect x="-17" y="-17" width="34" height="34" rx="2" fill={fault ? '#7f1d1d' : `url(#${prefix}-opto)`} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="1" />
+      {/* Pin 1 dot */}
+      <circle cx="11" cy="-11" r="2.2" fill="#334155" />
+      <text x="0" y="-1" textAnchor="middle" fill={fault ? '#fecaca' : '#0f172a'} fontSize="8" fontWeight="900">PC817</text>
+      <text x="0" y="9" textAnchor="middle" fill={fault ? '#fca5a5' : '#475569'} fontSize="6" fontWeight="700">OPTO</text>
+    </g>
   </g>
 );
 
@@ -577,10 +591,12 @@ export const PwmIcDip8: React.FC<{
         <rect x="18" y={py - 2} width="8" height="4" fill="#cbd5e1" stroke="#475569" strokeWidth="0.5" />
       </React.Fragment>
     ))}
-    <rect x="-20" y="-23" width="40" height="46" rx="2" fill={`url(#${prefix}-epoxy)`} stroke="#0f172a" strokeWidth="1" />
-    <circle cx="-13" cy="-16" r="2.2" fill="#64748b" />
-    <text x="0" y="-2" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">PWM</text>
-    <text x="0" y="9" textAnchor="middle" fill="#93c5fd" fontSize="6.5" fontWeight="700">UC3842</text>
+    <g className="smps-dark-part">
+      <rect x="-20" y="-23" width="40" height="46" rx="2" fill={`url(#${prefix}-epoxy)`} stroke="#0f172a" strokeWidth="1" />
+      <circle cx="-13" cy="-16" r="2.2" fill="#64748b" />
+      <text x="0" y="-2" textAnchor="middle" fill="#e2e8f0" fontSize="8" fontWeight="900">PWM</text>
+      <text x="0" y="9" textAnchor="middle" fill="#93c5fd" fontSize="6.5" fontWeight="700">UC3842</text>
+    </g>
   </g>
 );
 
@@ -595,8 +611,10 @@ export const To92Package: React.FC<{
     <line x1="-8" y1="8" x2="-8" y2="20" stroke="#cbd5e1" strokeWidth="2" />
     <line x1="0" y1="8" x2="0" y2="20" stroke="#cbd5e1" strokeWidth="2" />
     <line x1="8" y1="8" x2="8" y2="20" stroke="#cbd5e1" strokeWidth="2" />
-    <path d="M -14 8 L -14 -4 A 14 10 0 0 1 14 -4 L 14 8 Z" fill={`url(#${prefix}-epoxy)`} stroke="#0f172a" strokeWidth="1" />
-    <text x="0" y="3" textAnchor="middle" fill="#6ee7b7" fontSize="6.6" fontWeight="800">{label}</text>
+    <g className="smps-dark-part">
+      <path d="M -14 8 L -14 -4 A 14 10 0 0 1 14 -4 L 14 8 Z" fill={`url(#${prefix}-epoxy)`} stroke="#0f172a" strokeWidth="1" />
+      <text x="0" y="3" textAnchor="middle" fill="#6ee7b7" fontSize="6.6" fontWeight="800">{label}</text>
+    </g>
   </g>
 );
 
@@ -619,14 +637,16 @@ export const MovVaristor: React.FC<{
         <line x1={r * 0.4} y1={r * 0.7} x2={r * 0.4} y2={r + 6} stroke="#cbd5e1" strokeWidth="2.1" />
       </>
     )}
-    <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-mov-disc)`} stroke={fault ? '#ef4444' : '#0f172a'} strokeWidth="1.2" />
-    <ellipse cx={-r * 0.28} cy={-r * 0.3} rx={r * 0.32} ry={r * 0.16} fill="#ffffff" opacity="0.4" transform="rotate(-25)" />
-    <text x="0" y="3" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(6.2, r * 0.48)} fontWeight="900">
-      {fault ? 'SHORT' : label}
-    </text>
-    {fault && (
-      <path d={`M ${-r * 0.6} ${-r * 0.5} L ${r * 0.1} 0 L ${-r * 0.2} ${r * 0.4} L ${r * 0.55} ${r * 0.65}`} fill="none" stroke="#fde047" strokeWidth="1.8" />
-    )}
+    <g className="smps-dark-part">
+      <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-mov-disc)`} stroke={fault ? '#ef4444' : '#0f172a'} strokeWidth="1.2" />
+      <ellipse cx={-r * 0.28} cy={-r * 0.3} rx={r * 0.32} ry={r * 0.16} fill="#ffffff" opacity="0.4" transform="rotate(-25)" />
+      <text x="0" y="3" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(6.2, r * 0.48)} fontWeight="900">
+        {fault ? 'SHORT' : label}
+      </text>
+      {fault && (
+        <path d={`M ${-r * 0.6} ${-r * 0.5} L ${r * 0.1} 0 L ${-r * 0.2} ${r * 0.4} L ${r * 0.55} ${r * 0.65}`} fill="none" stroke="#fde047" strokeWidth="1.8" />
+      )}
+    </g>
   </g>
 );
 
@@ -637,7 +657,7 @@ export const CommonModeChoke: React.FC<{
   r?: number;
   prefix?: string;
 }> = ({ x, y, r = 16, prefix = 'smps' }) => (
-  <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
+  <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`} className="smps-dark-part">
     {/* Ferrite toroid ring */}
     <circle cx="0" cy="0" r={r} fill="#065f46" stroke="#064e3b" strokeWidth="1.6" />
     <circle cx="0" cy="0" r={r * 0.48} fill="#0f252e" stroke="#064e3b" strokeWidth="1" />

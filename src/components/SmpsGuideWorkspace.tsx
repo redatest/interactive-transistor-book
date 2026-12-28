@@ -152,7 +152,7 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
                       className={`text-start p-3 border transition-colors cursor-pointer ${
                         active
                           ? 'border-[#0078BF] bg-[#0078BF]/10 dark:bg-sky-500/15 dark:border-sky-400'
-                          : 'border-[#0078BF]/25 dark:border-sky-400/25 bg-white/80 dark:bg-[#091524] hover:border-[#0078BF]'
+                          : 'border-[#0078BF]/25 dark:border-sky-400/25 smps-sky-card dark:bg-[#091524] hover:border-[#0078BF]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -177,7 +177,7 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
                 })}
               </div>
 
-              <div className="border border-[#00875A]/45 bg-white dark:bg-[#091524] p-4 md:p-5 flex flex-col gap-4">
+              <div className="border border-[#00875A]/45 smps-sky-card dark:bg-[#091524] p-4 md:p-5 flex flex-col gap-4">
                 <div>
                   <div className="text-[11px] font-mono-num font-bold text-[#00875A] dark:text-emerald-400 uppercase">
                     {tr(lang, 'PROCÉDURE DANS L’ORDRE', 'خطوات الفحص بالترتيب', 'CHECK SEQUENCE')}
@@ -243,7 +243,7 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
                   {SMPS_COMPARE_TABLE.map((row) => (
                     <tr
                       key={row.ref}
-                      className="bg-white dark:bg-[#091524] hover:bg-[#0078BF]/5 dark:hover:bg-sky-900/20"
+                      className="smps-sky-card dark:bg-[#091524] hover:bg-[#d8edf9] dark:hover:bg-sky-900/20"
                     >
                       <td className="p-2.5 border border-[#0078BF]/20 font-mono-num font-extrabold text-[#00875A] dark:text-emerald-400" dir="ltr">
                         {row.ref}

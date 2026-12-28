@@ -153,7 +153,7 @@ const SolderPad: React.FC<{ x: number; y: number; color?: string; r?: number }> 
 
 /** Realistic compact rectangular bridge rectifier IC (BD1). */
 const BridgeRectifierMini: React.FC<{ x: number; y: number; prefix: string }> = ({ x, y, prefix }) => (
-  <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
+  <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`} className="smps-dark-part">
     <rect x="-17" y="-22" width="34" height="44" rx="2.5" fill={`url(#${prefix}-epoxy)`} stroke="#64748b" strokeWidth="1.2" />
     <text x="0" y="2.5" textAnchor="middle" fill="#e2e8f0" fontSize="7" fontWeight="900">BD1</text>
     <text x="-11" y="-10" fill="#fbbf24" fontSize="7.4" fontWeight="900">~</text>
@@ -184,38 +184,40 @@ const MiniMosfetBlock: React.FC<{
       <rect x="-14" y="-23" width="28" height="7" rx="1.2" fill={`url(#${prefix}-metal)`} stroke="#475569" strokeWidth="0.7" />
       <circle cx="0" cy="-19.5" r="1.7" fill="#0b1d15" />
       {/* Body (44x34 -> G at -22,0 | D at 0,-17 | S at 0,+17) */}
-      <rect
-        x="-22"
-        y="-17"
-        width="44"
-        height="34"
-        rx="2.5"
-        fill={fault ? '#450a0a' : '#0f1c2e'}
-        stroke={strokeCol}
-        strokeWidth={on || hot || fault ? 1.6 : 1.1}
-      />
-      {/* Gate */}
-      <line x1="-22" y1="0" x2="-12" y2="0" stroke={chCol} strokeWidth="1.6" />
-      <line x1="-12" y1="-8.5" x2="-12" y2="8.5" stroke={chCol} strokeWidth="1.8" />
-      {/* Channel bars */}
-      <line x1="-8" y1="-9.5" x2="-8" y2="-4.8" stroke={chCol} strokeWidth="1.7" />
-      <line x1="-8" y1="-2.2" x2="-8" y2="2.2" stroke={chCol} strokeWidth="1.7" />
-      <line x1="-8" y1="4.8" x2="-8" y2="9.5" stroke={chCol} strokeWidth="1.7" />
-      {/* Drain */}
-      <line x1="0" y1="-17" x2="0" y2="-7" stroke={chCol} strokeWidth="1.6" />
-      <line x1="0" y1="-7" x2="-8" y2="-7" stroke={chCol} strokeWidth="1.5" />
-      {/* Source + substrate arrow */}
-      <line x1="0" y1="17" x2="0" y2="7" stroke={chCol} strokeWidth="1.6" />
-      <line x1="0" y1="7" x2="-8" y2="7" stroke={chCol} strokeWidth="1.5" />
-      <line x1="0" y1="7" x2="0" y2="0" stroke={chCol} strokeWidth="1.2" />
-      <line x1="0" y1="0" x2="-6" y2="0" stroke={chCol} strokeWidth="1.2" />
-      <polygon points="-7.8,0 -4,-2 -4,2" fill={chCol} />
-      {/* Internal body diode */}
-      <line x1="0" y1="-12" x2="11.5" y2="-12" stroke="#94a3b8" strokeWidth="1" />
-      <line x1="0" y1="12" x2="11.5" y2="12" stroke="#94a3b8" strokeWidth="1" />
-      <line x1="11.5" y1="-12" x2="11.5" y2="12" stroke="#94a3b8" strokeWidth="1" />
-      <polygon points="8,3.2 15,3.2 11.5,-2.8" fill={fault ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.5" />
-      <line x1="7.8" y1="-3" x2="15.2" y2="-3" stroke="#e2e8f0" strokeWidth="1.2" />
+      <g className="smps-dark-part">
+        <rect
+          x="-22"
+          y="-17"
+          width="44"
+          height="34"
+          rx="2.5"
+          fill={fault ? '#450a0a' : '#0f1c2e'}
+          stroke={strokeCol}
+          strokeWidth={on || hot || fault ? 1.6 : 1.1}
+        />
+        {/* Gate */}
+        <line x1="-22" y1="0" x2="-12" y2="0" stroke={chCol} strokeWidth="1.6" />
+        <line x1="-12" y1="-8.5" x2="-12" y2="8.5" stroke={chCol} strokeWidth="1.8" />
+        {/* Channel bars */}
+        <line x1="-8" y1="-9.5" x2="-8" y2="-4.8" stroke={chCol} strokeWidth="1.7" />
+        <line x1="-8" y1="-2.2" x2="-8" y2="2.2" stroke={chCol} strokeWidth="1.7" />
+        <line x1="-8" y1="4.8" x2="-8" y2="9.5" stroke={chCol} strokeWidth="1.7" />
+        {/* Drain */}
+        <line x1="0" y1="-17" x2="0" y2="-7" stroke={chCol} strokeWidth="1.6" />
+        <line x1="0" y1="-7" x2="-8" y2="-7" stroke={chCol} strokeWidth="1.5" />
+        {/* Source + substrate arrow */}
+        <line x1="0" y1="17" x2="0" y2="7" stroke={chCol} strokeWidth="1.6" />
+        <line x1="0" y1="7" x2="-8" y2="7" stroke={chCol} strokeWidth="1.5" />
+        <line x1="0" y1="7" x2="0" y2="0" stroke={chCol} strokeWidth="1.2" />
+        <line x1="0" y1="0" x2="-6" y2="0" stroke={chCol} strokeWidth="1.2" />
+        <polygon points="-7.8,0 -4,-2 -4,2" fill={chCol} />
+        {/* Internal body diode */}
+        <line x1="0" y1="-12" x2="11.5" y2="-12" stroke="#94a3b8" strokeWidth="1" />
+        <line x1="0" y1="12" x2="11.5" y2="12" stroke="#94a3b8" strokeWidth="1" />
+        <line x1="11.5" y1="-12" x2="11.5" y2="12" stroke="#94a3b8" strokeWidth="1" />
+        <polygon points="8,3.2 15,3.2 11.5,-2.8" fill={fault ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.5" />
+        <line x1="7.8" y1="-3" x2="15.2" y2="-3" stroke="#e2e8f0" strokeWidth="1.2" />
+      </g>
       {/* Pin labels */}
       <text x="-25" y="-3.5" textAnchor="end" fill="#fde047" fontSize="6" fontWeight="900">G</text>
       <text x="4.5" y="-19" fill="#f8fafc" fontSize="5.8" fontWeight="900">D</text>
@@ -487,9 +489,11 @@ const RoleMiniCircuitSvg: React.FC<{
         <RealSmpsDefs prefix="m-rgs" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={triggered ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
         {/* PWM Hi-Z badge + Gate wire */}
-        <rect x="20" y="54" width="76" height="28" rx="3" fill="#0f172a" stroke="#64748b" strokeWidth="1.3" />
-        <text x="58" y="66" textAnchor="middle" fill="#cbd5e1" fontSize="7.4" fontWeight="900">PWM ÉTEINT</text>
-        <text x="58" y="76" textAnchor="middle" fill="#7dd3fc" fontSize="6.4" fontWeight="700">Hi-Z (flottant)</text>
+        <g className="smps-dark-part">
+          <rect x="20" y="54" width="76" height="28" rx="3" fill="#0f172a" stroke="#64748b" strokeWidth="1.3" />
+          <text x="58" y="66" textAnchor="middle" fill="#cbd5e1" fontSize="7.4" fontWeight="900">PWM ÉTEINT</text>
+          <text x="58" y="76" textAnchor="middle" fill="#7dd3fc" fontSize="6.4" fontWeight="700">Hi-Z (flottant)</text>
+        </g>
         <line x1="96" y1="68" x2="274" y2="68" stroke={triggered ? '#ef4444' : '#38bdf8'} strokeWidth="2.2" strokeDasharray="5 4" strokeDashoffset={dashOffset} />
         {/* Drain stub & GND HT Source rail */}
         <line x1="296" y1="26" x2="296" y2="51" stroke="#f59e0b" strokeWidth="2.2" />
@@ -1582,7 +1586,7 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
         <div className="mt-5 grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 items-start">
           {/* Left: Semi-Realistic Live Mini-Circuit + Sliders */}
           <div className="flex flex-col gap-4">
-            <div dir="ltr">
+            <div dir="ltr" className="smps-sky-stage smps-sky-svg border border-[#0078BF]/40 p-1">
               <RoleMiniCircuitSvg role={role} a={sliderA} b={sliderB} fault={fault} phase={phase} lang={lang} />
             </div>
 
@@ -1593,7 +1597,7 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border border-[#0078BF]/25 dark:border-sky-400/25 bg-white/80 dark:bg-[#091524]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border border-[#0078BF]/25 dark:border-sky-400/25 smps-sky-card dark:bg-[#091524]">
               <label className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="text-[#005892] dark:text-sky-200">{role.sliderA.label[lang]}</span>
@@ -1633,7 +1637,7 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
 
           {/* Right: Practical Bench Cheat Sheet */}
           <div className="flex flex-col gap-3">
-            <div className="p-3.5 border border-[#0078BF]/30 dark:border-sky-400/30 bg-white dark:bg-[#091524]">
+            <div className="p-3.5 border border-[#0078BF]/30 dark:border-sky-400/30 smps-sky-card dark:bg-[#091524]">
               <div className="flex items-center justify-between gap-2 text-xs font-mono-num font-bold text-[#0078BF] dark:text-sky-300 mb-1.5">
                 <span>{tr(lang, 'FORMULE CLÉ', 'القانون الأساسي', 'KEY FORMULA')}</span>
                 <span dir="ltr" className="text-[#00875A] dark:text-emerald-400">{role.formula}</span>
