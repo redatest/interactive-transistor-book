@@ -28,6 +28,7 @@ import {
   MovVaristor,
   NtcThermistor,
   OptocouplerDip4,
+  PowerInductor,
   PwmIcDip8,
   RealSmpsDefs,
   SmdResistor,
@@ -142,7 +143,89 @@ const PcbCallout: React.FC<{
   );
 };
 
-// Dedicated semi-realistic live animated mini-circuit SVG for each of the 12 SMPS roles.
+/** Tiny gold-rimmed PCB solder junction dot. */
+const SolderPad: React.FC<{ x: number; y: number; color?: string; r?: number }> = ({
+  x,
+  y,
+  color = '#fbbf24',
+  r = 2.8,
+}) => <circle cx={x} cy={y} r={r} fill={color} stroke="#0f172a" strokeWidth="0.9" />;
+
+/** Realistic compact rectangular bridge rectifier IC (BD1). */
+const BridgeRectifierMini: React.FC<{ x: number; y: number; prefix: string }> = ({ x, y, prefix }) => (
+  <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
+    <rect x="-17" y="-22" width="34" height="44" rx="2.5" fill={`url(#${prefix}-epoxy)`} stroke="#64748b" strokeWidth="1.2" />
+    <text x="0" y="2.5" textAnchor="middle" fill="#e2e8f0" fontSize="7" fontWeight="900">BD1</text>
+    <text x="-11" y="-10" fill="#fbbf24" fontSize="7.4" fontWeight="900">~</text>
+    <text x="-11" y="15" fill="#93c5fd" fontSize="7.4" fontWeight="900">~</text>
+    <text x="9" y="-10" fill="#fbbf24" fontSize="7.6" fontWeight="900">+</text>
+    <text x="9" y="15" fill="#cbd5e1" fontSize="8.5" fontWeight="900">−</text>
+  </g>
+);
+
+/** Compact semi-realistic N-ch MOSFET block for 380x226 mini-circuits (D top, S bottom, G left + body diode). */
+const MiniMosfetBlock: React.FC<{
+  x: number;
+  y: number;
+  on?: boolean;
+  hot?: boolean;
+  fault?: boolean;
+  label?: string;
+  prefix: string;
+}> = ({ x, y, on = false, hot = false, fault = false, label = 'Q1', prefix }) => {
+  const strokeCol = fault ? '#ef4444' : hot ? '#f97316' : on ? '#fbbf24' : '#64748b';
+  const chCol = fault ? '#fca5a5' : hot ? '#fdba74' : on ? '#fde047' : '#94a3b8';
+  return (
+    <g
+      transform={`translate(${x}, ${y})`}
+      filter={fault || hot ? `url(#${prefix}-glow-red)` : `url(#${prefix}-shadow)`}
+    >
+      {/* Metal heatsink tab (Drain) */}
+      <rect x="-14" y="-23" width="28" height="7" rx="1.2" fill={`url(#${prefix}-metal)`} stroke="#475569" strokeWidth="0.7" />
+      <circle cx="0" cy="-19.5" r="1.7" fill="#0b1d15" />
+      {/* Body (44x34 -> G at -22,0 | D at 0,-17 | S at 0,+17) */}
+      <rect
+        x="-22"
+        y="-17"
+        width="44"
+        height="34"
+        rx="2.5"
+        fill={fault ? '#450a0a' : '#0f1c2e'}
+        stroke={strokeCol}
+        strokeWidth={on || hot || fault ? 1.6 : 1.1}
+      />
+      {/* Gate */}
+      <line x1="-22" y1="0" x2="-12" y2="0" stroke={chCol} strokeWidth="1.6" />
+      <line x1="-12" y1="-8.5" x2="-12" y2="8.5" stroke={chCol} strokeWidth="1.8" />
+      {/* Channel bars */}
+      <line x1="-8" y1="-9.5" x2="-8" y2="-4.8" stroke={chCol} strokeWidth="1.7" />
+      <line x1="-8" y1="-2.2" x2="-8" y2="2.2" stroke={chCol} strokeWidth="1.7" />
+      <line x1="-8" y1="4.8" x2="-8" y2="9.5" stroke={chCol} strokeWidth="1.7" />
+      {/* Drain */}
+      <line x1="0" y1="-17" x2="0" y2="-7" stroke={chCol} strokeWidth="1.6" />
+      <line x1="0" y1="-7" x2="-8" y2="-7" stroke={chCol} strokeWidth="1.5" />
+      {/* Source + substrate arrow */}
+      <line x1="0" y1="17" x2="0" y2="7" stroke={chCol} strokeWidth="1.6" />
+      <line x1="0" y1="7" x2="-8" y2="7" stroke={chCol} strokeWidth="1.5" />
+      <line x1="0" y1="7" x2="0" y2="0" stroke={chCol} strokeWidth="1.2" />
+      <line x1="0" y1="0" x2="-6" y2="0" stroke={chCol} strokeWidth="1.2" />
+      <polygon points="-7.8,0 -4,-2 -4,2" fill={chCol} />
+      {/* Internal body diode */}
+      <line x1="0" y1="-12" x2="11.5" y2="-12" stroke="#94a3b8" strokeWidth="1" />
+      <line x1="0" y1="12" x2="11.5" y2="12" stroke="#94a3b8" strokeWidth="1" />
+      <line x1="11.5" y1="-12" x2="11.5" y2="12" stroke="#94a3b8" strokeWidth="1" />
+      <polygon points="8,3.2 15,3.2 11.5,-2.8" fill={fault ? '#ef4444' : '#38bdf8'} stroke="#0f172a" strokeWidth="0.5" />
+      <line x1="7.8" y1="-3" x2="15.2" y2="-3" stroke="#e2e8f0" strokeWidth="1.2" />
+      {/* Pin labels */}
+      <text x="-25" y="-3.5" textAnchor="end" fill="#fde047" fontSize="6" fontWeight="900">G</text>
+      <text x="4.5" y="-19" fill="#f8fafc" fontSize="5.8" fontWeight="900">D</text>
+      <text x="4.5" y="23.5" fill="#6ee7b7" fontSize="5.8" fontWeight="900">S</text>
+      <text x="26" y="3" fill={fault ? '#fca5a5' : on ? '#fde047' : '#cbd5e1'} fontSize="6.6" fontWeight="900">{label}</text>
+    </g>
+  );
+};
+
+// Dedicated semi-realistic live animated mini-circuit SVG for each of the 15 SMPS roles.
 const RoleMiniCircuitSvg: React.FC<{
   role: SmpsRoleDef;
   a: number;
@@ -168,25 +251,37 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-ntc" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="20" y1="64" x2="320" y2="64" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
-        <text x="18" y="44" fill="#fde68a" fontSize="10.5" fontWeight="800">230 V~</text>
-        <GlassFuse x={74} y={64} w={46} h={15} prefix="m-ntc" />
-        <text x="74" y="92" textAnchor="middle" fill="#cbd5e1" fontSize="8.5" fontWeight="700">Fusible</text>
-        <NtcThermistor x={156} y={64} r={19} label={fault ? '0Ω' : 'NTC'} hot={b > 65} fault={fault} prefix="m-ntc" />
-        <text x="156" y="102" textAnchor="middle" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.5" fontWeight="700">
+        {/* AC L (Fuse -> NTC -> BD1 ~) */}
+        <line x1="28" y1="48" x2="210" y2="48" stroke={fault ? '#ef4444' : '#f59e0b'} strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        {/* AC N (straight -> BD1 ~) */}
+        <line x1="28" y1="84" x2="210" y2="84" stroke="#60a5fa" strokeWidth="2.4" />
+        <SolderPad x={28} y={48} color="#fbbf24" />
+        <SolderPad x={28} y={84} color="#60a5fa" />
+        <text x="20" y="39" fill="#fde68a" fontSize="8.5" fontWeight="900">AC L</text>
+        <text x="20" y="98" fill="#93c5fd" fontSize="8.2" fontWeight="800">AC N</text>
+
+        <GlassFuse x={74} y={48} w={42} h={13} prefix="m-ntc" />
+        <text x="74" y="34" textAnchor="middle" fill="#cbd5e1" fontSize="7.4" fontWeight="700">Fusible</text>
+        <NtcThermistor x={148} y={48} r={16} inline="horizontal" label={fault ? '0Ω' : 'NTC'} hot={b > 65} fault={fault} prefix="m-ntc" />
+        <text x="148" y="76" textAnchor="middle" fill={fault ? '#fca5a5' : '#fde047'} fontSize="7.4" fontWeight="800">
           {fmt(rNow, 2)} Ω · {b}°C
         </text>
-        {/* Bridge mini diamond */}
-        <polygon points="236,42 258,64 236,86 214,64" fill="#172554" stroke="#60a5fa" strokeWidth="1.8" />
-        <text x="236" y="67" textAnchor="middle" fill="#dbeafe" fontSize="7.5" fontWeight="800">PONT</text>
-        <path d="M 236 86 L 236 108 L 312 108 L 312 96" fill="none" stroke="#64748b" strokeWidth="2.2" />
-        <line x1="328" y1="64" x2="328" y2="42" stroke="#f59e0b" strokeWidth="2.2" />
-        <ElectrolyticCap x={320} y={68} w={38} h={54} variant="bulk" label="100µF" sub="400V" prefix="m-ntc" />
-        <circle cx="320" cy="64" r="2.6" fill="#fbbf24" />
+
+        {/* BD1 Bridge IC -> +325V top rail & GND HT bottom rail -> Bulk 400V */}
+        <BridgeRectifierMini x={227} y={66} prefix="m-ntc" />
+        <polyline points="244,54 274,54 274,30 320,30" fill="none" stroke="#f59e0b" strokeWidth="2.5" strokeDasharray="6 5" strokeDashoffset={dashOffset} />
+        <polyline points="244,78 274,78 274,106 320,106" fill="none" stroke="#64748b" strokeWidth="2.4" />
+        <line x1="320" y1="30" x2="320" y2="106" stroke="#94a3b8" strokeWidth="2.2" />
+        <SolderPad x={320} y={30} color="#fbbf24" />
+        <SolderPad x={320} y={106} color="#94a3b8" />
+        <text x="276" y="23" fill="#fde68a" fontSize="7.4" fontWeight="800">+325 V</text>
+        <text x="274" y="116" textAnchor="middle" fill="#94a3b8" fontSize="6.6" fontWeight="700">GND HT</text>
+        <ElectrolyticCap x={320} y={68} w={36} h={46} variant="bulk" inline="vertical" label="100µF" sub="400V" prefix="m-ntc" />
+
         {/* Surge scope */}
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1="162" x2="352" y2="162" stroke="#f59e0b" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
-        <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="10.5" fontWeight="800">
+        <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="10.2" fontWeight="800">
           I_pic ≈ {fmt(iPeak, 0)} A {fault ? '⚠ DANGER' : ''}
         </text>
         <text x="30" y="158" fill="#fbbf24" fontSize="8">limite fusible ~35 A</text>
@@ -209,17 +304,29 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-x2" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="28" y1="38" x2="352" y2="38" stroke="#f59e0b" strokeWidth="2.8" strokeDasharray="10 6" strokeDashoffset={dashOffset} />
-        <line x1="28" y1="98" x2="352" y2="98" stroke="#60a5fa" strokeWidth="2.8" />
-        <text x="26" y="30" fill="#fbbf24" fontSize="9.5" fontWeight="800">Phase L (230 V~)</text>
-        <text x="26" y="112" fill="#93c5fd" fontSize="9.5" fontWeight="800">Neutre N</text>
-        <line x1="176" y1="38" x2="176" y2="54" stroke="#cbd5e1" strokeWidth="2.4" />
-        <line x1="176" y1="84" x2="176" y2="98" stroke="#cbd5e1" strokeWidth="2.4" />
-        <circle cx="176" cy="38" r="2.8" fill="#fbbf24" />
-        <circle cx="176" cy="98" r="2.8" fill="#60a5fa" />
-        <X2SafetyCap x={176} y={68} w={62} h={30} label={`X2 ${fmt(a, 2)}µF`} fault={fault} prefix="m-x2" />
-        <text x="222" y="64" fill="#fde047" fontSize="9.2" fontWeight="800">50 Hz → {fmt(xc50 / 1000, 1)} kΩ</text>
-        <text x="222" y="79" fill="#6ee7b7" fontSize="8.8" fontWeight="700">{b} kHz → {fmt(xcHf, 1)} Ω</text>
+        <line x1="28" y1="42" x2="314" y2="42" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="10 6" strokeDashoffset={dashOffset} />
+        <line x1="28" y1="98" x2="314" y2="98" stroke="#60a5fa" strokeWidth="2.6" />
+        <SolderPad x={28} y={42} color="#fbbf24" />
+        <SolderPad x={28} y={98} color="#60a5fa" />
+        <text x="20" y="32" fill="#fbbf24" fontSize="8.6" fontWeight="900">Phase L (230 V~)</text>
+        <text x="20" y="112" fill="#93c5fd" fontSize="8.4" fontWeight="800">Neutre N</text>
+
+        <GlassFuse x={78} y={42} w={40} h={12} prefix="m-x2" />
+        <text x="78" y="30" textAnchor="middle" fill="#cbd5e1" fontSize="7" fontWeight="700">Fusible</text>
+
+        {/* X2 shunt path cleanly bridged L <-> N */}
+        <line x1="164" y1="42" x2="164" y2="98" stroke={fault ? '#ef4444' : '#facc15'} strokeWidth="2.2" strokeDasharray={!fault ? '4 4' : 'none'} strokeDashoffset={dashOffset} />
+        <SolderPad x={164} y={42} color="#fbbf24" />
+        <SolderPad x={164} y={98} color="#60a5fa" />
+        <X2SafetyCap x={164} y={70} w={54} h={26} inline="vertical" label={`X2 ${fmt(a, 2)}µF`} fault={fault} prefix="m-x2" />
+        <text x="204" y="64" fill="#fde047" fontSize="8.4" fontWeight="800">50 Hz → {fmt(xc50 / 1000, 1)} kΩ</text>
+        <text x="204" y="78" fill="#6ee7b7" fontSize="8.1" fontWeight="700">{b} kHz → {fmt(xcHf, 1)} Ω</text>
+
+        {/* Downstream Bridge BD1 */}
+        <polyline points="314,42 314,58 320,58" fill="none" stroke="#f59e0b" strokeWidth="2.2" />
+        <polyline points="314,98 314,82 320,82" fill="none" stroke="#60a5fa" strokeWidth="2.2" />
+        <BridgeRectifierMini x={337} y={70} prefix="m-x2" />
+
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <path d={wavePath(rawPts)} fill="none" stroke={fault ? '#f87171' : '#34d399'} strokeWidth="2.2" />
         <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="10" fontWeight="800">
@@ -247,21 +354,23 @@ const RoleMiniCircuitSvg: React.FC<{
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
         <line x1="58" y1="28" x2="294" y2="28" stroke="#f59e0b" strokeWidth="2.6" />
         <line x1="58" y1="106" x2="294" y2="106" stroke="#94a3b8" strokeWidth="2.6" />
-        <line x1="122" y1="28" x2="122" y2="106" stroke="#cbd5e1" strokeWidth="2" />
-        <line x1="236" y1="28" x2="236" y2="106" stroke="#cbd5e1" strokeWidth="2" />
-        <circle cx="122" cy="28" r="2.8" fill="#fbbf24" />
-        <circle cx="122" cy="106" r="2.8" fill="#94a3b8" />
-        <circle cx="236" cy="28" r="2.8" fill="#fbbf24" />
-        <circle cx="236" cy="106" r="2.8" fill="#94a3b8" />
-        <text x="16" y="32" fill="#fbbf24" fontSize="10" fontWeight="800">+325V</text>
-        <text x="16" y="110" fill="#cbd5e1" fontSize="9.5" fontWeight="700">GND</text>
-        <ElectrolyticCap x={122} y={66} w={46} h={64} variant="bulk" label={`${b}µF`} sub="400V" prefix="m-bld" />
-        <AxialResistor x={236} y={67} w={52} h={16} vertical prefix="m-bld" fault={fault} />
-        <text x="272" y="60" fill={fault ? '#fca5a5' : '#fde047'} fontSize="9.5" fontWeight="800">
+        {/* Bulk cap & Bleeder resistor cleanly in parallel between +325V and GND HT */}
+        <line x1="122" y1="28" x2="122" y2="106" stroke="#94a3b8" strokeWidth="2.2" />
+        {/* Bleeder discharge loop */}
+        <line x1="234" y1="28" x2="234" y2="106" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.2" strokeDasharray={fault ? 'none' : '5 4'} strokeDashoffset={dashOffset} />
+        <SolderPad x={122} y={28} color="#fbbf24" />
+        <SolderPad x={122} y={106} color="#94a3b8" />
+        <SolderPad x={234} y={28} color="#fbbf24" />
+        <SolderPad x={234} y={106} color="#94a3b8" />
+        <text x="16" y="32" fill="#fbbf24" fontSize="9.6" fontWeight="900">+325V</text>
+        <text x="16" y="110" fill="#cbd5e1" fontSize="8.8" fontWeight="800">GND HT</text>
+        <ElectrolyticCap x={122} y={67} w={44} h={50} variant="bulk" inline="vertical" label={`${b}µF`} sub="400V" prefix="m-bld" />
+        <AxialResistor x={234} y={67} w={46} h={15} vertical prefix="m-bld" fault={fault} />
+        <text x="256" y="58" fill={fault ? '#fca5a5' : '#fde047'} fontSize="9.2" fontWeight="800">
           {fault ? 'COUPÉE !' : `R ${a} kΩ`}
         </text>
-        <text x="272" y="75" fill="#94a3b8" fontSize="8.2">½ W (résistance !)</text>
-        <text x="272" y="88" fill="#6ee7b7" fontSize="8">P = {fault ? '0' : fmt((325 * 325) / (a * 1000), 2)} W</text>
+        <text x="256" y="72" fill="#94a3b8" fontSize="7.8">½ W (résistance)</text>
+        <text x="256" y="85" fill="#6ee7b7" fontSize="7.8">P = {fault ? '0' : fmt((325 * 325) / (a * 1000), 2)} W</text>
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1="189" x2="352" y2="189" stroke="#10b981" strokeWidth="1" strokeDasharray="4 4" opacity="0.6" />
         <text x="30" y="185" fill="#34d399" fontSize="8">zone sûre &lt; 15 V</text>
@@ -270,7 +379,7 @@ const RoleMiniCircuitSvg: React.FC<{
         <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#38bdf8'} fontSize="9.8" fontWeight="800">
           {fault ? tr(lang, '⚠ 325 V piégés !', '⚠ 325V محبوسة!', '⚠ 325 V trapped!') : `τ = ${fmt(tau, 0)}s · sûr ≈ ${fmt(tSafe, 0)}s`}
         </text>
-        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">Décharge après débranchement : 0 → {fmt(maxSec, 0)} s</text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{tr(lang, 'Décharge après débranchement : 0 →', 'التفريغ بعد الفصل: 0 ←', 'Discharge after unplugging: 0 →')} {fmt(maxSec, 0)} s</text>
       </svg>
     );
   }
@@ -288,26 +397,29 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-blk" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <polygon points="56,42 80,66 56,90 32,66" fill="#172554" stroke="#60a5fa" strokeWidth="1.8" />
-        <text x="56" y="69" textAnchor="middle" fill="#dbeafe" fontSize="7.5" fontWeight="800">BD1</text>
-        {/* Top +325V rail & Bottom GND rail */}
-        <path d="M 80 66 L 96 66 L 96 26 L 260 26 L 260 44 L 266 44" fill="none" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
-        <path d="M 56 90 L 56 112 L 260 112 L 260 90 L 266 90" fill="none" stroke="#64748b" strokeWidth="2.4" />
-        <line x1="168" y1="26" x2="168" y2="42" stroke="#f59e0b" strokeWidth="2.2" />
-        <line x1="147" y1="100" x2="147" y2="112" stroke="#64748b" strokeWidth="2.2" />
-        <circle cx="168" cy="26" r="2.8" fill="#fbbf24" />
-        <circle cx="147" cy="112" r="2.8" fill="#94a3b8" />
-        <text x="104" y="20" fill="#fde68a" fontSize="8" fontWeight="800">+325 V DC</text>
-        <text x="72" y="108" fill="#94a3b8" fontSize="7.6" fontWeight="700">GND HT</text>
-        <ElectrolyticCap x={158} y={68} w={48} h={64} variant="bulk" label={`${fmt(cEff, 0)}µF`} sub="400V" bulged={fault} prefix="m-blk" />
-        <FlybackTransformer x={294} y={66} w={56} h={68} prefix="m-blk" />
-        <text x="348" y="68" textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontWeight="800">{b} W</text>
+        {/* AC input stubs */}
+        <line x1="18" y1="54" x2="43" y2="54" stroke="#f59e0b" strokeWidth="2.2" />
+        <line x1="18" y1="78" x2="43" y2="78" stroke="#60a5fa" strokeWidth="2.2" />
+        <text x="16" y="48" fill="#fde68a" fontSize="6.8" fontWeight="800">L</text>
+        <text x="16" y="90" fill="#93c5fd" fontSize="6.8" fontWeight="800">N</text>
+        <BridgeRectifierMini x={60} y={66} prefix="m-blk" />
+        {/* +325V top rail & GND HT bottom rail */}
+        <path d="M 77 54 L 100 54 L 100 28 L 260 28 L 260 44 L 268 44" fill="none" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        <path d="M 77 78 L 100 78 L 100 108 L 260 108 L 260 90 L 268 90" fill="none" stroke="#64748b" strokeWidth="2.4" />
+        <line x1="162" y1="28" x2="162" y2="108" stroke="#94a3b8" strokeWidth="2.2" />
+        <SolderPad x={162} y={28} color="#fbbf24" />
+        <SolderPad x={162} y={108} color="#94a3b8" />
+        <text x="108" y="21" fill="#fde68a" fontSize="7.8" fontWeight="800">+325 V DC</text>
+        <text x="108" y="118" fill="#94a3b8" fontSize="7.2" fontWeight="700">GND HT</text>
+        <ElectrolyticCap x={162} y={68} w={46} h={50} variant="bulk" inline="vertical" label={`${fmt(cEff, 0)}µF`} sub="400V" bulged={fault} prefix="m-blk" />
+        <FlybackTransformer x={296} y={66} w={54} h={68} prefix="m-blk" />
+        <text x="352" y="68" textAnchor="middle" fill="#6ee7b7" fontSize="9.2" fontWeight="800">{b} W</text>
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <path d={wavePath(pts)} fill="none" stroke={ripple > 55 || fault ? '#f87171' : '#fbbf24'} strokeWidth="2.5" />
         <text x="350" y="139" textAnchor="end" fill={ripple > 55 || fault ? '#f87171' : '#fbbf24'} fontSize="9.8" fontWeight="800">
           ΔV ≈ {fmt(ripple, 0)} Vpp · min ≈ {fmt(Math.max(110, 325 - ripple), 0)} V
         </text>
-        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{fault ? 'Condensateur gonflé / sec : ondulation énorme !' : 'Ondulation 100 Hz sur le rail continu 325 V'}</text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{fault ? tr(lang, 'Condensateur gonflé / sec : ondulation énorme !', 'مكثف منتفخ / جاف: تموّج كبير جداً!', 'Bulged / dry cap: huge ripple!') : tr(lang, 'Ondulation 100 Hz sur le rail continu 325 V', 'تموّج 100Hz على خط 325V المستمر', '100 Hz ripple on the 325 V DC bulk rail')}</text>
       </svg>
     );
   }
@@ -333,20 +445,31 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-rg" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <PwmIcDip8 x={64} y={66} prefix="m-rg" />
-        <path d="M 90 66 L 260 66 L 260 96 L 281 96" fill="none" stroke={strokeMain} strokeWidth="2.6" strokeDasharray="7 5" strokeDashoffset={dashOffset} />
-        <AxialResistor x={170} y={66} w={50} h={16} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix="m-rg" fault={fault} />
-        <text x="170" y="46" textAnchor="middle" fill={fault ? '#fca5a5' : '#fde047'} fontSize="9.5" fontWeight="800">
-          {fault ? 'RG COUPÉE !' : `Résistance Gate : ${a} Ω`}
+        {/* GND rail shared between UC3842 and Q1 Source */}
+        <line x1="66" y1="108" x2="310" y2="108" stroke="#64748b" strokeWidth="2.4" />
+        <line x1="66" y1="88" x2="66" y2="108" stroke="#64748b" strokeWidth="1.8" />
+        <line x1="296" y1="85" x2="296" y2="108" stroke="#64748b" strokeWidth="2.2" />
+        <SolderPad x={66} y={108} color="#94a3b8" r={2.3} />
+        <SolderPad x={296} y={108} color="#94a3b8" r={2.4} />
+        <text x="320" y="111" fill="#94a3b8" fontSize="7.2" fontWeight="800">GND HT</text>
+        {/* TX1 Drain feed stub */}
+        <line x1="296" y1="26" x2="296" y2="51" stroke="#f59e0b" strokeWidth="2.4" />
+        <text x="296" y="20" textAnchor="middle" fill="#fde68a" fontSize="7.2" fontWeight="800">TX1 / +325V</text>
+        {/* PWM IC -> R_G -> Q1 Gate */}
+        <PwmIcDip8 x={66} y={66} prefix="m-rg" />
+        <line x1="92" y1="68" x2="274" y2="68" stroke={strokeMain} strokeWidth="2.4" strokeDasharray={fault ? 'none' : '6 4'} strokeDashoffset={dashOffset} />
+        <AxialResistor x={178} y={68} w={46} h={14} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix="m-rg" fault={fault} />
+        <text x="178" y="49" textAnchor="middle" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.8" fontWeight="800">
+          {fault ? 'RG COUPÉE !' : `R_G : ${a} Ω`}
         </text>
-        <text x="170" y="92" textAnchor="middle" fill="#cbd5e1" fontSize="8">I_G(pk) = {fmt(iPeak, 2)} A · {b} kHz</text>
-        <MosfetTo220 x={294} y={64} scale={0.95} hot={!fault && a > 65} prefix="m-rg" />
+        <text x="178" y="92" textAnchor="middle" fill="#cbd5e1" fontSize="7.8">I_G(pk) = {fmt(iPeak, 2)} A · {b} kHz</text>
+        <MiniMosfetBlock x={296} y={68} on={!fault} hot={!fault && a > 65} fault={fault} label="Q1" prefix="m-rg" />
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <path d={wavePath(pts)} fill="none" stroke={fault ? '#ef4444' : ringAmp > 1.8 ? '#fbbf24' : '#34d399'} strokeWidth="2.4" />
         <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="9.5" fontWeight="800">
           {fault ? 'V_GS = 0 V (mort)' : a < 10 ? 'Rebonds / EMI !' : a > 65 ? 'Front lent (chauffe)' : 'Amorti idéal'}
         </text>
-        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">Signal de grille V_GS(t) — mesuré en OHMS (jamais en nF !)</text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{tr(lang, 'Signal de grille V_GS(t) — mesuré en OHMS (jamais en nF !)', 'إشارة البوابة V_GS(t) — تقاس بالأوم', 'Gate drive V_GS(t) — always measured in OHMS')}</text>
       </svg>
     );
   }
@@ -363,18 +486,27 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-rgs" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={triggered ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <text x="24" y="54" fill="#94a3b8" fontSize="10" fontWeight="800">PWM ÉTEINT</text>
-        <path d="M 94 62 L 260 62 L 260 94 L 281 94" fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeDasharray="5 4" />
-        <line x1="168" y1="62" x2="168" y2="108" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2.2" />
-        <circle cx="168" cy="62" r="2.8" fill="#38bdf8" />
-        <line x1="146" y1="108" x2="307" y2="108" stroke="#94a3b8" strokeWidth="2.4" />
-        <line x1="307" y1="94" x2="307" y2="108" stroke="#94a3b8" strokeWidth="2.2" />
-        <circle cx="168" cy="108" r="2.6" fill="#94a3b8" />
-        <SmdResistor x={168} y={82} w={30} h={14} code={fault ? '' : '103'} fault={fault} />
-        <text x="192" y="86" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.8" fontWeight="800">
+        {/* PWM Hi-Z badge + Gate wire */}
+        <rect x="20" y="54" width="76" height="28" rx="3" fill="#0f172a" stroke="#64748b" strokeWidth="1.3" />
+        <text x="58" y="66" textAnchor="middle" fill="#cbd5e1" fontSize="7.4" fontWeight="900">PWM ÉTEINT</text>
+        <text x="58" y="76" textAnchor="middle" fill="#7dd3fc" fontSize="6.4" fontWeight="700">Hi-Z (flottant)</text>
+        <line x1="96" y1="68" x2="274" y2="68" stroke={triggered ? '#ef4444' : '#38bdf8'} strokeWidth="2.2" strokeDasharray="5 4" strokeDashoffset={dashOffset} />
+        {/* Drain stub & GND HT Source rail */}
+        <line x1="296" y1="26" x2="296" y2="51" stroke="#f59e0b" strokeWidth="2.2" />
+        <text x="296" y="20" textAnchor="middle" fill="#fde68a" fontSize="7.2" fontWeight="800">TX1 / +325V</text>
+        <line x1="126" y1="108" x2="320" y2="108" stroke="#94a3b8" strokeWidth="2.4" />
+        <line x1="296" y1="85" x2="296" y2="108" stroke="#94a3b8" strokeWidth="2.2" />
+        <text x="326" y="111" fill="#94a3b8" fontSize="7.2" fontWeight="800">GND HT</text>
+        {/* RGS SMD 103 cleanly bridged Gate (172,68) <-> Source/GND (172,108) */}
+        <line x1="172" y1="68" x2="172" y2="108" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2.2" />
+        <SolderPad x={172} y={68} color="#38bdf8" />
+        <SolderPad x={172} y={108} color="#94a3b8" />
+        <SolderPad x={296} y={108} color="#94a3b8" r={2.4} />
+        <SmdResistor x={172} y={88} w={24} h={11} vertical code={fault ? '' : '103'} fault={fault} />
+        <text x="186" y="91" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.4" fontWeight="800">
           {fault ? 'ABSENTE !' : `${a} kΩ (G↔S)`}
         </text>
-        <MosfetTo220 x={294} y={62} scale={0.95} hot={triggered} label={triggered ? 'ON!' : 'OFF'} prefix="m-rgs" />
+        <MiniMosfetBlock x={296} y={68} hot={triggered} fault={triggered} label={triggered ? 'ON!' : 'OFF'} prefix="m-rgs" />
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1="178" x2="352" y2="178" stroke="#f59e0b" strokeWidth="1" strokeDasharray="4 4" />
         <text x="350" y="174" textAnchor="end" fill="#fbbf24" fontSize="8.2">seuil allumage ≈ 3,5 V</text>
@@ -399,20 +531,35 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-rcs" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={tripped ? '#f59e0b' : '#0078BF'} strokeWidth="1.6" />
-        <MosfetTo220 x={78} y={60} scale={0.92} prefix="m-rcs" />
-        {/* Source pin (90,89) -> R_CS (208,78) -> GND */}
-        <path d="M 90 89 L 116 89 L 116 78 L 166 78" fill="none" stroke="#34d399" strokeWidth="2.6" strokeDasharray="6 5" strokeDashoffset={dashOffset} />
-        <circle cx="144" cy="78" r="2.8" fill="#fde047" />
-        <line x1="144" y1="78" x2="144" y2="105" stroke="#fde047" strokeWidth="1.8" />
-        <AxialResistor x={208} y={78} w={62} h={20} green bands={['#f97316', '#f97316', '#94a3b8', '#d4af37']} prefix="m-rcs" fault={fault} />
-        <text x="208" y="54" textAnchor="middle" fill={fault ? '#fca5a5' : '#6ee7b7'} fontSize="9.5" fontWeight="800">
-          Shunt {fmt(rcs, 2)} Ω · 2 W
+        {/* Vertical Power Path: TX1 -> Q1(D) -> Q1(S) -> R_CS -> GND HT */}
+        <line x1="168" y1="22" x2="168" y2="38" stroke="#f59e0b" strokeWidth="2.4" />
+        <text x="168" y="16" textAnchor="middle" fill="#fde68a" fontSize="7.2" fontWeight="800">TX1 / +325V</text>
+        <line x1="168" y1="72" x2="168" y2="112" stroke={tripped ? '#fbbf24' : '#34d399'} strokeWidth="2.4" strokeDasharray="5 4" strokeDashoffset={dashOffset} />
+        <line x1="60" y1="112" x2="314" y2="112" stroke="#94a3b8" strokeWidth="2.4" />
+        <text x="322" y="115" fill="#cbd5e1" fontSize="7.8" fontWeight="800">GND HT</text>
+        {/* Q1 */}
+        <MiniMosfetBlock x={168} y={55} on={!tripped} hot={tripped} label="Q1" prefix="m-rcs" />
+        {/* R_CS green power shunt inline between Source & GND HT */}
+        <AxialResistor x={168} y={98} w={25} h={9.5} vertical green bands={['#f97316', '#f97316', '#94a3b8', '#d4af37']} prefix="m-rcs" fault={fault} />
+        <SolderPad x={168} y={112} color="#94a3b8" />
+        {/* PWM IC on the right connected directly to CS sense tap + Gate drive */}
+        <PwmIcDip8 x={300} y={66} prefix="m-rcs" />
+        {/* CS sense dashed yellow trace from top of R_CS to PWM IC CS pin */}
+        <polyline points="168,84 260,84 260,72 276,72" fill="none" stroke="#fde047" strokeWidth="1.9" strokeDasharray="4 3" />
+        <SolderPad x={168} y={84} color="#fde047" />
+        <line x1="300" y1="88" x2="300" y2="112" stroke="#64748b" strokeWidth="1.8" />
+        <SolderPad x={300} y={112} color="#94a3b8" r={2.3} />
+        {/* Clear live labels */}
+        <text x="128" y="96" textAnchor="end" fill={fault ? '#fca5a5' : '#6ee7b7'} fontSize="8.6" fontWeight="800">
+          {fmt(rcs, 2)} Ω · 2W
         </text>
-        <line x1="252" y1="78" x2="322" y2="78" stroke="#94a3b8" strokeWidth="2.6" />
-        <text x="330" y="82" fill="#cbd5e1" fontSize="9.5" fontWeight="800">GND</text>
-        <text x="208" y="109" textAnchor="middle" fill="#fde047" fontSize="8.8" fontWeight="700">
-          → vers PWM (CS) : {fmt(vCs, 2)} V · I_D = {fmt(b, 1)} A
-        </text>
+        <text x="128" y="106" textAnchor="end" fill="#cbd5e1" fontSize="6.8">I_D = {fmt(b, 1)} A</text>
+        <text x="234" y="77" textAnchor="middle" fill="#fde047" fontSize="8" fontWeight="900">CS: {fmt(vCs, 2)} V</text>
+
+        {/* Gate drive stub */}
+        <line x1="146" y1="55" x2="96" y2="55" stroke="#34d399" strokeWidth="1.8" strokeDasharray="4 3" />
+        <text x="90" y="58" textAnchor="end" fill="#6ee7b7" fontSize="7" fontWeight="800">PWM</text>
+
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1="145" x2="352" y2="145" stroke="#ef4444" strokeWidth="1.2" strokeDasharray="4 4" />
         <text x="350" y="141" textAnchor="end" fill="#f87171" fontSize="8.4" fontWeight="800">seuil sécurité = 1,00 V</text>
@@ -433,49 +580,62 @@ const RoleMiniCircuitSvg: React.FC<{
       if (t > 0.3 && t < 0.37) v = 325 + (spikeV - 325) * Math.sin(((t - 0.3) / 0.07) * Math.PI);
       else if (t >= 0.37 && t < 0.85) v = 400 + (fault ? 45 : 10) * Math.exp(-(t - 0.37) * 16) * Math.sin((t - 0.37) * 75);
       else if (t >= 0.85) v = 325;
-      return [28 + t * 324, 198 - (Math.min(1000, v) / 1020) * 62];
+      return [28 + t * 324, 210 - (Math.min(1000, v) / 1020) * 56];
     });
     return (
-      <svg viewBox="0 0 380 226" className="w-full h-auto">
+      <svg viewBox="0 0 380 242" className="w-full h-auto">
         <RealSmpsDefs prefix="m-rcd" />
-        <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={safe ? '#0078BF' : '#ef4444'} strokeWidth="1.6" />
+        <rect x="4" y="4" width="372" height="234" rx="6" fill="#0b1d15" stroke={safe ? '#0078BF' : '#ef4444'} strokeWidth="1.6" />
         {/* Primary top +325V rail */}
-        <line x1="20" y1="26" x2="278" y2="26" stroke="#f59e0b" strokeWidth="2.6" />
-        <line x1="278" y1="26" x2="278" y2="42" stroke="#f59e0b" strokeWidth="2.6" />
-        <text x="16" y="18" fill="#fbbf24" fontSize="8.8" fontWeight="800">+325 V DC</text>
-        {/* Parallel R & C between +325V rail (y=26) and SNUB node (y=74) */}
-        <line x1="94" y1="26" x2="94" y2="74" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2" />
-        <line x1="176" y1="26" x2="176" y2="74" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2" />
-        <line x1="94" y1="74" x2="176" y2="74" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2" />
-        <circle cx="94" cy="26" r="2.8" fill="#f59e0b" />
-        <circle cx="176" cy="26" r="2.8" fill="#f59e0b" />
-        <circle cx="176" cy="74" r="2.8" fill="#93c5fd" />
-        {/* Resistor 47k 2W (vertical) */}
-        <AxialResistor x={94} y={50} w={38} h={14} vertical bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix="m-rcd" fault={fault} />
-        <text x="58" y="48" textAnchor="middle" fill="#fde68a" fontSize="7.6" fontWeight="800">R 47 kΩ</text>
-        <text x="58" y="59" textAnchor="middle" fill="#94a3b8" fontSize="7">(2 W)</text>
-        {/* Blue 1kV ceramic disc */}
-        <CeramicDisc x={176} y={50} r={14} color="blue" label={`${fmt(a, 1)}n`} prefix="m-rcd" fault={fault} />
-        <text x="220" y="47" textAnchor="middle" fill="#7dd3fc" fontSize="7.6" fontWeight="800">Condo 1 kV</text>
-        {/* Fast Diode UF4007 (cathode LEFT at SNUB node x=176, anode RIGHT at SW/Drain x=278!) */}
-        <line x1="176" y1="74" x2="176" y2="96" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2" />
-        <line x1="176" y1="96" x2="278" y2="96" stroke="#fbbf24" strokeWidth="2.4" strokeDasharray="6 4" strokeDashoffset={dashOffset} />
-        <AxialDiode x={228} y={96} w={42} h={13} bandSide="left" label="UF4007" prefix="m-rcd" fault={fault} />
-        <text x="168" y="99" textAnchor="end" fill="#e2e8f0" fontSize="7.4" fontWeight="800">UF4007 (bague K)</text>
-        {/* Yellow transformer connected top=+325V, bottom=SW/Drain */}
-        <line x1="278" y1="90" x2="278" y2="96" stroke="#fbbf24" strokeWidth="2.4" />
-        <circle cx="278" cy="96" r="3" fill="#fbbf24" />
-        <FlybackTransformer x={316} y={66} w={62} h={76} prefix="m-rcd" />
-        <text x="316" y="114" textAnchor="middle" fill="#cbd5e1" fontSize="7.6">fuite {b} µH</text>
+        <line x1="20" y1="22" x2="294" y2="22" stroke="#f59e0b" strokeWidth="2.6" />
+        <line x1="294" y1="22" x2="294" y2="38" stroke="#f59e0b" strokeWidth="2.4" />
+        <text x="20" y="15" fill="#fbbf24" fontSize="8.4" fontWeight="900">+325 V DC</text>
+
+        {/* RCD parallel clamp box: R (2W) // C (1kV) from +325V to SNUB node (y=58) */}
+        <line x1="88" y1="22" x2="88" y2="58" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2" />
+        <line x1="150" y1="22" x2="150" y2="58" stroke={fault ? '#ef4444' : '#cbd5e1'} strokeWidth="2" />
+        <line x1="88" y1="58" x2="150" y2="58" stroke={fault ? '#ef4444' : '#93c5fd'} strokeWidth="2" />
+        <SolderPad x={88} y={22} color="#fbbf24" />
+        <SolderPad x={150} y={22} color="#fbbf24" />
+        <SolderPad x={88} y={58} color="#93c5fd" />
+        <SolderPad x={150} y={58} color="#93c5fd" />
+        <AxialResistor x={88} y={40} w={22} h={10} vertical bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix="m-rcd" fault={fault} />
+        <text x="54" y="39" textAnchor="middle" fill="#fde68a" fontSize="7.4" fontWeight="800">R 47 kΩ</text>
+        <text x="54" y="48" textAnchor="middle" fill="#94a3b8" fontSize="6.6">(2 W)</text>
+        <CeramicDisc x={150} y={40} r={10.5} color="blue" inline="vertical" label={`${fmt(a, 1)}n`} prefix="m-rcd" fault={fault} />
+        <text x="166" y="42" fill="#7dd3fc" fontSize="7.2" fontWeight="800">1 kV</text>
+
+        {/* Fast Diode UF4007 (cathode LEFT/UP at SNUB node, anode RIGHT/DOWN at SW/Drain!) */}
+        <polyline points="150,58 150,76 232,76" fill="none" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.3" strokeDasharray="6 4" strokeDashoffset={dashOffset} />
+        <AxialDiode x={191} y={76} w={36} h={11.5} bandSide="left" label="UF4007" prefix="m-rcd" fault={fault} />
+        <text x="142" y="79" textAnchor="end" fill="#e2e8f0" fontSize="6.8" fontWeight="800">bague K ←</text>
+
+        {/* SW / Drain node tying TX1 bottom, UF4007 anode, and Q1 Drain! */}
+        <line x1="232" y1="76" x2="294" y2="76" stroke="#fb923c" strokeWidth="2.4" />
+        <SolderPad x={232} y={76} color="#fb923c" />
+        <text x="236" y="68" fill="#fed7aa" fontSize="6.8" fontWeight="800">SW / Drain</text>
+
+        {/* Semi-realistic Q1 protected by the snubber + GND HT return */}
+        <line x1="232" y1="76" x2="232" y2="85" stroke="#fb923c" strokeWidth="2.2" />
+        <MiniMosfetBlock x={232} y={102} hot={!safe} fault={fault} label="Q1" prefix="m-rcd" />
+        <line x1="232" y1="119" x2="232" y2="128" stroke="#64748b" strokeWidth="2" />
+        <line x1="224" y1="128" x2="240" y2="128" stroke="#94a3b8" strokeWidth="2" />
+        <line x1="227" y1="131" x2="237" y2="131" stroke="#64748b" strokeWidth="1.4" />
+        <text x="202" y="131" textAnchor="end" fill="#94a3b8" fontSize="6.4" fontWeight="700">GND HT</text>
+
+        {/* Yellow Flyback Transformer */}
+        <FlybackTransformer x={324} y={62} w={54} h={70} subLabel="FLYBACK" prefix="m-rcd" />
+        <text x="324" y="112" textAnchor="middle" fill="#cbd5e1" fontSize="7.4" fontWeight="700">fuite {b} µH</text>
+
         {/* Vds waveform */}
-        <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
-        <line x1="28" y1="158" x2="352" y2="158" stroke="#ef4444" strokeWidth="1.2" strokeDasharray="4 4" />
-        <text x="350" y="154" textAnchor="end" fill="#f87171" fontSize="8.2">limite MOSFET = 650 V</text>
+        <rect x="20" y="138" width="340" height="80" rx="4" fill="#060f1a" stroke="#1e293b" />
+        <line x1="28" y1="173" x2="352" y2="173" stroke="#ef4444" strokeWidth="1.2" strokeDasharray="4 4" />
+        <text x="350" y="169" textAnchor="end" fill="#f87171" fontSize="8.2">limite MOSFET = 650 V</text>
         <path d={wavePath(pts)} fill="none" stroke={safe ? '#34d399' : '#ef4444'} strokeWidth="2.4" />
-        <text x="30" y="139" fill={safe ? '#34d399' : '#f87171'} fontSize="10" fontWeight="800">
+        <text x="30" y="153" fill={safe ? '#34d399' : '#f87171'} fontSize="10" fontWeight="800">
           Pic V_DS ≈ {fmt(spikeV, 0)} V
         </text>
-        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{safe ? 'Les 3 éléments absorbent le pic de surtension !' : '⚠ Snubber coupé : le MOSFET va claquer !'}</text>
+        <text x="28" y="230" fill="#94a3b8" fontSize="8.8">{safe ? tr(lang, 'R + C + UF4007 dévient le pic de fuite loin du drain de Q1 !', 'دارة RCD تحمي مصرف Q1 من ذروات الجهد!', 'R + C + UF4007 clamp leakage spikes away from Q1 drain!') : tr(lang, '⚠ Snubber coupé : le drain de Q1 dépasse 650 V !', '⚠ عطل Snubber: جهد القِطع يتجاوز 650V!', '⚠ Open snubber: Q1 drain exceeds 650 V!')}</text>
       </svg>
     );
   }
@@ -491,23 +651,38 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-ssec" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="36" y1="86" x2="344" y2="86" stroke="#34d399" strokeWidth="2.8" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
-        {/* Real Schottky diode */}
-        <AxialDiode x={190} y={86} w={62} h={18} label="SCHOTTKY" prefix="m-ssec" />
-        {/* Parallel RC snubber above it */}
-        <path d="M 118 86 L 118 42 L 262 42 L 262 86" fill="none" stroke={fault ? '#ef4444' : '#fde047'} strokeWidth="2.2" strokeDasharray={fault ? '5 3' : 'none'} />
-        <circle cx="118" cy="86" r="3" fill="#fde047" stroke="#0f172a" strokeWidth="0.8" />
-        <circle cx="262" cy="86" r="3" fill="#fde047" stroke="#0f172a" strokeWidth="0.8" />
-        <AxialResistor x={156} y={42} w={42} h={14} bands={['#78350f', '#0f172a', '#0f172a', '#d4af37']} prefix="m-ssec" fault={fault} />
-        <CeramicDisc x={226} y={42} r={14} color="tan" label={`${fmt(b, 1)}n`} prefix="m-ssec" fault={fault} />
-        <text x="156" y="25" textAnchor="middle" fill="#fde68a" fontSize="8" fontWeight="800">R {a} Ω</text>
-        <text x="226" y="22" textAnchor="middle" fill="#fcd34d" fontSize="8" fontWeight="800">Condo</text>
+        {/* Transformer secondary edge on left */}
+        <FlybackTransformer x={28} y={84} w={48} h={66} subLabel="TX1" prefix="m-ssec" />
+        {/* Top +12V rectifier rail & bottom GND BT rail */}
+        <line x1="58" y1="74" x2="352" y2="74" stroke="#34d399" strokeWidth="2.8" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        <line x1="58" y1="114" x2="352" y2="114" stroke="#64748b" strokeWidth="2.4" />
+        <text x="354" y="66" textAnchor="end" fill="#6ee7b7" fontSize="8" fontWeight="900">+12 V</text>
+        <text x="354" y="110" textAnchor="end" fill="#94a3b8" fontSize="6.8" fontWeight="700">GND BT</text>
+
+        {/* Real Schottky diode (cathode band right -> +12V) */}
+        <AxialDiode x={182} y={74} w={56} h={16} label="SCHOTTKY" prefix="m-ssec" />
+
+        {/* Parallel RC snubber above Schottky with exact solder pads */}
+        <path d="M 116 74 L 116 36 L 248 36 L 248 74" fill="none" stroke={fault ? '#ef4444' : '#fde047'} strokeWidth="2.2" strokeDasharray={fault ? '5 3' : 'none'} />
+        <SolderPad x={116} y={74} color="#fde047" />
+        <SolderPad x={248} y={74} color="#fde047" />
+        <AxialResistor x={152} y={36} w={38} h={12.5} bands={['#78350f', '#0f172a', '#0f172a', '#d4af37']} prefix="m-ssec" fault={fault} />
+        <CeramicDisc x={216} y={36} r={11.5} color="tan" inline="horizontal" label={`${fmt(b, 1)}n`} prefix="m-ssec" fault={fault} />
+        <text x="152" y="21" textAnchor="middle" fill="#fde68a" fontSize="7.8" fontWeight="800">R {a} Ω</text>
+        <text x="216" y="19" textAnchor="middle" fill="#fcd34d" fontSize="7.8" fontWeight="800">Condo</text>
+
+        {/* Output Low-ESR Cap anchoring +12V & GND BT */}
+        <line x1="306" y1="74" x2="306" y2="114" stroke="#94a3b8" strokeWidth="2" />
+        <SolderPad x={306} y={74} color="#34d399" />
+        <SolderPad x={306} y={114} color="#94a3b8" />
+        <ElectrolyticCap x={306} y={94} w={26} h={24} variant="lowesr" inline="vertical" label="1000µ" sub="16V" prefix="m-ssec" />
+
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <path d={wavePath(pts)} fill="none" stroke={fault ? '#f87171' : '#34d399'} strokeWidth="2.4" />
         <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="9.6" fontWeight="800">
           {fault ? 'Ringing ~15 MHz !' : 'Rebond amorti'}
         </text>
-        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">Résistance + condo en parallèle de la diode Schottky</text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{tr(lang, 'Résistance + condo en parallèle de la diode Schottky secondaire', 'مقاومة ومكثف على التوازي مع دايود شوتكي بالثانوي', 'Resistor + cap across the secondary Schottky diode')}</text>
       </svg>
     );
   }
@@ -523,27 +698,38 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-esr" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={rippleMv > 250 ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="28" y1="42" x2="352" y2="42" stroke="#34d399" strokeWidth="2.8" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
-        <line x1="28" y1="112" x2="352" y2="112" stroke="#64748b" strokeWidth="2.4" />
-        <text x="24" y="33" fill="#6ee7b7" fontSize="10" fontWeight="800">+12 V DC</text>
-        <text x="24" y="108" fill="#94a3b8" fontSize="8" fontWeight="700">GND</text>
-        <text x="348" y="33" textAnchor="end" fill="#cbd5e1" fontSize="9" fontWeight="700">Charge {fmt(b, 1)} A</text>
-        {/* Exact top/bottom wires for both caps */}
-        <line x1="118" y1="42" x2="118" y2="54" stroke="#34d399" strokeWidth="2.2" />
-        <line x1="118" y1="100" x2="118" y2="112" stroke="#64748b" strokeWidth="2.2" />
-        <circle cx="118" cy="42" r="2.8" fill="#34d399" />
-        <circle cx="118" cy="112" r="2.8" fill="#94a3b8" />
-        <ElectrolyticCap x={118} y={76} w={42} h={52} variant="lowesr" label="1000" sub="Low-ESR" bulged={rippleMv > 250} prefix="m-esr" />
-        {/* Ferrite choke coil sitting directly in series in the +12V rail */}
-        <line x1="164" y1="42" x2="236" y2="42" stroke="#0b1d15" strokeWidth="5" />
-        <path d="M 164 42 Q 176 22 188 42 Q 200 22 212 42 Q 224 22 236 42" fill="none" stroke="#a78bfa" strokeWidth="4" />
-        <text x="200" y="64" textAnchor="middle" fill="#ddd6fe" fontSize="8" fontWeight="700">Self π</text>
-        <line x1="274" y1="42" x2="274" y2="56" stroke="#34d399" strokeWidth="2.2" />
-        <line x1="274" y1="100" x2="274" y2="112" stroke="#64748b" strokeWidth="2.2" />
-        <circle cx="274" cy="42" r="2.8" fill="#34d399" />
-        <circle cx="274" cy="112" r="2.8" fill="#94a3b8" />
-        <ElectrolyticCap x={274} y={76} w={36} h={46} variant="lowesr" label="470µF" sub="16V" bulged={rippleMv > 320} prefix="m-esr" />
-        <text x="118" y="121" textAnchor="middle" fill={rippleMv > 250 ? '#fca5a5' : '#fde047'} fontSize="7.8" fontWeight="800">
+        {/* Rails */}
+        <line x1="22" y1="44" x2="344" y2="44" stroke="#34d399" strokeWidth="2.8" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        <line x1="22" y1="106" x2="344" y2="106" stroke="#64748b" strokeWidth="2.4" />
+        <text x="22" y="34" fill="#6ee7b7" fontSize="8.8" fontWeight="900">+12 V DC</text>
+        <text x="22" y="102" fill="#94a3b8" fontSize="7.4" fontWeight="700">GND BT</text>
+
+        {/* Schottky feed diode */}
+        <AxialDiode x={58} y={44} w={30} h={11} label="D" prefix="m-esr" />
+
+        {/* Low-ESR C1 */}
+        <line x1="122" y1="44" x2="122" y2="106" stroke="#94a3b8" strokeWidth="2.2" />
+        <SolderPad x={122} y={44} color="#34d399" />
+        <SolderPad x={122} y={106} color="#94a3b8" />
+        <ElectrolyticCap x={122} y={75} w={38} h={40} variant="lowesr" inline="vertical" label="1000" sub="Low-ESR" bulged={rippleMv > 250} prefix="m-esr" />
+
+        {/* Semi-realistic copper-wound Pi filter inductor */}
+        <PowerInductor x={200} y={44} w={46} h={19} label="Self L_π" activeColor={rippleMv > 250 ? '#ef4444' : '#34d399'} prefix="m-esr" />
+
+        {/* Low-ESR C2 */}
+        <line x1="278" y1="44" x2="278" y2="106" stroke="#94a3b8" strokeWidth="2.2" />
+        <SolderPad x={278} y={44} color="#34d399" />
+        <SolderPad x={278} y={106} color="#94a3b8" />
+        <ElectrolyticCap x={278} y={75} w={34} h={38} variant="lowesr" inline="vertical" label="470µF" sub="16V" bulged={rippleMv > 320} prefix="m-esr" />
+
+        {/* Load resistor */}
+        <line x1="344" y1="44" x2="344" y2="106" stroke="#34d399" strokeWidth="2.2" />
+        <SolderPad x={344} y={44} color="#34d399" />
+        <SolderPad x={344} y={106} color="#94a3b8" />
+        <AxialResistor x={344} y={75} w={34} h={11} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix="m-esr" />
+        <text x="344" y="34" textAnchor="middle" fill="#cbd5e1" fontSize="8" fontWeight="800">{fmt(b, 1)} A</text>
+
+        <text x="122" y="119" textAnchor="middle" fill={rippleMv > 250 ? '#fca5a5' : '#fde047'} fontSize="7.4" fontWeight="800">
           ESR = {Math.round(esrOhm * 1000)} mΩ
         </text>
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
@@ -572,22 +758,28 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-vcc" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={hiccup ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        {/* VCC top rail + GND return rail */}
-        <line x1="114" y1="51" x2="310" y2="51" stroke={hiccup ? '#ef4444' : '#34d399'} strokeWidth="2.6" />
-        <line x1="114" y1="106" x2="310" y2="106" stroke="#64748b" strokeWidth="2.2" />
-        <line x1="218" y1="51" x2="218" y2="106" stroke={hiccup ? '#ef4444' : '#94a3b8'} strokeWidth="2" />
-        <line x1="294" y1="51" x2="294" y2="106" stroke="#94a3b8" strokeWidth="2" />
-        <circle cx="218" cy="51" r="2.8" fill={hiccup ? '#ef4444' : '#34d399'} />
-        <circle cx="218" cy="106" r="2.8" fill="#94a3b8" />
-        <circle cx="294" cy="51" r="2.8" fill={hiccup ? '#ef4444' : '#34d399'} />
-        <circle cx="294" cy="106" r="2.8" fill="#94a3b8" />
-        <PwmIcDip8 x={90} y={66} prefix="m-vcc" />
-        <text x="90" y="106" textAnchor="middle" fill="#93c5fd" fontSize="8.2" fontWeight="700">I_CC = {b} mA</text>
-        <text x="166" y="45" textAnchor="middle" fill="#6ee7b7" fontSize="8" fontWeight="800">+VCC (15 V)</text>
-        <text x="330" y="109" fill="#94a3b8" fontSize="8" fontWeight="700">GND</text>
-        <ElectrolyticCap x={218} y={76} w={34} h={44} variant="vcc" label={`${fmt(cUf, 0)}µF`} sub="25V" bulged={hiccup} prefix="m-vcc" />
-        <CeramicDisc x={294} y={76} r={13} color="tan" label="100n" prefix="m-vcc" />
-        <text x="294" y="100" textAnchor="middle" fill="#fde68a" fontSize="7.4" fontWeight="700">céramique</text>
+        {/* AUX winding -> D_aux -> +VCC (15 V) rail -> C_VCC -> 100n -> PWM IC */}
+        <line x1="22" y1="48" x2="294" y2="48" stroke={hiccup ? '#ef4444' : '#34d399'} strokeWidth="2.6" strokeDasharray="6 4" strokeDashoffset={dashOffset} />
+        <line x1="22" y1="108" x2="310" y2="108" stroke="#64748b" strokeWidth="2.2" />
+        <text x="20" y="38" fill="#6ee7b7" fontSize="8" fontWeight="900">AUX</text>
+        <AxialDiode x={66} y={48} w={28} h={10} label="D_aux" prefix="m-vcc" />
+        <text x="150" y="38" textAnchor="middle" fill="#6ee7b7" fontSize="8" fontWeight="800">+VCC (15 V)</text>
+        <text x="320" y="111" fill="#94a3b8" fontSize="7.4" fontWeight="800">GND HT</text>
+        {/* Decoupling caps */}
+        <line x1="150" y1="48" x2="150" y2="108" stroke={hiccup ? '#ef4444' : '#94a3b8'} strokeWidth="2" />
+        <line x1="222" y1="48" x2="222" y2="108" stroke="#94a3b8" strokeWidth="2" />
+        <SolderPad x={150} y={48} color={hiccup ? '#ef4444' : '#34d399'} />
+        <SolderPad x={150} y={108} color="#94a3b8" />
+        <SolderPad x={222} y={48} color={hiccup ? '#ef4444' : '#34d399'} />
+        <SolderPad x={222} y={108} color="#94a3b8" />
+        <ElectrolyticCap x={150} y={78} w={34} h={38} variant="vcc" inline="vertical" label={`${fmt(cUf, 0)}µF`} sub="25V" bulged={hiccup} prefix="m-vcc" />
+        <CeramicDisc x={222} y={78} r={12} color="tan" inline="vertical" label="100n" prefix="m-vcc" />
+        <text x="238" y="81" fill="#fde68a" fontSize="6.8" fontWeight="700">céram.</text>
+        {/* PWM IC VCC & GND pins */}
+        <line x1="294" y1="48" x2="294" y2="54" stroke={hiccup ? '#ef4444' : '#34d399'} strokeWidth="2.2" />
+        <line x1="294" y1="90" x2="294" y2="108" stroke="#64748b" strokeWidth="2" />
+        <PwmIcDip8 x={294} y={72} prefix="m-vcc" />
+        <text x="342" y="74" textAnchor="middle" fill="#93c5fd" fontSize="7.4" fontWeight="700">I_CC {b}mA</text>
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1="150" x2="352" y2="150" stroke="#34d399" strokeWidth="1" strokeDasharray="4 4" />
         <line x1="28" y1="181" x2="352" y2="181" stroke="#ef4444" strokeWidth="1" strokeDasharray="4 4" />
@@ -617,22 +809,29 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-mov" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : clamped ? '#f59e0b' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="24" y1="42" x2="346" y2="42" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
-        <line x1="24" y1="98" x2="346" y2="98" stroke="#60a5fa" strokeWidth="2.6" />
-        <text x="20" y="33" fill="#fde68a" fontSize="9.2" fontWeight="800">230 V~ (crête {surge} V)</text>
-        <text x="20" y="112" fill="#93c5fd" fontSize="8.8" fontWeight="700">Neutre N</text>
-        <GlassFuse x={88} y={42} w={46} h={14} prefix="m-mov" />
-        <text x="88" y="66" textAnchor="middle" fill={fault ? '#fca5a5' : '#cbd5e1'} fontSize="7.8" fontWeight="700">
+        <line x1="28" y1="42" x2="314" y2="42" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
+        <line x1="28" y1="98" x2="314" y2="98" stroke="#60a5fa" strokeWidth="2.6" />
+        <SolderPad x={28} y={42} color="#fbbf24" />
+        <SolderPad x={28} y={98} color="#60a5fa" />
+        <text x="20" y="32" fill="#fde68a" fontSize="8.8" fontWeight="900">230 V~ (crête {surge} V)</text>
+        <text x="20" y="112" fill="#93c5fd" fontSize="8.2" fontWeight="800">Neutre N</text>
+        {/* Fuse BEFORE MOV so shorted MOV blows fuse! */}
+        <GlassFuse x={82} y={42} w={44} h={13} prefix="m-mov" />
+        <text x="82" y="64" textAnchor="middle" fill={fault ? '#fca5a5' : '#cbd5e1'} fontSize="7.4" fontWeight="800">
           {fault ? 'FUSIBLE COUPÉ !' : 'Fusible'}
         </text>
-        <line x1="196" y1="42" x2="196" y2="98" stroke={clamped ? '#f59e0b' : '#cbd5e1'} strokeWidth="2.2" />
-        <circle cx="196" cy="42" r="2.8" fill="#fbbf24" />
-        <circle cx="196" cy="98" r="2.8" fill="#60a5fa" />
-        <MovVaristor x={196} y={70} r={19} label="MOV" fault={fault} prefix="m-mov" />
-        <text x="234" y="65" fill="#93c5fd" fontSize="8.6" fontWeight="800">Seuil V_var : {b} V</text>
-        <text x="234" y="80" fill={fault ? '#fca5a5' : clamped ? '#fde047' : '#6ee7b7'} fontSize="8.4" fontWeight="700">
-          {fault ? 'COURT-CIRCUIT 0,4 Ω' : clamped ? `Écrêté à ${clampV} V !` : 'Inerte (< 1 mA · OL)'}
+        <line x1="176" y1="42" x2="176" y2="98" stroke={clamped ? '#f59e0b' : '#cbd5e1'} strokeWidth="2.4" strokeDasharray={clamped && !fault ? '5 3' : 'none'} strokeDashoffset={dashOffset} />
+        <SolderPad x={176} y={42} color="#fbbf24" />
+        <SolderPad x={176} y={98} color="#60a5fa" />
+        <MovVaristor x={176} y={70} r={18} inline="vertical" label="MOV" fault={fault} prefix="m-mov" />
+        <text x="208" y="65" fill="#93c5fd" fontSize="8.2" fontWeight="800">Seuil : {b} V</text>
+        <text x="208" y="79" fill={fault ? '#fca5a5' : clamped ? '#fde047' : '#6ee7b7'} fontSize="8" fontWeight="700">
+          {fault ? 'SHORT 0,4 Ω' : clamped ? `Écrêté ${clampV} V !` : 'Inerte (OL)'}
         </text>
+        {/* Protected Bridge BD1 downstream */}
+        <polyline points="314,42 314,58 320,58" fill="none" stroke="#f59e0b" strokeWidth="2.2" />
+        <polyline points="314,98 314,82 320,82" fill="none" stroke="#60a5fa" strokeWidth="2.2" />
+        <BridgeRectifierMini x={337} y={70} prefix="m-mov" />
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1={166 - (b / 920) * 34} x2="352" y2={166 - (b / 920) * 34} stroke="#38bdf8" strokeWidth="1" strokeDasharray="4 4" />
         <path d={wavePath(pts)} fill="none" stroke={fault ? '#ef4444' : clamped ? '#fbbf24' : '#34d399'} strokeWidth="2.4" />
@@ -656,26 +855,49 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-emi" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="20" y1="44" x2="210" y2="44" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="8 6" strokeDashoffset={dashOffset} />
-        <line x1="20" y1="88" x2="210" y2="88" stroke="#60a5fa" strokeWidth="2.6" />
-        <text x="20" y="34" fill="#fde68a" fontSize="8.6" fontWeight="800">L (230 V~)</text>
-        <text x="20" y="102" fill="#93c5fd" fontSize="8.6" fontWeight="800">N</text>
-        <CommonModeChoke x={118} y={66} r={24} prefix="m-emi" />
-        <text x="118" y="108" textAnchor="middle" fill="#6ee7b7" fontSize="8.4" fontWeight="800">
-          L_CM {a} mH → Z = {fmt(zCm, 1)} kΩ
+        {/* Input L & N wired cleanly into toroidal Common-Mode Choke LF1 -> X2 -> BD1! */}
+        <polyline points="24,42 94,42 94,48" fill="none" stroke="#f59e0b" strokeWidth="2.6" strokeDasharray="8 5" strokeDashoffset={dashOffset} />
+        <polyline points="24,88 94,88 94,82" fill="none" stroke="#60a5fa" strokeWidth="2.6" />
+        <SolderPad x={24} y={42} color="#fbbf24" />
+        <SolderPad x={24} y={88} color="#60a5fa" />
+        <text x="18" y="34" fill="#fde68a" fontSize="8.2" fontWeight="900">L (230V~)</text>
+        <text x="18" y="102" fill="#93c5fd" fontSize="8.2" fontWeight="800">N</text>
+
+        {/* Output from LF1 right windings -> BD1 bridge */}
+        <polyline points="122,48 122,42 184,42 184,54" fill="none" stroke="#f59e0b" strokeWidth="2.4" strokeDasharray="6 5" strokeDashoffset={dashOffset} />
+        <polyline points="122,82 122,88 184,88 184,76" fill="none" stroke="#60a5fa" strokeWidth="2.4" />
+        {/* Tiny X2 cap directly after choke */}
+        <line x1="158" y1="42" x2="158" y2="88" stroke="#facc15" strokeWidth="1.8" />
+        <rect x="150" y="57" width="16" height="16" rx="2" fill="#facc15" stroke="#854d0e" strokeWidth="0.9" />
+        <text x="158" y="67.5" textAnchor="middle" fill="#0f172a" fontSize="6" fontWeight="900">X2</text>
+        <SolderPad x={158} y={42} color="#fbbf24" r={2.3} />
+        <SolderPad x={158} y={88} color="#60a5fa" r={2.3} />
+
+        <CommonModeChoke x={108} y={65} r={22} prefix="m-emi" />
+        <text x="108" y="106" textAnchor="middle" fill="#6ee7b7" fontSize="7.6" fontWeight="800">
+          LF1 · {a} mH ({fmt(zCm, 1)} kΩ)
         </text>
-        <rect x="268" y="20" width="10" height="96" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="226" y1="66" x2="332" y2="66" stroke="#38bdf8" strokeWidth="2.2" />
-        <CeramicDisc x={273} y={66} r={14} color="blue" label="Y1" fault={fault} prefix="m-emi" />
-        <text x="224" y="56" textAnchor="end" fill="#fde68a" fontSize="7.4" fontWeight="700">GND HT</text>
-        <text x="334" y="56" fill="#6ee7b7" fontSize="7.4" fontWeight="700">GND BT</text>
-        <text x="273" y="108" textAnchor="middle" fill="#7dd3fc" fontSize="7.6" fontWeight="800">2,2 nF / 400VAC</text>
+        <BridgeRectifierMini x={201} y={65} prefix="m-emi" />
+
+        {/* Milled 4 kV Barrier + Y1 Safety Capacitor straddling GND HT <-> GND BT */}
+        <rect x="292" y="18" width="10" height="96" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+        <text x="297" y="15" textAnchor="middle" fill="#7dd3fc" fontSize="6.4" fontWeight="900">4 kV</text>
+        <polyline points="218,76 234,76 234,98 256,98" fill="none" stroke="#64748b" strokeWidth="2" />
+        <line x1="256" y1="65" x2="344" y2="65" stroke="#38bdf8" strokeWidth="2.4" strokeDasharray={fault ? '4 4' : 'none'} />
+        <line x1="256" y1="65" x2="256" y2="98" stroke="#64748b" strokeWidth="2" />
+        <SolderPad x={256} y={65} color="#38bdf8" />
+        <SolderPad x={344} y={65} color="#6ee7b7" />
+        <CeramicDisc x={297} y={65} r={14} color="blue" inline="horizontal" label="Y1" fault={fault} prefix="m-emi" />
+        <text x="254" y="54" textAnchor="end" fill="#fde68a" fontSize="7" fontWeight="800">GND HT</text>
+        <text x="346" y="54" fill="#6ee7b7" fontSize="7" fontWeight="800">GND BT</text>
+        <text x="297" y="106" textAnchor="middle" fill="#7dd3fc" fontSize="7.4" fontWeight="800">2,2 nF / 400VAC</text>
+
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <path d={wavePath(pts)} fill="none" stroke={fault ? '#f87171' : '#34d399'} strokeWidth="2.2" />
         <text x="350" y="139" textAnchor="end" fill={fault ? '#f87171' : '#34d399'} fontSize="9.6" fontWeight="800">
           {fault ? 'Parasites HF non filtrés !' : `Atténuation −${fmt(atten, 1)} dB (${b} kHz)`}
         </text>
-        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">Self mode commun + condo de sécurité Y1 (certifié fail-open)</text>
+        <text x="28" y="218" fill="#94a3b8" fontSize="8.8">{tr(lang, 'Self mode commun LF1 + condensateur de sécurité Y1 (fail-open)', 'ملف النمط المشترك LF1 + مكثف الأمان Y1 عبر حاجز العزل', 'Common-mode choke LF1 + Y1 safety cap across 4 kV barrier')}</text>
       </svg>
     );
   }
@@ -692,19 +914,28 @@ const RoleMiniCircuitSvg: React.FC<{
       <svg viewBox="0 0 380 226" className="w-full h-auto">
         <RealSmpsDefs prefix="m-str" />
         <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={fault ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-        <line x1="20" y1="30" x2="356" y2="30" stroke="#f59e0b" strokeWidth="2.8" />
-        <text x="22" y="22" fill="#fde68a" fontSize="9.4" fontWeight="800">+325 V DC (depuis Bulk HT)</text>
-        <line x1="154" y1="30" x2="154" y2="76" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.2" />
-        <circle cx="154" cy="30" r="3" fill="#fbbf24" />
-        <AxialResistor x={154} y={54} w={42} h={14} vertical bands={['#eab308', '#a855f7', '#eab308', '#d4af37']} prefix="m-str" fault={fault} />
-        <text x="116" y="52" textAnchor="end" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.6" fontWeight="800">
+        <line x1="20" y1="26" x2="356" y2="26" stroke="#f59e0b" strokeWidth="2.8" />
+        <line x1="150" y1="112" x2="346" y2="112" stroke="#64748b" strokeWidth="2.4" />
+        <text x="22" y="19" fill="#fde68a" fontSize="8.8" fontWeight="900">+325 V DC (Bulk HT)</text>
+        <text x="352" y="115" textAnchor="end" fill="#94a3b8" fontSize="7" fontWeight="800">GND HT</text>
+        {/* +325V -> R_start -> VCC node -> C_VCC -> GND HT -> UC3842 */}
+        <line x1="154" y1="26" x2="154" y2="66" stroke={fault ? '#ef4444' : '#fbbf24'} strokeWidth="2.2" />
+        <SolderPad x={154} y={26} color="#fbbf24" />
+        <AxialResistor x={154} y={46} w={36} h={12.5} vertical bands={['#eab308', '#a855f7', '#eab308', '#d4af37']} prefix="m-str" fault={fault} />
+        <text x="122" y="45" textAnchor="end" fill={fault ? '#fca5a5' : '#fde047'} fontSize="8.2" fontWeight="800">
           {fault ? 'COUPÉE !' : `R_start ${a} kΩ`}
         </text>
-        <text x="116" y="65" textAnchor="end" fill="#cbd5e1" fontSize="7.6">I = {fmt(iStartMa, 2)} mA</text>
-        <line x1="154" y1="76" x2="294" y2="76" stroke={fault ? '#ef4444' : '#38bdf8'} strokeWidth="2.4" strokeDasharray={fault ? '4 4' : '6 4'} strokeDashoffset={dashOffset} />
-        <circle cx="222" cy="76" r="2.8" fill="#38bdf8" />
-        <ElectrolyticCap x={222} y={96} w={28} h={34} variant="vcc" label={`${b}µ`} sub="25V" prefix="m-str" />
-        <PwmIcDip8 x={302} y={76} prefix="m-str" />
+        <text x="122" y="57" textAnchor="end" fill="#cbd5e1" fontSize="7.4">I = {fmt(iStartMa, 2)} mA</text>
+        <line x1="154" y1="66" x2="294" y2="66" stroke={fault ? '#ef4444' : '#38bdf8'} strokeWidth="2.4" strokeDasharray={fault ? '4 4' : '6 4'} strokeDashoffset={dashOffset} />
+        <SolderPad x={218} y={66} color="#38bdf8" />
+        <line x1="218" y1="66" x2="218" y2="112" stroke="#64748b" strokeWidth="2" />
+        <SolderPad x={218} y={112} color="#94a3b8" />
+        <ElectrolyticCap x={218} y={89} w={26} h={28} variant="vcc" inline="vertical" label={`${b}µ`} sub="25V" prefix="m-str" />
+        {/* UC3842 VCC & GND grounded cleanly */}
+        <line x1="294" y1="66" x2="294" y2="74" stroke="#38bdf8" strokeWidth="2" />
+        <line x1="294" y1="90" x2="294" y2="112" stroke="#64748b" strokeWidth="2" />
+        <SolderPad x={294} y={112} color="#94a3b8" r={2.3} />
+        <PwmIcDip8 x={294} y={72} prefix="m-str" />
         <rect x="20" y="124" width="340" height="84" rx="4" fill="#060f1a" stroke="#1e293b" />
         <line x1="28" y1="146" x2="352" y2="146" stroke="#34d399" strokeWidth="1" strokeDasharray="4 4" />
         <text x="350" y="142" textAnchor="end" fill="#34d399" fontSize="8">Seuil réveil PWM (15 V)</text>
@@ -717,51 +948,55 @@ const RoleMiniCircuitSvg: React.FC<{
     );
   }
 
-  // Feedback: RH/RL + TL431 + PC817
+  // Feedback: RH/RL + TL431 + PC817 + R_LED
   const vOut = fault ? 24.8 : 2.5 * (1 + a / b);
   const ovp = fault || vOut > 19;
   return (
     <svg viewBox="0 0 380 226" className="w-full h-auto">
       <RealSmpsDefs prefix="m-fb" />
       <rect x="4" y="4" width="372" height="218" rx="6" fill="#0b1d15" stroke={ovp ? '#ef4444' : '#0078BF'} strokeWidth="1.6" />
-      <line x1="24" y1="32" x2="356" y2="32" stroke={ovp ? '#ef4444' : '#34d399'} strokeWidth="2.8" />
-      <line x1="24" y1="172" x2="256" y2="172" stroke="#64748b" strokeWidth="2.4" />
-      <text x="24" y="23" fill={ovp ? '#fca5a5' : '#6ee7b7'} fontSize="11" fontWeight="800">
+      <line x1="24" y1="30" x2="256" y2="30" stroke={ovp ? '#ef4444' : '#34d399'} strokeWidth="2.8" />
+      <line x1="24" y1="176" x2="256" y2="176" stroke="#64748b" strokeWidth="2.4" />
+      <text x="24" y="21" fill={ovp ? '#fca5a5' : '#6ee7b7'} fontSize="10.5" fontWeight="900">
         V_out = {fmt(vOut, 2)} V {fault ? '⚠ SURTENSION !' : ''}
       </text>
-      <text x="26" y="185" fill="#94a3b8" fontSize="8" fontWeight="700">GND SEC (0 V)</text>
+      <text x="26" y="190" fill="#94a3b8" fontSize="7.6" fontWeight="800">GND BT (0 V)</text>
       {/* Isolation slot */}
-      <rect x="272" y="40" width="8" height="148" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
-      <text x="276" y="198" textAnchor="middle" fill="#7dd3fc" fontSize="7.2" fontWeight="700">ISO 4kV</text>
-      {/* Divider vertical rail (+12V -> RH -> REF -> RL -> GND SEC) */}
-      <line x1="78" y1="32" x2="78" y2="172" stroke="#38bdf8" strokeWidth="2.2" />
-      <circle cx="78" cy="32" r="3" fill="#34d399" />
-      <circle cx="78" cy="100" r="3" fill="#fde047" />
-      <circle cx="78" cy="172" r="3" fill="#94a3b8" />
-      <AxialResistor x={78} y={66} w={36} h={13} vertical bands={['#38bdf8', '#0f172a', '#ef4444', '#78350f']} prefix="m-fb" />
-      <text x="100" y="69" fill="#e0f2fe" fontSize="8.2" fontWeight="700">R_H {fmt(a, 0)}k</text>
-      <AxialResistor x={78} y={136} w={36} h={13} vertical bands={['#22c55e', '#0f172a', '#f97316', '#78350f']} prefix="m-fb" />
-      <text x="100" y="139" fill="#e0f2fe" fontSize="8.2" fontWeight="700">R_L {fmt(b, 1)}k</text>
-      {/* 2.50 V REF tap -> TL431 left pin (186, 100) */}
-      <line x1="78" y1="100" x2="186" y2="100" stroke="#fde047" strokeWidth="2.2" />
-      <text x="132" y="93" textAnchor="middle" fill="#fde047" fontSize="8.5" fontWeight="800">2,50 V</text>
-      {/* TL431 Anode center pin (194) -> GND SEC (172) */}
-      <line x1="194" y1="118" x2="194" y2="172" stroke="#64748b" strokeWidth="2" />
-      <circle cx="194" cy="172" r="3" fill="#94a3b8" />
-      {/* +12V tap -> PC817 LED anode (252, 88) */}
-      <path d="M 228 32 L 228 88 L 252 88" fill="none" stroke="#34d399" strokeWidth="2" />
-      <circle cx="228" cy="32" r="3" fill="#34d399" />
-      {/* TL431 cathode (202, 108) -> PC817 LED cathode (252, 108) */}
-      <line x1="202" y1="108" x2="252" y2="108" stroke="#7dd3fc" strokeWidth="2" />
-      {/* Real TL431 */}
+      <rect x="272" y="34" width="8" height="150" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+      <text x="276" y="197" textAnchor="middle" fill="#7dd3fc" fontSize="7" fontWeight="800">ISO 4kV</text>
+      {/* Divider vertical rail (+12V -> RH -> REF -> RL -> GND BT) */}
+      <line x1="78" y1="30" x2="78" y2="176" stroke="#38bdf8" strokeWidth="2.2" />
+      <SolderPad x={78} y={30} color="#34d399" />
+      <SolderPad x={78} y={100} color="#fde047" />
+      <SolderPad x={78} y={176} color="#94a3b8" />
+      <AxialResistor x={78} y={64} w={34} h={12} vertical bands={['#38bdf8', '#0f172a', '#ef4444', '#78350f']} prefix="m-fb" />
+      <text x="98" y="67" fill="#e0f2fe" fontSize="8" fontWeight="700">R_H {fmt(a, 0)}k</text>
+      <AxialResistor x={78} y={138} w={34} h={12} vertical bands={['#22c55e', '#0f172a', '#f97316', '#78350f']} prefix="m-fb" />
+      <text x="98" y="141" fill="#e0f2fe" fontSize="8" fontWeight="700">R_L {fmt(b, 1)}k</text>
+      {/* 2.50 V REF tap -> TL431 left pin (R at 186,118) */}
+      <polyline points="78,100 166,100 166,118 186,118" fill="none" stroke="#fde047" strokeWidth="2.1" />
+      <text x="122" y="93" textAnchor="middle" fill="#fde047" fontSize="8.2" fontWeight="800">2,50 V REF</text>
+      <text x="181" y="114" textAnchor="end" fill="#fde047" fontSize="6" fontWeight="900">R</text>
+      {/* TL431 Anode center pin (A at 194,118) -> GND BT */}
+      <line x1="194" y1="118" x2="194" y2="176" stroke="#64748b" strokeWidth="2" />
+      <text x="190" y="131" textAnchor="end" fill="#cbd5e1" fontSize="6" fontWeight="900">A</text>
+      <SolderPad x={194} y={176} color="#94a3b8" />
+      {/* +12V -> R_LED (1k) -> PC817 LED anode */}
+      <path d="M 226 30 L 226 88 L 252 88" fill="none" stroke="#34d399" strokeWidth="2" />
+      <SolderPad x={226} y={30} color="#34d399" />
+      <AxialResistor x={226} y={58} w={24} h={8.5} vertical bands={['#78350f', '#0f172a', '#ef4444', '#d4af37']} prefix="m-fb" />
+      <text x="216" y="61" textAnchor="end" fill="#6ee7b7" fontSize="6.6" fontWeight="700">R_LED</text>
+      {/* TL431 Cathode right pin (K at 202,118) -> PC817 LED cathode */}
+      <polyline points="202,118 236,118 236,108 252,108" fill="none" stroke="#7dd3fc" strokeWidth="2" />
+      <text x="206" y="114" fill="#7dd3fc" fontSize="6" fontWeight="900">K</text>
       <To92Package x={194} y={98} label="TL431" prefix="m-fb" />
-      <text x="178" y="136" textAnchor="end" fill="#6ee7b7" fontSize="8" fontWeight="700">référence</text>
-      {/* Real white PC817 crossing slot */}
+      <text x="180" y="138" textAnchor="end" fill="#6ee7b7" fontSize="7.4" fontWeight="700">référence</text>
+      {/* Real white PC817 crossing slot -> primary UC3842 FB & GND HT */}
       <OptocouplerDip4 x={276} y={98} fault={fault} prefix="m-fb" />
       <line x1="300" y1="88" x2="356" y2="88" stroke="#fbbf24" strokeWidth="2.4" strokeDasharray="6 4" strokeDashoffset={dashOffset} />
-      <line x1="300" y1="108" x2="322" y2="108" stroke="#64748b" strokeWidth="2" />
-      <text x="330" y="79" textAnchor="middle" fill="#fde68a" fontSize="7.8" fontWeight="700">vers PWM</text>
-      <text x="342" y="112" textAnchor="middle" fill="#94a3b8" fontSize="6.8" fontWeight="700">GND HT</text>
+      <polyline points="300,108 326,108 326,176 356,176" fill="none" stroke="#64748b" strokeWidth="2" />
+      <text x="330" y="79" textAnchor="middle" fill="#fde68a" fontSize="7.6" fontWeight="800">→ PWM FB</text>
+      <text x="342" y="190" textAnchor="middle" fill="#94a3b8" fontSize="7.2" fontWeight="800">GND HT</text>
       <text x="24" y="216" fill="#94a3b8" fontSize="8.8">V_out = 2,5 × (1 + R_H / R_L) = {fmt(vOut, 2)} V</text>
     </svg>
   );
@@ -941,15 +1176,15 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             {/* BD1(+) -> up to +325V rail -> Bulk(+) -> Bleeder top -> Snubber R/C top -> TX1 pin 1 (156) */}
             <path d="M 192 184 L 204 184 L 204 114 L 468 114 L 468 156 L 478 156" fill="none" stroke="#f59e0b" strokeWidth="3.6" />
             <path d="M 204 114 L 468 114 L 468 156" fill="none" stroke="#fef08a" strokeWidth="1.6" strokeDasharray="7 8" strokeDashoffset={dash} opacity="0.85" />
-            {/* Bulk(+) tap aligned to positive right side of electrolytic can */}
-            <line x1="236" y1="114" x2="236" y2="192" stroke="#f59e0b" strokeWidth="3" />
+            {/* Bulk(+) tap aligned strictly to center axis (x=226) */}
+            <line x1="226" y1="114" x2="226" y2="342" stroke="#f59e0b" strokeWidth="2.8" />
             {/* Bleeder top tap */}
             <line x1="270" y1="114" x2="270" y2="200" stroke="#f59e0b" strokeWidth="2.4" />
             {/* Snubber R & C top taps */}
-            <line x1="342" y1="114" x2="342" y2="160" stroke="#f59e0b" strokeWidth="2.2" />
-            <line x1="392" y1="114" x2="392" y2="160" stroke="#f59e0b" strokeWidth="2.2" />
+            <line x1="342" y1="114" x2="342" y2="164" stroke="#f59e0b" strokeWidth="2.2" />
+            <line x1="392" y1="114" x2="392" y2="164" stroke="#f59e0b" strokeWidth="2.2" />
             {/* Solder junction dots on +325V rail */}
-            {[[236, 114], [270, 114], [342, 114], [392, 114]].map(([jx, jy]) => (
+            {[[226, 114], [270, 114], [342, 114], [392, 114]].map(([jx, jy]) => (
               <circle key={`p325-${jx}`} cx={jx} cy={jy} r="3.4" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.9" />
             ))}
             <text x="292" y="108" fill="#fde68a" fontSize="8" fontWeight="900">+325 V DC</text>
@@ -968,8 +1203,8 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
 
             {/* --- PRIMARY GND HT (−325 V RETURN, Slate) --- */}
             <path d="M 192 218 L 204 218 L 204 342 L 492 342" fill="none" stroke="#94a3b8" strokeWidth="3.4" />
-            {/* Bulk(−) drop aligned directly to negative stripe side (x=215) */}
-            <line x1="215" y1="262" x2="215" y2="342" stroke="#94a3b8" strokeWidth="2.8" />
+            {/* Bulk(−) drop aligned strictly to center axis (x=226) */}
+            <line x1="226" y1="262" x2="226" y2="342" stroke="#94a3b8" strokeWidth="2.8" />
             {/* Bleeder bottom drop */}
             <line x1="270" y1="260" x2="270" y2="342" stroke="#94a3b8" strokeWidth="2.3" />
             {/* Shunt R_CS bottom drop */}
@@ -978,7 +1213,7 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             <line x1="418" y1="309" x2="418" y2="342" stroke="#94a3b8" strokeWidth="2.2" />
             {/* PC817 primary Emitter (492, 298) drop to GND HT */}
             <line x1="492" y1="298" x2="492" y2="342" stroke="#94a3b8" strokeWidth="2.2" />
-            {[[215, 342], [270, 342], [345, 342], [418, 342], [492, 342]].map(([jx, jy]) => (
+            {[[226, 342], [270, 342], [345, 342], [418, 342], [492, 342]].map(([jx, jy]) => (
               <circle key={`ght-${jx}`} cx={jx} cy={jy} r="3.2" fill="#cbd5e1" stroke="#0f172a" strokeWidth="0.9" />
             ))}
             <text x="292" y="354" fill="#cbd5e1" fontSize="7.6" fontWeight="800">GND PRIMAIRE (−325 V)</text>
@@ -1000,14 +1235,18 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             <line x1="446" y1="114" x2="446" y2="220" stroke="#fbbf24" strokeWidth="2" />
             <circle cx="446" cy="114" r="3" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.8" />
             <circle cx="446" cy="220" r="2.8" fill="#38bdf8" stroke="#0f172a" strokeWidth="0.8" />
-            <path d="M 478 204 L 478 220 L 440 220 L 440 228" fill="none" stroke="#38bdf8" strokeWidth="2.2" />
-            <line x1="464" y1="220" x2="464" y2="232" stroke="#38bdf8" strokeWidth="2" />
+            <path d="M 478 204 L 478 220 L 434 220 L 434 241" fill="none" stroke="#38bdf8" strokeWidth="2.2" />
+            <line x1="464" y1="220" x2="464" y2="241" stroke="#38bdf8" strokeWidth="2" />
+            <line x1="434" y1="241" x2="434" y2="262" stroke="#94a3b8" strokeWidth="2" />
+            <line x1="464" y1="241" x2="464" y2="262" stroke="#94a3b8" strokeWidth="2" />
             <line x1="470" y1="220" x2="470" y2="279" stroke="#38bdf8" strokeWidth="2.2" />
+            <circle cx="434" cy="220" r="2.5" fill="#38bdf8" />
             <circle cx="464" cy="220" r="2.5" fill="#38bdf8" />
             <circle cx="470" cy="220" r="2.6" fill="#38bdf8" />
             {/* Local clean GND return bar under C_VCC (22µF + 100nF) with chassis ground icon */}
-            <path d="M 428 256 L 428 262 L 464 262 L 464 252" fill="none" stroke="#94a3b8" strokeWidth="1.8" />
-            <line x1="414" y1="262" x2="428" y2="262" stroke="#94a3b8" strokeWidth="1.8" />
+            <line x1="414" y1="262" x2="464" y2="262" stroke="#94a3b8" strokeWidth="1.9" />
+            <circle cx="434" cy="262" r="2.2" fill="#cbd5e1" />
+            <circle cx="464" cy="262" r="2.2" fill="#cbd5e1" />
             <line x1="408" y1="262" x2="420" y2="262" stroke="#cbd5e1" strokeWidth="1.8" />
             <line x1="410" y1="265" x2="418" y2="265" stroke="#cbd5e1" strokeWidth="1.5" />
             <line x1="412.5" y1="268" x2="415.5" y2="268" stroke="#cbd5e1" strokeWidth="1.2" />
@@ -1070,23 +1309,23 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
 
             {/* 13. MOV Varistor (surge protection L-N after fuse) */}
             <g onClick={() => setSelectedId('mov')} className="cursor-pointer" filter={selGlow('mov')}>
-              <MovVaristor x={68} y={199} r={12.5} label="MOV" fault={fault && selectedId === 'mov'} prefix="board" />
+              <MovVaristor x={68} y={199} r={12.5} inline="vertical" label="MOV" fault={fault && selectedId === 'mov'} prefix="board" />
             </g>
 
             {/* 1. NTC Thermistor (on Neutral AC line) */}
             <g onClick={() => setSelectedId('ntc')} className="cursor-pointer" filter={selGlow('ntc')}>
-              <NtcThermistor x={88} y={244} r={15.5} label="NTC" prefix="board" />
+              <NtcThermistor x={88} y={244} r={15.5} inline="horizontal" label="NTC" prefix="board" />
             </g>
 
             {/* 2. X2 EMI Safety Cap (wired squarely between L & N!) */}
             <g onClick={() => setSelectedId('x2')} className="cursor-pointer" filter={selGlow('x2')}>
-              <X2SafetyCap x={118} y={199} w={36} h={22} label="X2" prefix="board" />
+              <X2SafetyCap x={118} y={199} w={36} h={22} inline="vertical" label="X2" prefix="board" />
             </g>
 
             {/* 14. Common-mode toroidal EMI choke (on AC L/N entering BD1) + Y1 safety cap across 4 kV slot */}
             <g onClick={() => setSelectedId('emi_y')} className="cursor-pointer" filter={selGlow('emi_y')}>
               <CommonModeChoke x={144} y={199} r={12} prefix="board" />
-              <CeramicDisc x={516} y={322} r={9.5} color="blue" label="Y1" fault={fault && selectedId === 'emi_y'} prefix="board" />
+              <CeramicDisc x={516} y={322} r={9.5} color="blue" inline="horizontal" label="Y1" fault={fault && selectedId === 'emi_y'} prefix="board" />
             </g>
 
             {/* Bridge Rectifier BD1 (clean rectangular IC with + / − / ~ / ~) */}
@@ -1101,7 +1340,7 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
 
             {/* 4. Bulk HT 400V Electrolytic Can */}
             <g onClick={() => setSelectedId('bulk')} className="cursor-pointer" filter={selGlow('bulk')}>
-              <ElectrolyticCap x={226} y={226} w={48} h={72} variant="bulk" label="100µF" sub="400V" prefix="board" />
+              <ElectrolyticCap x={226} y={226} w={48} h={72} variant="bulk" inline="vertical" label="100µF" sub="400V" prefix="board" />
             </g>
 
             {/* 3. Bleeder Discharge Resistor (striped axial resistor in parallel with Bulk!) */}
@@ -1112,8 +1351,8 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             {/* 8. Primary Snubber: R (2W) // C (blue 1kV) + Fast Diode UF4007 */}
             <g onClick={() => setSelectedId('snubber_rcd')} className="cursor-pointer" filter={selGlow('snubber_rcd')}>
               <rect x="320" y="122" width="112" height="90" rx="5" fill="rgba(255,255,255,0.05)" stroke={selectedId === 'snubber_rcd' ? '#fde047' : '#93c5fd'} strokeWidth={selectedId === 'snubber_rcd' ? 2 : 1} strokeDasharray="3 2" />
-              <AxialResistor x={342} y={140} w={34} h={12} vertical bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix="board" />
-              <CeramicDisc x={392} y={140} r={11.5} color="blue" label="1nF" prefix="board" />
+              <AxialResistor x={342} y={140} w={30} h={11} vertical bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix="board" />
+              <CeramicDisc x={392} y={140} r={11.5} color="blue" inline="vertical" label="1nF" prefix="board" />
               <AxialDiode x={414} y={182} w={28} h={11} vertical bandSide="left" label="UF" prefix="board" />
             </g>
 
@@ -1145,8 +1384,8 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
 
             {/* 11. VCC Decoupling Caps (primary side, right next to PWM IC!) */}
             <g onClick={() => setSelectedId('vcc_decouple')} className="cursor-pointer" filter={selGlow('vcc_decouple')}>
-              <ElectrolyticCap x={434} y={236} w={24} h={32} variant="vcc" label="22µ" sub="25V" prefix="board" />
-              <CeramicDisc x={464} y={240} r={9} color="tan" label="100n" prefix="board" />
+              <ElectrolyticCap x={434} y={241} w={24} h={24} variant="vcc" inline="vertical" label="22µ" sub="25V" prefix="board" />
+              <CeramicDisc x={464} y={241} r={9} color="tan" inline="vertical" label="100n" prefix="board" />
             </g>
 
             {/* Yellow Flyback Transformer straddling isolation barrier (pins aligned at 160 / 200) */}
@@ -1158,15 +1397,15 @@ export const SmpsRoleLiveCircuit: React.FC<SmpsRoleLiveCircuitProps> = ({ lang, 
             </g>
             <g onClick={() => setSelectedId('snubber_sec')} className="cursor-pointer" filter={selGlow('snubber_sec')}>
               <AxialResistor x={588} y={130} w={28} h={10} bands={['#78350f', '#0f172a', '#0f172a', '#d4af37']} prefix="board" />
-              <CeramicDisc x={624} y={130} r={10} color="tan" label="4.7n" prefix="board" />
+              <CeramicDisc x={624} y={130} r={10} color="tan" inline="horizontal" label="4.7n" prefix="board" />
             </g>
 
             {/* 10. Low-ESR Output Filter Caps + Pi Choke (masked so coil sits cleanly in series) */}
             <g onClick={() => setSelectedId('low_esr')} className="cursor-pointer" filter={selGlow('low_esr')}>
-              <ElectrolyticCap x={696} y={210} w={36} h={58} variant="lowesr" label="1000" sub="Low-ESR" prefix="board" />
+              <ElectrolyticCap x={696} y={210} w={36} h={58} variant="lowesr" inline="vertical" label="1000" sub="Low-ESR" prefix="board" />
               <line x1="720" y1="160" x2="760" y2="160" stroke="#115534" strokeWidth="6" />
               <path d="M 720 160 Q 730 140 740 160 Q 750 140 760 160" fill="none" stroke="#a78bfa" strokeWidth="3.8" />
-              <ElectrolyticCap x={788} y={212} w={32} h={54} variant="lowesr" label="470µ" sub="16V" prefix="board" />
+              <ElectrolyticCap x={788} y={212} w={32} h={54} variant="lowesr" inline="vertical" label="470µ" sub="16V" prefix="board" />
             </g>
 
             {/* DC Output Pads */}

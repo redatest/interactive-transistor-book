@@ -227,18 +227,35 @@ export const SmdResistor: React.FC<{
   y: number;
   w?: number;
   h?: number;
+  vertical?: boolean;
   code?: string;
   fault?: boolean;
-}> = ({ x, y, w = 24, h = 11, code = '220', fault = false }) => (
-  <g transform={`translate(${x}, ${y})`}>
-    <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="1.5" fill={fault ? '#7f1d1d' : '#0f172a'} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="0.8" />
-    <rect x={-w / 2} y={-h / 2} width={w * 0.2} height={h} rx="1" fill="#e2e8f0" />
-    <rect x={w / 2 - w * 0.2} y={-h / 2} width={w * 0.2} height={h} rx="1" fill="#e2e8f0" />
-    <text x="0" y="3" textAnchor="middle" fill={fault ? '#fecaca' : '#f8fafc'} fontSize={Math.max(6, h * 0.65)} fontWeight="700" fontFamily="monospace">
-      {fault ? '✕' : code}
-    </text>
-  </g>
-);
+}> = ({ x, y, w = 24, h = 11, vertical = false, code = '220', fault = false }) => {
+  if (vertical) {
+    const bw = h + 2;
+    const bh = w;
+    return (
+      <g transform={`translate(${x}, ${y})`}>
+        <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh} rx="1.5" fill={fault ? '#7f1d1d' : '#0f172a'} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="0.8" />
+        <rect x={-bw / 2} y={-bh / 2} width={bw} height={bh * 0.2} rx="1" fill="#e2e8f0" />
+        <rect x={-bw / 2} y={bh / 2 - bh * 0.2} width={bw} height={bh * 0.2} rx="1" fill="#e2e8f0" />
+        <text x="0" y="2.4" textAnchor="middle" fill={fault ? '#fecaca' : '#f8fafc'} fontSize={Math.max(5.8, bw * 0.48)} fontWeight="700" fontFamily="monospace">
+          {fault ? '✕' : code}
+        </text>
+      </g>
+    );
+  }
+  return (
+    <g transform={`translate(${x}, ${y})`}>
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="1.5" fill={fault ? '#7f1d1d' : '#0f172a'} stroke={fault ? '#ef4444' : '#475569'} strokeWidth="0.8" />
+      <rect x={-w / 2} y={-h / 2} width={w * 0.2} height={h} rx="1" fill="#e2e8f0" />
+      <rect x={w / 2 - w * 0.2} y={-h / 2} width={w * 0.2} height={h} rx="1" fill="#e2e8f0" />
+      <text x="0" y="3" textAnchor="middle" fill={fault ? '#fecaca' : '#f8fafc'} fontSize={Math.max(6, h * 0.65)} fontWeight="700" fontFamily="monospace">
+        {fault ? '✕' : code}
+      </text>
+    </g>
+  );
+};
 
 /** Realistic electrolytic cylindrical capacitor with polarity stripe and aluminum top cross-vent. */
 export const ElectrolyticCap: React.FC<{
@@ -247,19 +264,30 @@ export const ElectrolyticCap: React.FC<{
   w?: number;
   h?: number;
   variant?: 'bulk' | 'lowesr' | 'vcc';
+  inline?: 'radial' | 'vertical';
   label?: string;
   sub?: string;
   bulged?: boolean;
   prefix?: string;
-}> = ({ x, y, w = 44, h = 72, variant = 'bulk', label, sub, bulged = false, prefix = 'smps' }) => {
+}> = ({ x, y, w = 44, h = 72, variant = 'bulk', inline = 'radial', label, sub, bulged = false, prefix = 'smps' }) => {
   const grad = `${prefix}-${variant}-can`;
   const rx = w / 2;
   const ry = Math.min(10, w * 0.24);
   return (
     <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
-      {/* Legs */}
-      <line x1={-w * 0.22} y1={h / 2 - 2} x2={-w * 0.22} y2={h / 2 + 10} stroke="#cbd5e1" strokeWidth="2.4" />
-      <line x1={w * 0.22} y1={h / 2 - 2} x2={w * 0.22} y2={h / 2 + 10} stroke="#cbd5e1" strokeWidth="2.4" />
+      {/* Legs: radial PCB (default) or vertical inline (+ top / − bottom) */}
+      {inline === 'vertical' ? (
+        <>
+          <line x1="0" y1={-h / 2 - 9} x2="0" y2={h / 2 + 9} stroke="#cbd5e1" strokeWidth="2.4" strokeLinecap="round" />
+          <text x={w * 0.16} y={-h / 2 - 4} fill="#fde68a" fontSize="6.4" fontWeight="900">+</text>
+          <text x={w * 0.16} y={h / 2 + 7.5} fill="#cbd5e1" fontSize="7" fontWeight="900">−</text>
+        </>
+      ) : (
+        <>
+          <line x1={-w * 0.22} y1={h / 2 - 2} x2={-w * 0.22} y2={h / 2 + 10} stroke="#cbd5e1" strokeWidth="2.4" />
+          <line x1={w * 0.22} y1={h / 2 - 2} x2={w * 0.22} y2={h / 2 + 10} stroke="#cbd5e1" strokeWidth="2.4" />
+        </>
+      )}
       {/* Body */}
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="3" fill={`url(#${grad})`} stroke={bulged ? '#ef4444' : '#0f172a'} strokeWidth={bulged ? '1.8' : '0.9'} />
       {/* Negative polarity stripe */}
@@ -300,13 +328,22 @@ export const CeramicDisc: React.FC<{
   y: number;
   r?: number;
   color?: 'blue' | 'tan';
+  inline?: 'radial' | 'vertical' | 'horizontal';
   label?: string;
   prefix?: string;
   fault?: boolean;
-}> = ({ x, y, r = 13, color = 'blue', label, prefix = 'smps', fault = false }) => (
+}> = ({ x, y, r = 13, color = 'blue', inline = 'radial', label, prefix = 'smps', fault = false }) => (
   <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
-    <line x1={-r * 0.45} y1={r * 0.7} x2={-r * 0.45} y2={r + 8} stroke="#cbd5e1" strokeWidth="2" />
-    <line x1={r * 0.45} y1={r * 0.7} x2={r * 0.45} y2={r + 8} stroke="#cbd5e1" strokeWidth="2" />
+    {inline === 'vertical' ? (
+      <line x1="0" y1={-r - 8} x2="0" y2={r + 8} stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+    ) : inline === 'horizontal' ? (
+      <line x1={-r - 8} y1="0" x2={r + 8} y2="0" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+    ) : (
+      <>
+        <line x1={-r * 0.45} y1={r * 0.7} x2={-r * 0.45} y2={r + 8} stroke="#cbd5e1" strokeWidth="2" />
+        <line x1={r * 0.45} y1={r * 0.7} x2={r * 0.45} y2={r + 8} stroke="#cbd5e1" strokeWidth="2" />
+      </>
+    )}
     <circle
       cx="0"
       cy="0"
@@ -371,14 +408,21 @@ export const NtcThermistor: React.FC<{
   x: number;
   y: number;
   r?: number;
+  inline?: 'radial' | 'horizontal';
   label?: string;
   hot?: boolean;
   fault?: boolean;
   prefix?: string;
-}> = ({ x, y, r = 16, label = 'NTC', hot = false, fault = false, prefix = 'smps' }) => (
+}> = ({ x, y, r = 16, inline = 'radial', label = 'NTC', hot = false, fault = false, prefix = 'smps' }) => (
   <g transform={`translate(${x}, ${y})`} filter={hot ? `url(#${prefix}-glow-red)` : `url(#${prefix}-shadow)`}>
-    <path d={`M ${-r * 0.45} ${r * 0.65} L ${-r * 0.45} ${r + 9}`} stroke="#cbd5e1" strokeWidth="2.3" />
-    <path d={`M ${r * 0.45} ${r * 0.65} L ${r * 0.45} ${r + 9}`} stroke="#cbd5e1" strokeWidth="2.3" />
+    {inline === 'horizontal' ? (
+      <line x1={-r - 8} y1="0" x2={r + 8} y2="0" stroke="#cbd5e1" strokeWidth="2.3" strokeLinecap="round" />
+    ) : (
+      <>
+        <path d={`M ${-r * 0.45} ${r * 0.65} L ${-r * 0.45} ${r + 9}`} stroke="#cbd5e1" strokeWidth="2.3" />
+        <path d={`M ${r * 0.45} ${r * 0.65} L ${r * 0.45} ${r + 9}`} stroke="#cbd5e1" strokeWidth="2.3" />
+      </>
+    )}
     <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-ntc-disc)`} stroke={hot || fault ? '#f97316' : '#475569'} strokeWidth="1.4" />
     <ellipse cx={-r * 0.25} cy={-r * 0.28} rx={r * 0.35} ry={r * 0.18} fill="#94a3b8" opacity="0.28" transform="rotate(-22)" />
     <text x="0" y="3.5" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(7, r * 0.48)} fontWeight="800">
@@ -394,13 +438,20 @@ export const X2SafetyCap: React.FC<{
   y: number;
   w?: number;
   h?: number;
+  inline?: 'radial' | 'vertical';
   label?: string;
   fault?: boolean;
   prefix?: string;
-}> = ({ x, y, w = 44, h = 24, label = 'X2 0.47µF', fault = false, prefix = 'smps' }) => (
+}> = ({ x, y, w = 44, h = 24, inline = 'radial', label = 'X2 0.47µF', fault = false, prefix = 'smps' }) => (
   <g transform={`translate(${x}, ${y})`} filter={`url(#${prefix}-shadow)`}>
-    <line x1={-w * 0.3} y1={h / 2} x2={-w * 0.3} y2={h / 2 + 8} stroke="#cbd5e1" strokeWidth="2.1" />
-    <line x1={w * 0.3} y1={h / 2} x2={w * 0.3} y2={h / 2 + 8} stroke="#cbd5e1" strokeWidth="2.1" />
+    {inline === 'vertical' ? (
+      <line x1="0" y1={-h / 2 - 10} x2="0" y2={h / 2 + 9} stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+    ) : (
+      <>
+        <line x1={-w * 0.3} y1={h / 2} x2={-w * 0.3} y2={h / 2 + 8} stroke="#cbd5e1" strokeWidth="2.1" />
+        <line x1={w * 0.3} y1={h / 2} x2={w * 0.3} y2={h / 2 + 8} stroke="#cbd5e1" strokeWidth="2.1" />
+      </>
+    )}
     {/* 3D top face */}
     <polygon points={`${-w / 2},${-h / 2} ${-w / 2 + 5},${-h / 2 - 5} ${w / 2 + 5},${-h / 2 - 5} ${w / 2},${-h / 2}`} fill="#fef9c3" stroke="#854d0e" strokeWidth="0.7" />
     {/* Side face */}
@@ -554,13 +605,20 @@ export const MovVaristor: React.FC<{
   x: number;
   y: number;
   r?: number;
+  inline?: 'radial' | 'vertical';
   label?: string;
   fault?: boolean;
   prefix?: string;
-}> = ({ x, y, r = 14, label = 'MOV', fault = false, prefix = 'smps' }) => (
+}> = ({ x, y, r = 14, inline = 'radial', label = 'MOV', fault = false, prefix = 'smps' }) => (
   <g transform={`translate(${x}, ${y})`} filter={fault ? `url(#${prefix}-glow-red)` : `url(#${prefix}-shadow)`}>
-    <line x1={-r * 0.4} y1={-r - 6} x2={-r * 0.4} y2={-r * 0.7} stroke="#cbd5e1" strokeWidth="2.1" />
-    <line x1={r * 0.4} y1={r * 0.7} x2={r * 0.4} y2={r + 6} stroke="#cbd5e1" strokeWidth="2.1" />
+    {inline === 'vertical' ? (
+      <line x1="0" y1={-r - 8} x2="0" y2={r + 8} stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+    ) : (
+      <>
+        <line x1={-r * 0.4} y1={-r - 6} x2={-r * 0.4} y2={-r * 0.7} stroke="#cbd5e1" strokeWidth="2.1" />
+        <line x1={r * 0.4} y1={r * 0.7} x2={r * 0.4} y2={r + 6} stroke="#cbd5e1" strokeWidth="2.1" />
+      </>
+    )}
     <circle cx="0" cy="0" r={r} fill={fault ? '#7f1d1d' : `url(#${prefix}-mov-disc)`} stroke={fault ? '#ef4444' : '#0f172a'} strokeWidth="1.2" />
     <ellipse cx={-r * 0.28} cy={-r * 0.3} rx={r * 0.32} ry={r * 0.16} fill="#ffffff" opacity="0.4" transform="rotate(-25)" />
     <text x="0" y="3" textAnchor="middle" fill="#f8fafc" fontSize={Math.max(6.2, r * 0.48)} fontWeight="900">

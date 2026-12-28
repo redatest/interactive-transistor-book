@@ -38,16 +38,17 @@ const ShortBadge: React.FC<{ x: number; y: number }> = ({ x, y }) => (
   </g>
 );
 
-/** Dedicated semi-realistic N-ch MOSFET block for Half-Bridge leg (D top, S bottom, G left + body diode). */
-const HalfBridgeMosfetUnit: React.FC<{
+/** Dedicated semi-realistic N-ch MOSFET block (D top, S bottom, G left + internal body diode). */
+const PowerMosfetUnit: React.FC<{
   x: number;
   y: number;
-  tag: 'Q1' | 'Q2';
+  tag?: string;
+  rating?: string;
   on: boolean;
   shorted: boolean;
   activeColor: string;
   prefix: string;
-}> = ({ x, y, tag, on, shorted, activeColor, prefix }) => {
+}> = ({ x, y, tag = 'Q1', rating = '650V · 8A', on, shorted, activeColor, prefix }) => {
   const strokeCol = shorted ? '#ef4444' : on ? activeColor : '#64748b';
   const chCol = shorted ? '#fca5a5' : on ? activeColor : '#94a3b8';
   return (
@@ -96,7 +97,7 @@ const HalfBridgeMosfetUnit: React.FC<{
       <line x1="0" y1="0" x2="-7" y2="0" stroke={chCol} strokeWidth="1.4" />
       <polygon points="-9,0 -4.8,-2.4 -4.8,2.4" fill={chCol} />
 
-      {/* Internal anti-parallel body diode (S -> D, essential for ZVS) */}
+      {/* Internal anti-parallel body diode (S -> D) */}
       <line x1="0" y1="-15" x2="14" y2="-15" stroke="#94a3b8" strokeWidth="1.2" />
       <line x1="0" y1="15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
       <line x1="14" y1="-15" x2="14" y2="15" stroke="#94a3b8" strokeWidth="1.2" />
@@ -120,7 +121,7 @@ const HalfBridgeMosfetUnit: React.FC<{
         width="38"
         height="20"
         rx="2.5"
-        fill={shorted ? '#7f1d1d' : on ? (tag === 'Q1' ? '#78350f' : '#064e3b') : '#0f172a'}
+        fill={shorted ? '#7f1d1d' : on ? (tag === 'Q2' ? '#064e3b' : '#78350f') : '#0f172a'}
         stroke={strokeCol}
         strokeWidth="1"
       />
@@ -128,7 +129,7 @@ const HalfBridgeMosfetUnit: React.FC<{
       <text x="49" y="6.2" textAnchor="middle" fill={shorted ? '#fde047' : on ? activeColor : '#94a3b8'} fontSize="6.4" fontWeight="800">
         {shorted ? 'SHORT!' : on ? 'ON' : 'OFF'}
       </text>
-      <text x="49" y="17" textAnchor="middle" fill="#7dd3fc" fontSize="5.4" fontWeight="700">650V · ZVS</text>
+      <text x="49" y="17" textAnchor="middle" fill="#7dd3fc" fontSize="5.2" fontWeight="700">{rating}</text>
     </g>
   );
 };
@@ -234,54 +235,134 @@ const TopologySchematicSvg: React.FC<{
 
   if (id === 'boost' || id === 'pfc') {
     const isPfc = id === 'pfc';
+    const q1On = isTon && !qShort;
+    const q1Color = '#fbbf24';
     return (
-      <svg viewBox="0 0 460 226" className="w-full h-auto">
+      <svg viewBox="0 0 460 264" className="w-full h-auto">
         <RealSmpsDefs prefix={pfx} />
-        <rect x="4" y="4" width="452" height="218" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
+        <rect x="4" y="4" width="452" height="256" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
         {HeaderBar(
-          isPfc ? (isTon ? 'PFC · CHARGE L_PFC' : 'PFC · ÉLÉVATION 390V') : isTon ? 'TON · CHARGE BOBINE' : 'TOFF · ÉLÉVATION',
+          isPfc
+            ? isTon
+              ? tr(lang, 'PFC · Q1 ON (CHARGE L)', 'PFC · Q1 مغلق', 'PFC · Q1 ON (CHARGE L)')
+              : tr(lang, 'PFC · ÉLÉVATION 390V', 'PFC · رفع 390V', 'PFC · BOOST TO 390V')
+            : isTon
+            ? tr(lang, 'TON · Q1 ON (CHARGE L)', 'TON · شحن الملف', 'TON · Q1 ON (CHARGE L)')
+            : tr(lang, 'TOFF · ÉLÉVATION D1', 'TOFF · رفع الجهد', 'TOFF · BOOST VIA D1'),
           isPfc ? `230VAC → ${fmt(vout, 0)}V DC` : `V_in ${vin}V → V_out ${fmt(vout, 1)}V`
         )}
 
-        <line x1="46" y1="184" x2="416" y2="184" stroke="#64748b" strokeWidth="2.8" />
-        <line x1="46" y1="78" x2="46" y2="108" stroke={activeColor} strokeWidth="2.6" />
-        <line x1="46" y1="148" x2="46" y2="184" stroke="#64748b" strokeWidth="2.6" />
-        {VinBlock(isPfc ? 'Pont ~' : 'V_in', isPfc ? `${vin}Vp` : `${vin}V`)}
+        {/* GND rail */}
+        <line x1="36" y1="224" x2="424" y2="224" stroke="#64748b" strokeWidth="2.8" />
+        <text x="36" y="236" textAnchor="middle" fill="#94a3b8" fontSize="6.6" fontWeight="800">GND</text>
 
-        {/* Top rail: V_in -> L -> SW node -> Boost Diode -> C_out -> Load */}
-        <line x1="46" y1="78" x2="216" y2="78" stroke={activeColor} strokeWidth="2.8" strokeDasharray="8 5" strokeDashoffset={dash} />
-        <line x1="216" y1="78" x2="416" y2="78" stroke={!isTon || dShort ? activeColor : '#38bdf8'} strokeWidth="2.6" strokeDasharray={!isTon || dShort ? '8 5' : 'none'} strokeDashoffset={dash} />
-        <line x1="216" y1="78" x2="216" y2="184" stroke={isTon || qShort ? activeColor : dim} strokeWidth="2.4" strokeDasharray={isTon || qShort ? '7 5' : 'none'} strokeDashoffset={dash} />
-        <circle cx="216" cy="78" r="3.6" fill="#38bdf8" stroke="#0f172a" strokeWidth="0.9" />
-        <circle cx="216" cy="184" r="3.2" fill="#94a3b8" />
-        <circle cx="348" cy="78" r="3.2" fill="#34d399" />
-        <circle cx="348" cy="184" r="3.2" fill="#94a3b8" />
+        {/* Input Source */}
+        <line x1="36" y1="70" x2="36" y2="112" stroke={activeColor} strokeWidth="2.6" />
+        <line x1="36" y1="152" x2="36" y2="224" stroke="#64748b" strokeWidth="2.6" />
+        <g transform="translate(36, 132)" filter={`url(#${pfx}-shadow)`}>
+          <circle cx="0" cy="0" r="20" fill="#1e293b" stroke={fault !== 'none' ? '#ef4444' : '#fbbf24'} strokeWidth="2" />
+          <text x="0" y="-3" textAnchor="middle" fill="#fde68a" fontSize="7.6" fontWeight="800">{isPfc ? 'Pont ~' : 'V_in'}</text>
+          <text x="0" y="9" textAnchor="middle" fill="#f8fafc" fontSize="7.8" fontWeight="700">{isPfc ? `${vin}Vp` : `${vin}V`}</text>
+        </g>
 
-        <PowerInductor x={132} y={78} w={68} h={24} label={isPfc ? 'L_PFC' : `L · ${fmt(iPeak, 1)}A`} activeColor={fault !== 'none' ? '#ef4444' : isTon ? '#fbbf24' : '#34d399'} prefix={pfx} />
-        <MosfetTo220 x={216} y={132} scale={0.78} hot={qShort || isTon} label={qShort ? 'SHORT' : isTon ? 'ON' : 'OFF'} prefix={pfx} />
-        {qShort && <ShortBadge x={216} y={168} />}
+        {/* Top Power Rail: V_in -> L -> SW node -> Boost Diode -> C_out -> Load */}
+        <line x1="36" y1="70" x2="218" y2="70" stroke={activeColor} strokeWidth="2.8" strokeDasharray="8 5" strokeDashoffset={dash} />
+        <line x1="218" y1="70" x2="424" y2="70" stroke={!isTon || dShort ? activeColor : '#38bdf8'} strokeWidth="2.6" strokeDasharray={!isTon || dShort ? '8 5' : 'none'} strokeDashoffset={dash} />
+        <PowerInductor x={126} y={70} w={66} h={22} label={isPfc ? 'L_PFC' : `L · ${fmt(iPeak, 1)}A`} activeColor={fault !== 'none' ? '#ef4444' : isTon ? '#fbbf24' : '#34d399'} prefix={pfx} />
 
-        <AxialDiode x={282} y={78} w={42} h={14} label={isPfc ? 'SiC' : 'D1'} fault={dShort} prefix={pfx} />
-        {dShort && <ShortBadge x={282} y={56} />}
+        {/* SW Node to Q1 Drain */}
+        <line x1="218" y1="70" x2="218" y2="109" stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'} strokeWidth="2.8" strokeDasharray={q1On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <circle cx="218" cy="70" r="4" fill="#38bdf8" stroke="#0b1d15" strokeWidth="1" />
+        <text x="218" y="59" textAnchor="middle" fill="#7dd3fc" fontSize="6.8" fontWeight="900">SW</text>
 
-        <line x1="348" y1="78" x2="348" y2="184" stroke="#64748b" strokeWidth="2" />
-        <ElectrolyticCap x={348} y={132} w={36} h={56} variant={isPfc ? 'bulk' : 'lowesr'} label={isPfc ? '450V' : 'C_out'} sub={isPfc ? 'Bulk' : 'Low-ESR'} prefix={pfx} />
-        <line x1="416" y1="78" x2="416" y2="184" stroke={activeColor} strokeWidth="2.2" />
-        <AxialResistor x={416} y={132} w={40} h={14} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
-        <text x="416" y="66" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#6ee7b7'} fontSize="9.5" fontWeight="900">{fmt(vout, isPfc ? 0 : 1)}V</text>
+        {/* Q1 Source -> Current-Sense Shunt R_CS -> GND */}
+        <line x1="218" y1="151" x2="218" y2="224" stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'} strokeWidth="2.6" strokeDasharray={q1On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <AxialResistor x={218} y={196} w={22} h={8.5} vertical green bands={['#f97316', '#f97316', '#94a3b8', '#d4af37']} prefix={pfx} />
+        <text x="228" y="198" fill="#6ee7b7" fontSize="6" fontWeight="800">R_CS</text>
+        <circle cx="218" cy="224" r="2.8" fill="#94a3b8" />
 
-        <text x="230" y="208" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="9.1" fontWeight="700">
+        {/* PWM / PFC Controller IC + RG + RGS + CS feedback */}
+        <rect x="74" y="114" width="42" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+        <circle cx="80" cy="120" r="1.8" fill="#64748b" />
+        <text x="95" y="142" textAnchor="middle" fill="#e2e8f0" fontSize="6.8" fontWeight="900">{isPfc ? 'PFC IC' : 'PWM IC'}</text>
+        <text x="95" y="152" textAnchor="middle" fill="#93c5fd" fontSize="5.4" fontWeight="700">{isPfc ? 'CRM' : 'Boost'}</text>
+        <text x="113" y="132" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.4" fontWeight="900">DRV</text>
+        <text x="113" y="178" textAnchor="end" fill="#6ee7b7" fontSize="5.4" fontWeight="900">CS</text>
+        <line x1="95" y1="188" x2="95" y2="224" stroke="#64748b" strokeWidth="1.5" />
+        <circle cx="95" cy="224" r="2.2" fill="#94a3b8" />
+
+        {/* DRV -> RG -> Q1 Gate */}
+        <line
+          x1="116"
+          y1="130"
+          x2="192"
+          y2="130"
+          stroke={qShort ? '#ef4444' : q1On ? q1Color : '#475569'}
+          strokeWidth={q1On || qShort ? 2.1 : 1.5}
+          strokeDasharray={q1On ? '5 3' : 'none'}
+          strokeDashoffset={dash}
+        />
+        <AxialResistor x={144} y={130} w={22} h={7.5} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix={pfx} />
+        <text x="144" y="122" textAnchor="middle" fill="#fde68a" fontSize="5.8" fontWeight="800">RG</text>
+
+        {/* RGS Gate-to-Source pull-down (zero crossing with CS!) */}
+        <polyline points="168,130 168,164 218,164" fill="none" stroke="#94a3b8" strokeWidth="1.3" />
+        <AxialResistor x={168} y={147} w={17} h={6.5} vertical bands={['#78350f', '#0f172a', '#f97316', '#d4af37']} prefix={pfx} />
+        <text x="162" y="149" textAnchor="end" fill="#cbd5e1" fontSize="5.4" fontWeight="800">RGS</text>
+        <circle cx="168" cy="130" r="2" fill="#e2e8f0" />
+        <circle cx="218" cy="164" r="2.1" fill="#e2e8f0" />
+
+        {/* CS current-sense feedback line from top of R_CS shunt back to controller */}
+        <line x1="218" y1="176" x2="116" y2="176" stroke="#34d399" strokeWidth="1.3" strokeDasharray="3 3" />
+        <circle cx="218" cy="176" r="2.2" fill="#34d399" />
+
+        {/* Semi-realistic N-ch MOSFET Q1 with internal body diode */}
+        <PowerMosfetUnit
+          x={218}
+          y={130}
+          tag="Q1"
+          rating={isPfc ? '600V · PFC' : 'Low RDS'}
+          on={q1On}
+          shorted={qShort}
+          activeColor={q1Color}
+          prefix={pfx}
+        />
+        {qShort && <ShortBadge x={218} y={91} />}
+
+        {/* Boost Diode + Output Filter Cap + Load */}
+        <AxialDiode x={294} y={70} w={40} h={13} label={isPfc ? 'SiC' : 'D1'} fault={dShort} prefix={pfx} />
+        {dShort && <ShortBadge x={294} y={48} />}
+        <line x1="364" y1="70" x2="364" y2="224" stroke="#64748b" strokeWidth="2" />
+        <ElectrolyticCap x={364} y={147} w={34} h={58} variant={isPfc ? 'bulk' : 'lowesr'} label={isPfc ? '450V' : 'C_out'} sub={isPfc ? 'Bulk' : 'Low-ESR'} prefix={pfx} />
+        <circle cx="364" cy="70" r="3" fill="#34d399" />
+        <circle cx="364" cy="224" r="3" fill="#94a3b8" />
+        <line x1="424" y1="70" x2="424" y2="224" stroke={activeColor} strokeWidth="2.2" />
+        <AxialResistor x={424} y={147} w={40} h={14} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
+        <text x="424" y="58" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#6ee7b7'} fontSize="9.5" fontWeight="900">{fmt(vout, isPfc ? 0 : 1)}V</text>
+
+        {/* Bottom Caption */}
+        <text x="230" y="249" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="8.8" fontWeight="700">
           {qShort
-            ? 'V_in court-circuité à la masse via la bobine L → fusible sauté !'
+            ? tr(
+                lang,
+                'V_in court-circuité à GND via L et R_CS → contrôler Q1, RG, RGS, R_CS et fusible !',
+                'قِصر V_in نحو الأرضي عبر L و R_CS ← افحص Q1 و RG و RGS و R_CS!',
+                'V_in shorted to GND through L & R_CS → check Q1, RG, RGS, R_CS & fuse!'
+              )
             : dShort
-            ? 'Le condensateur de sortie se décharge violemment dans Q1 !'
+            ? tr(
+                lang,
+                'Diode D1/SiC en court-circuit : C_out se décharge violemment dans Q1 !',
+                'قِصر D1/SiC: مكثف الخرج يتفرغ بعنف داخل Q1!',
+                'Shorted boost diode: C_out dumps violently into Q1!'
+              )
             : isPfc
             ? isTon
-              ? 'Q1 ON : courant sinusoïdal redressé charge L_PFC'
-              : 'Q1 OFF : élévation douce du rail Bulk à ~390 V DC (cos φ ≈ 0,99)'
+              ? tr(lang, 'Q1 ON : le courant redressé charge L_PFC à travers R_CS (mesure crête).', 'Q1 مغلق: التيار المقوّم يشحن L_PFC عبر مقاومة R_CS.', 'Q1 ON: rectified mains current charges L_PFC through R_CS.')
+              : tr(lang, 'Q1 OFF : élévation du rail Bulk à ~390 V DC via la diode rapide/SiC.', 'Q1 مفتوح: رفع المكثف الرئيسي إلى ~390V عبر الدايود السريع.', 'Q1 OFF: boosts the Bulk rail to ~390 V DC via ultrafast/SiC diode.')
             : isTon
-            ? 'TON : V_in → L → Q1 → GND (C_out alimente la charge seul)'
-            : 'TOFF : V_in + V_L traversent D1 pour élever V_out'}
+            ? tr(lang, 'TON : V_in → L → Q1 → R_CS → GND (C_out alimente la charge seul)', 'TON: V_in ← L ← Q1 ← R_CS ← GND (المكثف يغذي الحمل وحده)', 'TON: V_in → L → Q1 → R_CS → GND (C_out powers load alone)')
+            : tr(lang, 'TOFF : V_in + V_L traversent D1 pour élever V_out', 'TOFF: V_in + V_L تعبران D1 لرفع جهد الخرج V_out', 'TOFF: V_in + V_L forward-bias D1 to boost V_out')}
         </text>
       </svg>
     );
@@ -333,53 +414,153 @@ const TopologySchematicSvg: React.FC<{
   }
 
   if (id === 'forward') {
+    const q1On = isTon && !qShort;
+    const q1Color = '#fbbf24';
     return (
-      <svg viewBox="0 0 460 226" className="w-full h-auto">
+      <svg viewBox="0 0 460 264" className="w-full h-auto">
         <RealSmpsDefs prefix={pfx} />
-        <rect x="4" y="4" width="452" height="218" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
-        {HeaderBar(isTon ? 'TON · TRANSFERT DIRECT' : 'TOFF · ROUE LIBRE D2', `HT ${vin}V | 4kV | ${fmt(vout, 1)}V`)}
-
-        {/* 4 kV barrier */}
-        <rect x="210" y="40" width="10" height="156" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
-
-        {/* Primary side */}
-        <line x1="34" y1="68" x2="180" y2="68" stroke="#f59e0b" strokeWidth="2.6" />
-        <text x="22" y="64" fill="#fde68a" fontSize="8.8" fontWeight="800">+{vin}V</text>
-        <line x1="34" y1="184" x2="180" y2="184" stroke="#64748b" strokeWidth="2.6" />
-        <line x1="180" y1="138" x2="112" y2="138" stroke={isTon || qShort ? activeColor : dim} strokeWidth="2.4" />
-        <line x1="112" y1="138" x2="112" y2="184" stroke={isTon || qShort ? activeColor : dim} strokeWidth="2.4" />
-        {/* Primary reset diode hint */}
-        <AxialResistor x={72} y={102} w={30} h={10} vertical bands={['#38bdf8', '#0f172a', '#ef4444', '#d4af37']} prefix={pfx} />
-        <text x="54" y="104" textAnchor="end" fill="#7dd3fc" fontSize="6.6" fontWeight="700">Reset</text>
-        <MosfetTo220 x={112} y={142} scale={0.72} hot={qShort || isTon} label={qShort ? 'SHORT' : isTon ? 'ON' : 'OFF'} prefix={pfx} />
-        {qShort && <ShortBadge x={112} y={172} />}
-
-        {/* Matching-dot Transformer */}
-        <FlybackTransformer x={215} y={104} w={64} h={78} subLabel="FORWARD" prefix={pfx} />
-        <circle cx="176" cy="76" r="3" fill="#fde047" />
-        <circle cx="254" cy="76" r="3" fill="#fde047" />
-
-        {/* Secondary: D1 series -> SW -> D2 freewheel to GND -> L -> C -> Load */}
-        <line x1="254" y1="68" x2="424" y2="68" stroke={activeColor} strokeWidth="2.6" strokeDasharray="8 5" strokeDashoffset={dash} />
-        <line x1="254" y1="142" x2="424" y2="142" stroke="#64748b" strokeWidth="2.6" />
-        <line x1="322" y1="68" x2="322" y2="142" stroke={!isTon || dShort ? activeColor : dim} strokeWidth="2.2" />
-        <AxialDiode x={286} y={68} w={36} h={12} label="D1" fault={dShort} prefix={pfx} />
-        <AxialDiode x={322} y={106} w={32} h={11} vertical bandSide="left" label="D2" fault={dShort} prefix={pfx} />
-        {dShort && <ShortBadge x={304} y={48} />}
-        <PowerInductor x={364} y={68} w={46} h={20} label="L" activeColor={fault !== 'none' ? '#ef4444' : '#34d399'} prefix={pfx} />
-        <ElectrolyticCap x={392} y={106} w={26} h={42} variant="lowesr" label="C" prefix={pfx} />
-        <line x1="424" y1="68" x2="424" y2="142" stroke={activeColor} strokeWidth="2.2" />
-        <AxialResistor x={424} y={106} w={34} h={12} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
-        <text x="424" y="56" textAnchor="middle" fill="#6ee7b7" fontSize="9.2" fontWeight="900">{fmt(vout, 1)}V</text>
-
-        <text x="230" y="208" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="9" fontWeight="700">
-          {qShort
-            ? 'Saturation noyau instantanée → fusible, Q1 et CI PWM détruits !'
-            : dShort
-            ? 'Court-circuit D1/D2 : surintensité primaire immédiate !'
+        <rect x="4" y="4" width="452" height="256" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
+        {HeaderBar(
+          qShort
+            ? tr(lang, 'SATURATION / SHORT !', 'قِصر / إشباع!', 'SATURATION / SHORT!')
             : isTon
-            ? 'Points identiques : D1 transfère directement pendant TON vers la self L'
-            : 'D2 assure la roue libre dans L ; le circuit Reset vide le noyau'}
+            ? tr(lang, 'TON · TRANSFERT DIRECT', 'TON · نقل مباشر', 'TON · DIRECT TRANSFER')
+            : tr(lang, 'TOFF · ROUE LIBRE D2', 'TOFF · مرور حر D2', 'TOFF · FREEWHEEL D2'),
+          `HT ${vin}V | 4kV | ${fmt(vout, 1)}V`
+        )}
+
+        {/* 4 kV Barrier */}
+        <rect x="269" y="40" width="10" height="190" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+        <text x="274" y="49" textAnchor="middle" fill="#7dd3fc" fontSize="6" fontWeight="800">4kV</text>
+
+        {/* Primary HV Bus & GND HT */}
+        <line x1="28" y1="54" x2="243" y2="54" stroke="#f59e0b" strokeWidth="2.8" />
+        <line x1="28" y1="224" x2="243" y2="224" stroke="#64748b" strokeWidth="2.8" />
+        <text x="28" y="47" textAnchor="middle" fill="#fde68a" fontSize="7.4" fontWeight="900">+{vin}V</text>
+        <text x="28" y="236" textAnchor="middle" fill="#94a3b8" fontSize="6.6" fontWeight="800">GND HT</text>
+
+        {/* Input Bulk Cap 400 V */}
+        <line x1="28" y1="54" x2="28" y2="112" stroke="#f59e0b" strokeWidth="2" />
+        <line x1="28" y1="168" x2="28" y2="224" stroke="#64748b" strokeWidth="2" />
+        <ElectrolyticCap x={28} y={139} w={22} h={58} variant="bulk" label="400V" sub="C_in" prefix={pfx} />
+        <circle cx="28" cy="54" r="2.8" fill="#fde047" />
+        <circle cx="28" cy="224" r="2.8" fill="#94a3b8" />
+
+        {/* TX1 Primary Connections: Top -> +Vbus, Bottom -> Q1 Drain */}
+        <line x1="243" y1="54" x2="243" y2="80" stroke="#f59e0b" strokeWidth="2.4" />
+        <polyline
+          points="243,112 162,112 162,121"
+          fill="none"
+          stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'}
+          strokeWidth="2.6"
+          strokeDasharray={q1On || qShort ? '6 4' : 'none'}
+          strokeDashoffset={dash}
+        />
+        <circle cx="243" cy="54" r="2.6" fill="#fde047" />
+
+        {/* Core Reset / Demagnetization Diode Branch (D_rst back to +Vbus) */}
+        <line x1="162" y1="112" x2="162" y2="54" stroke={!isTon ? '#38bdf8' : '#475569'} strokeWidth="1.6" strokeDasharray={!isTon ? '4 3' : 'none'} strokeDashoffset={dash} />
+        <AxialDiode x={162} y={83} w={24} h={9} vertical bandSide="left" prefix={pfx} />
+        <text x="148" y="85" textAnchor="end" fill="#7dd3fc" fontSize="6" fontWeight="800">D_rst</text>
+        <text x="148" y="93" textAnchor="end" fill="#94a3b8" fontSize="5.2" fontWeight="700">Reset</text>
+        <circle cx="162" cy="54" r="2.4" fill="#38bdf8" />
+        <circle cx="162" cy="112" r="2.8" fill="#38bdf8" />
+
+        {/* Q1 Source -> Current-Sense Shunt R_CS -> GND HT */}
+        <line x1="162" y1="163" x2="162" y2="224" stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'} strokeWidth="2.6" strokeDasharray={q1On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+        <AxialResistor x={162} y={198} w={22} h={8.5} vertical green bands={['#f97316', '#f97316', '#94a3b8', '#d4af37']} prefix={pfx} />
+        <text x="172" y="200" fill="#6ee7b7" fontSize="6" fontWeight="800">R_CS</text>
+        <circle cx="162" cy="224" r="2.8" fill="#94a3b8" />
+
+        {/* PWM Controller IC + RG + RGS + CS */}
+        <rect x="54" y="116" width="39" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+        <circle cx="60" cy="122" r="1.7" fill="#64748b" />
+        <text x="73" y="144" textAnchor="middle" fill="#e2e8f0" fontSize="6.6" fontWeight="900">PWM IC</text>
+        <text x="73" y="153" textAnchor="middle" fill="#93c5fd" fontSize="5.2" fontWeight="700">Forward</text>
+        <text x="90" y="144" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.3" fontWeight="900">DRV</text>
+        <text x="90" y="182" textAnchor="end" fill="#6ee7b7" fontSize="5.3" fontWeight="900">CS</text>
+        <line x1="73" y1="190" x2="73" y2="224" stroke="#64748b" strokeWidth="1.5" />
+        <circle cx="73" cy="224" r="2.2" fill="#94a3b8" />
+
+        {/* DRV -> RG -> Q1 Gate */}
+        <line
+          x1="93"
+          y1="142"
+          x2="136"
+          y2="142"
+          stroke={qShort ? '#ef4444' : q1On ? q1Color : '#475569'}
+          strokeWidth={q1On || qShort ? 2.1 : 1.5}
+          strokeDasharray={q1On ? '5 3' : 'none'}
+          strokeDashoffset={dash}
+        />
+        <AxialResistor x={112} y={142} w={20} h={7} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix={pfx} />
+        <text x="112" y="135" textAnchor="middle" fill="#fde68a" fontSize="5.8" fontWeight="800">RG</text>
+
+        {/* RGS Gate-to-Source pull-down */}
+        <polyline points="128,142 128,171 162,171" fill="none" stroke="#94a3b8" strokeWidth="1.3" />
+        <AxialResistor x={128} y={157} w={16} h={6} vertical bands={['#78350f', '#0f172a', '#f97316', '#d4af37']} prefix={pfx} />
+        <text x="122" y="159" textAnchor="end" fill="#cbd5e1" fontSize="5.2" fontWeight="800">RGS</text>
+        <circle cx="128" cy="142" r="2" fill="#e2e8f0" />
+        <circle cx="162" cy="171" r="2.1" fill="#e2e8f0" />
+
+        {/* CS current-sense feedback line */}
+        <line x1="162" y1="180" x2="93" y2="180" stroke="#34d399" strokeWidth="1.3" strokeDasharray="3 3" />
+        <circle cx="162" cy="180" r="2.2" fill="#34d399" />
+
+        {/* Semi-realistic N-ch MOSFET Q1 with internal body diode */}
+        <PowerMosfetUnit x={162} y={142} tag="Q1" rating="650V · 12A" on={q1On} shorted={qShort} activeColor={q1Color} prefix={pfx} />
+        {qShort && <ShortBadge x={198} y={110} />}
+
+        {/* Matching-dot Forward Transformer */}
+        <FlybackTransformer x={274} y={104} w={50} h={76} subLabel="FORWARD" prefix={pfx} />
+        <circle cx="238" cy="76" r="3" fill="#fde047" />
+        <circle cx="309" cy="76" r="3" fill="#fde047" />
+
+        {/* Secondary: D1 series -> SW -> D2 freewheel to GND BT -> L -> C -> Load */}
+        <line x1="305" y1="84" x2="444" y2="84" stroke={activeColor} strokeWidth="2.5" strokeDasharray="7 5" strokeDashoffset={dash} />
+        <line x1="305" y1="124" x2="305" y2="174" stroke="#64748b" strokeWidth="2.2" />
+        <line x1="305" y1="174" x2="444" y2="174" stroke="#64748b" strokeWidth="2.4" />
+        <line x1="364" y1="84" x2="364" y2="174" stroke={!isTon || dShort ? activeColor : dim} strokeWidth="2.2" />
+        <AxialDiode x={334} y={84} w={28} h={10.5} label="D1" fault={dShort} prefix={pfx} />
+        <AxialDiode x={364} y={129} w={28} h={10.5} vertical bandSide="left" label="D2" fault={dShort} prefix={pfx} />
+        {dShort && <ShortBadge x={346} y={62} />}
+        <PowerInductor x={396} y={84} w={34} h={17} label="L" activeColor={fault !== 'none' ? '#ef4444' : '#34d399'} prefix={pfx} />
+        <line x1="425" y1="84" x2="425" y2="174" stroke="#64748b" strokeWidth="1.8" />
+        <ElectrolyticCap x={425} y={129} w={20} h={42} variant="lowesr" label="C" prefix={pfx} />
+        <line x1="444" y1="84" x2="444" y2="174" stroke={activeColor} strokeWidth="2" />
+        <AxialResistor x={444} y={129} w={30} h={10} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
+        <text x="434" y="72" textAnchor="middle" fill={dShort ? '#fca5a5' : '#6ee7b7'} fontSize="9" fontWeight="900">+{fmt(vout, 1)}V</text>
+        <text x="424" y="187" textAnchor="middle" fill="#94a3b8" fontSize="6.4" fontWeight="800">GND BT</text>
+
+        {/* Bottom Caption */}
+        <text x="230" y="249" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="8.8" fontWeight="700">
+          {qShort
+            ? tr(
+                lang,
+                'Saturation noyau instantanée ! Contrôler Q1, RG, RGS, R_CS, D_rst et fusible.',
+                'إشباع فوري للنواة! افحص Q1 و RG و RGS و R_CS و D_rst والفيوز.',
+                'Instant core saturation! Check Q1, RG, RGS, R_CS, D_rst & fuse.'
+              )
+            : dShort
+            ? tr(
+                lang,
+                'Court-circuit D1/D2 au secondaire : surintensité primaire immédiate !',
+                'قِصر D1/D2 بالثانوي: زيادة فورية في تيار الابتدائي!',
+                'Secondary D1/D2 short: immediate primary overcurrent!'
+              )
+            : isTon
+            ? tr(
+                lang,
+                'Points identiques : Q1 conduit via R_CS, D1 transfère directement vers la self L.',
+                'نفس القطبية: Q1 يوصل عبر R_CS و D1 ينقل الطاقة مباشرة إلى الملف L.',
+                'Same dot polarity: Q1 conducts via R_CS, D1 transfers straight to inductor L.'
+              )
+            : tr(
+                lang,
+                'D2 assure la roue libre dans L ; la diode D_rst vide la magnétisation du noyau.',
+                'D2 يؤمن المرور الحر عبر L ودايود D_rst يفرّغ تمغنط النواة.',
+                'D2 freewheels L while D_rst demagnetizes the transformer core.'
+              )}
         </text>
       </svg>
     );
@@ -496,8 +677,8 @@ const TopologySchematicSvg: React.FC<{
         <circle cx="184" cy="224" r="3" fill="#94a3b8" />
 
         {/* Two semi-realistic N-ch MOSFETs with internal body diodes */}
-        <HalfBridgeMosfetUnit x={184} y={86} tag="Q1" on={q1On} shorted={qShort} activeColor={q1Color} prefix={pfx} />
-        <HalfBridgeMosfetUnit x={184} y={186} tag="Q2" on={q2On} shorted={qShort} activeColor={q2Color} prefix={pfx} />
+        <PowerMosfetUnit x={184} y={86} tag="Q1" rating="650V · ZVS" on={q1On} shorted={qShort} activeColor={q1Color} prefix={pfx} />
+        <PowerMosfetUnit x={184} y={186} tag="Q2" rating="650V · ZVS" on={q2On} shorted={qShort} activeColor={q2Color} prefix={pfx} />
 
         {/* SW Midpoint Node (0 <-> +Vbus square wave) */}
         <line x1="184" y1="136" x2="281" y2="136" stroke={swColor} strokeWidth="2.6" strokeDasharray="6 4" strokeDashoffset={isTon ? dash : -dash} />
@@ -572,56 +753,158 @@ const TopologySchematicSvg: React.FC<{
   }
 
   // Flyback (semi-realistic)
+  const q1On = isTon && !qShort;
+  const q1Color = '#fbbf24';
   return (
-    <svg viewBox="0 0 460 226" className="w-full h-auto">
+    <svg viewBox="0 0 460 264" className="w-full h-auto">
       <RealSmpsDefs prefix={pfx} />
-      <rect x="4" y="4" width="452" height="218" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
-      {HeaderBar(isTon ? 'TON · STOCKE PRIMA.' : 'TOFF · TRANSFERT SEC.', `HT ${vin}V | 4kV | BT ${fmt(vout, 1)}V`)}
+      <rect x="4" y="4" width="452" height="256" rx="6" fill="#0b1d15" stroke={activeColor} strokeWidth="1.6" />
+      {HeaderBar(
+        qShort
+          ? tr(lang, 'MOSFET Q1 SHORT !', 'قِصر MOSFET Q1!', 'MOSFET Q1 SHORT!')
+          : isTon
+          ? tr(lang, 'TON · STOCKE PRIMAIRE', 'TON · تخزين بالابتدائي', 'TON · PRIMARY CHARGE')
+          : tr(lang, 'TOFF · TRANSFERT SEC.', 'TOFF · تفريغ بالثانوي', 'TOFF · SEC. TRANSFER'),
+        `HT ${vin}V | 4kV | BT ${fmt(vout, 1)}V`
+      )}
 
       {/* 4 kV Barrier */}
-      <rect x="224" y="40" width="12" height="156" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+      <rect x="269" y="40" width="10" height="190" rx="2" fill="#041910" stroke="#7dd3fc" strokeWidth="1" strokeDasharray="4 3" />
+      <text x="274" y="49" textAnchor="middle" fill="#7dd3fc" fontSize="6" fontWeight="800">4kV</text>
 
-      {/* Primary */}
-      <line x1="36" y1="74" x2="196" y2="74" stroke="#f59e0b" strokeWidth="2.8" strokeDasharray={isTon || qShort ? '8 5' : 'none'} strokeDashoffset={dash} />
-      <text x="24" y="68" fill="#fde68a" fontSize="8.8" fontWeight="800">+{vin}V</text>
-      <line x1="36" y1="184" x2="196" y2="184" stroke="#64748b" strokeWidth="2.6" />
-      {/* RCD snubber */}
-      <AxialResistor x={96} y={54} w={30} h={9} bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix={pfx} />
-      <CeramicDisc x={132} y={54} r={8.5} color="blue" label="1n" prefix={pfx} />
-      <AxialDiode x={164} y={54} w={26} h={9} bandSide="left" label="UF" prefix={pfx} />
-      <line x1="196" y1="138" x2="108" y2="138" stroke={isTon || qShort ? activeColor : dim} strokeWidth="2.4" />
-      <line x1="108" y1="138" x2="108" y2="184" stroke={isTon || qShort ? activeColor : dim} strokeWidth="2.4" />
-      <MosfetTo220 x={108} y={136} scale={0.74} hot={qShort || isTon} label={qShort ? 'SHORT' : isTon ? 'ON' : 'OFF'} prefix={pfx} />
-      {qShort && <ShortBadge x={108} y={168} />}
-      <AxialResistor x={144} y={168} w={28} h={10} green bands={['#f97316', '#f97316', '#94a3b8', '#d4af37']} prefix={pfx} />
+      {/* Primary HV Bus & GND HT */}
+      <line x1="28" y1="54" x2="243" y2="54" stroke="#f59e0b" strokeWidth="2.8" />
+      <line x1="28" y1="224" x2="243" y2="224" stroke="#64748b" strokeWidth="2.8" />
+      <text x="28" y="47" textAnchor="middle" fill="#fde68a" fontSize="7.4" fontWeight="900">+{vin}V</text>
+      <text x="28" y="236" textAnchor="middle" fill="#94a3b8" fontSize="6.6" fontWeight="800">GND HT</text>
+
+      {/* Input Bulk Cap 400 V */}
+      <line x1="28" y1="54" x2="28" y2="112" stroke="#f59e0b" strokeWidth="2" />
+      <line x1="28" y1="168" x2="28" y2="224" stroke="#64748b" strokeWidth="2" />
+      <ElectrolyticCap x={28} y={139} w={22} h={58} variant="bulk" label="400V" sub="C_in" prefix={pfx} />
+      <circle cx="28" cy="54" r="2.8" fill="#fde047" />
+      <circle cx="28" cy="224" r="2.8" fill="#94a3b8" />
+
+      {/* TX1 Primary Connections: Top -> +Vbus, Bottom -> Q1 Drain */}
+      <line x1="243" y1="54" x2="243" y2="80" stroke="#f59e0b" strokeWidth="2.4" strokeDasharray={isTon || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+      <polyline
+        points="243,112 162,112 162,121"
+        fill="none"
+        stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'}
+        strokeWidth="2.6"
+        strokeDasharray={q1On || qShort ? '6 4' : 'none'}
+        strokeDashoffset={dash}
+      />
+      <circle cx="243" cy="54" r="2.6" fill="#fde047" />
+
+      {/* RCD Snubber Clamp (R + C || across primary, UF4007 anode at Drain) */}
+      <line x1="176" y1="54" x2="176" y2="80" stroke="#38bdf8" strokeWidth="1.3" />
+      <line x1="208" y1="54" x2="208" y2="80" stroke="#38bdf8" strokeWidth="1.3" />
+      <line x1="176" y1="80" x2="208" y2="80" stroke="#38bdf8" strokeWidth="1.3" />
+      <AxialResistor x={176} y={67} w={18} h={6.5} vertical bands={['#eab308', '#a855f7', '#f97316', '#d4af37']} prefix={pfx} />
+      <CeramicDisc x={208} y={67} r={6.5} color="blue" label="1n" prefix={pfx} />
+      <line x1="192" y1="80" x2="192" y2="112" stroke={!isTon ? '#38bdf8' : '#475569'} strokeWidth="1.6" strokeDasharray={!isTon ? '4 3' : 'none'} strokeDashoffset={dash} />
+      <AxialDiode x={192} y={95} w={20} h={8} vertical bandSide="left" prefix={pfx} />
+      <text x="163" y="70" textAnchor="end" fill="#7dd3fc" fontSize="6" fontWeight="900">RCD</text>
+      <circle cx="192" cy="112" r="2.4" fill="#38bdf8" />
+
+      {/* Q1 Source -> Current-Sense Shunt R_CS -> GND HT */}
+      <line x1="162" y1="163" x2="162" y2="224" stroke={qShort ? '#ef4444' : q1On ? q1Color : '#64748b'} strokeWidth="2.6" strokeDasharray={q1On || qShort ? '6 4' : 'none'} strokeDashoffset={dash} />
+      <AxialResistor x={162} y={193} w={20} h={8} vertical green bands={['#f97316', '#f97316', '#94a3b8', '#d4af37']} prefix={pfx} />
+      <text x="172" y="195" fill="#6ee7b7" fontSize="6" fontWeight="800">R_CS</text>
+      <circle cx="162" cy="224" r="2.8" fill="#94a3b8" />
+
+      {/* PWM Controller IC (UC3842) + RG + RGS + CS */}
+      <rect x="54" y="116" width="39" height="74" rx="2.5" fill={`url(#${pfx}-epoxy)`} stroke={qShort ? '#ef4444' : '#38bdf8'} strokeWidth="1.2" />
+      <circle cx="60" cy="122" r="1.7" fill="#64748b" />
+      <text x="73" y="140" textAnchor="middle" fill="#e2e8f0" fontSize="6.6" fontWeight="900">UC3842</text>
+      <text x="73" y="149" textAnchor="middle" fill="#93c5fd" fontSize="5.2" fontWeight="700">PWM</text>
+      <text x="90" y="144" textAnchor="end" fill={q1On ? q1Color : '#94a3b8'} fontSize="5.3" fontWeight="900">DRV</text>
+      <text x="90" y="180" textAnchor="end" fill="#6ee7b7" fontSize="5.3" fontWeight="900">CS</text>
+      <line x1="73" y1="190" x2="73" y2="224" stroke="#64748b" strokeWidth="1.5" />
+      <circle cx="73" cy="224" r="2.2" fill="#94a3b8" />
+
+      {/* DRV -> RG -> Q1 Gate */}
+      <line
+        x1="93"
+        y1="142"
+        x2="136"
+        y2="142"
+        stroke={qShort ? '#ef4444' : q1On ? q1Color : '#475569'}
+        strokeWidth={q1On || qShort ? 2.1 : 1.5}
+        strokeDasharray={q1On ? '5 3' : 'none'}
+        strokeDashoffset={dash}
+      />
+      <AxialResistor x={112} y={142} w={20} h={7} bands={['#ef4444', '#ef4444', '#0f172a', '#d4af37']} prefix={pfx} />
+      <text x="112" y="135" textAnchor="middle" fill="#fde68a" fontSize="5.8" fontWeight="800">RG</text>
+
+      {/* RGS Gate-to-Source pull-down */}
+      <polyline points="128,142 128,170 162,170" fill="none" stroke="#94a3b8" strokeWidth="1.3" />
+      <AxialResistor x={128} y={156} w={16} h={6} vertical bands={['#78350f', '#0f172a', '#f97316', '#d4af37']} prefix={pfx} />
+      <text x="122" y="158" textAnchor="end" fill="#cbd5e1" fontSize="5.2" fontWeight="800">RGS</text>
+      <circle cx="128" cy="142" r="2" fill="#e2e8f0" />
+      <circle cx="162" cy="170" r="2.1" fill="#e2e8f0" />
+
+      {/* CS current-sense feedback line */}
+      <line x1="162" y1="178" x2="93" y2="178" stroke="#34d399" strokeWidth="1.3" strokeDasharray="3 3" />
+      <circle cx="162" cy="178" r="2.2" fill="#34d399" />
+
+      {/* Semi-realistic N-ch MOSFET Q1 with internal body diode */}
+      <PowerMosfetUnit x={162} y={142} tag="Q1" rating="650V · 8A" on={q1On} shorted={qShort} activeColor={q1Color} prefix={pfx} />
+      {qShort && <ShortBadge x={198} y={110} />}
 
       {/* Flyback Yellow Transformer (opposing polarity dots) */}
-      <FlybackTransformer x={230} y={108} w={66} h={82} prefix={pfx} />
-      <circle cx="190" cy="78" r="3" fill="#fde047" />
-      <circle cx="270" cy="134" r="3" fill="#34d399" />
+      <FlybackTransformer x={274} y={104} w={50} h={76} subLabel="FLYBACK" prefix={pfx} />
+      <circle cx="238" cy="76" r="3" fill="#fde047" />
+      <circle cx="309" cy="134" r="3" fill="#34d399" />
 
       {/* Secondary */}
-      <line x1="270" y1="74" x2="418" y2="74" stroke={!isTon || dShort ? activeColor : '#38bdf8'} strokeWidth="2.6" strokeDasharray={!isTon || dShort ? '8 5' : 'none'} strokeDashoffset={dash} />
-      <line x1="270" y1="142" x2="418" y2="142" stroke="#64748b" strokeWidth="2.4" />
-      <AxialDiode x={312} y={74} w={38} h={13} label="SCHOT." fault={dShort} prefix={pfx} />
-      {dShort && <ShortBadge x={312} y={52} />}
-      <ElectrolyticCap x={368} y={108} w={30} h={48} variant="lowesr" label="Low-ESR" prefix={pfx} />
-      <line x1="418" y1="74" x2="418" y2="142" stroke={activeColor} strokeWidth="2.2" />
-      <AxialResistor x={418} y={108} w={34} h={12} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
-      <text x="418" y="62" textAnchor="middle" fill="#6ee7b7" fontSize="9.5" fontWeight="900">{fmt(vout, 1)}V</text>
+      <line x1="305" y1="84" x2="434" y2="84" stroke={!isTon || dShort ? activeColor : '#38bdf8'} strokeWidth="2.6" strokeDasharray={!isTon || dShort ? '8 5' : 'none'} strokeDashoffset={dash} />
+      <line x1="305" y1="124" x2="305" y2="156" stroke="#64748b" strokeWidth="2.2" />
+      <line x1="305" y1="156" x2="434" y2="156" stroke="#64748b" strokeWidth="2.4" />
+      <AxialDiode x={342} y={84} w={34} h={12} label="SCHOT." fault={dShort} prefix={pfx} />
+      {dShort && <ShortBadge x={342} y={62} />}
+      <line x1="394" y1="84" x2="394" y2="156" stroke="#64748b" strokeWidth="1.8" />
+      <ElectrolyticCap x={394} y={120} w={26} h={46} variant="lowesr" label="Low-ESR" prefix={pfx} />
+      <line x1="434" y1="84" x2="434" y2="156" stroke={activeColor} strokeWidth="2.2" />
+      <AxialResistor x={434} y={120} w={34} h={11} vertical bands={['#10b981', '#0f172a', '#d97706', '#d4af37']} prefix={pfx} />
+      <text x="424" y="72" textAnchor="middle" fill={dShort ? '#fca5a5' : '#6ee7b7'} fontSize="9.2" fontWeight="900">+{fmt(vout, 1)}V</text>
+      <text x="414" y="169" textAnchor="middle" fill="#94a3b8" fontSize="6.4" fontWeight="800">GND BT</text>
 
-      {/* White PC817 spanning 4 kV slot */}
-      <line x1="196" y1="172" x2="368" y2="172" stroke="#fde047" strokeWidth="1.4" strokeDasharray="3 3" />
-      <OptocouplerDip4 x={230} y={172} prefix={pfx} />
+      {/* White PC817 Optocoupler spanning 4 kV slot (FB path with bridge hop over R_CS) */}
+      <path d="M 394 156 L 394 198 L 298 198" fill="none" stroke="#fde047" strokeWidth="1.4" strokeDasharray="3 3" />
+      <path d="M 250 198 L 210 198 L 210 212 L 168 212 A 6 6 0 0 0 156 212 L 106 212 L 106 168 L 93 168" fill="none" stroke="#fde047" strokeWidth="1.3" strokeDasharray="3 3" />
+      <text x="89" y="164" textAnchor="end" fill="#fde047" fontSize="5.2" fontWeight="800">FB</text>
+      <OptocouplerDip4 x={274} y={198} prefix={pfx} />
 
-      <text x="230" y="208" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="9" fontWeight="700">
+      <text x="230" y="249" textAnchor="middle" fill={fault !== 'none' ? '#fca5a5' : '#cbd5e1'} fontSize="8.8" fontWeight="700">
         {qShort
-          ? 'Fusible sauté + souvent RG, R_CS et CI PWM détruits en cascade !'
+          ? tr(
+              lang,
+              'Fusible sauté + souvent RG, RGS, R_CS et UC3842 détruits en cascade !',
+              'احتراق الفيوز وغالباً تلف RG و RGS و R_CS ومتحكم UC3842!',
+              'Blown fuse + often RG, RGS, R_CS & UC3842 damaged in cascade!'
+            )
           : dShort
-          ? 'Court-circuit secondaire : le primaire passe en hiccup (tic-tic) !'
+          ? tr(
+              lang,
+              'Court-circuit Schottky secondaire : le primaire passe en hiccup (tic-tic) !',
+              'قِصر شوتكي بالثانوي: الابتدائي يدخل وضع hiccup (تكتكة)!',
+              'Shorted secondary Schottky: primary enters hiccup pulsing!'
+            )
           : isTon
-          ? 'Points inversés : primaire stocke l’énergie, Schottky bloquée'
-          : 'Polarité inversée : Schottky conduit vers C_out, RCD écrête la fuite'}
+          ? tr(
+              lang,
+              'Points inversés : Q1 charge TX1 via R_CS, Schottky bloquée (énergie stockée)',
+              'قطبية معكوسة: Q1 يشحن المحوّل عبر R_CS والدايود مقفل (تخزين الطاقة)',
+              'Opposing dots: Q1 charges TX1 via R_CS, Schottky reverse-biased'
+            )
+          : tr(
+              lang,
+              'Polarité inversée : Schottky conduit vers C_out, RCD écrête les pics de fuite',
+              'تفريغ الطاقة نحو الخرج عبر شوتكي ودارة RCD تقصّ ذروة التسرب',
+              'Schottky conducts to C_out while RCD clamps leakage spikes'
+            )}
       </text>
     </svg>
   );
