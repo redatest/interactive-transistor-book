@@ -13,8 +13,9 @@ import {
 } from '../data/smpsGuideData';
 import { SmpsRoleLiveCircuit } from './SmpsRoleLiveCircuit';
 import { SmpsTopologiesLab } from './SmpsTopologiesLab';
+import { SmpsTransistorConfigsLab } from './SmpsTransistorConfigsLab';
 
-export type SmpsTabId = 'roles' | 'topologies' | 'memo';
+export type SmpsTabId = 'roles' | 'transistors' | 'topologies' | 'memo';
 
 interface SmpsGuideWorkspaceProps {
   lang: Lang;
@@ -52,7 +53,7 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
             </p>
           </div>
 
-          {/* 3-Tab Switcher */}
+          {/* 4-Tab Switcher */}
           <div className="flex flex-wrap gap-2 shrink-0">
             {(
               [
@@ -60,6 +61,11 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
                   id: 'roles' as const,
                   icon: <CircuitBoard className="w-4 h-4" />,
                   label: tr(lang, 'Rôles des composants', 'أدوار العناصر', 'Component roles'),
+                },
+                {
+                  id: 'transistors' as const,
+                  icon: <Cpu className="w-4 h-4" />,
+                  label: tr(lang, 'Montages transistors', 'أوضاع الترانزستور', 'Transistor configs'),
                 },
                 {
                   id: 'topologies' as const,
@@ -96,6 +102,7 @@ export const SmpsGuideWorkspace: React.FC<SmpsGuideWorkspaceProps> = ({
 
       {/* Active Tab Content */}
       {tab === 'roles' && <SmpsRoleLiveCircuit lang={lang} />}
+      {tab === 'transistors' && <SmpsTransistorConfigsLab lang={lang} />}
       {tab === 'topologies' && <SmpsTopologiesLab lang={lang} />}
 
       {tab === 'memo' && (
