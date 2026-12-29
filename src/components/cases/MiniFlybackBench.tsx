@@ -8,8 +8,9 @@ import { playRelayClick } from '../../utils/sound';
 import { InductorScope } from '../InductorScope';
 import { MiniFlybackSchematic } from './MiniFlybackSchematic';
 import { MiniFlybackPcbView } from './MiniFlybackPcbView';
+import { RccFlybackPcbView } from './RccFlybackPcbView';
 
-type StageView = 'pcb' | 'pcb2d' | 'schematic' | 'scope';
+type StageView = 'pcb' | 'pcb2d' | 'schematic' | 'scope' | 'rcc';
 
 interface Props {
   params: MfSimParams;
@@ -134,6 +135,7 @@ export const MiniFlybackBench: React.FC<Props> = ({ params, setParams, sim, onRe
     { id: 'pcb2d', t: bi('PCB 2D', 'البطاقة 2D', 'PCB 2D') },
     { id: 'schematic', t: bi('Schéma animé', 'مخطط متحرّك', 'Animated schematic') },
     { id: 'scope', t: bi('Oscilloscope', 'راسم الإشارة', 'Oscilloscope') },
+    { id: 'rcc', t: bi('RCC · double sortie', 'RCC · خرج مزدوج', 'RCC · dual output') },
   ];
 
   return (
@@ -212,6 +214,8 @@ export const MiniFlybackBench: React.FC<Props> = ({ params, setParams, sim, onRe
       )}
 
       {stage === 'scope' && <InductorScope plot={sim.plot} lang={lang} height={320} />}
+
+      {stage === 'rcc' && <RccFlybackPcbView lang={lang} />}
 
       <div className="rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900/70 p-4">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-3">
