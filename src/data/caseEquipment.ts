@@ -294,4 +294,48 @@ export const CASE_EQUIPMENT: Record<PracticalCaseId, CaseEquipment> = {
       { name: t('Capteur de température', 'حسّاس الحرارة', 'Temperature sensor'), role: t('Surveille le radiateur de l’IGBT et coupe la chauffe s’il devient trop chaud.', 'يراقب مبدّد IGBT ويقطع التسخين إذا سخن أكثر من اللازم.', 'Watches the IGBT heatsink and stops heating if it gets too hot.') },
     ],
   },
+
+  // ------------------------------------------------------------------ LINEAR 220V/5V
+  linear5v: {
+    uses: t(
+      'Alimenter proprement des montages sensibles au bruit : platines d’essai, préamplificateurs audio, cartes de mesure analogiques, microcontrôleurs d’atelier et petits appareils fixes où le poids du transformateur n’est pas un problème.',
+      'تغذية الدارات الحسّاسة للتشويش بهدوء: لوحات التجارب ومضخّمات الصوت المسبقة وبطاقات القياس التناظرية وأجهزة الورشة الصغيرة.',
+      'Quietly powering noise-sensitive circuits: breadboards, audio preamplifiers, analog measurement boards, workshop microcontrollers and fixed appliances where transformer weight does not matter.'
+    ),
+    principle: t(
+      'Le transformateur 50 Hz abaisse le 220 V~ vers ~9 V~ tout en isolant l’utilisateur du secteur. Le pont de diodes retourne l’alternance négative pour ne laisser passer qu’un seul sens de courant. Le condensateur C₁ lisse les creux entre deux crêtes, puis le LM7805 maintient un 5,00 V très propre en dissipant le surplus de tension sous forme de chaleur.',
+      'يخفض محوّل 50 Hz جهد 220 V~ إلى نحو 9 V~ مع عزل المستخدم عن الشبكة. تعكس قنطرة الدايودات النوبة السالبة، وينعّم المكثّف C₁ الفراغات، ثم يثبّت LM7805 جهد 5,00 V نقياً بتبديد الفائض كحرارة.',
+      'The 50 Hz transformer steps 220 V~ down to about 9 V~ while isolating the user from the mains. The bridge rectifier flips the negative half-cycle, C₁ smooths the gaps between peaks, and the LM7805 holds a very clean 5.00 V by burning off the excess voltage as heat.'
+    ),
+    parts: [
+      { name: t('Fusible & varistance', 'مصهر ومقاومة متغيّرة', 'Fuse & varistor'), role: t('Protègent le primaire contre les courts-circuits et les surtensions du secteur.', 'يحمي الابتدائي من القصر وارتفاعات الجهد المفاجئة.', 'Protect the primary side against short circuits and mains surges.') },
+      { name: t('Transformateur 220 V / 9 V', 'محوّل 220 V / 9 V', '220 V / 9 V transformer'), role: t('Abaisse la tension 50 Hz et assure l’isolation galvanique avec le réseau.', 'يخفض جهد 50 Hz ويؤمّن العزل الغلفاني عن الشبكة.', 'Steps down the 50 Hz mains voltage and provides galvanic isolation.') },
+      { name: t('Pont redresseur (4×1N4007)', 'قنطرة تقويم (4×1N4007)', 'Bridge rectifier (4×1N4007)'), role: t('Transforme le courant alternatif en impulsions positives à 100 Hz.', 'يحوّل التيار المتناوب إلى نبضات موجبة بتردّد 100 Hz.', 'Converts AC into positive-going pulses at 100 Hz.') },
+      { name: t('Condensateur C₁ (2200 µF)', 'مكثّف خزّان C₁ (2200 µF)', 'Reservoir capacitor C₁'), role: t('Réservoir d’énergie qui comble les creux de 10 ms entre deux crêtes.', 'خزّان طاقة يملأ الفراغات البالغة 10 ms بين القمم.', 'Energy tank bridging the 10 ms gaps between peaks.') },
+      { name: t('Régulateur LM7805', 'منظّم LM7805', 'LM7805 regulator'), role: t('Fixe la sortie à 5,00 V tant que son entrée dépasse 7,0 V.', 'يثبّت الخرج عند 5,00 V طالما بقي الدخل فوق 7,0 V.', 'Holds the output at 5.00 V as long as its input stays above 7.0 V.') },
+      { name: t('Radiateur aluminium', 'مبدّد حراري من الألمنيوم', 'Aluminum heatsink'), role: t('Évacue la chaleur produite par la chute de tension (V_in − 5 V) × I.', 'يبدّد الحرارة الناتجة عن فرق الجهد (V_in − 5 V) × I.', 'Dissipates the heat created by the voltage drop (V_in − 5 V) × I.') },
+    ],
+  },
+
+  // ------------------------------------------------------------------ MINI FLYBACK (PHOTO RÉELLE)
+  minifly: {
+    uses: t(
+      'Ce mini-module équipe les petits chargeurs USB, lampes LED d’appoint, veilleuses connectées, compteurs intelligents et appareils électroménagers où il faut du 5 V isolé dans moins de 3 cm².',
+      'تُستخدم هذه الوحدة المصغّرة في الشواحن الصغيرة ومصابيح LED والأجهزة المنزلية حيث نحتاج إلى 5 V معزول في مساحة صغيرة جداً.',
+      'This tiny module lives inside compact USB chargers, LED lamps, smart switches and appliances needing isolated 5 V in under 3 cm².'
+    ),
+    principle: t(
+      'Le secteur 220 V~ est redressé tout de suite par le pont noir CMS (MB6S) puis stocké dans le condensateur bleu 400 V (~310 V DC). Une puce de découpage PSR cachée sous le PCB hache ce continu à 65 kHz dans le transformateur ferrite à ruban rouge. Côté sortie, la diode rapide D3, la résistance R6 et le condensateur vert C2 livrent un 5,00 V propre avec ~75 % de rendement.',
+      'يُقوّم جهد 220 V~ فوراً عبر القنطرة السوداء (MB6S) ويُخزّن في المكثّف الأزرق 400 V. ثم تقطّعه شريحة PSR السفلية عند 65 kHz عبر محوّل الفيريت، وتخرّج D3 وR6 وC2 جهداً نقياً 5,00 V بمردود ~75 %.',
+      'The 220 V~ mains is rectified right away by the black SMD bridge (MB6S) and stored in the blue 400 V cap (~310 V DC). A hidden PSR switcher IC chops it at 65 kHz into the red-taped ferrite transformer. On the secondary, fast diode D3, preload R6 and green cap C2 deliver clean 5.00 V at ~75% efficiency.'
+    ),
+    parts: [
+      { name: t('Pont CMS (BR1 MB6S)', 'قنطرة CMS (MB6S)', 'SMD bridge (BR1 MB6S)'), role: t('Placée AVANT le transformateur : redresse le 220 V~ en continu haute tension.', 'قبل المحوّل: تقوّم الشبكة إلى مستمر عالي الجهد.', 'Placed BEFORE the transformer: turns 220 V~ into high-voltage DC.') },
+      { name: t('Condensateur bleu (C1, 400 V)', 'المكثّف الأزرق (C1, 400 V)', 'Blue bulk cap (C1, 400 V)'), role: t('Stocke le bus continu ~310 V entre deux alternances secteur.', 'يخزّن الجهد المستمر ~310 V.', 'Holds the ~310 V DC bus between mains peaks.') },
+      { name: t('Transfo ferrite (T1, ruban rouge)', 'محوّل الفيريت (T1)', 'Ferrite transformer (T1)'), role: t('Stocke puis transfère l’énergie à 65 kHz tout en isolant la sortie.', 'يخزّن وينقل الطاقة عند 65 kHz مع العزل.', 'Stores and transfers energy at 65 kHz with galvanic isolation.') },
+      { name: t('Disque bleu (CY1)', 'القرص الأزرق (CY1)', 'Blue disc (CY1)'), role: t('Condensateur de sécurité Y1 qui réduit les parasites HF.', 'مكثّف أمان Y1 لتقليل التشويش.', 'Class-Y1 safety capacitor shunting HF EMI.') },
+      { name: t('Diode rapide (D3)', 'دايود سريع (D3)', 'Fast diode (D3)'), role: t('Redresse les impulsions HF du secondaire vers C2.', 'تقوّم نبضات الثانوي نحو C2.', 'Rectifies secondary HF pulses into C2.') },
+      { name: t('Résistance précharge (R6)', 'مقاومة الحمل الأدنى (R6)', 'Preload resistor (R6)'), role: t('Évite la montée de tension au-dessus de 5 V quand aucune charge n’est branchée.', 'تمنع ارتفاع الجهد فوق 5 V عند اللاحمل.', 'Prevents output from floating above 5 V at no load.') },
+    ],
+  },
 };

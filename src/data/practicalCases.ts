@@ -13,10 +13,12 @@ import { TH_CHAPTERS } from './thermostatChapters';
 import { LF_CHAPTERS } from './lfInverterChapters';
 import { BM_CHAPTERS } from './bmsChapters';
 import { IN_CHAPTERS } from './inductionChapters';
+import { LN_CHAPTERS } from './linear5vChapters';
+import { MF_CHAPTERS } from './miniFlybackChapters';
 
 const t = (fr: string, ar: string, en: string): BiText => ({ fr, ar, en });
 
-export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600' | 'bms' | 'induction';
+export type PracticalCaseId = 'smps' | 'motor' | 'liion' | 'audio' | 'dimmer' | 'inverter' | 'bldc' | 'mppt' | 'led' | 'thermostat' | 'inverter600' | 'bms' | 'induction' | 'linear5v' | 'minifly';
 
 export interface PracticalCase {
   id: PracticalCaseId;
@@ -198,5 +200,31 @@ export const PRACTICAL_CASES: PracticalCase[] = [
     tags: ['IGBT 1200 V', 'Quasi-résonant', 'ZVS', 'Induction', 'Secteur 230 V'],
     prereq: t('Prérequis : IGBT/MOSFET, Bobines, Condensateurs', 'المتطلّبات: IGBT/MOSFET، الوشائع، المكثّفات', 'Prerequisites: IGBT/MOSFET, Inductors, Capacitors'),
     chapters: IN_CHAPTERS,
+  },
+  {
+    id: 'linear5v',
+    title: t('Alimentation linéaire 220 V / 5 V', 'تغذية خطية 220 V / 5 V', '220 V / 5 V linear power supply'),
+    subtitle: t(
+      'Une alimentation classique de bout en bout : transformateur 50 Hz 220 V / 9 V, pont de quatre diodes 1N4007, condensateur réservoir C₁ et régulateur linéaire LM7805 sur radiateur. On suit le redressement 100 Hz, on dimensionne C₁ contre le décrochage à 7 V, on calcule l’échauffement et le rendement, puis on diagnostique trois pannes réelles.',
+      'تغذية خطية كلاسيكية من المقبس إلى المخرج: محوّل 50 Hz بنسبة 220 V / 9 V، قنطرة أربعة دايودات 1N4007، مكثّف خزّان C₁ ومنظّم خطي LM7805 على مبدّد حراري. نتابع التقويم 100 Hz ونحدّد C₁ ضد الهبوط عند 7 V ونحسب الحرارة والمردود ثم نشخّص ثلاثة أعطال حقيقية.',
+      'A classic linear bench supply from plug to output: 50 Hz 220 V / 9 V transformer, four 1N4007 diodes in a bridge, reservoir capacitor C₁ and an LM7805 regulator on a heatsink. Follow 100 Hz rectification, size C₁ against the 7 V dropout floor, calculate heat and efficiency, then diagnose three real faults.'
+    ),
+    level: t('Niveau débutant à intermédiaire', 'مستوى مبتدئ إلى متوسّط', 'Beginner to intermediate level'),
+    tags: ['Transformateur 50 Hz', 'Pont redresseur', 'Ondulation C₁', 'LM7805', 'Thermique'],
+    prereq: t('Prérequis : Diodes, Condensateurs, Bobines', 'المتطلّبات: الدايودات، المكثّفات، الوشائع', 'Prerequisites: Diodes, Capacitors, Inductors'),
+    chapters: LN_CHAPTERS,
+  },
+  {
+    id: 'minifly',
+    title: t('Mini-module Flyback PSR 220 V / 5 V', 'وحدة Flyback PSR المصغّرة 220 V / 5 V', 'Mini PSR Flyback 220 V / 5 V module'),
+    subtitle: t(
+      'Un mini-module compact 220 V → 5 V de bout en bout : pont redresseur CMS (MB6S) AVANT le transformateur, condensateur bleu 400 V, petit transformateur ferrite à ruban rouge (65 kHz), condensateur de sécurité bleu CY1, diode rapide D3, résistance R6 et sortie 5 V sur C2. Inclut la comparaison de rendement avec le linéaire 50 Hz.',
+      'وحدة مصغّرة 220 V ← 5 V من المدخل إلى المخرج: قنطرة التقويم قبل المحوّل، المكثّف الأزرق 400 V، محوّل الفيريت بالشريط الأحمر (65 kHz)، مكثّف الأمان CY1، دايود شوتكي D3، المقاومة R6، وخرج 5 V.',
+      'A compact 220 V → 5 V module end to end: SMD bridge rectifier (MB6S) BEFORE the transformer, blue 400 V cap, red-taped 65 kHz ferrite transformer, blue Y1 safety cap CY1, fast diode D3, preload resistor R6 and 5 V output on C2. Includes an efficiency duel against 50 Hz linear.'
+    ),
+    level: t('Niveau intermédiaire', 'مستوى متوسّط', 'Intermediate level'),
+    tags: ['Flyback PSR', 'Pont avant transfo', '65 kHz', 'D3 / R6', '5 W'],
+    prereq: t('Prérequis : Diodes, Condensateurs, Bobines, SMPS', 'المتطلّبات: الدايودات، المكثّفات، الوشائع، SMPS', 'Prerequisites: Diodes, Capacitors, Inductors, SMPS'),
+    chapters: MF_CHAPTERS,
   },
 ];

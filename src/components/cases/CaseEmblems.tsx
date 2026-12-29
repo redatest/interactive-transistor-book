@@ -112,6 +112,45 @@ const IsoInduction = (cls: string) => (
   </svg>
 );
 
+const IsoLinear5v = (cls: string) => (
+  <svg viewBox="0 0 64 64" className={cls} aria-hidden="true">
+    <ellipse cx="32" cy="52" rx="22" ry="6" fill="#0f2d46" opacity="0.1" />
+    {/* Iron core laminated block */}
+    <polygon points="10,28 28,17 44,26 44,44 26,54 10,45" fill="#475569" stroke="#1e293b" strokeWidth="1.2" strokeLinejoin="round" />
+    <polygon points="10,28 26,37 44,26 28,17" fill="#64748b" stroke="#1e293b" strokeWidth="1.2" strokeLinejoin="round" />
+    {/* Copper primary & secondary bobbins */}
+    <polygon points="14,31 25,37 25,49 14,43" fill="#b45309" stroke="#78350f" strokeWidth="1" strokeLinejoin="round" />
+    <polygon points="27,37 39,30 39,42 27,49" fill="#d97706" stroke="#78350f" strokeWidth="1" strokeLinejoin="round" />
+    {/* Blue filter capacitor cylinder + 5V badge */}
+    <rect x="44" y="29" width="11" height="17" rx="3" fill="#0284c7" stroke="#0f2d46" strokeWidth="1.1" />
+    <ellipse cx="49.5" cy="29" rx="5.5" ry="2.6" fill="#7dd3fc" stroke="#0f2d46" strokeWidth="0.9" />
+    <rect x="33" y="10" width="21" height="12" rx="3" fill="#10b981" stroke="#065f46" strokeWidth="1.1" />
+    <text x="43.5" y="18.6" fontSize="8" textAnchor="middle" fill="#ffffff" fontWeight="800" fontFamily="ui-monospace, monospace">5V</text>
+  </svg>
+);
+
+const IsoMiniFlyback = (cls: string) => (
+  <svg viewBox="0 0 64 64" className={cls} aria-hidden="true">
+    <ellipse cx="32" cy="52" rx="24" ry="5.5" fill="#0f2d46" opacity="0.1" />
+    {/* Green PCB */}
+    <polygon points="6,36 28,23 58,36 36,49" fill="#15803d" stroke="#052e16" strokeWidth="1.1" strokeLinejoin="round" />
+    <polygon points="6,36 36,49 36,52 6,39" fill="#14532d" stroke="#052e16" strokeWidth="0.9" strokeLinejoin="round" />
+    <polygon points="36,49 58,36 58,39 36,52" fill="#052e16" />
+    {/* Black SMD bridge MB6S */}
+    <rect x="13" y="29" width="7" height="5" rx="0.8" fill="#1e293b" stroke="#0f172a" strokeWidth="0.8" />
+    {/* Lying blue 400V cap */}
+    <rect x="18" y="24" width="12" height="9" rx="4" transform="rotate(-24 24 28.5)" fill="#1d4ed8" stroke="#1e3a8a" strokeWidth="0.9" />
+    {/* Red-taped ferrite transformer */}
+    <polygon points="27,23 36,18 44,22 44,35 35,40 27,36" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1" strokeLinejoin="round" />
+    <polygon points="27,23 35,27 44,22 36,18" fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.9" strokeLinejoin="round" />
+    {/* Blue Y1 disc */}
+    <ellipse cx="42" cy="22" rx="3.2" ry="4.5" fill="#0284c7" stroke="#0c4a6e" strokeWidth="0.8" />
+    {/* Standing green/gold output cap */}
+    <rect x="46" y="21" width="8" height="14" rx="2.5" fill="#065f46" stroke="#022c22" strokeWidth="0.9" />
+    <ellipse cx="50" cy="21" rx="4" ry="1.9" fill="#facc15" stroke="#854d0e" strokeWidth="0.8" />
+  </svg>
+);
+
 export const CASE_EMBLEMS: Record<PracticalCaseId, (cls: string) => React.ReactElement> = {
   smps: cadImg(smpsImg, 'Alimentation à découpage SMPS'),
   motor: cadImg(motorImg, 'Variateur moteur DC en pont en H'),
@@ -126,4 +165,6 @@ export const CASE_EMBLEMS: Record<PracticalCaseId, (cls: string) => React.ReactE
   inverter600: IsoInverter600,
   bms: IsoBms,
   induction: IsoInduction,
+  linear5v: IsoLinear5v,
+  minifly: IsoMiniFlyback,
 };

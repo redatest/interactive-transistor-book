@@ -27,6 +27,8 @@ import { ThermostatWorkspace } from './ThermostatWorkspace';
 import { LfInverterWorkspace } from './LfInverterWorkspace';
 import { BmsWorkspace } from './BmsWorkspace';
 import { InductionWorkspace } from './InductionWorkspace';
+import { Linear5vWorkspace } from './Linear5vWorkspace';
+import { MiniFlybackWorkspace } from './MiniFlybackWorkspace';
 import { EquipmentCard } from './EquipmentCard';
 import { CASE_EQUIPMENT } from '../../data/caseEquipment';
 import { IntroExtraContext } from '../lesson/IntroExtra';
@@ -46,6 +48,8 @@ const WORKSPACES: Record<PracticalCaseId, typeof SmpsWorkspace> = {
   inverter600: LfInverterWorkspace,
   bms: BmsWorkspace,
   induction: InductionWorkspace,
+  linear5v: Linear5vWorkspace,
+  minifly: MiniFlybackWorkspace,
 };
 
 type CaseCategory = 'power' | 'battery' | 'motion' | 'analog';
@@ -121,6 +125,8 @@ const CASE_META: Record<PracticalCaseId, { category: CaseCategory; tier: CaseTie
   audio: { category: 'analog', tier: 'advanced' },
   led: { category: 'analog', tier: 'intermediate' },
   thermostat: { category: 'analog', tier: 'foundations' },
+  linear5v: { category: 'power', tier: 'foundations' },
+  minifly: { category: 'power', tier: 'intermediate' },
 };
 
 const TIER_ORDER: Record<CaseTier, number> = {
@@ -565,7 +571,7 @@ export const PracticalCasesView: React.FC<Props> = ({ lang, teacherMode, muted, 
             onClick={resetFilters}
             className="px-4 py-2 bg-[#0078BF] dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-bold cursor-pointer"
           >
-            {tr(lang, 'Afficher les 13 cartes', 'عرض كل البطاقات الـ 13', 'Show all 13 boards')}
+            {tr(lang, 'Afficher les 15 cartes', 'عرض كل البطاقات الـ 15', 'Show all 15 boards')}
           </button>
         </section>
       ) : viewMode === 'grouped' ? (

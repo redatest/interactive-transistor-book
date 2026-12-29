@@ -1358,9 +1358,9 @@ export default function App() {
               : inCases
               ? tr(
                   lang,
-                  'Le Livre Vivant · 13 cas pratiques sur cartes réelles étudiées de bout en bout',
-                  'الكتاب الحيّ · 13 حالة تطبيقية على بطاقات حقيقية',
-                  'The Living Book · 13 real-board practical cases studied end to end'
+                  'Le Livre Vivant · 15 cas pratiques sur cartes réelles étudiées de bout en bout',
+                  'الكتاب الحيّ · 15 حالة تطبيقية على بطاقات حقيقية',
+                  'The Living Book · 15 real-board practical cases studied end to end'
                 )
               : track === 'mosfet'
               ? tr(
